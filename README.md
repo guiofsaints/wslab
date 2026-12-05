@@ -6,7 +6,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 | --- | --- |
 | Repository | <https://github.com/guiofsaints/rdv2-lab> (immutable key `github:1485075807`) |
 | Go module | `github.com/guiofsaints/rdv2-lab` |
-| Current increment | `RDV2-WS-P01` — executable local foundation and environment contract ([prompt](prompts/RDV2-WS-P01.md), [status](docs/execution/status.md), [evidence](docs/execution/evidence-index.md)) |
+| Current increment | `RDV2-WS-P01` — executable local foundation and environment contract, `verified` 2026-12-05; RDV2-WS-P02 not started ([prompt](prompts/RDV2-WS-P01.md), [status](docs/execution/status.md), [evidence](docs/execution/evidence-index.md)) |
 | Runtime | Local Docker Compose only. No GCP, registry, deployment or model inference exists yet. |
 | Entry | `https://localhost:8443` (one selected environment at a time) |
 

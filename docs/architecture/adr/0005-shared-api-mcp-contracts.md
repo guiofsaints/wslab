@@ -41,7 +41,7 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 
 ## Amendment A1 — RDV2-WS-P01 (2026-12-05)
 
-**Contract profile (owner decision 2026-12-05):** canonical HTTP contracts stay **OpenAPI 3.0.3**, as written in this ADR and ADR-0002, although the project instructions mention 3.1.2. Moving to 3.1.x requires a future ADR covering generator support (oapi-codegen, openapi-typescript), JSON Schema dialect differences and drift checks.
+**Contract profile (owner decision 2026-12-05):** canonical HTTP contracts stay **OpenAPI 3.0.3**, as written in this ADR and ADR-0002, although agent project instructions kept outside the repository mention 3.1.2; that mention has no source in the owner documents or the P01 prompt (provenance correction 2026-12-05, see [ADR register](README.md)). Moving to 3.1.x requires a future ADR covering generator support (oapi-codegen, openapi-typescript), JSON Schema dialect differences and drift checks.
 
 **Minimal normative HTTP profile (implemented in P01 for `/health/live`, `/health/ready`, `/version`):**
 

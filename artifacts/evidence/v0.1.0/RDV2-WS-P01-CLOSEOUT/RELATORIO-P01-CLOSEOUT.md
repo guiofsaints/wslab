@@ -1,5 +1,7 @@
 # Relatório RDV2-WS-P01-CLOSEOUT — Revisão corretiva e fechamento verificado do P01
 
+> **Atualização (2026-12-05, 20:55):** o P01 agora está **`verified`**. O `make check` completo passou em `4ade523` (GitHub Actions 47582551395, exit 0). A pergunta sobre os ADRs 0013-0016 foi encerrada como correção de proveniência. O texto abaixo é o registro do fechamento às 19:50 e foi mantido; as correções estão no [adendo](#10-adendo-após-a-revisão-de-4ade523).
+
 | Campo | Valor |
 | --- | --- |
 | Prompt | `RDV2-WS-P01-CLOSEOUT`, revisão 1.0 (sobre `RDV2-WS-P01` rev 1.0) |
@@ -127,3 +129,38 @@ A lista exata, com IDs completos, caminhos e tamanhos, está em `cleanup-invento
 Depois que o `make check` passar na head final, crie `main` a partir dessa head verificada e torne-a o branch padrão antes do P02. Isso **não** foi feito aqui: este prompt não autoriza mudar o branch padrão e pede para não criar `main` na head revisada atual.
 
 **P02 não foi iniciado.**
+
+## 10. Adendo após a revisão de `4ade523`
+
+**Gate A02/A12.** O `make check` completo rodou no GitHub Actions, execução [47582551395](https://github.com/guiofsaints/rdv2-lab/actions/runs/47582551395), sobre `4ade52374031c1f3c30112370f8c38935ef9ffc7`, das 20:28:18 às 20:31:47.
+
+- Resultado: `0 issues.`, `No vulnerabilities found.`, `check: OK`, `make_check_exit=0`. O exit vem de `${PIPESTATUS[0]}` do `make`, não do `tee`.
+- O log do job está guardado sem alteração em `supplementary-review/github-actions-47582551395/`, com SHA-256 e procedência. O ZIP do artefato não pôde ser baixado daqui, porque o proxy nega o host de blob, mas o log do job traz a mesma saída.
+- As falhas históricas do `make check` na sandbox (`*/03-check.log`) foram mantidas.
+- A stack não foi reexecutada: o delta depois de `ef1da3d` é só de evidências e documentos.
+
+**Proveniência dos ADRs 0013-0016.** A pergunta foi encerrada; não é uma pendência sua.
+
+- A revisão mostrou que nem as fontes no repositório nem o prompt P01 sustentam essa exigência; a alegação entrou no repositório em `6458c5b`.
+- Precisão sobre a origem: as "instruções do projeto" citadas são as instruções configuradas neste projeto do Claude, fora do repositório. Elas mencionam ADRs 0013-0016, `api-governance.md` e OpenAPI 3.1.2, sem documento correspondente.
+- Os documentos agora dizem isso (ADR-0013, registro de ADRs, ADR-0005). Nada foi renumerado e nenhum placeholder foi criado.
+
+**Ajustes de rotulagem deste relatório:**
+
+- **Seção 8:** leia como "nenhuma limpeza final foi executada". O incidente da seção 3 removeu contêineres do `local-dev`, sem afetar volumes.
+- **Build cache:** de cerca de 6,9 GB de build cache, só uns 38 MB eram recuperáveis na captura. Não há promessa de liberar 6,9 GB.
+- **IDs de imagem:** os do cabeçalho são do build da rodada `local-dev` (22:41:31Z). O build da rodada `local-closeout` (22:44:43Z) tem a mesma release `local-6979222d0af3`, com IDs locais diferentes: api `8e8da6e2d064`, web `bbd11063982f`, entry `e016227f6e00`. O retorno ao `local-dev` usou este segundo build e passou no smoke.
+- **Seção 2, F03:** o primeiro caso negativo usa um arquivo de CA inválido (`curl 77`). Ele prova a propagação do erro de transporte e a ausência de corpo antigo; não é uma rejeição de certificado remoto (`curl 60`). Esse controle negativo de certificado está no E2E.
+
+**Documentos alterados no encerramento:**
+
+- `ROADMAP.md`: estado atual e próximo passo;
+- `docs/platform/gcp-study-profile.md`: repositório existente e sequência P06/P07;
+- ADR-0013, `docs/architecture/adr/README.md` e ADR-0005: correção de proveniência;
+- `docs/execution/status.md` e `docs/execution/evidence-index.md`.
+
+O patch `P01-docs-provenance-4ade523.patch` citado na revisão não veio anexado. As mudanças foram escritas a partir da descrição da revisão.
+
+**Matriz A01-A13:** todos `verified`. A02 e A12 fecham com a execução acima; A13 fecha com este encerramento documental.
+
+**Continuam pendentes com você:** criar `main` a partir da head final do P01 e torná-la padrão, decidir a limpeza e pedir o refinamento do P02. O P02 não foi iniciado.

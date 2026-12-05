@@ -2,7 +2,9 @@
 
 **Status:** Accepted for the foundation (RDV2-WS-P01, 2026-12-05). The record format, naming rules and validation are **implemented and verified locally** (see [P01 evidence](../../execution/evidence-index.md)). Lifecycle automation (create/update/expire/teardown), cloud realization and the proposed TTL values remain **planned** for P06/P07/P08.
 
-**Numbering note:** this is the next free number in the checkout and it is kept. The project instructions cite ADRs 0013-0016 (API governance) and `docs/architecture/api-governance.md`, which are not in this repository or in the owner sources supplied to P01. Their provenance is an **unresolved question** for the owner (closeout 2026-12-05): no record is renumbered and no placeholder is created until their origin and content are known.
+**Numbering note:** this is the next free number in the checkout and it is kept.
+
+**Provenance correction (2026-12-05, owner review of `4ade523`):** the claim that ADRs 0013-0016 (API governance), `docs/architecture/api-governance.md` and an OpenAPI 3.1.2 profile are required has no source in this repository, in the owner documents imported as baseline `29afc61`, or in the RDV2-WS-P01 prompt, which assigns API governance to ADR-0005 and the contract documents. It first entered the repository in new text of `6458c5b`, attributed to agent "project instructions" kept outside the repository. It is not an open owner question. This ADR keeps its number; nothing is renumbered and no placeholder is created. If an authentic external source appears, its decisions are reconciled through a new ADR at that time.
 
 ## Context
 

@@ -17,9 +17,11 @@ The foundation includes Go ports and adapters, a pnpm/Next.js web workspace, lan
 
 `production` identifies the final promotion destination of this private study. Its name does not imply production customers, HA, an SLA, a public endpoint, or an approved larger infrastructure budget.
 
-**Current deliverable:** this roadmap only. The owner will request refinement and definition of the first execution prompt afterward. The previously drafted P01 is preliminary and must be reconciled with this roadmap before execution; it is not the current executable specification.
+**Current deliverable (original wording, superseded by the updates below):** this roadmap only. The owner will request refinement and definition of the first execution prompt afterward. The previously drafted P01 is preliminary and must be reconciled with this roadmap before execution; it is not the current executable specification.
 
 **Update 2026-12-05:** the refined [RDV2-WS-P01 revision 1.0](prompts/RDV2-WS-P01.md) was executed locally; see [execution status](docs/execution/status.md) and the [evidence index](docs/execution/evidence-index.md). P02-P08 remain planned.
+
+**Update 2026-12-05 (P01 closeout):** RDV2-WS-P01 is `verified` after the corrective review RDV2-WS-P01-CLOSEOUT; P01 is not refined again from scratch. Next step: the owner creates `main` from the final verified P01 head and makes it the default branch, then requests refinement of RDV2-WS-P02. P02 has not started.
 
 ## 2. Guided Engineering agreement
 

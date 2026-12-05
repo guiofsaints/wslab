@@ -57,7 +57,7 @@ The [roadmap](../../ROADMAP.md#3-eight-step-prompt-roadmap) now sequences delive
 
 | Prompt | Covers from this plan | State |
 | --- | --- | --- |
-| RDV2-WS-P01 | T00 (local version lock only: `config/versions.lock.yaml`), T01 partially (existing repository `rdv2-lab` instead of a new `rdv2`; Go module, pnpm workspace, command contract, OpenAPI operational contract, generation and drift checks, Compose, Dockerfiles, Nginx entry, package-boundary tests), T03-L partially (project CA, trusted TLS, local Compose stack), plus the environment/lifecycle contract of [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycle.md) and initial OTel | Implemented; local acceptance in the [evidence index](../execution/evidence-index.md) |
+| RDV2-WS-P01 | T00 (local version lock only: `config/versions.lock.yaml`), T01 partially (existing repository `rdv2-lab` instead of a new `rdv2`; Go module, pnpm workspace, command contract, OpenAPI operational contract, generation and drift checks, Compose, Dockerfiles, Nginx entry, package-boundary tests), T03-L partially (project CA, trusted TLS, local Compose stack), plus the environment/lifecycle contract of [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycle.md) and initial OTel | Verified 2026-12-05 (after RDV2-WS-P01-CLOSEOUT); local acceptance in the [evidence index](../execution/evidence-index.md) |
 | P02-P05 | T03-L remainder, T04, T05, T06 locally | planned |
 | P06 | Local acceptance, ephemeral lifecycle, restore rehearsal | planned |
 | P07-P08 | T00 cloud inputs/cost, T02, T03-G, T07-T10 | planned |

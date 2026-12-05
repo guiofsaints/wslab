@@ -4,6 +4,8 @@ Status: disposable, owner-only `rdv2` baseline. This walking skeleton has no fix
 
 ## Ownership and prerequisites
 
+> **Current state (2026-12-05):** the implementation repository already exists as the private `guiofsaints/rdv2-lab` (`github:1485075807`); do not create another repository. The GCP project below is created only in RDV2-WS-P07, after the P06 local acceptance gate (see the [roadmap](../../ROADMAP.md)). The original instruction is kept as written.
+
 Create a **new** GCP project with display name `rdv2`. Its actual ID must be globally unique and valid, for example `rdv2-<suffix>`; `rdv2` alone is not a valid project ID. Create a **private** GitHub repository named `rdv2` under the owner's authenticated account using `gh`. Do not reuse or alter unrelated projects, repositories, networks, credentials, or billing settings.
 
 The owner supplies or selects the billing account and authenticates the local Docker, GitHub and GCP CLIs. Record the exact project ID, project number, billing association, repository identity and selected region in a generated, non-secret environment lock. A display name is never sufficient for mutation or deletion.
