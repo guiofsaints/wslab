@@ -1,0 +1,6 @@
+### 2026-12-05T19:43:21-0300 $ alt_principal
+exit status 1
+error: environment record config/environments/local-altprincipal.yaml is invalid
+make: *** [Makefile:47: up] Error 1
+PASS rejected before mutation: no containers, volumes or private state for local-altprincipal
+### exit=0

@@ -1,0 +1,34 @@
+### 2026-12-05T19:45:24-0300 $ make test-entry
+ Network rdv2-entrytest_default Creating 
+ Network rdv2-entrytest_default Created 
+ Container rdv2-entrytest-upstream-1 Creating 
+ Container rdv2-entrytest-upstream-1 Created 
+ Container rdv2-entrytest-entry-1 Creating 
+ Container rdv2-entrytest-entry-1 Created 
+ Container rdv2-entrytest-upstream-1 Starting 
+ Container rdv2-entrytest-upstream-1 Started 
+ Container rdv2-entrytest-upstream-1 Waiting 
+ Container rdv2-entrytest-upstream-1 Healthy 
+ Container rdv2-entrytest-entry-1 Starting 
+ Container rdv2-entrytest-entry-1 Started 
+ Container rdv2-entrytest-entry-1 Waiting 
+ Container rdv2-entrytest-upstream-1 Waiting 
+ Container rdv2-entrytest-upstream-1 Healthy 
+ Container rdv2-entrytest-entry-1 Healthy 
+ Container rdv2-entrytest-tester-run-f7969fd6fe1c Creating 
+ Container rdv2-entrytest-tester-run-f7969fd6fe1c Created 
+=== RUN   TestTrustHeadersAreEdgeDerivedOnEveryLocation
+    headers_test.go:117: /                                        -> web  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /_next/static/chunks/app.js              -> web  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /robots.txt                              -> web  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /mcpx                                    -> web  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /version                                 -> api  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /health/ready                            -> api  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /api/contacts                            -> api  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /mcp                                     -> api  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /auth/callback                           -> api  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:117: /.well-known/oauth-protected-resource    -> api  xff=172.19.0.4 proto=https fhost=localhost forwarded=[] traceparent=ok
+--- PASS: TestTrustHeadersAreEdgeDerivedOnEveryLocation (0.01s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/entry	0.013s
+### exit=0

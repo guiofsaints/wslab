@@ -1,0 +1,160 @@
+### 2026-12-05T19:43:22-0300 $ self_test
+### case: curl TLS failure (untrusted CA) cannot report a stale body
+curl: (77) error setting certificate file: /dev/null
+transport failure: curl exit 77 for /health/ready
+OK: returned 1
+environment ready after case
+### case: HTTP 200 where 503 is expected
+/health/ready -> 200 0.003699s application/json {"environmentId":"local-dev","expectedSchemaVersion":1,"observedSchemaVersion":1,"status":"ready"}
+FAIL: /health/ready expected HTTP 503, got 200
+OK: returned 1
+environment ready after case
+### control: an expected 503 is a valid response, distinct from a transport failure
+/health/ready -> 503 0.004168s application/problem+json {"code":"not_ready","reason":"database_unavailable","status":503,"title":"Service not ready","type":"urn:rdv2:problem:not-ready"}
+OK: 503 accepted when expected
+### case: other environment fails for an unrelated reason
+error: no environment record config/environments/local-missing.yaml
+make: *** [Makefile:47: up] Error 1
+FAIL: local-missing failed for a reason other than the occupied port (exit 2)
+/health/ready -> 200 0.003972s application/json {"environmentId":"local-dev","expectedSchemaVersion":1,"observedSchemaVersion":1,"status":"ready"}
+OK: returned 1
+environment ready after case
+### case: mandatory restart operation fails (make down)
+--- before
+local-dev|local|github:1485075807|local-bootstrap-db319534-eda6-449a-8ed6-f0b96e97b93f|local-2f43ce6612eb|2026-12-05 21:03:44.127267+00
+1|t|2026-12-05 21:03:44.117628
+/version -> 200 0.004330s application/json {"component":"api","configVersion":"2026-12-05.1","contractVersion":"0.1.0","environmentId":"local-dev","environmentKind":"local","imageId":"sha256:a8a6a8eb0daba2add0293389b2693cb0e76e3a623d4d175feabacc6aad68bf3f","releaseId":"local-6979222d0af3","runtimeTarget":"local","schemaVersion":1,"sourceContentDigest":"sha256:6979222d0af388b10ca378e3d728df101fff736830c7d88ba7caee3391afad77","sourceRevision":"ef1da3dd7e3da1ecdf231fed173662974f33cc31","sourceState":"clean"}
+ Container rdv2-local-dev-api-1 Stopping 
+ Container rdv2-local-dev-web-1 Stopping 
+ Container rdv2-local-dev-api-1 Stopped 
+ Container rdv2-local-dev-web-1 Stopped 
+--- shutdown logs
+{"level":"INFO","msg":"telemetry shutdown","signal":"SIGTERM","result":"flushed","duration_ms":1,"service.name":"rdv2-web"}
+{"time":"2026-12-05T22:43:25.28495992Z","level":"INFO","msg":"shutting down","service.name":"rdv2-api","service.instance.id":"af81e123d63d27592a0c07c35df4e99d","rdv2.environment.id":"local-dev","rdv2.release.id":"local-6979222d0af3"}
+{"time":"2026-12-05T22:43:25.285090102Z","level":"INFO","msg":"telemetry flushed","service.name":"rdv2-api","service.instance.id":"af81e123d63d27592a0c07c35df4e99d","rdv2.environment.id":"local-dev","rdv2.release.id":"local-6979222d0af3","duration_ms":0}
+injected fault: restart-down
+==> starting local-dev (release local-6979222d0af3)
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-otel-collector-1 Running 
+ Container rdv2-local-dev-migrate-run-48d5ae67f409 Creating 
+ Container rdv2-local-dev-migrate-run-48d5ae67f409 Created 
+ Container rdv2-local-dev-entry-1 Running 
+ Container rdv2-local-dev-otel-collector-1 Running 
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-api-1 Starting 
+ Container rdv2-local-dev-web-1 Starting 
+ Container rdv2-local-dev-api-1 Started 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-web-1 Started 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-api-1 Healthy 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-entry-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Healthy 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-entry-1 Healthy 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-api-1 Healthy 
+==> edge readiness: 200 (TLS verified)
+restoring local-dev after a failed restart operation
+OK: returned 1
+environment ready after case
+### case: persisted snapshot changes across restart
+--- before
+local-dev|local|github:1485075807|local-bootstrap-db319534-eda6-449a-8ed6-f0b96e97b93f|local-2f43ce6612eb|2026-12-05 21:03:44.127267+00
+1|t|2026-12-05 21:03:44.117628
+/version -> 200 0.003673s application/json {"component":"api","configVersion":"2026-12-05.1","contractVersion":"0.1.0","environmentId":"local-dev","environmentKind":"local","imageId":"sha256:a8a6a8eb0daba2add0293389b2693cb0e76e3a623d4d175feabacc6aad68bf3f","releaseId":"local-6979222d0af3","runtimeTarget":"local","schemaVersion":1,"sourceContentDigest":"sha256:6979222d0af388b10ca378e3d728df101fff736830c7d88ba7caee3391afad77","sourceRevision":"ef1da3dd7e3da1ecdf231fed173662974f33cc31","sourceState":"clean"}
+ Container rdv2-local-dev-web-1 Stopping 
+ Container rdv2-local-dev-api-1 Stopping 
+ Container rdv2-local-dev-api-1 Stopped 
+ Container rdv2-local-dev-web-1 Stopped 
+--- shutdown logs
+{"level":"INFO","msg":"telemetry shutdown","signal":"SIGTERM","result":"flushed","duration_ms":1,"service.name":"rdv2-web"}
+{"level":"INFO","msg":"telemetry shutdown","signal":"SIGTERM","result":"flushed","duration_ms":2,"service.name":"rdv2-web"}
+{"time":"2026-12-05T22:43:25.28495992Z","level":"INFO","msg":"shutting down","service.name":"rdv2-api","service.instance.id":"af81e123d63d27592a0c07c35df4e99d","rdv2.environment.id":"local-dev","rdv2.release.id":"local-6979222d0af3"}
+{"time":"2026-12-05T22:43:25.285090102Z","level":"INFO","msg":"telemetry flushed","service.name":"rdv2-api","service.instance.id":"af81e123d63d27592a0c07c35df4e99d","rdv2.environment.id":"local-dev","rdv2.release.id":"local-6979222d0af3","duration_ms":0}
+{"time":"2026-12-05T22:43:36.801141649Z","level":"INFO","msg":"shutting down","service.name":"rdv2-api","service.instance.id":"a6ff2fd111944c1fcc6d229cb4c15599","rdv2.environment.id":"local-dev","rdv2.release.id":"local-6979222d0af3"}
+{"time":"2026-12-05T22:43:36.801416767Z","level":"INFO","msg":"telemetry flushed","service.name":"rdv2-api","service.instance.id":"a6ff2fd111944c1fcc6d229cb4c15599","rdv2.environment.id":"local-dev","rdv2.release.id":"local-6979222d0af3","duration_ms":0}
+==> stopping local-dev; volumes, secrets, certificates and evidence are preserved
+ Container rdv2-local-dev-entry-1 Stopping 
+ Container rdv2-local-dev-entry-1 Stopped 
+ Container rdv2-local-dev-entry-1 Removing 
+ Container rdv2-local-dev-entry-1 Removed 
+ Container rdv2-local-dev-api-1 Stopping 
+ Container rdv2-local-dev-web-1 Stopping 
+ Container rdv2-local-dev-api-1 Stopped 
+ Container rdv2-local-dev-api-1 Removing 
+ Container rdv2-local-dev-web-1 Stopped 
+ Container rdv2-local-dev-web-1 Removing 
+ Container rdv2-local-dev-web-1 Removed 
+ Container rdv2-local-dev-api-1 Removed 
+ Container rdv2-local-dev-postgres-1 Stopping 
+ Container rdv2-local-dev-otel-collector-1 Stopping 
+ Container rdv2-local-dev-otel-collector-1 Stopped 
+ Container rdv2-local-dev-otel-collector-1 Removing 
+ Container rdv2-local-dev-otel-collector-1 Removed 
+ Container rdv2-local-dev-postgres-1 Stopped 
+ Container rdv2-local-dev-postgres-1 Removing 
+ Container rdv2-local-dev-postgres-1 Removed 
+ Network rdv2-local-dev_default Removing 
+ Network rdv2-local-dev_default Removed 
+==> starting local-dev (release local-6979222d0af3)
+ Network rdv2-local-dev_default Creating 
+ Network rdv2-local-dev_default Created 
+ Container rdv2-local-dev-postgres-1 Creating 
+ Container rdv2-local-dev-postgres-1 Created 
+ Container rdv2-local-dev-postgres-1 Starting 
+ Container rdv2-local-dev-postgres-1 Started 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-otel-collector-1 Creating 
+ Container rdv2-local-dev-otel-collector-1 Created 
+ Container rdv2-local-dev-otel-collector-1 Starting 
+ Container rdv2-local-dev-otel-collector-1 Started 
+ Container rdv2-local-dev-migrate-run-692e217d7797 Creating 
+ Container rdv2-local-dev-migrate-run-692e217d7797 Created 
+ Container rdv2-local-dev-otel-collector-1 Running 
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-api-1 Creating 
+ Container rdv2-local-dev-web-1 Creating 
+ Container rdv2-local-dev-web-1 Created 
+ Container rdv2-local-dev-api-1 Created 
+ Container rdv2-local-dev-entry-1 Creating 
+ Container rdv2-local-dev-entry-1 Created 
+ Container rdv2-local-dev-api-1 Starting 
+ Container rdv2-local-dev-web-1 Starting 
+ Container rdv2-local-dev-api-1 Started 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-web-1 Started 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-api-1 Healthy 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-entry-1 Starting 
+ Container rdv2-local-dev-entry-1 Started 
+ Container rdv2-local-dev-entry-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-api-1 Healthy 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-otel-collector-1 Healthy 
+ Container rdv2-local-dev-entry-1 Healthy 
+==> edge readiness: 200 (TLS verified)
+--- after down/up (volumes kept)
+local-dev|local|github:1485075807|local-bootstrap-db319534-eda6-449a-8ed6-f0b96e97b93f|local-2f43ce6612eb|2026-12-05 21:03:44.127267+00
+1|t|2026-12-05 21:03:44.117628 (injected change)
+FAIL: persisted snapshot changed
+/version -> 200 0.004061s application/json {"component":"api","configVersion":"2026-12-05.1","contractVersion":"0.1.0","environmentId":"local-dev","environmentKind":"local","imageId":"sha256:a8a6a8eb0daba2add0293389b2693cb0e76e3a623d4d175feabacc6aad68bf3f","releaseId":"local-6979222d0af3","runtimeTarget":"local","schemaVersion":1,"sourceContentDigest":"sha256:6979222d0af388b10ca378e3d728df101fff736830c7d88ba7caee3391afad77","sourceRevision":"ef1da3dd7e3da1ecdf231fed173662974f33cc31","sourceState":"clean"}
+PASS /version identity unchanged
+/health/ready -> 200 0.004040s application/json {"environmentId":"local-dev","expectedSchemaVersion":1,"observedSchemaVersion":1,"status":"ready"}
+OK: returned 1
+environment ready after case
+### exit=0

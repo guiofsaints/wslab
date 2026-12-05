@@ -1,0 +1,89 @@
+# Cleanup inventory (RDV2-WS-P01-CLOSEOUT), captured 2026-12-05T19:47:29-0300
+# Nothing below was removed. Current release: local-6979222d0af3 (keep). Removal needs explicit owner approval per path/ID.
+## Containers (Compose project rdv2-local-dev, running, keep)
+f209fc40ea6b0903e127e12a13f5f5961a28dda959bf11586089bbedf955233f rdv2-local-dev-entry-1 rdv2-entry:local-6979222d0af3 Up 33 seconds (healthy)
+c53c3bbf64696412f17c740c0e05888afa0ea4a0fbbab89098b0596eb2a83f6f rdv2-local-dev-api-1 rdv2-api:local-6979222d0af3 Up 39 seconds (healthy)
+e86226b0a15099b06967457e65094211744f142e4b402c1682c341d2b8b20e85 rdv2-local-dev-web-1 rdv2-web:local-6979222d0af3 Up 39 seconds (healthy)
+2746455e82f473f1a485691d401bfe34deea8e25026c176a362b2a76a7c614bc rdv2-local-dev-otel-collector-1 otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f Up 40 seconds
+6d47c6c39019888e5d6952f2409f23db3edfc943d0d0ad30bd3535a9df14d2cd rdv2-local-dev-postgres-1 postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5 Up 43 seconds (healthy)
+## Volumes
+rdv2-local-closeout_pgdata /var/lib/docker/volumes/rdv2-local-closeout_pgdata/_data created=2026-12-05T22:44:43Z
+rdv2-local-dev_pgdata /var/lib/docker/volumes/rdv2-local-dev_pgdata/_data created=2026-12-05T21:03:01Z
+rdv2-local-verify_pgdata /var/lib/docker/volumes/rdv2-local-verify_pgdata/_data created=2026-12-05T21:30:51Z
+## Networks
+9bfaa5b566f9ddfed1675f9825a5a6e87c59b4289529040276bd80eb50c446bf rdv2-local-dev_default
+## Task-built images rdv2-{api,web,entry} (local IDs, never published)
+rdv2-api:local-27ad7f0da4ad sha256:96c7f39eb238e50e2e3e042bef9a54d9fbd750515866fb6942d617f5b4d91a90 64.5MB 2026-12-05 21:15:30 +0000 UTC
+rdv2-api:local-2b8b75c75533 sha256:92b5e098fd24bb10f119f8dd21b2644c04239f73395409d8b676aa98e4f4e5e2 64.5MB 2026-12-05 21:28:40 +0000 UTC
+rdv2-api:local-2f43ce6612eb sha256:de06e423356767d2554d9d7f894f67a74feac607eea27543744514c938d6b8de 64.5MB 2026-12-05 21:03:37 +0000 UTC
+rdv2-api:local-38bc6c542c73 sha256:f32291aa396e9e5cd709c8c86e38b0cde33a982bacd88d648b8a81d015a2bb86 64.5MB 2026-12-05 21:23:42 +0000 UTC
+rdv2-api:local-4c946c7e0850 sha256:ec8e756bb70b889e74b514d82e720657212bd3fd6fb44d904bbe03b33b86c66c 64.5MB 2026-12-05 22:38:12 +0000 UTC
+rdv2-api:local-6979222d0af3 sha256:8e8da6e2d0644834705f0abd04ac754ea79ce672b8d2f69e47ad560732e1fbf3 64.5MB 2026-12-05 22:41:28 +0000 UTC
+rdv2-api:local-6aee0577c822 sha256:7aad559088963d8524775b2d40b0e23526434d21ce66b3b657f9fb2c88fa4c96 64.5MB 2026-12-05 21:02:24 +0000 UTC
+rdv2-api:local-71e813a711d2 sha256:822f5325a1866a66c63e30ee39c827df3c057b86ca0525bf9c234a6d6c3ba0ca 64.5MB 2026-12-05 22:32:43 +0000 UTC
+rdv2-api:local-9e28cfe8a7b6 sha256:2f3d3825e1faa7848d72ca34d32ecaaab0ac032daf39f220586ef79fc329acd7 64.5MB 2026-12-05 21:01:32 +0000 UTC
+rdv2-api:local-eee51190579f sha256:96df92e707c146e135eea114d4b26e0360384dad44903eff680ba57df4ef276a 64.5MB 2026-12-05 21:11:09 +0000 UTC
+rdv2-entry:local-27ad7f0da4ad sha256:4f694d37849fc0d8c051431b5480818d015394f0ff8015d18add2bf9f24593b8 81.1MB 2026-12-05 21:02:43 +0000 UTC
+rdv2-entry:local-2b8b75c75533 sha256:feef087bbb59f5103c2f6765254e25891e906c6ae6b91a95cc233b07f02385ef 81.1MB 2026-12-05 21:02:43 +0000 UTC
+rdv2-entry:local-2f43ce6612eb sha256:b50eb126cf758b4746d6191064c034164d93d80bb956e4b4d3fcc1f6497a24cb 81.1MB 2026-12-05 21:02:43 +0000 UTC
+rdv2-entry:local-38bc6c542c73 sha256:58168bdc8de129bafb28b3659c5a251a2f1e13a45228b1830c0cbf21e95c6b00 81.1MB 2026-12-05 21:02:43 +0000 UTC
+rdv2-entry:local-4c946c7e0850 sha256:fa73ef2587ff627ae7db4f31063423b270c5de94960797429fa86502a334591d 81.1MB 2026-12-05 22:32:46 +0000 UTC
+rdv2-entry:local-6979222d0af3 sha256:e016227f6e00809ec1c4ff544969d53f62de5f43f33b110b1b5b976639aa57c9 81.1MB 2026-12-05 22:32:46 +0000 UTC
+rdv2-entry:local-6aee0577c822 sha256:4a93a8d4262cea4ba858409d4cdded3e5cc9e104031c9603dcffd4772df89329 81.1MB 2026-12-05 21:02:43 +0000 UTC
+rdv2-entry:local-71e813a711d2 sha256:708e520e02876317820b8800e68b43820ffa14b662aeab637dee28ba89ee4d90 81.1MB 2026-12-05 22:32:46 +0000 UTC
+rdv2-entry:local-eee51190579f sha256:157e3b296355f70ce3b1179fc21a9dac2aba03534d51fbda68d92fc8dd3243d8 81.1MB 2026-12-05 21:02:43 +0000 UTC
+rdv2-web:local-27ad7f0da4ad sha256:f2f6a59d1d05a2f651ae7d7ee2beb91d3e8e7fab70e85f163b847a6403f87f8d 293MB 2026-12-05 21:15:40 +0000 UTC
+rdv2-web:local-2b8b75c75533 sha256:61c65098773a6cb6bd816ceb53e60b91d5c68bf9edcccd7658cd9001aef10cbf 293MB 2026-12-05 21:23:50 +0000 UTC
+rdv2-web:local-2f43ce6612eb sha256:0a8e150c423e905200cfc958abd11719ff756b14a34ab319667ac14f2ac348e2 293MB 2026-12-05 21:02:41 +0000 UTC
+rdv2-web:local-38bc6c542c73 sha256:32f3b813318b26c3292c90726f7532408fb2dda3f8c9ba8c9f75c191f632c5b6 293MB 2026-12-05 21:23:50 +0000 UTC
+rdv2-web:local-4c946c7e0850 sha256:3aa4040e9c840a9465082a9ebdd78ab1a72768add15f0b95605be7daccc70046 293MB 2026-12-05 21:23:50 +0000 UTC
+rdv2-web:local-6979222d0af3 sha256:bbd11063982fb2e680232c1cf35b8d44f8ad93655d960e7f3fd2d76a18673edd 293MB 2026-12-05 21:23:50 +0000 UTC
+rdv2-web:local-6aee0577c822 sha256:c0884bfaacc2240602ecd00989b695442ea543649d1a12322f52e8846b43e41f 293MB 2026-12-05 21:02:41 +0000 UTC
+rdv2-web:local-71e813a711d2 sha256:2322afb57ad55de5d6b9d628d85972567b396ea56551c79b46baae3cd0e1a496 293MB 2026-12-05 21:23:50 +0000 UTC
+rdv2-web:local-eee51190579f sha256:759b89af0eacb96ecf7913862bb0ae689028842dd19aa6f2913e57aaa6996689 293MB 2026-12-05 21:02:41 +0000 UTC
+## Pulled base/tool images (shared cache; digests pinned in the repo)
+golang:<none> sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a 365MB
+golangci/golangci-lint:<none> sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf 826MB
+hello-world:latest sha256:1e4c05b897a751332ce85c7e9449da2d93514ea2dea6dbb0e2753c9e949b2bfa sha256:1e4c05b897a751332ce85c7e9449da2d93514ea2dea6dbb0e2753c9e949b2bfa 25.9kB
+mirror.gcr.io/library/alpine:3.23 sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 13MB
+mirror.gcr.io/library/node:24-alpine sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 244MB
+nginxinc/nginx-unprivileged:1.30-alpine3.23 sha256:b3f2436575bd5be7386518084d842dac414ab4962712afa31e99e0942a56e3b2 sha256:b3f2436575bd5be7386518084d842dac414ab4962712afa31e99e0942a56e3b2 81.1MB
+node:24-alpine3.23 sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35 sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35 244MB
+otel/opentelemetry-collector-contrib:<none> sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f 529MB
+postgres:18-alpine3.23 sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5 sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5 432MB
+sqlc/sqlc:<none> sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537 sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537 143MB
+## Docker build cache
+Build Cache total=109 size=6.906GB reclaimable=38.01MB
+## Paths
+12K artifacts/private/ca
+12K artifacts/private/tls
+28K artifacts/private/build
+144K artifacts/private/environments/local-dev
+48K artifacts/private/environments/local-verify
+48K artifacts/private/environments/local-closeout
+604M node_modules
+68M apps/web/.next
+8.0K tests/e2e/test-results
+978M /root/go/pkg/mod
+548M /root/.cache/go-build
+630M /root/.local/share/pnpm/store/v10
+## Sandbox-only scratch (outside the repo)
+/tmp/build.log
+/tmp/check-pre.log
+/tmp/check.log
+/tmp/ev-dry
+/tmp/f01-after.log
+/tmp/f01-before.log
+/tmp/p01-evidence.prev.sh
+/tmp/prelim-local-dev-1f96e31
+/tmp/run-co.log
+/tmp/run-dev.log
+/tmp/run-dev2.log
+/tmp/up2.log
+## Trust stores (changed by `make trust` in this sandbox during P01)
+- System store: /usr/local/share/ca-certificates/mkcert_development_CA_222187067665653781541078823832951295393.crt (plus the regenerated system bundle)
+- NSS store: $HOME/.pki/nssdb, nickname 'mkcert development CA 222187067665653781541078823832951295393'
+- Project CA identity (public certificate):
+  subject=O = mkcert development CA, OU = root@vm, CN = mkcert root@vm
+  sha256 Fingerprint=3D:5F:48:16:FB:B6:77:3A:EC:0E:DF:C3:15:5E:96:95:98:AE:7A:5D:17:6A:10:CB:C6:02:13:D5:45:4E:09:63
+- Scoped removal after verifying that identity: CAROOT=artifacts/private/ca go run filippo.io/mkcert@v1.4.4 -uninstall (never a bare mkcert -uninstall)

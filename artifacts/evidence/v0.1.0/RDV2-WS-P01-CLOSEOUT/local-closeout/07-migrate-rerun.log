@@ -1,0 +1,10 @@
+### 2026-12-05T19:44:57-0300 $ make migrate
+ Container rdv2-local-closeout-postgres-1 Running 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+==> running the serialized migration job for local-closeout
+ Container rdv2-local-closeout-migrate-run-beffd8eb3f75 Creating 
+ Container rdv2-local-closeout-migrate-run-beffd8eb3f75 Created 
+{"time":"2026-12-05T22:44:58.656416561Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-closeout","rdv2.release.id":"local-6979222d0af3","waited_ms":0}
+{"time":"2026-12-05T22:44:58.67079578Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-closeout","rdv2.release.id":"local-6979222d0af3","applied":[],"version":1,"expected":1,"ownership_initialized":false,"lock_waited_ms":0}
+### exit=0
