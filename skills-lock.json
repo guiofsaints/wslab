@@ -1,0 +1,89 @@
+{
+  "skills": {
+    "docker-build-strategies": {
+      "commit": "ce4693b88722334625780ca8e9d54201b2d96f6d",
+      "computedHash": "4eebfd6f90d8493006d3a6d3acd8a9261ca2ab794826409ed5ab112919627df4",
+      "skillPath": "skills/docker-build-strategies/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "docker-compose-patterns": {
+      "commit": "ce4693b88722334625780ca8e9d54201b2d96f6d",
+      "computedHash": "30b01258696260c56b321af1d1ca1201710df54dad5f2e25885a327e3a325971",
+      "skillPath": "skills/docker-compose-patterns/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "golang-pro": {
+      "commit": "e03fbee5ab93d4172dedad0019211b9ca9af5ed2",
+      "computedHash": "ca252bf82fc133da30fb76264c52f04ea598456bf578991cbc859091ea13e668",
+      "skillPath": "plugin/skills/golang-pro/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "otel-collector": {
+      "commit": "845df26b4c740839442050c99f6739bedcaec3e0",
+      "computedHash": "79da77c8f0760edf65d82a8666d53d1c9e7b69009634ddd441918b1b7d709b0f",
+      "skillPath": "skills/otel-collector/SKILL.md",
+      "source": "dash0hq/agent-skills",
+      "sourceType": "github"
+    },
+    "otel-go": {
+      "commit": "1d1d154e5e27ef43fb5d1027e330aa2d699c162a",
+      "computedHash": "e9a0850fd551c46df15e8f75db3ea426a0162e6aef5b2f890c67df54e5d906d6",
+      "skillPath": "skills/otel-go/SKILL.md",
+      "source": "ollygarden/opentelemetry-agent-skills",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "28ec0d7ad085fac9a03605318684cc8faa29917b",
+      "computedHash": "4dee4ec2edcaf15a52f1a9288e35695376dfebc601a942277a96fa4eb40f1ef9",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "supabase-postgres-best-practices": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
+    },
+    "temporal-developer": {
+      "commit": "db4cbca5e5d278b99631d522ad7f93c14f20ec8f",
+      "computedHash": "927a040914bd65cee0b4864eceef6ccb338bce782eb11c7bd9182230e83e0ac7",
+      "skillPath": "SKILL.md",
+      "source": "temporalio/skill-temporal-developer",
+      "sourceType": "github"
+    },
+    "terraform-skill": {
+      "commit": "f5a195992d84c8fb075b0176d666967cd07d2081",
+      "computedHash": "fed45b5fbf7dd143f8d506f58e8ec7ab3896c6f8cc05ab45bea1a58f3c31e101",
+      "skillPath": "skills/terraform-skill/SKILL.md",
+      "source": "antonbabenko/terraform-skill",
+      "sourceType": "github"
+    },
+    "using-superpowers": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "6a9104fac7e16c3cec2bc118943aefd331cac35b4cfabd427cea4dc16337c6a5",
+      "skillPath": "skills/using-superpowers/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

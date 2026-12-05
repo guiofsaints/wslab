@@ -1,0 +1,78 @@
+# Study operations runbooks
+
+These are **implementation contracts**, not implemented commands. Attach timestamped execution evidence. Follow the [study profile](../platform/gcp-study-profile.md), [architecture](../architecture/overview.md), [acceptance](../delivery/acceptance.md), and [sources](../reference/sources.md).
+
+## Command surface
+
+| Target | Required behavior |
+|---|---|
+| `make preflight` | Read-only local/account checks; resolve inputs and report blockers |
+| `make up` | Start the local development profile |
+| `make check` | Run meaningful local checks and contract tests |
+| `make infra-plan` | Validate the bounded cloud plan and attach its cost assumptions |
+| `make infra-apply` | Run authorized new-project/state bootstrap if needed, then apply the reviewed foundation |
+| `make build` / `make publish` | Build immutable artifacts and publish them to Artifact Registry |
+| `make deploy` | Promote recorded digests/configuration through GitOps |
+| `make access` | Select a profile, check port ownership, and establish owner-only access |
+| `make verify` | Verify the selected runtime identity before recording acceptance results |
+| `make rollback` | Revert the desired release without destructive data changes |
+| `make backup` / `make restore-check` | Produce and verify a study backup in an isolated restore target |
+| `make destroy-plan` / `make destroy-study` | Preview, then perform explicitly requested exact-project teardown |
+
+No target prints secret values, tokens, private keys or raw sensitive payloads. Mutation targets must verify the locked project ID and repository identity before acting.
+
+## 1. Preflight and first deployment
+
+Check CLI identities/tools, certificate tooling, billing, IAM, APIs, quotas and organization restrictions. Resolve the private repository, unique project ID, region/zone and available GA Vertex model. Record versions and cost assumptions. No domain is required.
+
+If an input is missing, complete independent local work and report the exact blocker. Keep the affected acceptance item blocked until evidence exists; do not claim cloud completion from local results. There is no fixed delivery timeline.
+
+Use `make up` and `make check` before cloud deployment. Bootstrap only the new project/state bucket, then apply the foundation. Confirm private nodes, a single bounded node, private application Services and no unintended load balancer. Deploy dependencies in order. Record resource identifiers, digests, the study-created GitHub deploy-key ID/fingerprint, and study release workflow/configuration identifiers for later scoped disposal.
+
+## 2. Access and health
+
+Use explicit `PROFILE=local` or `PROFILE=gcp-study` for `make access` and `make verify`. Both use port 8443. Check its listener ownership, then stop only the recorded study Compose listener or port-forward when switching. An unknown listener is a blocker, never a reason for a broad process kill. Every forward binds to `127.0.0.1`.
+
+Before verification, compare `/version` profile/project/release identity with direct inspection of the selected Compose project or locked Kubernetes context. A local response cannot satisfy cloud acceptance. Verify browser trust at `https://localhost:8443`, the exact issuer/redirects and the internal trusted JWKS/backchannel path. Do not bypass certificate checks.
+
+Verify API health/version routes and JSON discovery responses at `https://localhost:8443/.well-known/oauth-protected-resource/mcp` and `/auth/realms/rdv2/.well-known/openid-configuration`. Test the RFC 8414 alias when required by the selected client; no metadata route may fall through to Next page HTML. Follow the [edge routing contract](../platform/gcp-study-profile.md#private-https-and-identity).
+
+Verify liveness, readiness, authenticated API access and authorized MCP access. Liveness must not depend on external models; readiness checks required dependencies. Health responses expose no sensitive data. Administrative consoles retain authentication and owner-only forwards.
+
+## 3. Deployment and rollback
+
+Publish once and promote the same digest. Record application, migration, workflow, agent/prompt, tool-schema and configuration versions. Run compatible migrations once under a migration identity; never launch destructive schema contraction as part of routine rollback.
+
+For rollback, identify the last accepted release, revert desired state in Git, synchronize Argo CD and verify health plus the business journey. Preserve any worker code needed by in-flight workflows. [Argo CD automated sync](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/) requires rollback to be handled consistently with the declared desired state.
+
+Code rollback does not undo committed data or external effects. Record any compensation separately. The study must use synthetic data and controlled actions.
+
+## 4. Dispatcher restart and zero test
+
+Start with the dispatcher at zero. Commit a business change and outbox record, observe KEDA activation, and verify workflow creation and final completion. Outstanding leased records must continue contributing to the scaler signal. Interrupt the dispatcher after claiming work, let its lease expire and confirm safe retry with the same workflow identity. Verify no duplicate business effect, then observe return to zero after cooldown.
+
+Keep the workflow worker running throughout. Record actual timestamps and replica counts; do not infer zero from a configuration file or claim that the node stopped billing.
+
+## 5. Backup and restore check
+
+Execute the single [coordinated maintenance procedure](../platform/release-and-recovery.md#logical-backup-and-restore). It records and pauses only the study's Argo auto-sync/self-heal and KEDA controls, drains/stops application and migration writers, Keycloak and Temporal Server, verifies quiescence, then dumps `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` sequentially. A mandatory cleanup/finally path restores recorded replicas and controller settings in dependency order even when dumping fails. Do not disable unrelated applications.
+
+Restore into an isolated temporary PostgreSQL target, using at most the additional 10 GiB PVC. Validate expected schema, synthetic row counts and representative records. Never overwrite the live study database to test restoration. Remove only the explicitly identified temporary target afterward.
+
+This proves logical restore, not PITR, HA or production recovery objectives. Exclude CA root private keys and access tokens from archives; protect dumps/recovery secrets outside Git.
+
+## 6. Incident evidence and cost checks
+
+Capture release ID, execution ID, relevant trace IDs, sanitized logs, pod events and outstanding outbox state. Correlate API, MCP, workflow and tool activity in the development LGTM backend. Check the durable audit and consumption records independently of sampled telemetry.
+
+Compare the current resource inventory with the fixed envelope. Report unexpected disks, load balancers, node count, model calls or retention growth. Billing records can arrive later than the study execution; label estimates and actual charges separately. Never interpret a missing billing row as zero cost.
+
+## 7. Destroy after the study
+
+`make destroy-plan` is non-destructive. List the exact project ID/number, resources, state/backups, required exports, recorded GitHub deploy-key ID/fingerprint and study workflow/configuration changes. Reject an unknown project, display-name-only target or environment-lock mismatch.
+
+`make destroy-study` requires an explicit owner request and exact-ID confirmation. Finishing the study never authorizes deletion. Verify local exports first. Disable only the recorded study publication/deployment workflows or study configuration needed to prevent subsequent releases. Validate the repository ID and deploy-key fingerprint, then revoke exactly that recorded key; an already absent key is reported, and a mismatch stops that action. Verify revocation without altering unrelated keys or general test workflows.
+
+Delete only the locked disposable GCP project after warning that its state, secrets and backups will become unavailable. Report pending deletion honestly and verify that the GitHub repository remains intact.
+
+Preserve the private GitHub repository, local source, local evidence and unrelated cloud resources. Do not delete or disable the billing account. Provide a separate optional procedure to remove the project's local CA trust and private material, without affecting other development CAs. Record the final inventory and any remaining costs/resources; do not promise billing has instantly reached zero.

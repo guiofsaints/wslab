@@ -1,0 +1,90 @@
+# Observability and FinOps
+
+## Three separate records
+
+| Record | Purpose | Storage behavior |
+| --- | --- | --- |
+| Telemetry | Diagnose behavior, latency, failures and queues | May be sampled; bounded retention |
+| Audit | Establish who requested, approved and executed which action | Durable product records; no trace-sampling dependency |
+| Usage ledger | Measure model/tool consumption and attributed cost | Durable, deduplicated events; estimates distinguished from reconciled cost |
+
+Implement all three. Do not use sampled traces as a billing or authorization ledger.
+
+## Study backend
+
+Use the official Grafana OpenTelemetry development bundle as one self-hosted deployment for the study. Pin a released image digest, inspect its exact backend composition, and use its included Collector, metrics, log, trace and visualization services. Disable optional privileged eBPF/host instrumentation. Provision dashboards as code and replace default administrative credentials.
+
+This image is explicitly intended for development, demonstrations and testing. A persistent volume does not make it a production observability deployment. The production roadmap replaces it with an appropriately sized supported topology.
+
+Use the study profile's 10 GiB telemetry PVC and short configured retention, initially 24 hours where the selected backend supports it. Verify the actual retention settings; do not assume one environment variable controls every backend. Keep log volume and payload sizes bounded. Export selected evidence locally before deleting the project.
+
+## Instrumentation contract
+
+Initialize the Go OTel SDK in the API, worker and dispatcher composition roots before constructing instrumented clients/servers. Use the selected Go HTTP, database and Temporal integrations plus explicit application spans; keep exporters out of capability domain code. Initialize Next server instrumentation through its supported instrumentation entry point before handling requests. Export both runtimes' OTLP to the private collector and flush on graceful shutdown. Emit structured logs with trace/execution correlation and no raw authorization headers or prompts.
+
+Give Next and the Nginx entry separate service identities and record both image versions. Nginx access/error logs and its probes must remain distinguishable from Next rendering and Go request handling. Browser OTLP export is not a mandatory dependency: do not expose the collector or credentials to the browser. Correlate the reference journey through its Go API traces and execution IDs, with Next server spans for the actual page requests. Do not fabricate a single continuous browser-to-worker trace where no browser instrumentation exists.
+
+Common resource attributes: `service.name`, `service.version`, environment, deployment/release ID. Execution attributes: execution ID, agent version, workflow identity, tool name/version, model/provider, attempt, bounded outcome/error code. Use current supported semantic conventions and record their version.
+
+Propagate context through HTTP and the outbox into workflow activities. Long-lived waits use linked spans and execution correlation rather than a single permanently open span. Never treat baggage as a trusted tenant authorization source.
+
+Capture:
+
+- API request rate, latency and error classes.
+- Outbox pending/inflight/dead counts and oldest undelivered age.
+- Dispatcher replicas, claims, retries and delivery latency.
+- Workflow state transitions, approval/timer waits and activity failures.
+- Model latency, real request attempts, input/output usage and budget stops.
+- Business success, rejection, expiry, failure and human intervention.
+
+Avoid putting tenant, execution or user IDs into every metric label. Use traces/audit/ledger queries for high-cardinality investigations.
+
+## Health semantics
+
+Liveness means the process is functioning; it must not restart the whole application because a model provider is unavailable. API readiness verifies its required database/schema path. It may still accept durable commands into the outbox while Temporal is temporarily unavailable. Worker readiness verifies its registration/connection path. A dispatcher at zero replicas is an expected state, not an incident by itself.
+
+The one-replica web pod has independent private probes for the Next process and Nginx sidecar; its readiness requires both containers to be ready. Public `/health/live`, `/health/ready` and `/version` remain routed to Go and must not be reused as the containers' own liveness checks. Exercise a Next failure and an entry failure separately so an API success cannot hide a broken web surface.
+
+Create three small dashboards:
+
+1. **Reference journey:** requests, state outcomes, latency, model calls and approval waits.
+2. **Platform health:** service readiness, outbox age/dead rows, worker status, restarts and resource use available from the selected collection profile.
+3. **Study cost and usage:** configured infrastructure estimate, model/tool usage events, estimation status and bounded activity.
+
+At least one dashboard panel, one trace query and one log query must return data from a known remote execution. An empty dashboard does not pass.
+
+## Cost controls
+
+The owner supplied no numeric cost ceiling. Before apply, record a current region-specific estimate for the fixed profile: VM, GKE management, disks, NAT/IP, registry/storage, expected egress and expected model calls. Show the hourly baseline and usage-based rates with date, currency, source and assumptions. Track cumulative estimated or actual cost from observed resource uptime and measured consumption; do not assume a fixed study duration. Do not invent exact prices or describe an estimate as owner-approved.
+
+Enforce the profile's single node, single cluster, PVC caps, dispatcher maximum of one, short retention, and bounded model concurrency/calls/tokens. Do not purchase commitments or reservations. Do not assume billing free credits are available or cover compute.
+
+Include the aggregate Next Node and Nginx sidecar requests, limits and observed consumption in the existing web workload's resource inventory. The frontend migration does not add an allowed replica or expand node capacity. Preserve separate container attribution while avoiding double-counting the shared pod or node cost.
+
+Apply ownership/environment labels to resources. Keep a generated inventory linking resources to their provisioning owner and teardown path.
+
+If a numeric alert amount and permissions are available, create an explicitly project-scoped budget and verify its configuration. Otherwise mark the alert item conditional, not silently completed. Alerts-only budgets do not enforce a universal cap; service-specific spend-cap features must be evaluated separately rather than assumed to cover GKE.
+
+Billing export and OpenCost integration are optional follow-ons outside the agreed study scope. Actual billing can lag; mark current charts as estimated or pending actual records with timestamps. FinOps acceptance requires the bounded inventory, dated estimate and real product usage. A fully reconciled monthly cloud bill remains a later capability and is not a prerequisite for completing this study.
+
+## Usage ledger
+
+Use a stable usage-event key and provider request identity when available. Record provider/model, model configuration version, input/output units, attempt, execution, rate-table source/version, currency, cost estimate and reconciliation state. Record uncertain timed-out attempts explicitly. A retry that makes a new paid call is a new consumption attempt; repeated ingestion of one response is not.
+
+Display mock usage separately from live-provider usage. Do not manufacture paid cost for the mock adapter. Price charged to a customer remains outside this study.
+
+Measure cost per successful reference outcome as an analysis metric, including failed attempts. The business claim of superior efficiency remains a hypothesis for later evaluations.
+
+Technical instrumentation configuration, dashboard definitions and code comments are written in English. Analysis and delivery reports addressed to Gui are written in pt-BR, including report files; retain quoted metric names, commands and raw evidence unchanged.
+
+## Sources
+
+- [Official development bundle](https://github.com/grafana/docker-otel-lgtm)
+- [OTel sensitive-data handling](https://opentelemetry.io/docs/security/handling-sensitive-data/)
+- [OpenTelemetry Go instrumentation](https://opentelemetry.io/docs/languages/go/instrumentation/)
+- [Next.js OpenTelemetry instrumentation](https://nextjs.org/docs/app/guides/open-telemetry)
+- [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
+- [GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai)
+- [GCP budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets)
+- [GKE pricing](https://cloud.google.com/kubernetes-engine/pricing)
+- [FinOps unit economics](https://www.finops.org/framework/capabilities/unit-economics/)

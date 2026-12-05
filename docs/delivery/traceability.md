@@ -1,0 +1,47 @@
+# Requirement traceability
+
+**Every mapped requirement is currently planned.** Gate references describe intended verification, not passed tests. Use the exact gates in [acceptance](acceptance.md), tasks in the [implementation plan](implementation-plan.md), and observed results in the [evidence index](../execution/evidence-index.md).
+
+## Business intent to reference implementation
+
+The full requirements and sources are in [business context](../product/business-context.md). Every row is a partial study demonstration or a deferred product requirement; none establishes complete product coverage.
+
+| Requirement | Acceptance gates | Tasks | Study coverage / remaining vision |
+| --- | --- | --- | --- |
+| BUS-001 Domains | WS-01 | T04, T06, T08 | One follow-up; other domain journeys deferred. |
+| BUS-002 Conversation | WS-01 | T06, T08 | Request/approval UI; complete conversational experience deferred. |
+| BUS-003 Autonomy | AI-02, SEC-03 | T05 | Bounded agent plus mandatory human approval; configurable policies deferred. |
+| BUS-004 Orchestration | RUN-01, RUN-02, RUN-03 | T05, T08 | One durable journey; general orchestration deferred. |
+| BUS-005 Coexistence | WS-02, CON-01 | T04, T08 | Contracts only; CON-01 and live CRM connectors deferred. |
+| BUS-006 API/MCP | WS-02, MCP-01 | T04, T08 | One capability and verified client profile; broader catalog deferred. |
+| BUS-007 Personalization | AI-01, AI-02 | T05, T08 | Versioned agent definition; configurable builders/custom objects deferred. |
+| BUS-008 Shared capabilities | DX-01, WS-02 | T01, T04, T08 | Public module boundary; shared business engines deferred. |
+| BUS-009 Customer context | SEC-02, REC-01 | T04, T09 | Synthetic contacts and recovery; full CRM/knowledge/memory deferred. |
+| BUS-010 Identity/privacy | PLT-04, SEC-01, SEC-02, SEC-03 | T03, T04, T05 | Concrete isolation/approval checks; complete privacy lifecycle deferred. |
+| BUS-011 Consumption | FIN-02, AI-02 | T05, T06 | Durable usage and limits; commercial charging deferred. |
+| BUS-012 Customer zero | DX-02, WS-01 | T01, T06, T10 | Owner-operated reference experience; organization-wide adoption deferred. |
+| BUS-013 Automation | DX-03, PLT-02, REL-01 | T02, T04, T07 | One reproducible deployment path; broader fleet automation deferred. |
+| BUS-014 Outcomes | AI-01, OBS-02, FIN-02 | T05, T06, T08 | Observable live execution; comparative efficiency claims unproven. |
+| BUS-015 Explicit debt | DX-02, DOC-01 | T00, T01, T10 | Decision/status records; unresolved business decisions remain open. |
+
+## Explicit user delivery requirements
+
+| Requested foundation | Acceptance gates | Tasks |
+| --- | --- | --- |
+| New private GCP study, self-hosted tools, quality-gated completion without a fixed timeline | PLT-01, PLT-02, PLT-03, PLT-04, PLT-05, DOC-01 | T00, T02, T03, T10 |
+| Repository, packages, local development, engineering harness/skills playbooks, docs | DX-01, DX-02, DX-03, DOC-01 | T01, T04, T10 |
+| Web, API, MCP, capability and minimal design | WS-01, WS-02, MCP-01 | T04, T06, T08 |
+| Authentication and authorization | SEC-01, SEC-02, SEC-03 | T04, T05, T08 |
+| Product harness and durable execution | AI-01, AI-02, RUN-01, RUN-02, RUN-03 | T05, T08 |
+| Health, monitoring, OpenTelemetry | OBS-01, OBS-02, OBS-03 | T06, T08 |
+| FinOps | FIN-01, FIN-02; FIN-03 and FIN-04 conditional | T00, T02, T05, T06 |
+| Release, deployment, rollback and restore | REL-01, REL-02, REC-01 | T07, T09 |
+| Selective scale to zero | SCL-01 | T05, T08 |
+| IaC and portability direction | PLT-02; PORT-01 deferred | T02, T10 |
+| Destruction support | LIFE-01; LIFE-02 owner-invoked later | T10 |
+
+T08 integrates remote evidence; T09 proves rollback/restore; T10 determines the final claim. Conditional items do not become mandatory by implication. A missing mandatory gate produces `PARTIAL-BLOCKED`; completion is determined by verified evidence, regardless of elapsed delivery time. Follow the [roadmap](../product/product-roadmap.md) for deferred scope.
+
+## Application stack and foundation ownership
+
+SRC-UFOUNDATION and SRC-USTACK refine the delivery into a reusable local/cloud foundation with Go ports/adapters, pnpm/Next.js web and repeatable capability onboarding. DX-01/02/03, WS-01/02, MCP-01 and DOC-01 carry this evidence; the existing mandatory gate set remains intact. Technical docs/code/comments are English; owner-facing reports and assessments are pt-BR. See [the stack](../architecture/technology-stack.md).

@@ -1,0 +1,112 @@
+# Maestro and Durable Execution
+
+## Purpose
+
+Build one small, bounded Go runtime harness as a reusable foundation example. Keep its definition and prompt versioned under `agents/followup-assistant/`. Its outcome is an approved customer-service follow-up against synthetic data; this validates the platform and does not implement the business product or a general Agent Builder.
+
+Engineering-agent instructions are a separate concern in [the engineering harness](../engineering/agent-harness.md).
+
+## Required provider modes
+
+| Mode | Purpose | What it proves |
+| --- | --- | --- |
+| `mock` | Deterministic tests and local development | Contract, policy, and lifecycle behavior only |
+| `vertex` | One configured live GA model through the Google Gen AI Go SDK | Real provider access, model/tool interaction, usage and telemetry |
+
+Select the actual model identifier during preflight and record it. Use ADC locally and GKE workload identity remotely. Keep inference behind a `ModelProvider` interface; MCP is the tool/context protocol, not the inference API.
+
+If live inference is unavailable, preserve a useful mock environment but leave the live acceptance gate blocked. The UI must display which mode is executing.
+
+## Bounded agent definition
+
+The study defaults are implementation limits, not commercial plan limits:
+
+| Limit | Default |
+| --- | --- |
+| User instruction | 4000 characters |
+| Model calls per execution | 3 |
+| Tool calls per execution | 3 |
+| Combined decision steps | 6 |
+| Model output tokens per call | 512 |
+| Model call timeout | 30 seconds |
+| Proposal preparation deadline | 90 wall-clock seconds from first preparation start, including retries/backoff/restarts; later human/timer waits are separate |
+| Human approval timeout | 300 seconds |
+| Concurrent live agent executions | 1 in the study profile |
+
+Also enforce a maximum aggregate token/cost reservation from the selected model's recorded rate table when available. Do not fabricate cost precision if a provider does not return enough usage information. Expose an explicit unknown estimate and rely on hard call/token bounds.
+
+Budgets are durable per execution. Atomically reserve a model/tool attempt and its remaining step/token allowance before invoking it. Persist the preparation deadline once; restarting an activity does not reset it. A reserved attempt with an uncertain outcome still consumes budget. Disable hidden provider-SDK retries or route every actual network attempt through the same accounting. Persist successful bounded results so replay can reuse them without another paid call. If a crash loses a provider response, record the uncertainty and consume another remaining attempt only if policy permits; never grant a fresh full budget.
+
+For this study, run one application worker replica with `maxSurge: 0` and `maxUnavailable: 1`, and configure the SDK's maximum concurrent activity executions to one. Keep all live inference in that activity path. Use durable execution/attempt claims to prevent retries or replacement overlap from invoking the same attempt twice. If another invocation path is introduced, it must share the budget claim and a single live-model slot rather than bypass these limits. A replica count alone is not a distributed lock.
+
+## Minimal interfaces
+
+Implement provider-neutral Go types and ports in `internal/platform/maestro`. Shared Go primitives live under `internal/platform/{identity,database,telemetry,maestro,testsupport}`. The reference capability exposes its public contract in `capabilities/customer-service/public.go`, with domain, application, ports and adapters separated beneath that capability. SDK/provider details belong in adapters and composition roots.
+
+The following is a contract sketch, not a complete source file. Import `context` from the standard library and use the agreed identity value type without SDK dependencies in the interface:
+
+```go
+type ModelProvider interface {
+    Generate(ctx context.Context, input ModelInput) (ModelResult, error)
+}
+
+type ToolInvoker interface {
+    Invoke(ctx context.Context, auth AuthContext, call ValidatedToolCall) (ToolResult, error)
+}
+```
+
+`ModelInput` includes the versioned prompt, bounded context, allowed tool descriptors and remaining budgets. `ModelResult` includes validated text/structured output, requested tool calls, provider request identity where available, and usage. Define these application types before implementing adapters. HTTP uses the versioned OpenAPI 3.0.3 contract; generated HTTP DTOs and MCP wire types are mapped at adapter boundaries rather than imported into the domain.
+
+Use the official MCP Go SDK for external tool exposure and the verification client. Its typed tool helper can infer schemas, but explicit constraints and API/MCP parity tests must cover required/optional fields, lengths, enums, ranges and error behavior. Do not assume a generated Go DTO retains every OpenAPI validation rule. Record the negotiated protocol lifecycle: discovery and tool calls must work for the selected version, without hard-coding a legacy `initialize` handshake as a universal requirement.
+
+Use a trusted in-process `ToolInvoker` calling the capability's public service for this first runtime. Independently prove external API/MCP parity. Do not insert internal network calls merely to label the architecture MCP First.
+
+The model can request an authorized contact read and propose follow-up content. It cannot approve, change tenant, choose arbitrary URLs, execute shell commands, change infrastructure, or expand its tool list. Treat model output as untrusted input to validation and policy.
+
+## Go workflow boundaries
+
+Use the official Temporal Go SDK. Workflow code controls durable sequencing, signals and timers. It must remain deterministic: use SDK workflow time, sleep, goroutines, channels and selectors instead of native equivalents; do not depend on randomized map iteration. Model calls, PostgreSQL operations, HTTP/MCP calls and other external effects execute in activities.
+
+Keep workflow-facing payloads stable and bounded. Ordinary activities use `context.Context`, propagate cancellation and call the shared application services/ports. Use Temporal's replay-aware workflow logger inside workflows; use structured `log/slog` and OTel Go instrumentation for application/adapter execution. Correlate workflow, execution, attempt and trace identifiers without duplicating effects or charging usage on replay.
+
+Pin and verify SDK activity-concurrency and workflow start/reuse options. Keep the worker and durable attempt-claim rules above; changing language does not weaken execution-wide budgets, single-effect guarantees or the approval authorization model.
+
+## Workflow sequence
+
+1. API/MCP validates the caller, input, tenant, and idempotency key; records the execution and `workflow.start` outbox command atomically.
+2. KEDA activates the Go dispatcher from the persisted backlog. It starts the stable Temporal workflow and acknowledges delivery. Configure closed-workflow ID reuse to reject duplicates and running-workflow conflict to fail; confirm the expected existing workflow identity before treating a repeated start as delivered. Keep PostgreSQL deduplication beyond Temporal history retention.
+3. The warm Go worker runs an activity that loads authorized context and invokes the bounded Maestro. All model/tool network and database calls occur in activities, not deterministic workflow code.
+4. Persist the proposal as an immutable revision with `approval_expires_at`, audit the transition, and update the execution projection to `awaiting_approval`.
+5. Wait durably for the decision signal or 300-second expiry. The browser connection and initiating access token may expire without losing the execution.
+6. The owner approves/rejects through the registered web client. The API re-checks current permissions, records the exact revision-bound decision and outbox command in one transaction.
+7. The dispatcher signals the workflow. Both signal and timeout paths invoke the same transactional decision/expiry resolver. A valid decision accepted before the stored deadline remains valid when its signal arrives afterward; the timeout checks the database before establishing expiry. Rejection/expiry terminates without a follow-up.
+8. For approval, wait until the requested `dueAt` if it remains in the future. Re-check current authority before the effect.
+9. Commit the follow-up once using an execution-scoped unique key. Record success, audit and the final product projection.
+
+No external email, CRM mutation, or message delivery is performed in this reference slice. The UI explicitly describes the action as a record inside the study platform.
+
+## Persistence and credential rules
+
+Workflow inputs/signals carry opaque references, validated identity identifiers and bounded metadata. Do not persist bearer/refresh tokens, provider keys, root credentials, or full customer documents in workflow history. Activities obtain current credentials from the runtime's identity/secret mechanism.
+
+Authorization after a wait is the intersection of current membership, resource policy, initial delegated scope and agent allowlist. A user's later promotion must not silently broaden an existing delegation; revocation must prevent the pending effect.
+
+## Retry and version behavior
+
+Use bounded retries for transient failures and non-retryable errors for invalid input, denied permission, expired approval and policy rejection. Provider timeouts may have already incurred cost: retain an uncertain attempt record and do not retry without bounds.
+
+Do not hot-reload the agent definition during an execution. Record its version at start. Keep workflow code replay-compatible during the study release/rollback exercise; full worker-version migration remains a later roadmap item.
+
+Test duplicate start before and after workflow completion, duplicate decision, conflicting decision, stale proposal revision, decision accepted before deadline but delivered afterward, worker restart during approval, real timer continuation, and a permission revoked before final execution. Also crash/retry during a model call and verify that reservations, total call limits and the preparation deadline do not reset. Temporal time-skipping tests complement, but do not replace, the remote restart demonstration.
+
+## Sources
+
+- [Small self-hosted Temporal deployment](https://docs.temporal.io/self-hosted-guide/small-deployment)
+- [Temporal Go workflow determinism](https://docs.temporal.io/develop/go/workflows/basics)
+- [Temporal Go testing](https://docs.temporal.io/develop/go/best-practices/testing-suite)
+- [Temporal Go client options](https://pkg.go.dev/go.temporal.io/sdk/client)
+- [Google Gen AI Go SDK](https://github.com/googleapis/go-genai)
+- [MCP Go lifecycle and authorization](https://go.sdk.modelcontextprotocol.io/protocol/)
+- [MCP Go tool schemas](https://go.sdk.modelcontextprotocol.io/server/)
+- [OpenTelemetry Go](https://opentelemetry.io/docs/languages/go/)
+- [Contract definitions](contracts.md)
