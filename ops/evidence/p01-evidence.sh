@@ -233,9 +233,10 @@ alt_principal() {
     "config/environments/$ENV_ID.yaml" >"$rec"
   out="$(ENV=$id make up 2>&1)"; rc=$?
   rm -f "$rec"
-  printf '%s\n' "$out" | strip | tail -2
+  printf '%s\n' "$out" | strip | tail -3
   ((rc != 0)) || { echo "FAIL: unsupported principal accepted"; bad=1; }
-  grep -qF "environment record $rec is invalid" <<<"$out" || { echo "FAIL: not rejected by record validation"; bad=1; }
+  grep -qF "environment record $rec is invalid" <<<"$out" && grep -qF "principals must be rdv2_app_runtime" <<<"$out" ||
+    { echo "FAIL: not rejected by record validation for the principal"; bad=1; }
   if docker ps -a --format '{{.Names}}' | grep -q "^rdv2-$id-" || docker volume ls -q | grep -q "^rdv2-${id}_" ||
     [[ -e "$PRIV/environments/$id" ]]; then
     echo "FAIL: runtime state was created for $id"; bad=1
