@@ -43,7 +43,7 @@ P01 implemented the local part of this contract with the names fixed by the P01 
 | --- | --- | --- |
 | `make preflight` | `make doctor` | Toolchains, Docker, CA, port 8443; no cloud calls |
 | `make up` | `make bootstrap`, `make trust`, `make up ENV=<id>`, `make migrate`, `make status`, `make logs`, `make down` | Explicit environment selection; `down` keeps volumes |
-| `make check` | `make check`, `make generate`, `make check-generated` | Plus `make smoke`, `make test-integration`, `make test-e2e` |
+| `make check` | `make check`, `make generate`, `make check-generated` | Plus `make smoke`, `make test-integration`, `make test-entry`, `make test-e2e` |
 | `make build` | `make build` | Local images only; `make publish`/`deploy` do not exist yet |
 | `make infra-*`, `access`, `verify`, `rollback`, `backup`, `restore-check`, `destroy-*` | not implemented | Owned by P06-P08; not advertised as working |
 

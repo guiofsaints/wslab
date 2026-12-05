@@ -1,0 +1,56 @@
+# Test-only Compose project for the entry header-policy check (make test-entry).
+# Runs the real built entry image and nginx.conf in front of an echo upstream
+# that answers as both `api` and `web`, on a private network with no published
+# ports. The project is task-owned and removed after the test (no volumes).
+name: rdv2-entrytest
+x-go: &go
+  image: golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+  working_dir: /src
+  user: "${RDV2_HOST_UID}:${RDV2_HOST_GID}"
+  environment:
+    GOTOOLCHAIN: local
+    GOFLAGS: -mod=mod
+    GOPROXY: "off"
+    GOMODCACHE: /gomodcache
+    GOCACHE: /tmp/gocache
+    CGO_ENABLED: "0"
+    RDV2_CA_FILE: /ca/rootCA.pem
+    RDV2_ENTRY_HOST: entry
+  volumes:
+    - ./:/src:ro
+    - ${RDV2_GOMODCACHE:?}:/gomodcache:ro
+    - ${RDV2_CA_PUBLIC:?}:/ca/rootCA.pem:ro
+
+services:
+  upstream:
+    <<: *go
+    command: ["go", "run", "./tests/entry/echoupstream"]
+    networks:
+      default:
+        aliases: [api, web]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+
+  entry:
+    image: rdv2-entry:${RDV2_RELEASE_ID:?}
+    pull_policy: never
+    volumes:
+      - ${RDV2_TLS_DIR:?}/entry.pem:/etc/nginx/tls/entry.pem:ro
+      - ${RDV2_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
+    depends_on:
+      upstream: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/entry-health"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  tester:
+    <<: *go
+    command: ["go", "test", "-count=1", "-tags", "entry", "-v", "./tests/entry/"]
+    depends_on:
+      entry: { condition: service_healthy }
+    profiles: [tools]

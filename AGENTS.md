@@ -2,9 +2,11 @@
 
 ## Mission and authority
 
-Deliver the reusable foundation with local and private, disposable GCP walking skeletons in [README.md](README.md). The owner authorized this project work and scoped deployment. Continue reversible implementation, targeted fixes, creation of the new private repository, and deployment into the resolved new study project without repeated permission questions. Ask only for a genuinely missing target/input, a real access or approval gate, destructive work on existing resources, or expansion outside the documented resource envelope.
+Deliver the reusable foundation with local and private, disposable GCP walking skeletons in [README.md](README.md). The owner authorized this project work and scoped deployment. Continue reversible implementation and targeted fixes in the existing repository without repeated permission questions; cloud deployment waits for the local acceptance gate (see the note below). Ask only for a genuinely missing target/input, a real access or approval gate, destructive work on existing resources, or expansion outside the documented resource envelope.
 
 Complete the agreed scope as soon as possible without compromising quality. There is no delivery deadline or fixed duration target. Use dependency-ready parallel work and early verification to reduce avoidable delay; never omit mandatory evidence to finish sooner.
+
+> **Current state (2026-12-05, RDV2-WS-P01 closeout):** the implementation repository already exists: the private <https://github.com/guiofsaints/rdv2-lab> (`github:1485075807`). Do not create a new `rdv2` repository. Work is local-first: the [roadmap gates](ROADMAP.md) put no GCP project, paid provisioning, registry publication or remote deployment before the P06 local acceptance gate and P07; earlier wording about creating a new repository or parallel cloud setup is superseded. Check [execution status](docs/execution/status.md) for the current branch and gate.
 
 The owner's latest instruction prevails over these documents. Business sources express intent; ADRs select study implementation defaults. Never present a proposed default as a historical business decision.
 
@@ -127,7 +129,7 @@ Use the procedures in [the skill catalog](docs/engineering/skill-catalog.md) by 
 
 ## Boundaries
 
-- Work only in the new `rdv2` repository and the exact generated study project ID. Never infer the target from the CLI's current project.
+- Work only in the existing `rdv2-lab` repository and, from P07, the exact generated study project ID. Never infer the target from the CLI's current project.
 - Preserve pre-existing user files and changes. Do not overwrite another repository called `rdv2`.
 - Keep all application services private. Bind forwarded ports to `127.0.0.1`.
 - Use synthetic customer data only.
@@ -141,7 +143,7 @@ Use the procedures in [the skill catalog](docs/engineering/skill-catalog.md) by 
 
 Follow [the technology stack](docs/architecture/technology-stack.md): Go with ports and adapters for backend workloads; pnpm for Next.js/React/TypeScript/shadcn/ui/Tailwind and JS/TS tooling; native Go Modules for Go. Demonstration capabilities validate the foundation rather than implementing the commercial product.
 
-Use small dependency-ready tasks. Parallelize cloud setup and application work where they do not share mutable state. Assign one writer to shared contracts, dependency lockfiles, and each IaC state. Never run concurrent applies against the same state.
+Use small dependency-ready tasks. Parallelize independent local work where it does not share mutable state; cloud setup starts only at P07, after the P06 local gate. Assign one writer to shared contracts, dependency lockfiles, and each IaC state. Never run concurrent applies against the same state.
 
 Implement the required command contract in [the harness](docs/engineering/agent-harness.md). Keep business rules in capability application services; API, MCP, and trusted worker adapters call those services. Put cloud/provider specifics in adapters and deployment configuration.
 

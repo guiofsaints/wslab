@@ -2,7 +2,7 @@
 
 **Status:** Accepted for the foundation (RDV2-WS-P01, 2026-12-05). The record format, naming rules and validation are **implemented and verified locally** (see [P01 evidence](../../execution/evidence-index.md)). Lifecycle automation (create/update/expire/teardown), cloud realization and the proposed TTL values remain **planned** for P06/P07/P08.
 
-**Numbering note:** this is the next free number in the checkout. The project instructions mention ADRs 0013-0016 for API governance that are not present in this repository; if those documents are recovered they must be renumbered or this record re-linked, without rewriting either history.
+**Numbering note:** this is the next free number in the checkout and it is kept. The project instructions cite ADRs 0013-0016 (API governance) and `docs/architecture/api-governance.md`, which are not in this repository or in the owner sources supplied to P01. Their provenance is an **unresolved question** for the owner (closeout 2026-12-05): no record is renumbered and no placeholder is created until their origin and content are known.
 
 ## Context
 
@@ -44,6 +44,8 @@ Each environment owns its application database. The local init script marks a ne
 - writes the immutable ownership row once after the migrations (an UPDATE trigger rejects changes).
 
 Readiness, run as the least-privileged runtime principal, reports `ownership_missing`/`ownership_mismatch` as not ready.
+
+**Supported principals (closeout correction, 2026-12-05):** the versioned migrations grant privileges to the fixed roles `rdv2_app_runtime` and `rdv2_migrator`. `rdv2.environment/v1` therefore accepts only those names in `isolation.database.runtimePrincipal`/`migrationPrincipal`; any other value is rejected at record validation, before a container, volume or private file is created. Per-environment isolation in P01 comes from one database server per environment. A shared database server (several environments on one cluster) would need per-environment principal names, which requires a new migration that grants to the selected principal and an ADR on how existing environments adopt it; that is not designed yet.
 
 ### Proposed lifecycle values (not active)
 

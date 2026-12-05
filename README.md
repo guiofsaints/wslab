@@ -38,6 +38,7 @@ make up ENV=local-dev                # postgres -> serialized migration -> api/w
 make status ENV=local-dev
 make smoke ENV=local-dev             # TLS-verified edge checks and negative routes
 make test-integration ENV=local-dev  # migration lock, ownership and readiness on synthetic databases
+make test-entry ENV=local-dev        # entry trust-header policy against an echo upstream
 make test-e2e ENV=local-dev          # Chrome against the production images, TLS verification on
 ```
 

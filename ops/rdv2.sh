@@ -421,6 +421,21 @@ cmd_test_integration() {
   compose --profile tools run --rm --no-deps tester go test -count=1 -tags integration ./tests/integration/... -v "$@"
 }
 
+cmd_test_entry() {
+  # Header-policy check of the built entry image against an echo upstream in a
+  # separate task-owned project; never touches the selected environment.
+  prepare_runtime
+  # -p is mandatory: the env file sets COMPOSE_PROJECT_NAME for the selected
+  # environment, and that must never be the target of this test project.
+  local ec=(docker compose -p rdv2-entrytest --project-directory "$ROOT" -f platform/local/entry-test.compose.yaml --env-file "$COMPOSE_ENV")
+  local rc=0
+  RDV2_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" up -d --wait --wait-timeout 180 upstream entry || rc=$?
+  if ((rc == 0)); then
+    RDV2_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" --profile tools run --rm --no-deps tester || rc=$?
+  fi
+  RDV2_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" --profile tools down >/dev/null 2>&1 || true
+  return "$rc"
+}
 cmd_test_e2e() {
   prepare_runtime
   mkdir -p "$ENV_DIR/e2e"
@@ -449,6 +464,7 @@ main() {
     web-boundary) cmd_web_boundary ;;
     test-integration) cmd_test_integration "$@" ;;
     test-e2e) cmd_test_e2e "$@" ;;
+    test-entry) cmd_test_entry ;;
     compose) prepare_runtime; compose "$@" ;; # operator passthrough for the selected environment
     *) die "unknown command: $cmd (see make help)" ;;
   esac

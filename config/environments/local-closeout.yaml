@@ -1,0 +1,60 @@
+# Materialized local workspace environment record (non-secret).
+# Fresh-storage target for the RDV2-WS-P01-CLOSEOUT acceptance rerun (new, task-owned volume). Selected with `make up ENV=local-closeout`. Consumed by the API at startup,
+# by /version, by the migration runner and by the command layer.
+schemaVersion: rdv2.environment/v1
+status: materialized
+id: local-closeout
+kind: local
+configVersion: "2026-12-05.1"
+owner:
+  # Immutable GitHub repository ID; survives renames, not transfers to a new repository.
+  repositoryKey: github:1485075807
+  repository: github.com/guiofsaints/rdv2-lab
+source:
+  ref: refs/heads/main
+  revision: from-build
+release:
+  releaseId: from-build
+  contractVersion: from-build
+  schemaVersion: from-build
+runtime:
+  target: local
+  composeProject: rdv2-local-closeout
+  namespace:
+    status: not_applicable
+  entry: https://localhost:8443
+  routes: ["/", "/api/", "/health/", "/version", "/mcp (reserved)", "/auth/ (reserved)", "/.well-known/ (reserved)"]
+  resourceProfile: local-compose
+  deploymentProfile: not_applicable-compose
+isolation:
+  database:
+    name: rdv2_app
+    runtimePrincipal: rdv2_app_runtime
+    migrationPrincipal: rdv2_migrator
+    secretRefs:
+      runtimePassword: file:artifacts/private/environments/local-closeout/secrets/app_runtime_password
+      migrationPassword: file:artifacts/private/environments/local-closeout/secrets/migrator_password
+  identity:
+    status: not_implemented
+    value: keycloak realm rdv2-local-closeout (P02)
+  workflow:
+    status: not_implemented
+    value: temporal namespace rdv2-local-closeout (P04)
+  outbox:
+    status: not_implemented
+    value: outbox scope local-closeout (P04)
+lifecycle:
+  state: active
+  ephemeral: false
+  protection: developer-controlled
+  createdByEvent: local-bootstrap
+  evidenceRetention:
+    location: artifacts/evidence/v0.1.0/
+    retainFor: until-owner-cleanup
+observability:
+  serviceNamespace: rdv2.local-closeout
+  deploymentTier: development
+  otlpEndpointRef: http://otel-collector:4318
+model:
+  mode: none
+  status: not_executed

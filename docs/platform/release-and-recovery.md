@@ -45,6 +45,8 @@ With auto-sync enabled, do not rely on an imperative rollback that conflicts wit
 
 ## Logical backup and restore
 
+> **Scope note (2026-12-05):** the four-database list in this procedure is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement); the backup must cover the inventory recorded for the environment. The recovery procedure itself is still planned (P06/P08) and is kept as written.
+
 The canonical databases are `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility`. Independent live dumps are not an atomic multi-database snapshot. Temporal Server itself writes internal state even when application workers have stopped.
 
 Implement this single controller-aware maintenance procedure for `make backup`:

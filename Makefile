@@ -11,7 +11,7 @@ export ENV
 
 RUN := ./ops/rdv2.sh
 
-.PHONY: help doctor bootstrap trust generate check-generated check build up migrate status smoke test-integration test-e2e logs down
+.PHONY: help doctor bootstrap trust generate check-generated check build up migrate status smoke test-integration test-entry test-e2e logs down
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
@@ -57,6 +57,9 @@ smoke: ## ENV=<id>: trusted-TLS edge checks: live/ready/version, identity agreem
 
 test-integration: ## ENV=<id>: database/schema/lock/ownership tests on task-owned synthetic databases (private network)
 	@$(RUN) test-integration
+
+test-entry: ## ENV=<id>: entry header-policy check (built entry image + echo upstream, separate test project)
+	@$(RUN) test-entry
 
 test-e2e: ## ENV=<id>: real browser against the production images with TLS verification enabled
 	@$(RUN) test-e2e

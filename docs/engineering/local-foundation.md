@@ -48,7 +48,16 @@ Unsupported methods on API operations return `405` with `Allow: GET`. Every API 
 - `rootCA-key.pem`: CA private key, mode 0600. Never copy it into an image, a container, a chat or Git.
 - `artifacts/private/tls/entry.pem`, `entry-key.pem`: leaf for `localhost`, `127.0.0.1`, `::1`, `rdv2-entry.rdv2.svc.cluster.local`, `entry`; the only key mounted into Nginx.
 
-`make trust` runs `mkcert -install`, which changes trust stores of **the machine that runs the command** (system store and, on Linux, the NSS database used by Chrome/Firefox). Undo with `CAROOT=artifacts/private/ca go run filippo.io/mkcert@v1.4.4 -uninstall`.
+`make trust` runs `mkcert -install`, which changes trust stores of **the machine that runs the command** (system store and, on Linux, the NSS database used by Chrome/Firefox). Undo it on the same machine, scoped to this project's CA only. A bare `mkcert -uninstall` uses mkcert's default CAROOT and can remove a different CA:
+
+```bash
+# 1. Confirm the identity of the CA that will be removed (subject, fingerprint).
+openssl x509 -in artifacts/private/ca/rootCA.pem -noout -subject -fingerprint -sha256
+# 2. Remove exactly that CA from the trust stores.
+CAROOT=artifacts/private/ca go run filippo.io/mkcert@v1.4.4 -uninstall
+```
+
+`-uninstall` removes trust-store entries only; the CA files, including the private key, stay in `artifacts/private/ca/` until their own approved cleanup.
 
 **Windows host with WSL 2.** Browsers on Windows use the Windows store, not WSL's:
 
@@ -101,9 +110,10 @@ Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export time
 | `make check-generated` | Two isolated regenerations agree, and the committed outputs are neither modified, missing nor accompanied by unexpected files in declared output directories |
 | `make smoke` | Edge behavior with a TLS client that trusts only the project CA |
 | `make test-integration` | Migration lock contention, bounded lock wait, ownership rejection, readiness reasons; databases named `rdv2_it_<random>` are created and dropped by the tests |
+| `make test-entry` | The built entry image in front of an echo upstream (separate Compose project `rdv2-entrytest`, no published port): forged `Forwarded`/`X-Forwarded-*`/`X-Real-IP` are replaced or removed and `traceparent` passes on every location |
 | `make test-e2e` | Chrome (Playwright channel `chrome`) loads the page with certificate verification on; a negative control proves a name outside the SANs is rejected |
 
-`ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including database outage, collector outage, port guard and restart persistence, and writes sanitized evidence to `artifacts/evidence/v0.1.0/RDV2-WS-P01/<env-id>/`.
+`ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including the entry header check, database outage, collector outage, port guard, restart persistence and unsupported-principal rejection, and writes sanitized evidence to `${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P01}/<env-id>/`. Each scenario returns nonzero on a failed operation or assertion and still restores what it stopped. `ops/evidence/p01-evidence.sh <env-id> --self-test` injects failures (TLS transport error, unexpected status, unrelated failure of the other environment, failed restart operation, changed persisted snapshot) and passes only when each one is detected.
 
 ## Extension path
 
@@ -122,6 +132,7 @@ Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export time
 | Docker Hub `429` during build | Configure a registry mirror for the Docker daemon (digests are pinned, so content is unchanged). |
 | Builds fail TLS behind an intercepting proxy | Pass the proxy CA as a BuildKit secret: `RDV2_BUILD_EXTRA_CA=/path/to/ca.pem make build`. It is used only for dependency download and is not stored in the images. |
 | `govulncheck: fetching vulnerabilities … Forbidden` | The network blocks `vuln.go.dev`; run `make check` where it is reachable. |
+| `environment record … is invalid: isolation.database principals must be …` | `rdv2.environment/v1` supports only `rdv2_app_runtime` and `rdv2_migrator`, the roles the migrations grant to ([ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycle.md#data-ownership)). |
 | Readiness `503 ownership_mismatch` | The volume belongs to another environment. Select the right `ENV`; never relabel data. |
 
 ## Cleanup inventory (manual, owner-approved only)
@@ -130,5 +141,5 @@ Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export time
 
 - Docker volumes `rdv2-<env-id>_pgdata`, images `rdv2-{api,web,entry}:<release>`, build cache.
 - `artifacts/private/` (CA, leaf, secrets, instance records, collector output, screenshots, build records).
-- Trust-store entries added by `make trust` (`mkcert -uninstall`).
+- Trust-store entries added by `make trust`: the scoped, identity-checked `CAROOT=artifacts/private/ca … -uninstall` in [Trust the local CA](#trust-the-local-ca), never a bare `mkcert -uninstall`.
 - `node_modules/`, `apps/web/.next/`, `tests/e2e/test-results/`.

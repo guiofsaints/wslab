@@ -337,6 +337,13 @@ func (r *Record) validateRuntime(add func(string, ...any)) {
 	}
 }
 
+// Principals supported by schema rdv2.environment/v1 and the foundation
+// migrations. They are database-scoped roles in one environment's cluster.
+const (
+	SupportedRuntimePrincipal   = "rdv2_app_runtime"
+	SupportedMigrationPrincipal = "rdv2_migrator"
+)
+
 func (r *Record) validateIsolation(add func(string, ...any)) {
 	db := r.Isolation.Database
 	if !principalRegexp.MatchString(db.Name) || !principalRegexp.MatchString(db.RuntimePrincipal) || !principalRegexp.MatchString(db.MigrationPrincipal) {
@@ -344,6 +351,14 @@ func (r *Record) validateIsolation(add func(string, ...any)) {
 	}
 	if db.RuntimePrincipal == db.MigrationPrincipal {
 		add("isolation.database runtime and migration principals must differ")
+	}
+	// Schema v1 supports exactly the principals that the versioned migrations
+	// grant to (database/migrations/00001_foundation_ownership.sql). A record
+	// naming another principal is rejected before any database mutation; per-
+	// environment principals on a shared server need a new migration and ADR.
+	if db.RuntimePrincipal != SupportedRuntimePrincipal || db.MigrationPrincipal != SupportedMigrationPrincipal {
+		add("isolation.database principals must be %s (runtime) and %s (migration) in %s",
+			SupportedRuntimePrincipal, SupportedMigrationPrincipal, SchemaVersion)
 	}
 	for _, k := range []string{"runtimePassword", "migrationPassword"} {
 		v, ok := db.SecretRefs[k]

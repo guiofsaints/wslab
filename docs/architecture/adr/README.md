@@ -32,7 +32,7 @@
 | 0012 | Ephemeral vs permanent ownership via ADR-0013; portability seams | Contract only |
 | 0003, 0006, 0007, 0011 | Consequence notes (shared capacity, scoped workflow/outbox, KEDA-owned dispatcher scaling, study-wide live limit) | None |
 
-**Numbering:** the project instructions refer to ADRs 0013-0016 for API governance that are not in this checkout. ADR-0013 here took the next free number; reconcile numbering explicitly if those records are recovered.
+**Numbering (unresolved provenance, 2026-12-05):** the project instructions cite ADRs 0013-0016 for API governance that are not in this checkout or in the owner sources supplied to P01. ADR-0013 here took the next free number and stays as is. Where those external references come from is an open owner question; no ADR is renumbered and no placeholder is created until it is answered.
 
 ## Why earlier defaults changed
 

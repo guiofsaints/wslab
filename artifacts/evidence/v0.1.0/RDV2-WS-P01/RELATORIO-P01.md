@@ -1,5 +1,7 @@
 # Relatório RDV2-WS-P01 — Fundação local executável e contrato de ambiente
 
+> **Nota de revisão (2026-12-05, RDV2-WS-P01-CLOSEOUT):** este relatório é o registro histórico da primeira execução e foi mantido como estava. A revisão corretiva encontrou quatro defeitos que ele não mostra (F01 cabeçalhos de confiança no `location /` do entry, F02 nomes de principal não suportados aceitos, F03 helpers de evidência que podiam reportar sucesso após falha, F04 documentos ativos desatualizados). Portanto o `govulncheck` **não** era o único problema restante. Correções, nova evidência e matriz A01-A13 atualizada: [RELATORIO-P01-CLOSEOUT.md](../RDV2-WS-P01-CLOSEOUT/RELATORIO-P01-CLOSEOUT.md).
+
 | Campo | Valor |
 | --- | --- |
 | Prompt | `RDV2-WS-P01`, revisão 1.0 ([texto](../../../../prompts/RDV2-WS-P01.md)) |

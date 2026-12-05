@@ -2,19 +2,19 @@
 
 ## Current state
 
-- State: `in_progress` — RDV2-WS-P01 implemented locally; P01 is **not yet `verified`** because one mandatory sub-check (`govulncheck` inside `make check`) is blocked by the execution environment's network policy (P01-A02/A12).
+- State: `in_progress` — RDV2-WS-P01 implemented locally; corrective review RDV2-WS-P01-CLOSEOUT (2026-12-05) found four defects (F01 entry trust headers on `location /`, F02 unsupported principal names accepted, F03 evidence helpers that could report success after a failure, F04 stale active documents). Their correction and re-verification are recorded below. P01 is **not `verified`** until every A01-A13 gate passes, including `govulncheck` inside `make check`.
 - Milestone: verified private GCP walking skeleton (v0.1.0); complete as soon as practical without sacrificing quality or setting a delivery duration
 - Implementation start: 2026-12-05 (P01)
 - Implementation completion: not completed; timestamps are audit metadata, not a delivery target
-- Repository: existing private repository <https://github.com/guiofsaints/rdv2-lab> (`github:1485075807`); P01 work on local branch `p01/local-foundation`, implementation commit `6458c5bfd2c14415b852a62cee476b10f48599a4`, not pushed
+- Repository: existing private repository <https://github.com/guiofsaints/rdv2-lab> (`github:1485075807`); P01 work on branch `p01/local-foundation` (pushed 2026-12-05; GitHub made it the default branch because no `main` exists yet), implementation commit `6458c5bfd2c14415b852a62cee476b10f48599a4`, evidence commit `eeacb1d`; closeout corrections on the same branch
 - GCP project: not created (local-first; owned by P07/P08)
-- Current task: owner review of the P01 report
+- Current task: RDV2-WS-P01-CLOSEOUT (corrections F01-F04 and re-verification of A01-A13)
 - Next action: run `make check` where `https://vuln.go.dev` is reachable to close the blocked sub-check; then the owner decides on RDV2-WS-P02
 - Last documentation update: 2026-12-05
 
 ## Owner decisions already known
 
-New project and private repository named `rdv2`; one human user; disposable study; local Docker/GitHub/GCP CLIs; no public domain. No numeric budget or region has been supplied. The owner sets no delivery deadline or duration: finish as soon as practical while preserving the mandatory quality gates.
+New project and private repository named `rdv2` (original intent; superseded 2026-12-05: implementation uses the existing private repository `guiofsaints/rdv2-lab`, and cloud work waits for the P06 local gate); one human user; disposable study; local Docker/GitHub/GCP CLIs; no public domain. No numeric budget or region has been supplied. The owner sets no delivery deadline or duration: finish as soon as practical while preserving the mandatory quality gates.
 
 ## Execution log format
 
@@ -34,6 +34,6 @@ Append one row after each meaningful gate or blocker. Do not overwrite history.
 
 ## Handoff checkpoint
 
-P01 (2026-12-05): branch `p01/local-foundation`, commits `29afc61` (owner baseline) and `6458c5b` (implementation) plus the evidence/report commit on top; nothing pushed. Running processes at handoff: Compose project `rdv2-local-dev` (entry on `127.0.0.1:8443`). Volumes `rdv2-local-dev_pgdata` and `rdv2-local-verify_pgdata` are retained. Next exact command: `make check`.
+P01 (2026-12-05): branch `p01/local-foundation`, commits `29afc61` (owner baseline) and `6458c5b` (implementation) plus the evidence/report commit `eeacb1d` on top; the branch was pushed (correction 2026-12-05: an earlier version of this line said "nothing pushed"). Running processes at handoff: Compose project `rdv2-local-dev` (entry on `127.0.0.1:8443`). Volumes `rdv2-local-dev_pgdata` and `rdv2-local-verify_pgdata` are retained. Next exact command: `make check`.
 
 Record branch/commit, current task, changed files, verified commands, outstanding failures, running processes, resource IDs, next exact command, and any external user action being awaited. Exclude credentials and raw secret-bearing output.
