@@ -1,0 +1,7 @@
+### 2026-12-05T18:30:11-0300 $ env TAIL=5 SERVICE=entry make logs
+entry-1  | 2026-12-05T21:30:07.898004783Z /docker-entrypoint.sh: Configuration complete; ready for start up
+entry-1  | 2026-12-05T21:30:11.436267884Z {"time":"2026-12-05T21:30:11+00:00","method":"GET","path":"/health/ready","status":200,"upstream":"172.18.0.4:8080","request_time":0.002,"traceparent_present":""}
+entry-1  | 2026-12-05T21:30:11.533622313Z {"time":"2026-12-05T21:30:11+00:00","method":"GET","path":"/version","status":200,"upstream":"172.18.0.4:8080","request_time":0.001,"traceparent_present":""}
+entry-1  | 2026-12-05T21:30:11.541736302Z {"time":"2026-12-05T21:30:11+00:00","method":"GET","path":"/health/ready","status":200,"upstream":"172.18.0.4:8080","request_time":0.001,"traceparent_present":""}
+entry-1  | 2026-12-05T21:30:11.891233958Z {"time":"2026-12-05T21:30:11+00:00","method":"GET","path":"/version","status":200,"upstream":"172.18.0.4:8080","request_time":0.000,"traceparent_present":""}
+### exit=0

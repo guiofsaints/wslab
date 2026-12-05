@@ -1,0 +1,37 @@
+prompt: RDV2-WS-P01 revision 1.0
+captured_at: 2026-12-05T18:27:40-0300 (America/Sao_Paulo)
+environment_id: local-dev
+repository: https://github.com/guiofsaints/rdv2-lab (repositoryKey github:1485075807)
+branch: p01/local-foundation
+head: 6458c5bfd2c14415b852a62cee476b10f48599a4
+worktree_changes: 1 paths
+SOURCE_REVISION=6458c5bfd2c14415b852a62cee476b10f48599a4
+SOURCE_STATE=clean
+SOURCE_CONTENT_DIGEST=sha256:2b8b75c75533d784724b69e291b4d4241365a60b7068d3ce46eb741b69edf6c4
+SOURCE_FILE_COUNT=176
+--- toolchain
+go: go1.26.11 linux/amd64
+node: v24.23.0
+pnpm: 10.34.9
+docker: 29.9.3
+compose: 5.7.1
+chrome: Google Chrome for Testing 158.0.8127.88 
+playwright: Version 1.65.2
+--- pinned images and tools (ops/rdv2.sh, platform/local/compose.yaml, Dockerfiles)
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+FROM golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+FROM nginxinc/nginx-unprivileged:1.30.3-alpine3.23@sha256:b3f2436575bd5be7386518084d842dac414ab4962712afa31e99e0942a56e3b2
+FROM node:24.23.0-alpine3.23@sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35
+image: golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+PINNED_GO="go1.26.11"
+PINNED_NODE="v24.23.0"
+PINNED_PNPM="10.34.9"
+MKCERT_MODULE="filippo.io/mkcert@v1.4.4"
+SQLC_IMAGE="sqlc/sqlc:1.31.1@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537"
+GOLANGCI_IMAGE="golangci/golangci-lint:v2.15.0-alpine@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf"
+GOVULNCHECK_MODULE="golang.org/x/vuln/cmd/govulncheck@v1.10.0"
+--- model and cloud
+model: not executed (P01 needs no inference)
+cloud: not executed (no GCP project, registry or remote workload)

@@ -1,0 +1,10 @@
+### 2026-12-05T18:28:57-0300 $ make migrate
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+==> running the serialized migration job for local-dev
+ Container rdv2-local-dev-migrate-run-947a6f049b3d Creating 
+ Container rdv2-local-dev-migrate-run-947a6f049b3d Created 
+{"time":"2026-12-05T21:28:59.200089927Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-2b8b75c75533","waited_ms":0}
+{"time":"2026-12-05T21:28:59.212817339Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-2b8b75c75533","applied":[],"version":1,"expected":1,"ownership_initialized":false,"lock_waited_ms":0}
+### exit=0

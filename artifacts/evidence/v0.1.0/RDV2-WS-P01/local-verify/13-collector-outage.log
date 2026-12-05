@@ -1,0 +1,10 @@
+### 2026-12-05T18:31:46-0300 $ collector_outage
+ Container rdv2-local-verify-otel-collector-1 Stopping 
+ Container rdv2-local-verify-otel-collector-1 Stopped 
+20 readiness requests during collector outage: all 200, slowest 0.005619s
+--- API telemetry warnings during the outage (no success is claimed)
+{"time":"2026-12-05T21:31:47.911610131Z","level":"WARN","msg":"telemetry export error","service.name":"rdv2-api","service.instance.id":"8002f5a282fe550bddf0da473ec88963","rdv2.environment.id":"local-verify","rdv2.release.id":"local-2b8b75c75533","error":"traces export: Post \"http://otel-collector:4318/v1/traces\": dial tcp: lookup otel-collector on 127.0.0.11:53: no such host"}
+ Container rdv2-local-verify-otel-collector-1 Starting 
+ Container rdv2-local-verify-otel-collector-1 Started 
+after restart: new API spans reach the collector again (trace c8983e1ce71a111ec7daa2bda4382a7f)
+### exit=0

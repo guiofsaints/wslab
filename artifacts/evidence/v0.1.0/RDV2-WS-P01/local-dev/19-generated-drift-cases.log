@@ -1,0 +1,25 @@
+### 2026-12-05T18:34:45-0300 generated-drift cases at 6458c5b; originals restored from copies (no git reset/clean)
+### baseline
+check-generated: 5 declared outputs match two isolated regenerations
+### case 1: hand-modified generated file
+modified generated file: packages/api-client/src/schema.gen.ts
+error: generated outputs drifted: run make generate
+exit=2
+### case 2: unexpected untracked file in a declared output directory
+generated output set differs (< expected, > present):
+4a5
+> internal/platform/database/dbgen/stray.go
+error: generated outputs drifted: run make generate
+exit=2
+### case 3: missing generated file
+generated output set differs (< expected, > present):
+4d3
+< internal/platform/database/dbgen/queries.sql.go
+error: generated outputs drifted: run make generate
+exit=2
+### case 4: intended new untracked source file outside generated outputs is not rejected
+check-generated: 5 declared outputs match two isolated regenerations
+### restored
+check-generated: 5 declared outputs match two isolated regenerations
+dbgen identical to pre-test copy
+tracked-tree changes: 0

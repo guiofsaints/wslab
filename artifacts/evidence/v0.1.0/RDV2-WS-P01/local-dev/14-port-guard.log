@@ -1,0 +1,5 @@
+### 2026-12-05T18:29:55-0300 $ port_guard
+error: port 8443 is published by another runtime (rdv2-local-dev rdv2-local-dev-entry-1); stop it with its own make down ENV=<id>
+make: *** [Makefile:47: up] Error 1
+expected refusal observed; local-dev still serving: 200 0.004324s {"environmentId":"local-dev","expectedSchemaVersion":1,"observedSchemaVersion":1,"status":"ready"}
+### exit=0

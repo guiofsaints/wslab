@@ -2,14 +2,14 @@
 
 ## Current state
 
-- State: `planned`
-- Milestone: verified private GCP walking skeleton; complete as soon as practical without sacrificing quality or setting a delivery duration
-- Implementation start: not started
+- State: `in_progress` — RDV2-WS-P01 implemented locally; P01 is **not yet `verified`** because one mandatory sub-check (`govulncheck` inside `make check`) is blocked by the execution environment's network policy (P01-A02/A12).
+- Milestone: verified private GCP walking skeleton (v0.1.0); complete as soon as practical without sacrificing quality or setting a delivery duration
+- Implementation start: 2026-12-05 (P01)
 - Implementation completion: not completed; timestamps are audit metadata, not a delivery target
-- Repository: not created by this handoff
-- GCP project: not created by this handoff
-- Current task: T00 — resolve execution inputs and pin the study profile
-- Next action: run the preflight described in the plan using the owner's local CLIs
+- Repository: existing private repository <https://github.com/guiofsaints/rdv2-lab> (`github:1485075807`); P01 work on local branch `p01/local-foundation`, implementation commit `6458c5bfd2c14415b852a62cee476b10f48599a4`, not pushed
+- GCP project: not created (local-first; owned by P07/P08)
+- Current task: owner review of the P01 report
+- Next action: run `make check` where `https://vuln.go.dev` is reachable to close the blocked sub-check; then the owner decides on RDV2-WS-P02
 - Last documentation update: 2026-12-05
 
 ## Owner decisions already known
@@ -23,11 +23,17 @@ Append one row after each meaningful gate or blocker. Do not overwrite history.
 | Timestamp | Task | State | Observed result | Evidence | Next action |
 | --- | --- | --- | --- | --- | --- |
 | Not started | T00 | planned | Documentation package prepared; no implementation performed | Not applicable | Resolve local inputs |
+| 2026-12-05T17:37-03:00 | RDV2-WS-P01 | in_progress | Preflight: repository unborn; owner sources imported as baseline commit `29afc61`; owner kept OpenAPI 3.0.3 | `prompts/RDV2-WS-P01.md` | Implement P01 |
+| 2026-12-05T18:33-03:00 | RDV2-WS-P01 | in_progress | Implemented at `6458c5b`; acceptance procedure passed every step on `local-dev` and fresh `local-verify` except `govulncheck` (vuln.go.dev denied by sandbox egress) | [evidence index](evidence-index.md) | Owner runs `make check` on an unrestricted network; owner review |
 
 ## Blockers
 
-No live preflight has been performed. Account access, billing, project-creation permission, quotas, local tools, CA trust, repository namespace, and model access remain unverified.
+- **P01-A02/A12 (blocked sub-check):** `go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...` cannot fetch `https://vuln.go.dev` from the agent sandbox (egress proxy 403). Every other `make check` step passes. Needed: one `make check` on a network that reaches vuln.go.dev.
+- **Owner-side trust (not a P01 gate):** trusting `artifacts/private/ca/rootCA.pem` in the owner's own Windows browser was not exercised; browser trust was verified with Chrome in the execution environment.
+- Cloud items (billing, project creation, quotas, model access) remain unverified and belong to P07/P08.
 
 ## Handoff checkpoint
+
+P01 (2026-12-05): branch `p01/local-foundation`, commits `29afc61` (owner baseline) and `6458c5b` (implementation) plus the evidence/report commit on top; nothing pushed. Running processes at handoff: Compose project `rdv2-local-dev` (entry on `127.0.0.1:8443`). Volumes `rdv2-local-dev_pgdata` and `rdv2-local-verify_pgdata` are retained. Next exact command: `make check`.
 
 Record branch/commit, current task, changed files, verified commands, outstanding failures, running processes, resource IDs, next exact command, and any external user action being awaited. Exclude credentials and raw secret-bearing output.

@@ -35,7 +35,7 @@ web_packages:
   - {name: "@opentelemetry/sdk-trace, core, resources, context-async-hooks", role: Next Node runtime tracing, version: "3.1.2", url: "https://github.com/open-telemetry/opentelemetry-js", check: 11-otel-propagation}
   - {name: "@opentelemetry/exporter-trace-otlp-http", role: OTLP/HTTP exporter, version: "0.302.0", url: "https://github.com/open-telemetry/opentelemetry-js", check: 11-otel-propagation}
   - {name: "@opentelemetry/api", role: OTel API, version: "1.10.0", url: "https://github.com/open-telemetry/opentelemetry-js", check: 11-otel-propagation}
-  - {name: eslint / eslint-config-next, role: lint, version: "9.39.5 / 16.5.0", url: "https://nextjs.org/docs/app/api-reference/config/eslint", check: 03-check, note: "ESLint 10 not yet supported by eslint-plugin-react 7.37.5; upstream deprecation notice recorded in the P01 report"}
+  - {name: eslint / eslint-config-next, role: lint, version: "9.39.5 / 16.5.0", url: "https://nextjs.org/docs/app/api-reference/config/eslint", check: 03-check, note: "ESLint 9 kept: ESLint 10 is not yet supported by eslint-plugin-react 7.37.5 (pulled by eslint-config-next)"}
   - {name: prettier, role: formatting, version: "3.10.2", url: "https://prettier.io/", check: 03-check}
   - {name: "@playwright/test", role: browser E2E (Chrome channel), version: "1.65.2", url: "https://playwright.dev/docs/release-notes", check: 10-e2e-ready}
 images:

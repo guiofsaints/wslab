@@ -1,0 +1,13 @@
+### 2026-12-05T18:29:24-0300 $ env RDV2_E2E_SCREENSHOT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P01/local-dev/ui-ready.png make test-e2e
+
+> @rdv2/e2e@0.1.0 test /home/user/rdv2-lab/tests/e2e
+> playwright test
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 status.spec.ts:25:1 › status page shows environment and release identity over trusted HTTPS (447ms)
+  ✓  2 status.spec.ts:108:1 › browser enforces certificate validation (negative control) (85ms)
+
+  2 passed (1.1s)
+### exit=0

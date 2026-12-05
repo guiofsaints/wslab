@@ -1,0 +1,23 @@
+### 2026-12-05T18:31:04-0300 $ make status
+NAME                                 IMAGE                                                                                                                  COMMAND                  SERVICE          CREATED          STATUS                    PORTS
+rdv2-local-verify-api-1              rdv2-api:local-2b8b75c75533                                                                                            "/usr/local/bin/api"     api              10 seconds ago   Up 9 seconds (healthy)    8080/tcp
+rdv2-local-verify-entry-1            rdv2-entry:local-2b8b75c75533                                                                                          "/docker-entrypoint.…"   entry            10 seconds ago   Up 4 seconds (healthy)    8080/tcp, 127.0.0.1:8443->8443/tcp
+rdv2-local-verify-otel-collector-1   otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f   "/otelcol-contrib --…"   otel-collector   10 seconds ago   Up 10 seconds             4317-4318/tcp, 55679/tcp
+rdv2-local-verify-postgres-1         postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5                       "docker-entrypoint.s…"   postgres         13 seconds ago   Up 13 seconds (healthy)   5432/tcp
+rdv2-local-verify-web-1              rdv2-web:local-2b8b75c75533                                                                                            "docker-entrypoint.s…"   web              10 seconds ago   Up 9 seconds (healthy)    3000/tcp
+{
+  "component": "api",
+  "configVersion": "2026-12-05.1",
+  "contractVersion": "0.1.0",
+  "environmentId": "local-verify",
+  "environmentKind": "local",
+  "imageId": "sha256:92b5e098fd24bb10f119f8dd21b2644c04239f73395409d8b676aa98e4f4e5e2",
+  "releaseId": "local-2b8b75c75533",
+  "runtimeTarget": "local",
+  "schemaVersion": 1,
+  "sourceContentDigest": "sha256:2b8b75c75533d784724b69e291b4d4241365a60b7068d3ce46eb741b69edf6c4",
+  "sourceRevision": "6458c5bfd2c14415b852a62cee476b10f48599a4",
+  "sourceState": "clean"
+}
+{"environmentId":"local-verify","expectedSchemaVersion":1,"observedSchemaVersion":1,"status":"ready"}
+### exit=0

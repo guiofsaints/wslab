@@ -1,0 +1,18 @@
+step	command	exit_code	duration_s
+01-help	make help	0	0
+02-doctor	make doctor	0	0
+03-check	make check	2	37
+04-build	make build	0	25
+05-up	make up	0	14
+06-status	make status	0	0
+07-migrate-rerun	make migrate	0	2
+08-smoke	make smoke	0	3
+09-integration	make test-integration	0	22
+10-e2e-ready	env RDV2_E2E_SCREENSHOT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P01/local-dev/ui-ready.png make test-e2e	0	2
+11-otel-propagation	otel	0	7
+12-db-unavailable	db_down	0	4
+13-collector-outage	collector_outage	0	18
+14-port-guard	port_guard	0	1
+15-restart-persistence	restart	0	15
+16-logs	env TAIL=5 SERVICE=entry make logs	0	1
+17-evidence-guard	guard	0	0
