@@ -1,6 +1,6 @@
 # Architecture decision register
 
-**Status of every entry: selected for study implementation; pending implementation and verification.** These records define the current baseline, not historical proof of deployed behavior. Verification is governed by [acceptance](../../delivery/acceptance.md).
+**Status:** entries 0001-0012 are selected for study implementation. RDV2-WS-P01 (2026-12-05) added dated **Amendment A1** sections that separate selected, implemented and locally verified behavior; original text and rationale are preserved. ADR-0013 is accepted for the foundation with its validation implemented and lifecycle automation planned. These records are not proof of deployed cloud behavior. Verification is governed by [acceptance](../../delivery/acceptance.md) and the [evidence index](../../execution/evidence-index.md).
 
 | ADR | Selected decision |
 | --- | --- |
@@ -16,6 +16,23 @@
 | [ADR-0010](0010-data-and-recovery.md) | Use one PostgreSQL instance with separate databases and a bounded logical restore exercise. |
 | [ADR-0011](0011-bounded-maestro-and-trust.md) | Bound live Vertex execution and preserve independent human approval and trust checks. |
 | [ADR-0012](0012-iac-lifecycle-and-portability.md) | Assign resource ownership, guard lifecycle operations, and defer portability claims until tested. |
+| [ADR-0013](0013-environment-identity-and-lifecycle.md) | Permanent main plus ephemeral preview/staging, stable environment IDs, a validated non-secret environment record and positive database ownership. |
+
+### P01 amendments (A1, 2026-12-05)
+
+| ADR | Change recorded | Implemented in P01 |
+| --- | --- | --- |
+| 0001 | Existing `rdv2-lab` repository replaces "create `rdv2`"; local-first sequence; personal laboratory ownership and later organizational migration; ephemeral disposal vs study deletion | Local entry and CA only; no GCP |
+| 0002 | Actual one-module/one-workspace topology, pins, command layer and enforced package boundaries | Yes (local) |
+| 0004 | Actual mkcert trust path, single selected environment at the canonical origin, planned per-environment issuer convention | Trust path yes; identity no (P02) |
+| 0005 | OAS 3.0.3 kept (owner decision); RFC 9110/9457 profile, generation, runtime validation, reserved routes | Yes for operational endpoints; no MCP |
+| 0008 | Initial OTel resources/export/propagation; LGTM and audit/usage remain later | Initialization only |
+| 0009 | Promotion path, descriptor and proposed strategies; runtime-only frontend configuration | Validation only; no CI/registry/controller |
+| 0010 | Per-environment database inventory replaces "four databases"; migration/readiness ownership; recovery deferred | Migration/readiness yes; recovery no |
+| 0012 | Ephemeral vs permanent ownership via ADR-0013; portability seams | Contract only |
+| 0003, 0006, 0007, 0011 | Consequence notes (shared capacity, scoped workflow/outbox, KEDA-owned dispatcher scaling, study-wide live limit) | None |
+
+**Numbering:** the project instructions refer to ADRs 0013-0016 for API governance that are not in this checkout. ADR-0013 here took the next free number; reconcile numbering explicitly if those records are recovered.
 
 ## Why earlier defaults changed
 

@@ -33,3 +33,9 @@ Test another cloud after the skeleton stabilizes; evaluate Crossplane only for r
 ## Sources
 
 [OpenTofu sensitive state](https://opentofu.org/docs/language/state/sensitive-data/).
+
+## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+
+**Refinement (P01):** permanent versus ephemeral ownership, stable environment identity, finite proposed expiry values and evidence retention are defined in [ADR-0013](0013-environment-identity-and-lifecycle.md). Routine automatic disposal applies only to owned ephemeral environments; study-project deletion keeps the guard described here.
+
+Portability seams used so far: Go ports/adapters, OpenAPI contracts, PostgreSQL, OCI images, OTLP and (later) OIDC. Provider-specific identifiers (repository key, future project/registry/region) live in deployment inputs, not in domain code. No IaC, second provider or transfer automation is implemented in P01; portability remains unproven.

@@ -6,6 +6,8 @@ Make the implementation reproducible without inventing release numbers in this p
 
 ## Required lock record
 
+**Status (2026-12-05):** the P01 subset is recorded in [`config/versions.lock.yaml`](../../config/versions.lock.yaml) (Go toolchain and modules, Node/pnpm and web packages, generators, images by digest, linters). Components owned by later prompts are added when those prompts select and check them.
+
 Create `config/versions.lock.yaml` with these fields for each dependency:
 
 - Name and role.

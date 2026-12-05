@@ -1,0 +1,183 @@
+# RDV2 local runtime for ONE selected environment. Always invoked through the
+# Makefile, which validates the environment record and supplies
+# COMPOSE_PROJECT_NAME (rdv2-<env-id>) plus the non-secret runtime variables
+# rendered from config/environments/<env-id>.yaml. Volumes and networks are
+# project-scoped; there are no global container or volume names.
+#
+# Only the TLS entry publishes a port, on loopback: 127.0.0.1:8443.
+name: ${COMPOSE_PROJECT_NAME:?select an environment through make}
+
+x-env-identity: &env-identity
+  RDV2_ENVIRONMENT_FILE: /etc/rdv2/environment.yaml
+  RDV2_DB_HOST: postgres
+  RDV2_DB_PORT: "5432"
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_superuser_password
+      RDV2_ENV_ID: ${RDV2_ENV_ID:?}
+      RDV2_DB_NAME: ${RDV2_DB_NAME:?}
+      RDV2_DB_MIGRATOR_USER: ${RDV2_DB_MIGRATOR_USER:?}
+      RDV2_DB_RUNTIME_USER: ${RDV2_DB_RUNTIME_USER:?}
+    secrets: [postgres_superuser_password, migrator_password, app_runtime_password]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./platform/local/postgres/init-environment.sh:/docker-entrypoint-initdb.d/10-init-environment.sh:ro
+    healthcheck:
+      # Only "accepting connections"; application readiness is checked by the API.
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 20s
+    labels: &labels
+      dev.rdv2.environment.id: ${RDV2_ENV_ID}
+      dev.rdv2.release.id: ${RDV2_RELEASE_ID:?build first with make build}
+
+  migrate:
+    image: rdv2-api:${RDV2_RELEASE_ID}
+    pull_policy: never
+    entrypoint: ["/usr/local/bin/migrate"]
+    environment:
+      <<: *env-identity
+      RDV2_DB_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
+      RDV2_CREATED_BY_EVENT: ${RDV2_CREATED_BY_EVENT:?}
+      RDV2_MIGRATION_LOCK_WAIT: 60s
+    secrets: [migrator_password]
+    configs:
+      - source: environment_record
+        target: /etc/rdv2/environment.yaml
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+    labels: *labels
+    profiles: [migrate]
+
+  api:
+    image: rdv2-api:${RDV2_RELEASE_ID}
+    pull_policy: never
+    environment:
+      <<: *env-identity
+      RDV2_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+      RDV2_HTTP_ADDR: ":8080"
+      RDV2_IMAGE_ID: ${RDV2_API_IMAGE_ID:-}
+    secrets: [app_runtime_password]
+    configs:
+      - source: environment_record
+        target: /etc/rdv2/environment.yaml
+    depends_on:
+      postgres: { condition: service_started }
+      otel-collector: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/api", "healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+      start_period: 5s
+    stop_grace_period: 20s
+    restart: unless-stopped
+    labels: *labels
+
+  web:
+    image: rdv2-web:${RDV2_RELEASE_ID}
+    pull_policy: never
+    init: true
+    environment:
+      RDV2_ENV_ID: ${RDV2_ENV_ID}
+      RDV2_RUNTIME_TARGET: ${RDV2_RUNTIME_TARGET:?}
+      RDV2_SERVICE_NAMESPACE: ${RDV2_SERVICE_NAMESPACE:?}
+      RDV2_DEPLOYMENT_TIER: ${RDV2_DEPLOYMENT_TIER:?}
+      RDV2_OTLP_ENDPOINT: ${RDV2_OTLP_ENDPOINT:?}
+      RDV2_RELEASE_ID: ${RDV2_RELEASE_ID}
+      RDV2_SOURCE_REVISION: ${RDV2_SOURCE_REVISION:-}
+    depends_on:
+      otel-collector: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+      start_period: 5s
+    stop_grace_period: 15s
+    restart: unless-stopped
+    labels: *labels
+
+  entry:
+    image: rdv2-entry:${RDV2_RELEASE_ID}
+    pull_policy: never
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ${RDV2_TLS_DIR:?}/entry.pem:/etc/nginx/tls/entry.pem:ro
+      - ${RDV2_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/entry-health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    stop_grace_period: 10s
+    restart: unless-stopped
+    labels: *labels
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+    command: ["--config=/etc/otelcol/config.yaml"]
+    user: "${RDV2_HOST_UID:?}:${RDV2_HOST_GID:?}"
+    volumes:
+      - ./platform/local/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+      - ${RDV2_OTEL_DIR:?}:/otel-data
+    stop_grace_period: 10s
+    restart: unless-stopped
+    labels: *labels
+
+  # Diagnostics/test runner on the private network (no published ports).
+  # Uses the host's Go module cache read-only; never downloads at test time.
+  tester:
+    image: golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+    working_dir: /src
+    user: "${RDV2_HOST_UID}:${RDV2_HOST_GID}"
+    environment:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=mod
+      GOPROXY: "off"
+      GOMODCACHE: /gomodcache
+      GOCACHE: /tmp/gocache
+      CGO_ENABLED: "0"
+      RDV2_TEST_DB_HOST: postgres
+      RDV2_TEST_ENV_ID: ${RDV2_ENV_ID}
+      RDV2_TEST_SUPERUSER_PASSWORD_FILE: /run/secrets/postgres_superuser_password
+      RDV2_TEST_MIGRATOR_USER: ${RDV2_DB_MIGRATOR_USER}
+      RDV2_TEST_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
+      RDV2_TEST_RUNTIME_USER: ${RDV2_DB_RUNTIME_USER}
+      RDV2_TEST_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+    secrets: [postgres_superuser_password, migrator_password, app_runtime_password]
+    volumes:
+      - ./:/src:ro
+      - ${RDV2_GOMODCACHE:?}:/gomodcache:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    profiles: [tools]
+
+volumes:
+  pgdata:
+    labels:
+      dev.rdv2.environment.id: ${RDV2_ENV_ID}
+
+configs:
+  environment_record:
+    file: ./config/environments/${RDV2_ENV_ID}.yaml
+
+secrets:
+  postgres_superuser_password:
+    file: ${RDV2_SECRETS_DIR:?}/postgres_superuser_password
+  migrator_password:
+    file: ${RDV2_SECRET_MIGRATOR_PASSWORD:?}
+  app_runtime_password:
+    file: ${RDV2_SECRET_RUNTIME_PASSWORD:?}

@@ -1,0 +1,29 @@
+# PROPOSED release-descriptor TEMPLATE. No main commit, published image or
+# registry digest exists yet; every such reference is explicitly pending.
+# Promotion contract: main revision -> build once -> immutable candidate ->
+# ephemeral staging acceptance -> permanent main/production, promoting the
+# same digests. Configuration and secret references may differ per
+# environment; databases are never promoted.
+schemaVersion: rdv2.release/v1alpha1
+status: candidate
+releaseId: pending
+source:
+  repositoryKey: github:1485075807
+  ref: refs/heads/main
+  revision: pending
+  state: pending
+  contentDigest: pending
+components:
+  - {name: api, implementation: implemented, image: pending-registry/rdv2-api, digest: pending}
+  - {name: web, implementation: implemented, image: pending-registry/rdv2-web, digest: pending}
+  - {name: entry, implementation: implemented, image: pending-registry/rdv2-entry, digest: pending}
+  - {name: worker, implementation: not_implemented, image: not_applicable, digest: not_applicable}
+  - {name: dispatcher, implementation: not_implemented, image: not_applicable, digest: not_applicable}
+versions:
+  contract: pending
+  schema: pending
+  workflow: not_applicable
+  agent: not_applicable
+promotion:
+  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]
+  evidence: artifacts/evidence/v0.1.0/

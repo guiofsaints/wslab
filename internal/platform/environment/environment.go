@@ -1,0 +1,425 @@
+// Package environment parses and validates the versioned, non-secret RDV2
+// environment record (schema rdv2.environment/v1). The same record is consumed
+// by runtime startup, /version metadata and the local command layer.
+package environment
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// SchemaVersion is the only record format accepted by this build.
+const SchemaVersion = "rdv2.environment/v1"
+
+// Kind is the lifecycle kind of an environment.
+type Kind string
+
+// Supported environment kinds.
+const (
+	KindMain    Kind = "main"
+	KindPreview Kind = "preview"
+	KindStaging Kind = "staging"
+	KindLocal   Kind = "local"
+)
+
+// Record status values. A template is a validation fixture or proposal and can
+// never be started; a materialized record describes a runnable environment.
+const (
+	StatusTemplate     = "template"
+	StatusMaterialized = "materialized"
+)
+
+// Implementation status values for planned capabilities.
+const (
+	Implemented    = "implemented"
+	NotImplemented = "not_implemented"
+	NotApplicable  = "not_applicable"
+)
+
+// Pending marks a reference that is intentionally unresolved in a template.
+const Pending = "pending"
+
+// FromBuild marks a local source revision taken from the build identity.
+const FromBuild = "from-build"
+
+// Record is the environment record. Field names are the YAML wire names.
+type Record struct {
+	SchemaVersion string        `yaml:"schemaVersion"`
+	Status        string        `yaml:"status"`
+	ID            string        `yaml:"id"`
+	Kind          Kind          `yaml:"kind"`
+	ConfigVersion string        `yaml:"configVersion"`
+	Owner         Owner         `yaml:"owner"`
+	Source        Source        `yaml:"source"`
+	Release       Release       `yaml:"release"`
+	Runtime       Runtime       `yaml:"runtime"`
+	Isolation     Isolation     `yaml:"isolation"`
+	Lifecycle     Lifecycle     `yaml:"lifecycle"`
+	Observability Observability `yaml:"observability"`
+	Model         Model         `yaml:"model"`
+}
+
+// Owner holds the immutable ownership key. RepositoryKey uses the provider's
+// immutable numeric ID so renames do not change ownership.
+type Owner struct {
+	RepositoryKey string `yaml:"repositoryKey"`
+	Repository    string `yaml:"repository"`
+}
+
+// Source identifies what the environment runs. Ref is stable; Revision changes.
+type Source struct {
+	Ref      string `yaml:"ref"`
+	Revision string `yaml:"revision"`
+}
+
+// Release references the release and its compatibility expectations.
+type Release struct {
+	ReleaseID       string `yaml:"releaseId"`
+	ContractVersion string `yaml:"contractVersion"`
+	SchemaVersion   string `yaml:"schemaVersion"`
+}
+
+// Runtime describes where and how the environment runs.
+type Runtime struct {
+	Target            string   `yaml:"target"`
+	ComposeProject    string   `yaml:"composeProject,omitempty"`
+	Namespace         Planned  `yaml:"namespace"`
+	Entry             string   `yaml:"entry"`
+	Routes            []string `yaml:"routes"`
+	ResourceProfile   string   `yaml:"resourceProfile"`
+	DeploymentProfile string   `yaml:"deploymentProfile"`
+}
+
+// Planned is a value with an explicit implementation status.
+type Planned struct {
+	Status string `yaml:"status"`
+	Value  string `yaml:"value,omitempty"`
+}
+
+// Isolation lists per-environment scopes and secret references.
+type Isolation struct {
+	Database Database `yaml:"database"`
+	Identity Planned  `yaml:"identity"`
+	Workflow Planned  `yaml:"workflow"`
+	Outbox   Planned  `yaml:"outbox"`
+}
+
+// Database names the application database, principals and secret references.
+type Database struct {
+	Name               string            `yaml:"name"`
+	RuntimePrincipal   string            `yaml:"runtimePrincipal"`
+	MigrationPrincipal string            `yaml:"migrationPrincipal"`
+	SecretRefs         map[string]string `yaml:"secretRefs"`
+}
+
+// Lifecycle declares state, events, expiry and retention.
+type Lifecycle struct {
+	State             string    `yaml:"state"`
+	Ephemeral         bool      `yaml:"ephemeral"`
+	Protection        string    `yaml:"protection"`
+	CreatedByEvent    string    `yaml:"createdByEvent"`
+	Expiry            *Expiry   `yaml:"expiry,omitempty"`
+	EvidenceRetention Retention `yaml:"evidenceRetention"`
+}
+
+// Expiry is a proposed finite TTL/grace policy for ephemeral environments.
+type Expiry struct {
+	TTL   string `yaml:"ttl"`
+	Grace string `yaml:"grace"`
+}
+
+// Retention says where evidence survives disposal and for how long.
+type Retention struct {
+	Location  string `yaml:"location"`
+	RetainFor string `yaml:"retainFor"`
+}
+
+// Observability carries OTel resource identity inputs.
+type Observability struct {
+	ServiceNamespace string `yaml:"serviceNamespace"`
+	DeploymentTier   string `yaml:"deploymentTier"`
+	OTLPEndpointRef  string `yaml:"otlpEndpointRef"`
+}
+
+// Model records model mode; P01 performs no inference.
+type Model struct {
+	Mode   string `yaml:"mode"`
+	Status string `yaml:"status"`
+}
+
+// Load reads and validates a record file.
+func Load(path string) (*Record, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // path is operator-selected configuration
+	if err != nil {
+		return nil, fmt.Errorf("read environment record: %w", err)
+	}
+	return Parse(data)
+}
+
+// Parse strictly decodes a record (unknown fields are errors) and validates it.
+func Parse(data []byte) (*Record, error) {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	var r Record
+	if err := dec.Decode(&r); err != nil {
+		return nil, fmt.Errorf("decode environment record: %w", err)
+	}
+	if err := r.Validate(); err != nil {
+		return nil, err
+	}
+	return &r, nil
+}
+
+var (
+	idPattern       = regexp.MustCompile(`^[a-z][a-z0-9-]{1,61}[a-z0-9]$`)
+	localIDPattern  = regexp.MustCompile(`^local-[a-z0-9]([a-z0-9-]{0,40}[a-z0-9])?$`)
+	stagingPattern  = regexp.MustCompile(`^stg-[0-9a-f]{12}$`)
+	shaPattern      = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	repoKeyPattern  = regexp.MustCompile(`^github:[0-9]{1,20}$`)
+	refPattern      = regexp.MustCompile(`^refs/(heads|pull)/[A-Za-z0-9._/-]{1,200}$`)
+	principalRegexp = regexp.MustCompile(`^[a-z][a-z0-9_]{2,62}$`)
+	versionPattern  = regexp.MustCompile(`^[0-9]+$`)
+	secretRefRegexp = regexp.MustCompile(`^(file|secretmanager):[A-Za-z0-9._/-]+$`)
+)
+
+var allowedTiers = map[Kind]string{
+	KindMain:    "production",
+	KindStaging: "staging",
+	KindPreview: "development",
+	KindLocal:   "development",
+}
+
+// maxEphemeralTTL bounds proposed TTL values so an ephemeral environment
+// cannot be configured to live effectively forever.
+const maxEphemeralTTL = 30 * 24 * time.Hour
+
+// Validate checks structural and semantic invariants. It never mutates state.
+func (r *Record) Validate() error {
+	var errs []error
+	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+
+	if r.SchemaVersion != SchemaVersion {
+		add("schemaVersion must be %q", SchemaVersion)
+	}
+	if r.Status != StatusTemplate && r.Status != StatusMaterialized {
+		add("status must be %q or %q", StatusTemplate, StatusMaterialized)
+	}
+	if !idPattern.MatchString(r.ID) {
+		add("id %q is not a safe identifier", r.ID)
+	}
+	if r.ConfigVersion == "" {
+		add("configVersion is required")
+	}
+	if !repoKeyPattern.MatchString(r.Owner.RepositoryKey) {
+		add("owner.repositoryKey must be an immutable key such as github:<numeric-id>")
+	}
+	if r.Owner.Repository == "" {
+		add("owner.repository is required")
+	}
+	if !refPattern.MatchString(r.Source.Ref) || strings.Contains(r.Source.Ref, "..") {
+		add("source.ref %q is not an accepted ref", r.Source.Ref)
+	}
+	r.validateRevision(add)
+	r.validateKind(add)
+	r.validateRelease(add)
+	r.validateRuntime(add)
+	r.validateIsolation(add)
+	r.validateLifecycle(add)
+	r.validateObservability(add)
+	if r.Model.Mode != "none" || r.Model.Status != "not_executed" {
+		add("model must be mode none / status not_executed until a model prompt enables it")
+	}
+	return errors.Join(errs...)
+}
+
+func (r *Record) validateRevision(add func(string, ...any)) {
+	switch {
+	case shaPattern.MatchString(r.Source.Revision):
+	case r.Source.Revision == FromBuild && r.Kind == KindLocal:
+	case r.Source.Revision == Pending && r.Status == StatusTemplate:
+	default:
+		add("source.revision must be a 40-hex commit SHA (pending only in templates, from-build only for local)")
+	}
+}
+
+func (r *Record) validateKind(add func(string, ...any)) {
+	switch r.Kind {
+	case KindMain:
+		if r.ID != "main" || r.Source.Ref != "refs/heads/main" {
+			add("main environment must have id main and ref refs/heads/main")
+		}
+	case KindPreview:
+		if r.Source.Ref == "refs/heads/main" {
+			add("a preview cannot be created from refs/heads/main")
+		}
+		want, err := PreviewID(r.Owner.RepositoryKey, r.Source.Ref)
+		if err != nil {
+			add("preview id: %v", err)
+		} else if r.ID != want {
+			add("preview id %q does not match derived id %q", r.ID, want)
+		}
+	case KindStaging:
+		if r.Source.Ref != "refs/heads/main" {
+			add("staging candidates are built from refs/heads/main")
+		}
+		switch {
+		case r.Status == StatusTemplate && r.ID == "stg-pending" && r.Source.Revision == Pending:
+		case shaPattern.MatchString(r.Source.Revision) && r.ID == "stg-"+r.Source.Revision[:12] && stagingPattern.MatchString(r.ID):
+		default:
+			add("staging id must be stg-<first 12 hex of candidate revision> (stg-pending only in templates)")
+		}
+	case KindLocal:
+		if !localIDPattern.MatchString(r.ID) {
+			add("local environment id must match local-<name>")
+		}
+	default:
+		add("kind %q is not supported", r.Kind)
+	}
+}
+
+func (r *Record) validateRelease(add func(string, ...any)) {
+	rel := r.Release
+	for name, v := range map[string]string{"releaseId": rel.ReleaseID, "contractVersion": rel.ContractVersion, "schemaVersion": rel.SchemaVersion} {
+		if v == "" {
+			add("release.%s is required (use %q or %q)", name, Pending, FromBuild)
+			continue
+		}
+		if v == Pending && r.Status != StatusTemplate {
+			add("release.%s is pending in a materialized record", name)
+		}
+	}
+	if rel.SchemaVersion != Pending && rel.SchemaVersion != FromBuild && !versionPattern.MatchString(rel.SchemaVersion) {
+		add("release.schemaVersion must be a migration version number")
+	}
+}
+
+func (r *Record) validateRuntime(add func(string, ...any)) {
+	rt := r.Runtime
+	switch rt.Target {
+	case "local":
+		if r.Kind != KindLocal {
+			add("runtime.target local is only valid for kind local in P01")
+		}
+		if rt.ComposeProject != "rdv2-"+r.ID {
+			add("runtime.composeProject must be rdv2-<id>")
+		}
+		if rt.Namespace.Status != NotApplicable {
+			add("runtime.namespace must be not_applicable for local")
+		}
+	case "gke":
+		if rt.ComposeProject != "" {
+			add("runtime.composeProject is only valid for local")
+		}
+		if rt.Namespace.Status != NotImplemented || rt.Namespace.Value != "rdv2-"+r.ID {
+			add("runtime.namespace must be planned (not_implemented) as rdv2-<id>")
+		}
+	default:
+		add("runtime.target must be local or gke")
+	}
+	if rt.Entry != "https://localhost:8443" {
+		add("runtime.entry must be the canonical https://localhost:8443")
+	}
+	for _, want := range []string{"/", "/api/", "/health/", "/version"} {
+		if !slices.Contains(rt.Routes, want) {
+			add("runtime.routes must include %q", want)
+		}
+	}
+	if rt.ResourceProfile == "" || rt.DeploymentProfile == "" {
+		add("runtime.resourceProfile and runtime.deploymentProfile are required")
+	}
+}
+
+func (r *Record) validateIsolation(add func(string, ...any)) {
+	db := r.Isolation.Database
+	if !principalRegexp.MatchString(db.Name) || !principalRegexp.MatchString(db.RuntimePrincipal) || !principalRegexp.MatchString(db.MigrationPrincipal) {
+		add("isolation.database name/principals must be safe SQL identifiers")
+	}
+	if db.RuntimePrincipal == db.MigrationPrincipal {
+		add("isolation.database runtime and migration principals must differ")
+	}
+	for _, k := range []string{"runtimePassword", "migrationPassword"} {
+		v, ok := db.SecretRefs[k]
+		if !ok || !secretRefRegexp.MatchString(v) {
+			add("isolation.database.secretRefs.%s must be a file: or secretmanager: reference", k)
+		}
+	}
+	for name, p := range map[string]Planned{"identity": r.Isolation.Identity, "workflow": r.Isolation.Workflow, "outbox": r.Isolation.Outbox} {
+		if p.Status != NotImplemented {
+			add("isolation.%s must be not_implemented in P01", name)
+		}
+		if !strings.Contains(p.Value, r.ID) {
+			add("isolation.%s planned scope must include the environment id", name)
+		}
+	}
+}
+
+func (r *Record) validateLifecycle(add func(string, ...any)) {
+	lc := r.Lifecycle
+	if !slices.Contains([]string{"active", "proposed"}, lc.State) {
+		add("lifecycle.state must be active or proposed")
+	}
+	if lc.State == "proposed" && r.Status != StatusTemplate {
+		add("lifecycle.state proposed is only valid in templates")
+	}
+	if lc.CreatedByEvent == "" {
+		add("lifecycle.createdByEvent is required (pending in templates)")
+	}
+	if lc.EvidenceRetention.Location == "" || lc.EvidenceRetention.RetainFor == "" {
+		add("lifecycle.evidenceRetention location and retainFor are required")
+	}
+	switch r.Kind {
+	case KindMain:
+		if lc.Ephemeral || lc.Expiry != nil {
+			add("main is permanent: it cannot be ephemeral or have an expiry")
+		}
+		if lc.Protection != "permanent" {
+			add("main must declare protection permanent")
+		}
+	case KindPreview, KindStaging:
+		if !lc.Ephemeral || lc.Protection != "none" {
+			add("%s environments must be ephemeral with protection none", r.Kind)
+		}
+		if lc.Expiry == nil {
+			add("%s environments require a finite expiry", r.Kind)
+			return
+		}
+		ttl, err1 := time.ParseDuration(lc.Expiry.TTL)
+		grace, err2 := time.ParseDuration(lc.Expiry.Grace)
+		if err1 != nil || err2 != nil || ttl <= 0 || grace < 0 || ttl > maxEphemeralTTL || grace > ttl {
+			add("lifecycle.expiry must have finite ttl (0 < ttl <= %s) and 0 <= grace <= ttl", maxEphemeralTTL)
+		}
+	case KindLocal:
+		if lc.Ephemeral || lc.Expiry != nil || lc.Protection != "developer-controlled" {
+			add("local environments are developer-controlled: not ephemeral, no expiry")
+		}
+	}
+}
+
+func (r *Record) validateObservability(add func(string, ...any)) {
+	o := r.Observability
+	if o.ServiceNamespace != "rdv2."+r.ID {
+		add("observability.serviceNamespace must be rdv2.<id>")
+	}
+	if tier, ok := allowedTiers[r.Kind]; ok && o.DeploymentTier != tier {
+		add("observability.deploymentTier for %s must be %s", r.Kind, tier)
+	}
+	if o.OTLPEndpointRef == "" {
+		add("observability.otlpEndpointRef is required")
+	}
+}
+
+// Runnable reports whether the record may be used to start a runtime.
+func (r *Record) Runnable() error {
+	if r.Status != StatusMaterialized {
+		return fmt.Errorf("environment %s is a %s and cannot be started", r.ID, r.Status)
+	}
+	return nil
+}

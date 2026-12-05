@@ -51,6 +51,19 @@ One agent may own application/contracts while another owns foundation/platform. 
 
 T03 has two branches: **T03-L**, local tools/CA/Compose, depends only on T01; **T03-G**, GCP tools/GitOps, depends on T02. Local T04/T05 work proceeds from T03-L without waiting for cloud access. The branches converge for remote verification. Since both profiles use `localhost:8443`, switch the owned listener explicitly and verify the environment identity before collecting evidence.
 
+## Mapping to the prompt roadmap (2026-12-05)
+
+The [roadmap](../../ROADMAP.md#3-eight-step-prompt-roadmap) now sequences delivery as prompts P01-P08, local-first. The tasks below remain the detailed backlog; they are mapped, not renumbered. Checkboxes are left as written because no task is fully complete.
+
+| Prompt | Covers from this plan | State |
+| --- | --- | --- |
+| RDV2-WS-P01 | T00 (local version lock only: `config/versions.lock.yaml`), T01 partially (existing repository `rdv2-lab` instead of a new `rdv2`; Go module, pnpm workspace, command contract, OpenAPI operational contract, generation and drift checks, Compose, Dockerfiles, Nginx entry, package-boundary tests), T03-L partially (project CA, trusted TLS, local Compose stack), plus the environment/lifecycle contract of [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycle.md) and initial OTel | Implemented; local acceptance in the [evidence index](../execution/evidence-index.md) |
+| P02-P05 | T03-L remainder, T04, T05, T06 locally | planned |
+| P06 | Local acceptance, ephemeral lifecycle, restore rehearsal | planned |
+| P07-P08 | T00 cloud inputs/cost, T02, T03-G, T07-T10 | planned |
+
+Differences recorded by P01: T01's MCP contracts, capability skeleton, worker/dispatcher entrypoints, CODEOWNERS and failing operational stubs were not created, because the P01 prompt limits scope to the operational foundation and forbids advertising unimplemented deploy/promote/destroy commands. `config/environments/study.yaml` is replaced by per-environment records under `config/environments/`.
+
 ---
 
 ### T00 — Resolve inputs, cost envelope and versions

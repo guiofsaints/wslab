@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/*.gen.ts
+**/.next
+artifacts
+docs
+*.md
+skills-lock.json
+.claude

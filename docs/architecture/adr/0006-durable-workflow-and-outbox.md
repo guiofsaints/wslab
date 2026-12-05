@@ -36,3 +36,7 @@ Reassess topology and worker scaling after measured workload and recovery requir
 
 - [Temporal self-hosting](https://docs.temporal.io/self-hosted-guide)
 - [KEDA PostgreSQL scaler](https://keda.sh/docs/latest/scalers/postgresql/)
+
+## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+
+Consequence noted in P01: workflow namespaces/queues and outbox scopes must be environment-scoped (recorded as planned scope values in the environment record), and namespace names are not access control. Nothing in this ADR was implemented in P01.

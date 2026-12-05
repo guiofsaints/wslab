@@ -1,0 +1,134 @@
+# Local foundation guide
+
+**Status:** implemented and verified locally by RDV2-WS-P01 (see [evidence index](../execution/evidence-index.md)). Cloud, identity, MCP, workflows and inference are not part of this stack yet.
+
+## Stack
+
+```mermaid
+flowchart LR
+  B[Browser] -- "https://localhost:8443 (mkcert CA)" --> E[entry: Nginx 1.30.3]
+  E -- "/health/*, /version, /api*, /mcp*, /auth*, /.well-known/*" --> A[api: Go chi]
+  E -- "everything else" --> W[web: Next standalone]
+  A -- "pgx, runtime principal" --> P[(postgres 18.7: rdv2_app)]
+  M[migrate: one-shot] -- "advisory lock, migrator principal" --> P
+  A -- OTLP/HTTP --> C[otel-collector fixture]
+  W -- OTLP/HTTP --> C
+```
+
+All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.yaml`). Only the entry publishes a port, bound to `127.0.0.1:8443`. The browser calls the Go API directly through the entry using relative same-origin paths; Next never proxies API calls and holds no database access.
+
+| Service | Image | Notes |
+| --- | --- | --- |
+| `entry` | `rdv2-entry:<release>` (nginx-unprivileged) | TLS 1.2/1.3 and HTTP/2; leaf certificate mounted read-only; JSON access log without query strings or headers |
+| `api` | `rdv2-api:<release>` (distroless, nonroot) | `api healthcheck` probes `/health/ready` from loopback; graceful shutdown 10s; telemetry flush ≤ 5s |
+| `web` | `rdv2-web:<release>` (Node 24, `USER node`) | Next standalone `server.js`; telemetry only when runtime identity is provided |
+| `migrate` | `rdv2-api:<release>` (`migrate` binary) | Profile `migrate`; run by `make up`/`make migrate` before the API starts |
+| `postgres` | `postgres:18.7-alpine3.23` | Volume `rdv2-<env-id>_pgdata`; init script creates roles, database and environment marker |
+| `otel-collector` | `opentelemetry-collector-contrib:0.166.0` | Debug exporter plus file export to `artifacts/private/environments/<id>/otel/traces.jsonl` |
+| `tester` | `golang:1.26.11-alpine3.23` | Profile `tools`; runs integration tests on the private network with the host module cache read-only |
+
+## Routes at the entry
+
+Exact (`=`) and prefix (`^~`) locations make routing independent of block order.
+
+| Path | Upstream | P01 behavior |
+| --- | --- | --- |
+| `/health/live`, `/health/ready`, `/version` | API | Contract operations, `GET` only, `Cache-Control: no-store` |
+| `/api`, `/api/…`, `/health/…` | API | `404` problem `not_found` (no business endpoints yet) |
+| `/mcp`, `/mcp/…`, `/auth`, `/auth/…`, `/.well-known/…` | API | `404` problem `reserved_route_not_implemented` until P02/P03 |
+| everything else (including `/mcpx`) | Next | Status page, static assets, `robots.txt` (`Disallow: /`) |
+
+Unsupported methods on API operations return `405` with `Allow: GET`. Every API error is `application/problem+json` (RFC 9457) with a stable `code`.
+
+## Trust the local CA
+
+`make bootstrap` runs mkcert v1.4.4 through `go run` with `CAROOT=artifacts/private/ca`:
+
+- `rootCA.pem`: public CA certificate. The only file a client should trust.
+- `rootCA-key.pem`: CA private key, mode 0600. Never copy it into an image, a container, a chat or Git.
+- `artifacts/private/tls/entry.pem`, `entry-key.pem`: leaf for `localhost`, `127.0.0.1`, `::1`, `rdv2-entry.rdv2.svc.cluster.local`, `entry`; the only key mounted into Nginx.
+
+`make trust` runs `mkcert -install`, which changes trust stores of **the machine that runs the command** (system store and, on Linux, the NSS database used by Chrome/Firefox). Undo with `CAROOT=artifacts/private/ca go run filippo.io/mkcert@v1.4.4 -uninstall`.
+
+**Windows host with WSL 2.** Browsers on Windows use the Windows store, not WSL's:
+
+1. In Windows, open `\\wsl$\<distro>\<path-to-repo>\artifacts\private\ca\rootCA.pem` (copy it to a Windows folder if needed).
+2. Run `certmgr.msc` (current user), then *Trusted Root Certification Authorities → Certificates → All Tasks → Import*, and select `rootCA.pem`. Alternatively in PowerShell: `Import-Certificate -FilePath .\rootCA.pem -CertStoreLocation Cert:\CurrentUser\Root`.
+3. Restart the browser and open `https://localhost:8443`. WSL 2 forwards Windows `localhost` to the Linux loopback binding by default (`localhostForwarding`); with Docker Desktop the port is published on Windows directly. This step was not exercised in P01 (no Windows host was available to the agent).
+
+Command-line clients: `curl --cacert artifacts/private/ca/rootCA.pem …`; Node `NODE_EXTRA_CA_CERTS=artifacts/private/ca/rootCA.pem`; Go tests load the file into `RootCAs`. Never use `-k`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `ignoreHTTPSErrors` or certificate-error browser flags.
+
+## Environment selection and identity
+
+`ENV=<id>` selects `config/environments/<id>.yaml` (`rdv2.environment/v1`, see [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycle.md)). `ops/rdv2ctl validate-env` checks it before any runtime command; `rdv2ctl runtime-env` renders the Compose inputs. Committed records:
+
+| ID | Purpose |
+| --- | --- |
+| `local-dev` | Day-to-day local environment |
+| `local-verify` | Fresh task-owned storage for acceptance reruns (separate project, volume and secrets) |
+| `examples/{main,preview,staging}.yaml` | Templates for future cloud environments (`status: template`, not runnable) |
+
+Per-environment private material lives under `artifacts/private/environments/<id>/` (secrets generated once with `openssl rand`, `instance.env` with the bootstrap event ID, rendered `compose.env`, collector output, E2E screenshots). `make up` never regenerates an existing value.
+
+**Build identity.** `make build` computes a content digest over the source inputs (excluding `.git/` and `artifacts/`), so uncommitted code is identified truthfully: `releaseId = local-<first 12 hex of the digest>`, plus `sourceRevision` (HEAD or absent when unborn) and `sourceState` (`clean`, `dirty`, `unborn`). The values are compiled into the Go binaries and passed to Next at runtime. `artifacts/private/build/build.env` records them with the local Docker image IDs, which are not registry digests.
+
+**Runtime identity.** `/version` returns environment, release, source, configuration and contract identity plus `schemaVersion`, the schema version the running build expects. `/health/ready` reports the observed schema version after a real query. The web page reads both through the generated client; no environment value is compiled into the browser bundle.
+
+## Database ownership, migrations and readiness
+
+- Roles: `rdv2_migrator` owns the database and applies migrations; `rdv2_app_runtime` can only connect, use the schemas and read what readiness needs.
+- `make migrate ENV=<id>` (also run by `make up`) holds advisory lock `0x7264763270303100` for the whole operation, waits at most `RDV2_MIGRATION_LOCK_WAIT` (default 60s), validates the target (ownership row, or for first bootstrap the `rdv2:environment=<id>` marker on an empty database), applies ordered goose migrations and writes the immutable ownership row once. A foreign or non-adoptable database fails before any change. There is no automatic down migration.
+- `/health/ready` (2s budget, runtime principal) returns `503` with `database_unavailable`, `schema_absent`, `schema_incompatible`, `ownership_missing` or `ownership_mismatch`. `/health/live` never touches the database.
+
+## Telemetry
+
+| Attribute | API | Web |
+| --- | --- | --- |
+| `service.name` | `rdv2-api` | `rdv2-web` |
+| `service.namespace` | `rdv2.<env-id>` (distinguishes environments) | same |
+| `service.instance.id` | random per process | random UUID per process |
+| `service.version` | release ID | release ID |
+| `deployment.environment.name` | tier: `development` (local, preview), `staging`, `production` (main) | same |
+| `rdv2.environment.id`, `rdv2.runtime.target`, `rdv2.release.id`, `rdv2.source.revision` | project attributes (not OTel standards) | same |
+
+Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export timeout and bounded retry, propagate W3C `traceparent`, report export failures as structured warnings and flush on SIGTERM within a bounded time. The API's loopback container healthcheck is excluded from tracing and access logs. Go logs are JSON with `trace_id`/`span_id`. No request bodies, headers, query strings, credentials or tenant data are recorded; the collector also deletes HTTP header attributes. Metric labels with branch/request/tenant IDs are not used.
+
+## Checks
+
+| Command | What it proves |
+| --- | --- |
+| `make check` | gofmt, `go vet`, golangci-lint, unit/contract/architecture tests, govulncheck, record/proposal validation, Prettier, ESLint, `tsc`, web boundary, generated drift. All steps run; any failure fails the command. |
+| `make check-generated` | Two isolated regenerations agree, and the committed outputs are neither modified, missing nor accompanied by unexpected files in declared output directories |
+| `make smoke` | Edge behavior with a TLS client that trusts only the project CA |
+| `make test-integration` | Migration lock contention, bounded lock wait, ownership rejection, readiness reasons; databases named `rdv2_it_<random>` are created and dropped by the tests |
+| `make test-e2e` | Chrome (Playwright channel `chrome`) loads the page with certificate verification on; a negative control proves a name outside the SANs is rejected |
+
+`ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including database outage, collector outage, port guard and restart persistence, and writes sanitized evidence to `artifacts/evidence/v0.1.0/RDV2-WS-P01/<env-id>/`.
+
+## Extension path
+
+1. Change the contract in `contracts/http/openapi.yaml` (OAS 3.0.3, problem responses, `additionalProperties: false`).
+2. `make generate`; implement the new strict-server method in `apps/api/internal/httpapi` against a port defined in `internal/platform` or, from P02, in a capability package. Adapters implement ports; the HTTP adapter must not import database code (enforced by `tests/architecture`).
+3. SQL changes: add a numbered goose migration under `database/migrations` and queries under `database/sqlc`; regenerate.
+4. Web: call the operation through `@rdv2/api-client` from a Client Component with a relative path; never add `NEXT_PUBLIC_*` environment values or Next route handlers under `app/api`.
+5. Add unit/contract tests, extend `tests/smoke` for edge behavior, and run `make check`, `make build`, `make up`, `make smoke`, `make test-e2e`.
+
+## Troubleshooting
+
+| Symptom | Cause and action |
+| --- | --- |
+| `port 8443 is published by another runtime` | Another environment is running. Stop it with its own `make down ENV=<other>`. The port is never reassigned and foreign listeners are never terminated. |
+| Browser shows a certificate warning | The CA is not trusted on the machine running the browser: `make trust` (Linux/macOS) or the Windows import above. Do not click through. |
+| Docker Hub `429` during build | Configure a registry mirror for the Docker daemon (digests are pinned, so content is unchanged). |
+| Builds fail TLS behind an intercepting proxy | Pass the proxy CA as a BuildKit secret: `RDV2_BUILD_EXTRA_CA=/path/to/ca.pem make build`. It is used only for dependency download and is not stored in the images. |
+| `govulncheck: fetching vulnerabilities … Forbidden` | The network blocks `vuln.go.dev`; run `make check` where it is reachable. |
+| Readiness `503 ownership_mismatch` | The volume belongs to another environment. Select the right `ENV`; never relabel data. |
+
+## Cleanup inventory (manual, owner-approved only)
+
+`make down` keeps everything below. Removing any of it is a deliberate manual step:
+
+- Docker volumes `rdv2-<env-id>_pgdata`, images `rdv2-{api,web,entry}:<release>`, build cache.
+- `artifacts/private/` (CA, leaf, secrets, instance records, collector output, screenshots, build records).
+- Trust-store entries added by `make trust` (`mkcert -uninstall`).
+- `node_modules/`, `apps/web/.next/`, `tests/e2e/test-results/`.

@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: RDV2 operational HTTP API
+  version: 0.1.0
+  description: |
+    Canonical operational HTTP contract for the RDV2 foundation (P01).
+    Only implemented operational endpoints are published here. Business
+    operations are added by later prompts together with their ADR-declared
+    authorization, idempotency and status rules.
+
+    Profile (see ADR-0005 amendment): HTTP semantics follow RFC 9110.
+    Successful responses use `application/json`; errors use RFC 9457
+    Problem Details (`application/problem+json`) with a stable `code`.
+    Every operation is GET-only; other methods return `405` with an
+    `Allow: GET` header. Dynamic operational responses carry
+    `Cache-Control: no-store`. These endpoints are deliberately
+    unauthenticated, expose no user data or secrets, and are reachable
+    only through the private loopback entry.
+servers:
+  - url: /
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Process liveness
+      description: Returns 200 while the process can answer. Independent of database and collector availability.
+      tags: [operations]
+      responses:
+        "200":
+          description: The process is live.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Liveness"
+        default:
+          $ref: "#/components/responses/Problem"
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Application readiness
+      description: |
+        Returns 200 only when the application database is reachable with the
+        API's runtime credentials, the environment ownership record matches the
+        selected environment and the observed schema version is compatible with
+        the version this build expects. Otherwise returns a bounded 503.
+      tags: [operations]
+      responses:
+        "200":
+          description: The application is ready to serve traffic.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          description: The application is not ready. The body names a safe, stable reason.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/NotReadyProblem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /version:
+    get:
+      operationId: getVersion
+      summary: Runtime environment, source, release and configuration identity
+      description: |
+        Available independently of database availability. `schemaVersion` is the
+        database schema version expected by the running build, not the state of
+        the connected database; readiness reports the observed state.
+      tags: [operations]
+      responses:
+        "200":
+          description: Identity of the running component and its selected environment.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionInfo"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  headers:
+    NoStore:
+      description: Always `no-store` for dynamic operational responses.
+      schema:
+        type: string
+        enum: [no-store]
+  responses:
+    Problem:
+      description: RFC 9457 Problem Details with a stable machine-readable code.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Liveness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [live]
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status, environmentId, observedSchemaVersion, expectedSchemaVersion]
+      properties:
+        status:
+          type: string
+          enum: [ready]
+        environmentId:
+          $ref: "#/components/schemas/EnvironmentId"
+        observedSchemaVersion:
+          type: integer
+          format: int64
+          minimum: 0
+        expectedSchemaVersion:
+          type: integer
+          format: int64
+          minimum: 0
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          description: URI reference identifying the problem type.
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          description: Stable machine-readable error code.
+          pattern: "^[a-z][a-z0-9_]{2,63}$"
+    NotReadyProblem:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [reason]
+          properties:
+            reason:
+              type: string
+              enum:
+                - database_unavailable
+                - schema_absent
+                - schema_incompatible
+                - ownership_missing
+                - ownership_mismatch
+    EnvironmentId:
+      type: string
+      pattern: "^[a-z][a-z0-9-]{1,61}[a-z0-9]$"
+    VersionInfo:
+      type: object
+      additionalProperties: false
+      required:
+        - component
+        - environmentId
+        - environmentKind
+        - runtimeTarget
+        - releaseId
+        - sourceRevision
+        - sourceState
+        - sourceContentDigest
+        - configVersion
+        - contractVersion
+        - schemaVersion
+      properties:
+        component:
+          type: string
+          description: Logical component name, for example `api`.
+        environmentId:
+          $ref: "#/components/schemas/EnvironmentId"
+        environmentKind:
+          type: string
+          enum: [main, preview, staging, local]
+        runtimeTarget:
+          type: string
+          enum: [local, gke]
+        releaseId:
+          type: string
+          description: Build identity of this component.
+        sourceRevision:
+          type: string
+          nullable: true
+          description: Git commit SHA the build was made from; null when the repository HEAD is unborn.
+        sourceState:
+          type: string
+          enum: [clean, dirty, unborn]
+          description: "`dirty` and `unborn` mean the commit alone does not identify the built source; see `sourceContentDigest`."
+        sourceContentDigest:
+          type: string
+          description: SHA-256 over the manifest of included source inputs (`sha256:<hex>`).
+          pattern: "^sha256:[0-9a-f]{64}$"
+        configVersion:
+          type: string
+          description: Version of the environment record selected at runtime.
+        contractVersion:
+          type: string
+          description: "`info.version` of this OpenAPI contract compiled into the build."
+        schemaVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Database schema (migration) version expected by this build.
+        imageId:
+          type: string
+          nullable: true
+          description: Local container image ID observed at start time, when supplied by the runtime. Not a registry digest.

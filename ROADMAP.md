@@ -19,6 +19,8 @@ The foundation includes Go ports and adapters, a pnpm/Next.js web workspace, lan
 
 **Current deliverable:** this roadmap only. The owner will request refinement and definition of the first execution prompt afterward. The previously drafted P01 is preliminary and must be reconciled with this roadmap before execution; it is not the current executable specification.
 
+**Update 2026-12-05:** the refined [RDV2-WS-P01 revision 1.0](prompts/RDV2-WS-P01.md) was executed locally; see [execution status](docs/execution/status.md) and the [evidence index](docs/execution/evidence-index.md). P02-P08 remain planned.
+
 ## 2. Guided Engineering agreement
 
 For this project, Guided Engineering is an evidence-driven delivery process with explicit context, decisions, bounded prompts, implementation, verification, and review. It is a project working convention, not a claim of compliance with an external certification or methodology.

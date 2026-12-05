@@ -1,0 +1,377 @@
+//go:build smoke
+
+// Package smoke checks the running local stack only through the published
+// HTTPS entry, with a client that trusts exactly the project-local CA. It
+// never disables certificate verification.
+package smoke
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+)
+
+type stack struct {
+	entry   string
+	client  *http.Client
+	build   map[string]string
+	record  *environment.Record
+	project string
+}
+
+func load(t *testing.T) stack {
+	t.Helper()
+	entry := os.Getenv("RDV2_ENTRY_URL")
+	if entry == "" {
+		t.Skip("RDV2_ENTRY_URL not set: run through `make smoke ENV=<id>`")
+	}
+	pem, err := os.ReadFile(os.Getenv("RDV2_CA_FILE"))
+	if err != nil {
+		t.Fatalf("CA file: %v", err)
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		t.Fatal("CA file has no certificates")
+	}
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+		Transport: &http.Transport{
+			TLSClientConfig:   &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12},
+			ForceAttemptHTTP2: true,
+			Proxy:             nil, // loopback entry; never route through a proxy
+		},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	build := map[string]string{}
+	f, err := os.Open(os.Getenv("RDV2_BUILD_ENV"))
+	if err != nil {
+		t.Fatalf("build env: %v", err)
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		if k, v, ok := strings.Cut(sc.Text(), "="); ok {
+			build[k] = v
+		}
+	}
+	rec, err := environment.Load(os.Getenv("RDV2_ENV_FILE"))
+	if err != nil {
+		t.Fatalf("environment record: %v", err)
+	}
+	return stack{entry: strings.TrimRight(entry, "/"), client: client, build: build, record: rec, project: os.Getenv("RDV2_COMPOSE_PROJECT")}
+}
+
+func (s stack) do(t *testing.T, method, path string, header http.Header) (*http.Response, []byte) {
+	t.Helper()
+	req, err := http.NewRequest(method, s.entry+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range header {
+		req.Header[k] = v
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, path, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp, body
+}
+
+func TestTLSIsVerifiedAgainstProjectCA(t *testing.T) {
+	s := load(t)
+	resp, _ := s.do(t, http.MethodGet, "/health/live", nil)
+	if resp.TLS == nil || len(resp.TLS.VerifiedChains) == 0 {
+		t.Fatal("no verified certificate chain")
+	}
+	leaf := resp.TLS.PeerCertificates[0]
+	if err := leaf.VerifyHostname("localhost"); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("protocol=%s tls=%x leaf-issuer=%q notAfter=%s", resp.Proto, resp.TLS.Version, leaf.Issuer.CommonName, leaf.NotAfter.Format(time.RFC3339))
+
+	// The same client without the project CA must fail: trust is not implicit.
+	bare := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: x509.NewCertPool()}, Proxy: nil}}
+	if _, err := bare.Get(s.entry + "/health/live"); err == nil {
+		t.Fatal("entry accepted by a client that does not trust the project CA")
+	}
+}
+
+func TestOperationalEndpoints(t *testing.T) {
+	s := load(t)
+	for _, path := range []string{"/health/live", "/health/ready", "/version"} {
+		resp, body := s.do(t, http.MethodGet, path, nil)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s: %d %s", path, resp.StatusCode, body)
+		}
+		if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+			t.Fatalf("%s content type %q", path, ct)
+		}
+		if cc := resp.Header.Get("Cache-Control"); cc != "no-store" {
+			t.Fatalf("%s cache-control %q", path, cc)
+		}
+	}
+}
+
+func TestVersionMatchesBuildAndEnvironmentRecord(t *testing.T) {
+	s := load(t)
+	_, body := s.do(t, http.MethodGet, "/version", nil)
+	var v map[string]any
+	if err := json.Unmarshal(body, &v); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{
+		"component":           "api",
+		"environmentId":       s.record.ID,
+		"environmentKind":     string(s.record.Kind),
+		"runtimeTarget":       "local",
+		"configVersion":       s.record.ConfigVersion,
+		"releaseId":           s.build["RDV2_RELEASE_ID"],
+		"sourceState":         s.build["RDV2_SOURCE_STATE"],
+		"sourceContentDigest": s.build["RDV2_SOURCE_CONTENT_DIGEST"],
+		"imageId":             s.build["RDV2_API_IMAGE_ID"],
+		"contractVersion":     "0.1.0",
+		"schemaVersion":       float64(1),
+	}
+	if rev := s.build["RDV2_SOURCE_REVISION"]; rev != "" {
+		want["sourceRevision"] = rev
+	} else {
+		want["sourceRevision"] = nil
+	}
+	for k, w := range want {
+		if v[k] != w {
+			t.Errorf("%s = %v, want %v", k, v[k], w)
+		}
+	}
+	t.Logf("version: %s", body)
+}
+
+func TestMethodsOutsideContractAreRejected(t *testing.T) {
+	s := load(t)
+	for _, m := range []string{http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodHead} {
+		resp, body := s.do(t, m, "/version", nil)
+		if resp.StatusCode != http.StatusMethodNotAllowed || resp.Header.Get("Allow") != "GET" {
+			t.Fatalf("%s /version: %d allow=%q", m, resp.StatusCode, resp.Header.Get("Allow"))
+		}
+		if m != http.MethodHead {
+			assertProblem(t, resp, body, "method_not_allowed")
+		}
+	}
+}
+
+func assertProblem(t *testing.T, resp *http.Response, body []byte, code string) {
+	t.Helper()
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/problem+json") {
+		t.Fatalf("content type %q body %s", ct, body)
+	}
+	var p map[string]any
+	if err := json.Unmarshal(body, &p); err != nil {
+		t.Fatalf("problem body: %v", err)
+	}
+	if p["code"] != code || p["type"] != "urn:rdv2:problem:"+strings.ReplaceAll(code, "_", "-") || p["status"] != float64(resp.StatusCode) {
+		t.Fatalf("problem %v, want code %s", p, code)
+	}
+}
+
+func TestReservedAndUnknownAPIRoutes(t *testing.T) {
+	s := load(t)
+	for path, code := range map[string]string{
+		"/api":                                  "not_found",
+		"/api/":                                 "not_found",
+		"/api/contacts":                         "not_found",
+		"/health/unknown":                       "not_found",
+		"/mcp":                                  "reserved_route_not_implemented",
+		"/mcp/":                                 "reserved_route_not_implemented",
+		"/mcp/tools":                            "reserved_route_not_implemented",
+		"/auth":                                 "reserved_route_not_implemented",
+		"/auth/callback":                        "reserved_route_not_implemented",
+		"/.well-known/oauth-protected-resource": "reserved_route_not_implemented",
+		"/.well-known/oauth-authorization-server": "reserved_route_not_implemented",
+	} {
+		resp, body := s.do(t, http.MethodGet, path, http.Header{"Accept": {"text/html"}})
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("%s: %d", path, resp.StatusCode)
+		}
+		assertProblem(t, resp, body, code)
+	}
+}
+
+func TestWebRoutes(t *testing.T) {
+	s := load(t)
+	resp, body := s.do(t, http.MethodGet, "/", nil)
+	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
+		t.Fatalf("/: %d %s", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	if !bytes.Contains(body, []byte("RDV2")) {
+		t.Fatal("/ did not render the status page")
+	}
+	asset := regexp.MustCompile(`/_next/static/[A-Za-z0-9_./~-]+\.(?:js|css)`).Find(body)
+	if asset == nil {
+		t.Fatal("no static asset referenced from /")
+	}
+	ar, _ := s.do(t, http.MethodGet, string(asset), nil)
+	if ar.StatusCode != http.StatusOK {
+		t.Fatalf("%s: %d", asset, ar.StatusCode)
+	}
+	t.Logf("asset %s cache-control=%q", asset, ar.Header.Get("Cache-Control"))
+	rr, rb := s.do(t, http.MethodGet, "/robots.txt", nil)
+	if rr.StatusCode != http.StatusOK || !bytes.Contains(rb, []byte("Disallow")) {
+		t.Fatalf("/robots.txt: %d", rr.StatusCode)
+	}
+	// Prefix matching is exact: /mcpx is not the reserved /mcp route.
+	mr, _ := s.do(t, http.MethodGet, "/mcpx", nil)
+	if strings.HasPrefix(mr.Header.Get("Content-Type"), "application/problem+json") {
+		t.Fatal("/mcpx was routed to the API")
+	}
+	if !strings.HasPrefix(mr.Header.Get("Content-Type"), "text/html") {
+		t.Fatalf("/mcpx not served by web: %d %s", mr.StatusCode, mr.Header.Get("Content-Type"))
+	}
+}
+
+func TestOnlyLoopbackEntryIsPublished(t *testing.T) {
+	s := load(t)
+	if s.project == "" {
+		t.Skip("RDV2_COMPOSE_PROJECT not set")
+	}
+	out, err := exec.Command("docker", "ps", "--filter", "label=com.docker.compose.project="+s.project,
+		"--format", "{{.Label \"com.docker.compose.service\"}}\t{{.Ports}}").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	published := regexp.MustCompile(`([0-9a-f.:\[\]]+):(\d+)->`)
+	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		svc, ports, _ := strings.Cut(line, "\t")
+		for _, m := range published.FindAllStringSubmatch(ports, -1) {
+			if svc != "entry" || m[1] != "127.0.0.1" || m[2] != "8443" {
+				t.Fatalf("unexpected published port on %s: %s", svc, m[0])
+			}
+		}
+		t.Logf("%s: %s", svc, ports)
+	}
+}
+
+// TestTracePropagationThroughEntry sends a caller-chosen W3C traceparent
+// through Nginx and finds the API server span parented to it in the local
+// collector's file export.
+func TestTracePropagationThroughEntry(t *testing.T) {
+	s := load(t)
+	file := os.Getenv("RDV2_OTEL_FILE")
+	if file == "" {
+		t.Skip("RDV2_OTEL_FILE not set")
+	}
+	traceID, parent := randHex(16), randHex(8)
+	tp := "00-" + traceID + "-" + parent + "-01"
+	for _, path := range []string{"/version", "/"} {
+		resp, _ := s.do(t, http.MethodGet, path, http.Header{"Traceparent": {tp}})
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s: %d", path, resp.StatusCode)
+		}
+	}
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		found := spansFor(t, file, traceID)
+		api, web := found["rdv2-api"], found["rdv2-web"]
+		if len(api) > 0 && len(web) > 0 {
+			for _, sp := range api {
+				if sp.Name == "GET /version" && sp.ParentSpanID == parent && sp.Kind == 2 {
+					t.Logf("api span %q parent=%s instance=%s", sp.Name, sp.ParentSpanID, sp.Instance)
+					for _, w := range web {
+						t.Logf("web span %q parent=%s instance=%s", w.Name, w.ParentSpanID, w.Instance)
+					}
+					return
+				}
+			}
+			t.Fatalf("api spans present but none parented to %s: %+v", parent, api)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("trace %s not exported (api=%d web=%d spans)", traceID, len(api), len(web))
+		}
+		time.Sleep(time.Second)
+	}
+}
+
+type span struct {
+	Name, ParentSpanID, Instance string
+	Kind                         int
+}
+
+func spansFor(t *testing.T, file, traceID string) map[string][]span {
+	t.Helper()
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	type attr struct {
+		Key   string `json:"key"`
+		Value struct {
+			S string `json:"stringValue"`
+		} `json:"value"`
+	}
+	out := map[string][]span{}
+	for _, line := range bytes.Split(data, []byte("\n")) {
+		if !bytes.Contains(line, []byte(traceID)) {
+			continue
+		}
+		var doc struct {
+			ResourceSpans []struct {
+				Resource struct {
+					Attributes []attr `json:"attributes"`
+				} `json:"resource"`
+				ScopeSpans []struct {
+					Spans []struct {
+						TraceID      string `json:"traceId"`
+						ParentSpanID string `json:"parentSpanId"`
+						Name         string `json:"name"`
+						Kind         int    `json:"kind"`
+					} `json:"spans"`
+				} `json:"scopeSpans"`
+			} `json:"resourceSpans"`
+		}
+		if err := json.Unmarshal(line, &doc); err != nil {
+			continue
+		}
+		for _, rs := range doc.ResourceSpans {
+			var svc, inst string
+			for _, a := range rs.Resource.Attributes {
+				switch a.Key {
+				case "service.name":
+					svc = a.Value.S
+				case "service.instance.id":
+					inst = a.Value.S
+				}
+			}
+			for _, ss := range rs.ScopeSpans {
+				for _, sp := range ss.Spans {
+					if sp.TraceID == traceID {
+						out[svc] = append(out[svc], span{sp.Name, sp.ParentSpanID, inst, sp.Kind})
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+func randHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}

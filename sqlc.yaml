@@ -1,0 +1,13 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema:
+      - database/sqlc/goose_version_table.sql
+      - database/migrations
+    queries: database/sqlc/queries.sql
+    gen:
+      go:
+        package: dbgen
+        out: internal/platform/database/dbgen
+        sql_package: pgx/v5
+        emit_methods_with_db_argument: false

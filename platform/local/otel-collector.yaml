@@ -1,0 +1,35 @@
+# Local OTLP receiver fixture for P01 verification (not a dashboard platform).
+# Private to the Compose network. SDKs capture no request bodies or headers;
+# the collector additionally deletes any header attributes defensively.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 128
+  attributes/redact:
+    actions:
+      - pattern: ^http\.request\.header\..*
+        action: delete
+      - pattern: ^http\.response\.header\..*
+        action: delete
+  batch:
+    timeout: 1s
+exporters:
+  debug:
+    verbosity: basic
+  file/traces:
+    path: /otel-data/traces.jsonl
+    format: json
+service:
+  telemetry:
+    logs:
+      level: info
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/redact, batch]
+      exporters: [debug, file/traces]

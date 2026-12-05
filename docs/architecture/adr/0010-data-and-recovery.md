@@ -31,3 +31,9 @@ Select production recovery objectives, managed database boundaries and continuou
 ## Sources
 
 [PostgreSQL SQL dumps](https://www.postgresql.org/docs/current/backup-dump.html).
+
+## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+
+**Refinement (P01):** the fixed "four databases" assumption is replaced by a versioned inventory per environment and shared service. P01 creates only the application database `rdv2_app` per environment, owned by a migration principal (`rdv2_migrator`) with a separate least-privileged runtime principal (`rdv2_app_runtime`). Keycloak and Temporal databases are added by their owning prompts; shared-service topology, aggregate capacity and the recovery procedure stay with P06/P08.
+
+Migrations are ordered goose SQL files run by a one-shot command under an advisory lock held for the whole operation, with positive target/ownership validation before any mutation and no automatic destructive rollback. Readiness checks the observed schema version and ownership with a real query. Logical backup/restore is **not implemented** in P01 and no recovery result is claimed. Verified in [P01 evidence](../../execution/evidence-index.md).

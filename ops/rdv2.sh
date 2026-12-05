@@ -1,0 +1,457 @@
+#!/usr/bin/env bash
+# RDV2 local command layer. The Makefile is the documented entrypoint; every
+# function here is a thin wrapper over native Go, pnpm, Docker Compose and
+# mkcert. Nothing here calls a cloud API or requires cloud credentials.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+PINNED_GO="go1.26.11"
+PINNED_NODE="v24.23.0"
+PINNED_PNPM="10.34.9"
+MKCERT_MODULE="filippo.io/mkcert@v1.4.4"
+SQLC_IMAGE="sqlc/sqlc:1.31.1@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537"
+GOLANGCI_IMAGE="golangci/golangci-lint:v2.15.0-alpine@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf"
+GOVULNCHECK_MODULE="golang.org/x/vuln/cmd/govulncheck@v1.10.0"
+ENTRY_URL="https://localhost:8443"
+
+PRIVATE="$ROOT/artifacts/private"
+CAROOT_DIR="$PRIVATE/ca"
+TLS_DIR="$PRIVATE/tls"
+BUILD_DIR="$PRIVATE/build"
+COMPOSE_FILE="platform/local/compose.yaml"
+
+log() { printf '\033[1m==>\033[0m %s\n' "$*" >&2; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+ctl() { go run ./ops/rdv2ctl "$@"; }
+mkcert() { CAROOT="$CAROOT_DIR" go run "$MKCERT_MODULE" "$@"; }
+
+# ---------------------------------------------------------------------------
+# Environment selection: explicit, validated, never inferred from the folder.
+# ---------------------------------------------------------------------------
+select_env() {
+  local id="${ENV:-}"
+  [[ -n "$id" ]] || die "select an environment explicitly, e.g. ENV=local-dev"
+  [[ "$id" =~ ^[a-z][a-z0-9-]{1,61}[a-z0-9]$ ]] || die "invalid ENV value"
+  ENV_FILE="config/environments/$id.yaml"
+  [[ -f "$ENV_FILE" ]] || die "no environment record $ENV_FILE"
+  ENV_ID="$id"
+  ENV_DIR="$PRIVATE/environments/$ENV_ID"
+  # Validate before any mutation, then render non-secret runtime variables.
+  ctl validate-env "$ENV_FILE" >/dev/null || die "environment record $ENV_FILE is invalid"
+  RUNTIME_ENV="$(ctl runtime-env "$ENV_FILE")" || die "environment $ENV_ID is not runnable locally"
+}
+
+ensure_private_dirs() {
+  umask 077
+  mkdir -p "$PRIVATE" "$ENV_DIR/secrets" "$ENV_DIR/otel" "$BUILD_DIR"
+  chmod 0700 "$PRIVATE" "$PRIVATE/environments" "$ENV_DIR" "$ENV_DIR/secrets"
+  # The collector writes its fixture file here as the host user.
+  chmod 0700 "$ENV_DIR/otel"
+}
+
+# Secrets are generated once and never overwritten. Files are 0644 inside a
+# 0700 directory: only the owner can reach them on the host, while the
+# non-root container users (postgres, distroless nonroot) can read the
+# individual bind-mounted files.
+ensure_secrets() {
+  ensure_private_dirs
+  local name path
+  for name in postgres_superuser_password migrator_password app_runtime_password; do
+    path="$ENV_DIR/secrets/$name"
+    if [[ ! -s "$path" ]]; then
+      (umask 022; openssl rand -hex 24 >"$path")
+      log "generated local secret $name for $ENV_ID (not printed)"
+    fi
+    chmod 0644 "$path"
+  done
+  # The record's secret references must point at these files.
+  grep -q "RDV2_SECRET_RUNTIME_PASSWORD=artifacts/private/environments/$ENV_ID/secrets/app_runtime_password" <<<"$RUNTIME_ENV" ||
+    die "record secretRefs.runtimePassword must reference artifacts/private/environments/$ENV_ID/secrets/app_runtime_password"
+  grep -q "RDV2_SECRET_MIGRATOR_PASSWORD=artifacts/private/environments/$ENV_ID/secrets/migrator_password" <<<"$RUNTIME_ENV" ||
+    die "record secretRefs.migrationPassword must reference artifacts/private/environments/$ENV_ID/secrets/migrator_password"
+}
+
+# The instance record is materialized once; rerunning `up` keeps its identity.
+ensure_instance() {
+  local f="$ENV_DIR/instance.env"
+  if [[ ! -s "$f" ]]; then
+    local uuid
+    uuid="$(cat /proc/sys/kernel/random/uuid 2>/dev/null || openssl rand -hex 16)"
+    printf 'RDV2_CREATED_BY_EVENT=local-bootstrap-%s\nRDV2_INSTANCE_MATERIALIZED_AT=%s\n' \
+      "$uuid" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$f"
+    log "materialized instance record $f"
+  fi
+}
+
+ensure_tls() {
+  umask 077
+  mkdir -p "$CAROOT_DIR" "$TLS_DIR"
+  chmod 0700 "$CAROOT_DIR" "$TLS_DIR"
+  local leaf="$TLS_DIR/entry.pem" key="$TLS_DIR/entry-key.pem"
+  if [[ ! -s "$CAROOT_DIR/rootCA.pem" || ! -s "$leaf" || "$CAROOT_DIR/rootCA.pem" -nt "$leaf" ]]; then
+    log "issuing local TLS leaf (project-local mkcert CA in $CAROOT_DIR; root key stays there)"
+    mkcert -cert-file "$leaf" -key-file "$key" \
+      localhost 127.0.0.1 ::1 rdv2-entry.rdv2.svc.cluster.local entry >/dev/null 2>&1 ||
+      die "mkcert failed"
+  fi
+  # Leaf key: see ensure_secrets for the permission rationale. Root key stays 0600.
+  chmod 0644 "$leaf" "$key"
+  chmod 0600 "$CAROOT_DIR/rootCA-key.pem"
+}
+
+load_build() {
+  [[ -s "$BUILD_DIR/build.env" ]] || die "no local build found: run make build"
+  # shellcheck disable=SC1091
+  set -a; source "$BUILD_DIR/build.env"; set +a
+  local img
+  for img in rdv2-api rdv2-web rdv2-entry; do
+    docker image inspect "$img:$RDV2_RELEASE_ID" >/dev/null 2>&1 || die "image $img:$RDV2_RELEASE_ID missing: run make build"
+  done
+}
+
+write_compose_env() {
+  COMPOSE_ENV="$ENV_DIR/compose.env"
+  {
+    printf '%s\n' "$RUNTIME_ENV"
+    grep -E '^RDV2_(RELEASE_ID|SOURCE_REVISION|API_IMAGE_ID)=' "$BUILD_DIR/build.env"
+    cat "$ENV_DIR/instance.env"
+    printf 'RDV2_SECRETS_DIR=%s\n' "$ENV_DIR/secrets"
+    printf 'RDV2_TLS_DIR=%s\n' "$TLS_DIR"
+    printf 'RDV2_OTEL_DIR=%s\n' "$ENV_DIR/otel"
+    printf 'RDV2_HOST_UID=%s\nRDV2_HOST_GID=%s\n' "$(id -u)" "$(id -g)"
+    printf 'RDV2_GOMODCACHE=%s\n' "$(go env GOMODCACHE)"
+  } >"$COMPOSE_ENV"
+}
+
+compose() {
+  docker compose --project-directory "$ROOT" -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" "$@"
+}
+
+prepare_runtime() {
+  select_env
+  load_build
+  ensure_secrets
+  ensure_instance
+  ensure_tls
+  write_compose_env
+}
+
+# Never terminate or silently replace an unrelated listener.
+check_port() {
+  local project owner
+  project="$(grep '^COMPOSE_PROJECT_NAME=' <<<"$RUNTIME_ENV" | cut -d= -f2)"
+  owner="$(docker ps --filter publish=8443 --format '{{.Label "com.docker.compose.project"}} {{.Names}}' | head -1)"
+  if [[ -n "$owner" ]]; then
+    [[ "${owner%% *}" == "$project" ]] && return 0
+    die "port 8443 is published by another runtime ($owner); stop it with its own make down ENV=<id>"
+  fi
+  if (exec 3<>/dev/tcp/127.0.0.1/8443) 2>/dev/null; then
+    local who="unknown process"
+    command -v lsof >/dev/null && who="$(lsof -nP -iTCP:8443 -sTCP:LISTEN 2>/dev/null | awk 'NR==2{print $1" pid "$2}')"
+    die "127.0.0.1:8443 is already in use by ${who:-unknown process}; the canonical port is not reassigned"
+  fi
+}
+
+wait_edge_ready() {
+  local deadline=$((SECONDS + ${1:-90})) code
+  while ((SECONDS < deadline)); do
+    code="$(curl -sS -o /dev/null -w '%{http_code}' --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/health/ready" 2>/dev/null || true)"
+    [[ "$code" == "200" ]] && { log "edge readiness: 200 (TLS verified)"; return 0; }
+    sleep 2
+  done
+  die "edge readiness did not reach 200 within the bounded wait (last: ${code:-none})"
+}
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+cmd_doctor() {
+  local ok=1
+  check() { printf '  %-28s %s\n' "$1" "$2"; }
+  echo "RDV2 doctor (local only; no cloud calls)"
+  check "os" "$(uname -srm)$(grep -qi microsoft /proc/version 2>/dev/null && echo ' (WSL)')"
+  check "shell" "${SHELL:-unknown}"
+  local gov; gov="$(go env GOVERSION 2>/dev/null || echo missing)"
+  check "go (effective in repo)" "$gov (pinned $PINNED_GO)"; [[ "$gov" == "$PINNED_GO" ]] || ok=0
+  local nodev; nodev="$(node --version 2>/dev/null || echo missing)"
+  check "node" "$nodev (pinned $PINNED_NODE)"; [[ "$nodev" == "$PINNED_NODE" ]] || ok=0
+  local pnpmv; pnpmv="$(pnpm --version 2>/dev/null || echo missing)"
+  check "pnpm" "$pnpmv (pinned $PINNED_PNPM)"; [[ "$pnpmv" == "$PINNED_PNPM" ]] || ok=0
+  check "docker context" "$(docker context show 2>/dev/null || echo unavailable)"
+  if docker info >/dev/null 2>&1; then
+    check "docker engine" "$(docker version --format '{{.Server.Version}}')"
+    check "docker resources" "$(docker info --format '{{.NCPU}} CPU, {{.MemTotal}} bytes')"
+  else check "docker engine" "UNAVAILABLE"; ok=0; fi
+  check "compose" "$(docker compose version --short 2>/dev/null || echo missing)"
+  docker compose version >/dev/null 2>&1 || ok=0
+  check "mkcert" "$MKCERT_MODULE via go run"
+  check "local CA" "$([[ -s "$CAROOT_DIR/rootCA.pem" ]] && echo "present ($CAROOT_DIR)" || echo 'absent (make bootstrap)')"
+  check "NSS certutil" "$(command -v certutil >/dev/null && echo present || echo 'absent (browser trust on Linux needs libnss3-tools)')"
+  if (exec 3<>/dev/tcp/127.0.0.1/8443) 2>/dev/null; then
+    check "127.0.0.1:8443" "IN USE: $(docker ps --filter publish=8443 --format '{{.Names}}' | head -1)"
+  else check "127.0.0.1:8443" "free"; fi
+  check "disk free (repo)" "$(df -h "$ROOT" | awk 'NR==2{print $4}')"
+  ((ok)) && echo "doctor: OK" || { echo "doctor: prerequisites missing or mismatched"; return 1; }
+}
+
+cmd_bootstrap() {
+  log "Go modules (locked by go.sum)"; go mod download && go mod verify
+  log "pnpm workspace (frozen lockfile)"; pnpm install --frozen-lockfile
+  ensure_tls
+  if [[ -n "${ENV:-}" ]]; then select_env; ensure_secrets; ensure_instance; fi
+  cat <<EOF
+bootstrap: done. Existing secrets and certificates were not overwritten.
+Trust (explicit, changes OS/browser trust stores; run once): make trust
+EOF
+}
+
+cmd_trust() {
+  ensure_tls
+  log "installing the project-local CA into the OS/NSS trust stores of THIS machine"
+  mkcert -install
+  cat <<EOF
+Public CA certificate: $CAROOT_DIR/rootCA.pem (share only this file with clients).
+Windows host browsers with WSL: import rootCA.pem into the Windows "Trusted Root
+Certification Authorities" store (see docs/engineering/local-foundation.md).
+Node clients: NODE_EXTRA_CA_CERTS=$CAROOT_DIR/rootCA.pem (does not affect browsers).
+EOF
+}
+
+# Declared generated outputs: <directory> <glob of generated files>.
+GENERATED=(
+  "apps/api/internal/httpgen|*.gen.go"
+  "internal/platform/database/dbgen|*"
+  "packages/api-client/src|*.gen.ts"
+)
+
+generate_into() { # $1 = absolute output root ($ROOT for in-place)
+  local out="$1"
+  mkdir -p "$out/apps/api/internal/httpgen" "$out/internal/platform/database/dbgen" "$out/packages/api-client/src"
+  # The config's `output:` wins over -o, so render a per-target copy.
+  local ocfg; ocfg="$(mktemp -p "$ROOT" .gen-oapi-XXXXXX.yaml)"
+  sed "s#^output: .*#output: ${out:-$ROOT}/apps/api/internal/httpgen/httpgen.gen.go#" \
+    apps/api/internal/httpgen/oapi-codegen.yaml >"$ocfg"
+  go tool oapi-codegen -config "$ocfg" contracts/http/openapi.yaml || { rm -f "$ocfg"; return 1; }
+  rm -f "$ocfg"
+  local cfg; cfg="$(mktemp -p "$ROOT" .sqlc-XXXXXX.yaml)"
+  local rel="${out#"$ROOT"}"; rel="${rel#/}"
+  sed "s#out: internal/platform/database/dbgen#out: ${rel:+$rel/}internal/platform/database/dbgen#" sqlc.yaml >"$cfg"
+  docker run --rm -v "$ROOT:/src" -w /src -u "$(id -u):$(id -g)" "$SQLC_IMAGE" generate -f "/src/$(basename "$cfg")" >&2 ||
+    { rm -f "$cfg"; return 1; }
+  rm -f "$cfg"
+  (cd packages/api-client && pnpm exec openapi-typescript ../../contracts/http/openapi.yaml \
+    --output "${out:-$ROOT}/packages/api-client/src/schema.gen.ts" >/dev/null)
+}
+
+cmd_generate() {
+  log "generating Go (oapi-codegen, sqlc) and TypeScript (openapi-typescript) outputs"
+  generate_into "$ROOT"
+  gofmt -l apps internal | grep . && die "generated Go is not gofmt-clean" || true
+  log "generated: ${GENERATED[*]}"
+}
+
+list_outputs() { # $1 root -> relative paths of declared outputs present
+  local root="$1" spec dir glob
+  for spec in "${GENERATED[@]}"; do
+    dir="${spec%%|*}"; glob="${spec##*|}"
+    [[ -d "$root/$dir" ]] || continue
+    (cd "$root/$dir" && find . -maxdepth 1 -type f -name "$glob" ! -name 'generate.go' ! -name 'oapi-codegen.yaml' ! -name 'index.ts' | sed "s#^\./#$dir/#")
+  done | sort
+}
+
+cmd_check_generated() {
+  # Two isolated regenerations under task-owned temporary directories, removed
+  # afterwards whatever the result.
+  local a b rc=0
+  a="$(mktemp -d -p "$ROOT" .gen-a-XXXXXX)"; b="$(mktemp -d -p "$ROOT" .gen-b-XXXXXX)"
+  compare_generated "$a" "$b" || rc=$?
+  rm -rf -- "$a" "$b"
+  return "$rc"
+}
+compare_generated() {
+  local a="$1" b="$2" fail=0 f
+  generate_into "$a" || return 1
+  generate_into "$b" || return 1
+  if ! diff -r "$a" "$b" >/dev/null; then echo "generation is not deterministic between two runs"; fail=1; fi
+  if ! diff <(list_outputs "$a") <(list_outputs "$ROOT") >"$a.set.diff"; then
+    echo "generated output set differs (< expected, > present):"; cat "$a.set.diff"; fail=1
+  fi
+  rm -f "$a.set.diff"
+  while read -r f; do
+    [[ -f "$ROOT/$f" ]] || continue
+    cmp -s "$a/$f" "$ROOT/$f" || { echo "modified generated file: $f"; fail=1; }
+  done < <(list_outputs "$a")
+  if ((fail)); then
+    echo "error: generated outputs drifted: run make generate" >&2
+    return 1
+  fi
+  echo "check-generated: $(list_outputs "$a" | wc -l) declared outputs match two isolated regenerations"
+}
+
+cmd_check() {
+  # Every step runs even after a failure so one blocked step (for example a
+  # network-restricted vulnerability database) cannot hide other results; the
+  # command still fails if any step failed. No step can be skipped.
+  local failed=()
+  step() {
+    local name="$1" rc; shift; log "$name"
+    # A subshell keeps errexit effective inside the step and contains `die`.
+    set +e; (set -e; "$@"); rc=$?; set -e
+    ((rc == 0)) || failed+=("$name")
+  }
+  step "Go formatting" check_gofmt
+  step "go vet" go vet ./...
+  step "golangci-lint" docker run --rm -v "$ROOT:/src" -v "$(go env GOMODCACHE):/go/pkg/mod:ro" -w /src \
+    -e GOFLAGS=-mod=mod -e GOPROXY=off -e GOTOOLCHAIN=local "$GOLANGCI_IMAGE" golangci-lint run ./...
+  step "go test (unit, contract, architecture)" go test -count=1 ./...
+  step "govulncheck" go run "$GOVULNCHECK_MODULE" ./...
+  step "records and proposals" check_records
+  step "prettier" pnpm format:check
+  step "eslint" pnpm lint
+  step "tsc" pnpm typecheck
+  step "web boundary" cmd_web_boundary
+  step "generated outputs" cmd_check_generated
+  if ((${#failed[@]})); then
+    printf 'check: FAILED steps: %s\n' "$(IFS=,; echo "${failed[*]}")" >&2
+    return 1
+  fi
+  echo "check: OK"
+}
+check_gofmt() {
+  local out; out="$(gofmt -l apps internal ops database tests)"
+  [[ -z "$out" ]] || { echo "$out"; return 1; }
+}
+check_records() {
+  ctl validate-env config/environments/*.yaml config/environments/examples/*.yaml >/dev/null &&
+    ctl validate-deploy config/deployment/proposed/*.yaml >/dev/null &&
+    ctl validate-release releases/examples/*.yaml >/dev/null
+}
+
+# Next must not gain database access, Go internals or a competing backend path.
+cmd_web_boundary() {
+  local bad
+  bad="$(grep -rEn --include='*.ts' --include='*.tsx' --include='*.mjs' \
+    -e "from ['\"](pg|postgres|@prisma|drizzle-orm|mysql2)" -e 'RDV2_DB_' -e "['\"]use server['\"]" \
+    apps/web/app apps/web/*.ts apps/web/*.mjs packages 2>/dev/null || true)"
+  [[ -z "$bad" ]] || { echo "$bad"; die "web boundary violation (database/server action in Next or shared packages)"; }
+  [[ ! -d apps/web/app/api ]] || die "Next route handlers under app/api would compete with the Go API"
+  grep -rqE "NEXT_PUBLIC_" apps/web packages --include='*.ts' --include='*.tsx' --include='*.mjs' \
+    --exclude-dir=node_modules --exclude-dir=.next && die "NEXT_PUBLIC_* would bake environment values into the bundle" || true
+  echo "web boundary: OK"
+}
+
+cmd_build() {
+  ensure_private_dirs_build() { umask 077; mkdir -p "$BUILD_DIR"; chmod 0700 "$PRIVATE" "$BUILD_DIR" 2>/dev/null || true; }
+  ensure_private_dirs_build
+  local ids; ids="$(ctl source-id -manifest "$BUILD_DIR/source-manifest.txt")"
+  eval "$ids"
+  local release="local-${SOURCE_CONTENT_DIGEST#sha256:}"; release="${release:0:18}"
+  local secret_args=()
+  if [[ -n "${RDV2_BUILD_EXTRA_CA:-}" ]]; then
+    [[ -s "$RDV2_BUILD_EXTRA_CA" ]] || die "RDV2_BUILD_EXTRA_CA does not name a CA bundle"
+    secret_args=(--secret "id=extra_ca,src=$RDV2_BUILD_EXTRA_CA")
+  fi
+  local labels=(--label "dev.rdv2.release.id=$release" --label "dev.rdv2.source.revision=${SOURCE_REVISION:-unborn}"
+    --label "dev.rdv2.source.state=$SOURCE_STATE" --label "dev.rdv2.source.content-digest=$SOURCE_CONTENT_DIGEST")
+  log "building release $release (source $SOURCE_STATE ${SOURCE_REVISION:-<unborn>}, $SOURCE_FILE_COUNT inputs)"
+  docker build -q -f apps/api/Dockerfile -t "rdv2-api:$release" "${labels[@]}" "${secret_args[@]}" \
+    --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \
+    --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST" . >/dev/null
+  docker build -q -f apps/web/Dockerfile -t "rdv2-web:$release" "${labels[@]}" "${secret_args[@]}" . >/dev/null
+  docker build -q -f platform/entry/Dockerfile -t "rdv2-entry:$release" "${labels[@]}" . >/dev/null
+  local api_id web_id entry_id
+  api_id="$(docker image inspect -f '{{.Id}}' "rdv2-api:$release")"
+  web_id="$(docker image inspect -f '{{.Id}}' "rdv2-web:$release")"
+  entry_id="$(docker image inspect -f '{{.Id}}' "rdv2-entry:$release")"
+  cat >"$BUILD_DIR/build.env" <<EOF
+RDV2_RELEASE_ID=$release
+RDV2_SOURCE_REVISION=$SOURCE_REVISION
+RDV2_SOURCE_STATE=$SOURCE_STATE
+RDV2_SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST
+RDV2_SOURCE_FILE_COUNT=$SOURCE_FILE_COUNT
+RDV2_API_IMAGE_ID=$api_id
+RDV2_WEB_IMAGE_ID=$web_id
+RDV2_ENTRY_IMAGE_ID=$entry_id
+RDV2_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOF
+  cat "$BUILD_DIR/build.env"
+  echo "Local image IDs are not registry digests; nothing was published."
+}
+
+cmd_migrate() {
+  prepare_runtime
+  compose up -d --wait --wait-timeout 120 postgres
+  log "running the serialized migration job for $ENV_ID"
+  compose --profile migrate run --rm --no-deps migrate
+}
+
+cmd_up() {
+  prepare_runtime
+  check_port
+  log "starting $ENV_ID (release $RDV2_RELEASE_ID)"
+  compose up -d --wait --wait-timeout 120 postgres
+  compose up -d otel-collector
+  compose --profile migrate run --rm --no-deps migrate
+  compose up -d --wait --wait-timeout 180 api web entry
+  wait_edge_ready 90
+  cmd_status_inner
+}
+
+cmd_status_inner() {
+  compose ps
+  curl -sS --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/version" | jq .
+  curl -sS --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/health/ready" | jq -c .
+}
+
+cmd_status() { prepare_runtime; cmd_status_inner; }
+
+cmd_smoke() {
+  prepare_runtime
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" \
+  RDV2_BUILD_ENV="$BUILD_DIR/build.env" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" \
+    go test -count=1 -tags smoke ./tests/smoke/ -v "$@"
+}
+
+cmd_test_integration() {
+  prepare_runtime
+  compose up -d --wait --wait-timeout 120 postgres
+  compose --profile tools run --rm --no-deps tester go test -count=1 -tags integration ./tests/integration/... -v "$@"
+}
+
+cmd_test_e2e() {
+  prepare_runtime
+  mkdir -p "$ENV_DIR/e2e"
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_BUILD_ENV="$BUILD_DIR/build.env" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_E2E_SCREENSHOT="${RDV2_E2E_SCREENSHOT:-$ENV_DIR/e2e/status-page.png}" \
+    pnpm --filter @rdv2/e2e test "$@"
+}
+
+cmd_logs() {
+  prepare_runtime
+  # Services log no secrets, tokens, request bodies, headers or query strings.
+  compose logs --no-color --timestamps --tail "${TAIL:-200}" ${SERVICE:-}
+}
+
+cmd_down() {
+  prepare_runtime
+  log "stopping $ENV_ID; volumes, secrets, certificates and evidence are preserved"
+  compose --profile migrate --profile tools down --remove-orphans
+}
+
+main() {
+  local cmd="${1:-}"; shift || true
+  case "$cmd" in
+    doctor|bootstrap|trust|generate|check|build|up|migrate|status|smoke|logs|down) "cmd_$cmd" "$@" ;;
+    check-generated) cmd_check_generated ;;
+    web-boundary) cmd_web_boundary ;;
+    test-integration) cmd_test_integration "$@" ;;
+    test-e2e) cmd_test_e2e "$@" ;;
+    compose) prepare_runtime; compose "$@" ;; # operator passthrough for the selected environment
+    *) die "unknown command: $cmd (see make help)" ;;
+  esac
+}
+
+main "$@"

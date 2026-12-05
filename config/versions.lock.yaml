@@ -1,0 +1,52 @@
+# RDV2 version lock record (docs/reference/version-policy.md).
+# Selected 2026-12-05 for RDV2-WS-P01. Exact pins live in their native files
+# (go.mod/go.sum, package.json/pnpm-lock.yaml, Dockerfiles, compose.yaml,
+# ops/rdv2.sh); this record explains role, source and how each was checked.
+# `check` names the P01 evidence step (artifacts/evidence/v0.1.0/RDV2-WS-P01/
+# <env>/<step>.log) that exercised it. Components owned by later prompts
+# (Keycloak, Temporal, MCP SDK, GenAI SDK, OpenTofu, GKE, Argo CD, KEDA, ESO,
+# LGTM, GitHub Actions) are deliberately absent until those prompts pin them.
+schemaVersion: rdv2.versions/v1
+selected: "2026-12-05"
+toolchains:
+  - {name: go, role: backend toolchain (go directive, no toolchain line), version: "1.26.11", source: go.mod, url: "https://go.dev/doc/devel/release", check: 03-check}
+  - {name: node, role: web runtime and tooling, version: "24.23.0", source: "package.json engines, apps/web/Dockerfile", url: "https://nodejs.org/en/about/previous-releases", check: 04-build}
+  - {name: pnpm, role: JS workspace manager, version: "10.34.9", source: "package.json packageManager (corepack)", url: "https://pnpm.io/", check: 03-check}
+  - {name: docker-compose, role: local runtime, version: "observed per run (00-source-and-tools.txt)", source: host, url: "https://docs.docker.com/compose/", check: 05-up}
+go_modules:
+  - {name: github.com/go-chi/chi/v5, role: HTTP router, version: v5.5.0, url: "https://github.com/go-chi/chi/releases/tag/v5.5.0", check: 08-smoke}
+  - {name: github.com/oapi-codegen/oapi-codegen/v2, role: "Go server/model generator (go tool)", version: v2.9.0, url: "https://github.com/oapi-codegen/oapi-codegen/releases/tag/v2.9.0", check: 03-check}
+  - {name: github.com/oapi-codegen/runtime, role: generated-code runtime, version: v1.10.0, url: "https://github.com/oapi-codegen/runtime", check: 03-check}
+  - {name: github.com/oapi-codegen/nethttp-middleware, role: request validation middleware, version: v1.3.1, url: "https://github.com/oapi-codegen/nethttp-middleware", check: 08-smoke}
+  - {name: github.com/getkin/kin-openapi, role: OpenAPI 3.0.3 loader/validator, version: v0.153.0, url: "https://github.com/getkin/kin-openapi", check: 03-check}
+  - {name: github.com/jackc/pgx/v5, role: PostgreSQL driver/pool, version: v5.13.0, url: "https://github.com/jackc/pgx", check: 09-integration}
+  - {name: github.com/pressly/goose/v3, role: SQL migrations with session locker, version: v3.30.2, url: "https://github.com/pressly/goose/releases/tag/v3.30.2", check: 09-integration}
+  - {name: go.opentelemetry.io/otel (+sdk, trace, otlptracehttp), role: tracing SDK/exporter, version: v1.48.0, url: "https://github.com/open-telemetry/opentelemetry-go/releases/tag/v1.48.0", check: 11-otel-propagation}
+  - {name: go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp, role: HTTP server instrumentation, version: v0.73.0, url: "https://github.com/open-telemetry/opentelemetry-go-contrib", check: 11-otel-propagation}
+  - {name: go.yaml.in/yaml/v3, role: strict record parsing, version: v3.0.6, url: "https://github.com/yaml/go-yaml", check: 03-check}
+web_packages:
+  - {name: next, role: App Router web (standalone output), version: "16.5.0", url: "https://nextjs.org/docs/app/guides/self-hosting", check: 10-e2e-ready}
+  - {name: react / react-dom, role: UI runtime, version: "19.3.1", url: "https://react.dev/versions", check: 10-e2e-ready}
+  - {name: typescript, role: type checking, version: "6.0.3 (api-client 5.9.3: openapi-typescript peer range ^5)", url: "https://www.typescriptlang.org/", check: 03-check}
+  - {name: tailwindcss / @tailwindcss/postcss, role: styling, version: "4.3.5", url: "https://tailwindcss.com/docs", check: 10-e2e-ready}
+  - {name: "@base-ui/react", role: "headless primitives for shadcn-style components (packages/ui)", version: "1.9.0", url: "https://base-ui.com/", check: 10-e2e-ready}
+  - {name: openapi-typescript, role: TS types generator, version: "7.13.0", url: "https://openapi-ts.dev/", check: 03-check}
+  - {name: openapi-fetch, role: typed same-origin client, version: "0.17.0", url: "https://openapi-ts.dev/openapi-fetch/", check: 10-e2e-ready}
+  - {name: "@opentelemetry/sdk-trace, core, resources, context-async-hooks", role: Next Node runtime tracing, version: "3.1.2", url: "https://github.com/open-telemetry/opentelemetry-js", check: 11-otel-propagation}
+  - {name: "@opentelemetry/exporter-trace-otlp-http", role: OTLP/HTTP exporter, version: "0.302.0", url: "https://github.com/open-telemetry/opentelemetry-js", check: 11-otel-propagation}
+  - {name: "@opentelemetry/api", role: OTel API, version: "1.10.0", url: "https://github.com/open-telemetry/opentelemetry-js", check: 11-otel-propagation}
+  - {name: eslint / eslint-config-next, role: lint, version: "9.39.5 / 16.5.0", url: "https://nextjs.org/docs/app/api-reference/config/eslint", check: 03-check, note: "ESLint 10 not yet supported by eslint-plugin-react 7.37.5; upstream deprecation notice recorded in the P01 report"}
+  - {name: prettier, role: formatting, version: "3.10.2", url: "https://prettier.io/", check: 03-check}
+  - {name: "@playwright/test", role: browser E2E (Chrome channel), version: "1.65.2", url: "https://playwright.dev/docs/release-notes", check: 10-e2e-ready}
+images:
+  - {name: golang, role: API build stage and integration tester, ref: "golang:1.26.11-alpine3.23", digest: "sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a", check: 04-build}
+  - {name: distroless static, role: API runtime base (nonroot), ref: "gcr.io/distroless/static-debian13:nonroot", digest: "sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5", check: 05-up}
+  - {name: node, role: web build and runtime base, ref: "node:24.23.0-alpine3.23", digest: "sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35", check: 04-build}
+  - {name: nginx-unprivileged, role: TLS entry, ref: "nginxinc/nginx-unprivileged:1.30.3-alpine3.23", digest: "sha256:b3f2436575bd5be7386518084d842dac414ab4962712afa31e99e0942a56e3b2", check: 08-smoke}
+  - {name: postgres, role: local database, ref: "postgres:18.7-alpine3.23", digest: "sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5", check: 09-integration, note: "PostgreSQL major to be re-checked against Keycloak/Temporal support in P02/P04"}
+  - {name: opentelemetry-collector-contrib, role: "local OTLP receiver fixture (debug + file exporters)", ref: "otel/opentelemetry-collector-contrib:0.166.0", digest: "sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f", check: 11-otel-propagation}
+  - {name: sqlc, role: SQL code generator, ref: "sqlc/sqlc:1.31.1", digest: "sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537", check: 03-check}
+  - {name: golangci-lint, role: Go lint, ref: "golangci/golangci-lint:v2.15.0-alpine", digest: "sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf", check: 03-check}
+go_run_tools:
+  - {name: filippo.io/mkcert, role: project-local CA and leaf certificate, version: v1.4.4, url: "https://github.com/FiloSottile/mkcert", check: 10-e2e-ready}
+  - {name: golang.org/x/vuln/cmd/govulncheck, role: Go vulnerability scan, version: v1.10.0, url: "https://go.dev/doc/security/vuln/", check: 03-check, note: "vuln.go.dev unreachable from the P01 sandbox egress policy; must pass on an unrestricted machine"}

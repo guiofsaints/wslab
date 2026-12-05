@@ -1,0 +1,78 @@
+# ADR-0013: Environment identity and lifecycle contract
+
+**Status:** Accepted for the foundation (RDV2-WS-P01, 2026-12-05). The record format, naming rules and validation are **implemented and verified locally** (see [P01 evidence](../../execution/evidence-index.md)). Lifecycle automation (create/update/expire/teardown), cloud realization and the proposed TTL values remain **planned** for P06/P07/P08.
+
+**Numbering note:** this is the next free number in the checkout. The project instructions mention ADRs 0013-0016 for API governance that are not present in this repository; if those documents are recovered they must be renumbered or this record re-linked, without rewriting either history.
+
+## Context
+
+The [roadmap](../../../ROADMAP.md#4-environment-and-branch-lifecycle) requires that `main` is the only permanent environment line, that branch previews and staging candidates are ephemeral, and that every runtime can positively identify its environment, release and data before acting. P01 is the first executable increment and must define this contract before any second environment or cloud target exists. [ADR-0012](0012-iac-lifecycle-and-portability.md) assigns resource ownership but did not distinguish permanent from ephemeral environments.
+
+## Decision
+
+### Profiles
+
+| Kind | Source and identity | Lifetime | Protection |
+| --- | --- | --- | --- |
+| `main` | `refs/heads/main` of the immutable repository key; ID `main` | Permanent; the laboratory's final promotion destination (`production` tier). Not corporate production, no SLA. | `permanent`: no expiry, never `ephemeral`, cannot be selected by ephemeral teardown |
+| `preview` | A trusted non-main ref of this repository; stable across commits | Ephemeral; finite TTL and grace required | `none` |
+| `staging` | An immutable candidate built once from a specific main revision | Ephemeral per candidate; finite TTL and grace required | `none` |
+| `local` | Compose realization of a selected profile on a developer machine | Developer-controlled; not a cloud environment | `developer-controlled` |
+
+No long-lived `develop`, `staging` or `production` Git branches represent stages. Staging-per-candidate is the roadmap default adopted here, not an earlier owner decision.
+
+### Identity
+
+- Repository identity is the immutable key `github:<numeric repository id>` (`github:1485075807`), separate from the mutable `owner/name`, so an organizational move does not change environment identity.
+- Preview ID: `pv-<slug>-<suffix>`, where `slug` is the normalized ref (≤ 40 chars) and `suffix` is the first 10 hex digits of `sha256(repositoryKey + "\n" + ref)`. Commits never change the ID; refs that normalize to the same slug get different suffixes. Implemented in `internal/platform/environment/naming.go`, tested for stability and collisions.
+- Staging ID: `stg-<first 12 hex of the candidate's main revision>`; templates use `stg-pending` because no candidate exists yet.
+- Local ID: `local-<name>`. Compose project `rdv2-<id>`; volumes, networks and secret directories are project-scoped (no global `container_name`).
+- IDs are validated against a strict pattern before they are used as Compose, database, filesystem or namespace names; ref text is never interpolated into shell or SQL.
+
+### Record
+
+`rdv2.environment/v1` (`config/environments/*.yaml`) is the single non-secret record consumed by `make`/Compose rendering and by the API at startup. It has `status: template` (validation fixture with explicit `pending` values) or `status: materialized` (runnable). The schema covers identity, release, runtime, isolation, lifecycle, observability and model sections; parts implemented later carry `status: not_implemented` plus their planned scope value instead of fake data. Strict parsing rejects unknown fields. `ops/rdv2ctl validate-env` and Go tests enforce the invariants (main protection, finite ephemeral expiry ≤ 720h with grace ≤ TTL, fixed entry `https://localhost:8443`, tier per kind, model `none/not_executed`).
+
+Instance data that must not change on rerun (the bootstrap event ID) is materialized once in ignored private storage (`artifacts/private/environments/<id>/instance.env`), never in the committed record.
+
+### Data ownership
+
+Each environment owns its application database. The local init script marks a new database with the comment `rdv2:environment=<id>`. The migration runner holds a PostgreSQL advisory lock for the whole operation and, before mutating anything:
+
+- with an existing ownership row, requires an exact match of ID, kind and repository key;
+- without the ownership table, accepts only a marked database with no foreign relations (first bootstrap), and refuses a foreign marker (`target mismatch`) or an unmarked/non-empty database (`not adoptable`);
+- writes the immutable ownership row once after the migrations (an UPDATE trigger rejects changes).
+
+Readiness, run as the least-privileged runtime principal, reports `ownership_missing`/`ownership_mismatch` as not ready.
+
+### Proposed lifecycle values (not active)
+
+The examples carry **proposed laboratory defaults** so validation has finite values to check: preview TTL 168h after the last update with 24h grace; staging TTL 72h with 12h grace; evidence retained 2160h outside the environment. Rationale: a week covers a normal review cycle for one person, three days covers candidate acceptance, and 90 days keeps evidence through the v0.1.0 gate. They are not an owner-approved cost policy, no scheduler exists, and P06 must confirm or replace them before enabling automation.
+
+### Promotion path
+
+`main revision → build once → immutable candidate → ephemeral staging acceptance → permanent main/production`, promoting unchanged digests and never databases (`rdv2.release/v1alpha1`, `releases/examples/`). Retained acceptance evidence and eligible candidate/rollback artifacts outlive staging disposal.
+
+## Alternatives
+
+- Environment ID from the commit SHA: breaks stable preview identity and makes every push a new environment.
+- Name prefix as main protection: a stale or malicious event could match it; kind plus immutable ownership is required.
+- A generic provisioning framework or controller now: no second environment exists in P01; validation of the contract is the bounded need.
+
+## Consequences
+
+- Scheduling, duplicate/stale event handling, reopen, partial-cleanup retries and teardown verification are P06 work; P01 only validates names and records.
+- Multiple concurrent runtimes and environment switching at one origin are P06 acceptance; P01 runs one selected environment at `https://localhost:8443`, and `make up` refuses to start a second one on that port.
+- Per-environment identity (Keycloak realm/client/audience) and workflow scope (Temporal namespace/queues) are recorded as planned scope values; namespaces are not access control and need P02/P04 authorization tests. These are environment scopes, not product tenants.
+- Adding environments must not multiply the study-wide live-model limit of one ([ADR-0011](0011-bounded-maestro-and-trust.md)).
+
+## Verification
+
+P01: `go test ./internal/platform/environment/...` (valid examples, 13 invalid fixtures including main-as-ephemeral, infinite expiry and foreign entry), `make check` (record validation), `make test-integration` (ownership mismatch, non-adoptable database, immutability), restart persistence of the ownership row. Lifecycle automation is verified in P06/P08.
+
+## Sources
+
+- [ROADMAP §4-5](../../../ROADMAP.md)
+- [Kubernetes multi-tenancy](https://kubernetes.io/docs/concepts/security/multi-tenancy/)
+- [Temporal namespaces](https://docs.temporal.io/namespaces)
+- [PostgreSQL advisory locks](https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS)

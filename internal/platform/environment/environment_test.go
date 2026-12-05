@@ -1,0 +1,84 @@
+package environment
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestValidRecords(t *testing.T) {
+	files, _ := filepath.Glob("../../../config/environments/*.yaml")
+	examples, _ := filepath.Glob("../../../config/environments/examples/*.yaml")
+	files = append(files, examples...)
+	if len(files) < 5 {
+		t.Fatalf("expected local and example records, found %v", files)
+	}
+	for _, f := range files {
+		r, err := Load(f)
+		if err != nil {
+			t.Errorf("%s: %v", f, err)
+			continue
+		}
+		isExample := strings.Contains(f, "examples")
+		if runErr := r.Runnable(); isExample == (runErr == nil) {
+			t.Errorf("%s: runnable=%v, example=%v", f, runErr == nil, isExample)
+		}
+	}
+}
+
+func TestInvalidRecordsFail(t *testing.T) {
+	files, _ := filepath.Glob("testdata/invalid/*.yaml")
+	if len(files) == 0 {
+		t.Fatal("no invalid fixtures")
+	}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Parse(data); err == nil {
+			t.Errorf("%s: expected validation failure", f)
+		} else {
+			t.Logf("%s rejected: %v", filepath.Base(f), firstLine(err.Error()))
+		}
+	}
+}
+
+func TestPreviewIDStableAndCollisionResistant(t *testing.T) {
+	const repo = "github:1485075807"
+	a, err := PreviewID(repo, "refs/heads/feature/contact-search")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Same ref yields the same ID regardless of commit (no SHA input exists).
+	again, _ := PreviewID(repo, "refs/heads/feature/contact-search")
+	if a != again {
+		t.Fatalf("unstable id: %s vs %s", a, again)
+	}
+	// Refs normalizing to the same slug remain distinct.
+	b, _ := PreviewID(repo, "refs/heads/Feature/Contact_Search")
+	if a == b || !strings.HasPrefix(b, "pv-feature-contact-search-") {
+		t.Fatalf("collision not distinguished: %s vs %s", a, b)
+	}
+	// Another repository with the same ref is a different environment.
+	c, _ := PreviewID("github:1", "refs/heads/feature/contact-search")
+	if c == a {
+		t.Fatal("repository key not part of identity")
+	}
+	pr, _ := PreviewID(repo, "refs/pull/42/head")
+	if !strings.HasPrefix(pr, "pv-pr-42-") {
+		t.Fatalf("unexpected PR id %s", pr)
+	}
+	long, err := PreviewID(repo, "refs/heads/"+strings.Repeat("very-long-branch-name-", 8))
+	if err != nil || len(long) > 63 {
+		t.Fatalf("long ref not bounded: %q %v", long, err)
+	}
+	for _, bad := range []string{"refs/heads/main", "refs/tags/v1", "refs/heads/a..b", "refs/heads/$(id)", "main"} {
+		if id, err := PreviewID(repo, bad); err == nil {
+			t.Errorf("ref %q accepted as %s", bad, id)
+		}
+	}
+}
+
+func firstLine(s string) string { l, _, _ := strings.Cut(s, "\n"); return l }

@@ -38,3 +38,15 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 
 - [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 - [Official Go SDK](https://github.com/modelcontextprotocol/go-sdk)
+
+## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+
+**Contract profile (owner decision 2026-12-05):** canonical HTTP contracts stay **OpenAPI 3.0.3**, as written in this ADR and ADR-0002, although the project instructions mention 3.1.2. Moving to 3.1.x requires a future ADR covering generator support (oapi-codegen, openapi-typescript), JSON Schema dialect differences and drift checks.
+
+**Minimal normative HTTP profile (implemented in P01 for `/health/live`, `/health/ready`, `/version`):**
+
+- Semantics per RFC 9110. Operations are `GET` only; other methods return `405` with `Allow: GET`. No request body or `415` plumbing is added without an operation that accepts a body.
+- Errors use RFC 9457 `application/problem+json` with `type` (`urn:rdv2:problem:<code>`), `title`, `status` and a stable machine `code`; internal errors, SQL, hosts and credentials never appear. Readiness failure is `503` with a bounded `reason` enum shared with the Go `readiness` port.
+- Success bodies are `application/json`; dynamic operational responses carry `Cache-Control: no-store`; objects other than the open `Problem` set `additionalProperties: false`.
+- Generation: oapi-codegen v2.9.0 (models, chi server, strict server, embedded spec) and openapi-typescript 7.13.0 + openapi-fetch 0.17.0. Requests are validated at runtime by kin-openapi middleware. `make check-generated` compares declared outputs with two isolated regenerations and detects modified, extra and missing files; a test checks that the embedded spec equals the canonical file.
+- Reserved routes `/mcp`, `/mcp/…`, `/auth`, `/auth/…` and `/.well-known/…` are routed by exact/prefix rules to the Go API before Next and return a `404` `reserved_route_not_implemented` problem until P02/P03 implement them; they never return Next HTML. `/mcpx` is not reserved. No MCP behavior is implemented or claimed. Verified in [P01 evidence](../../execution/evidence-index.md).

@@ -1,0 +1,62 @@
+# PROPOSED TEMPLATE (validation fixture) for an ephemeral staging candidate.
+# A real candidate ID is stg-<first 12 hex of the main revision>; no main
+# commit exists yet, so revision and release references stay pending.
+schemaVersion: rdv2.environment/v1
+status: template
+id: stg-pending
+kind: staging
+configVersion: "2026-12-05.1"
+owner:
+  repositoryKey: github:1485075807
+  repository: github.com/guiofsaints/rdv2-lab
+source:
+  ref: refs/heads/main
+  revision: pending
+release:
+  releaseId: pending
+  contractVersion: pending
+  schemaVersion: pending
+runtime:
+  target: gke
+  namespace:
+    status: not_implemented
+    value: rdv2-stg-pending
+  entry: https://localhost:8443
+  routes: ["/", "/api/", "/health/", "/version", "/mcp", "/auth/", "/.well-known/"]
+  resourceProfile: study-preview-small
+  deploymentProfile: config/deployment/proposed/staging.yaml
+isolation:
+  database:
+    name: rdv2_app
+    runtimePrincipal: rdv2_app_runtime
+    migrationPrincipal: rdv2_migrator
+    secretRefs:
+      runtimePassword: secretmanager:rdv2-stg-pending-app-runtime-password
+      migrationPassword: secretmanager:rdv2-stg-pending-migrator-password
+  identity:
+    status: not_implemented
+    value: keycloak realm rdv2-stg-pending
+  workflow:
+    status: not_implemented
+    value: temporal namespace rdv2-stg-pending
+  outbox:
+    status: not_implemented
+    value: outbox scope stg-pending
+lifecycle:
+  state: proposed
+  ephemeral: true
+  protection: none
+  createdByEvent: pending
+  expiry:
+    ttl: 72h     # candidate acceptance window
+    grace: 12h
+  evidenceRetention:
+    location: artifacts/evidence/v0.1.0/
+    retainFor: 2160h
+observability:
+  serviceNamespace: rdv2.stg-pending
+  deploymentTier: staging
+  otlpEndpointRef: http://otel-collector.rdv2-platform:4318
+model:
+  mode: none
+  status: not_executed

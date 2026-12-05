@@ -39,3 +39,7 @@ Change limits only with quality, cost and latency evidence.
 ## Sources
 
 - [Vertex AI authentication](https://cloud.google.com/vertex-ai/generative-ai/docs/start/gcp-auth)
+
+## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+
+Consequence noted in P01: adding environments must not multiply the study-wide live-model limit of one; the environment record carries model mode `none`/`not_executed` and the proposed worker constraints cannot be overridden. No inference was executed in P01.

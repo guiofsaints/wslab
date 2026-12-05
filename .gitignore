@@ -1,0 +1,19 @@
+# Private local material: CA root key, leaf keys, generated secrets, instance records,
+# private diagnostics. Never commit.
+/artifacts/private/
+# Dependencies and build outputs
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+/bin/
+/tmp/
+# Test outputs
+/tests/e2e/test-results/
+/tests/e2e/playwright-report/
+# Editors/OS
+.DS_Store
+*.swp
+# Transient generation-check workspaces
+/.gen-*
+/.sqlc-*

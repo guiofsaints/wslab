@@ -1,0 +1,89 @@
+# RDV2 laboratory foundation (`rdv2-lab`)
+
+Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapters), a Next.js web app, PostgreSQL, an Nginx TLS entry and OpenTelemetry, run locally with Docker Compose. It is a private, personal laboratory with synthetic data only. It is **not** the commercial product, and nothing here is production-ready.
+
+| | |
+| --- | --- |
+| Repository | <https://github.com/guiofsaints/rdv2-lab> (immutable key `github:1485075807`) |
+| Go module | `github.com/guiofsaints/rdv2-lab` |
+| Current increment | `RDV2-WS-P01` — executable local foundation and environment contract ([prompt](prompts/RDV2-WS-P01.md), [status](docs/execution/status.md), [evidence](docs/execution/evidence-index.md)) |
+| Runtime | Local Docker Compose only. No GCP, registry, deployment or model inference exists yet. |
+| Entry | `https://localhost:8443` (one selected environment at a time) |
+
+## What P01 provides
+
+- `GET /health/live`, `GET /health/ready` (real schema/ownership query, `503` problem with a safe reason) and `GET /version` (environment, release and source identity) from a Go API generated from [`contracts/http/openapi.yaml`](contracts/http/openapi.yaml) (OpenAPI 3.0.3).
+- A Next.js status page that calls the API from the browser through the generated TypeScript client, same origin.
+- Ordered goose migrations under a PostgreSQL advisory lock, with positive environment ownership of the database.
+- Production images for API (distroless), web (Next standalone) and entry (Nginx), trusted local TLS with a project-local CA.
+- OpenTelemetry traces from the API and the Next runtime to a local collector fixture, with W3C `traceparent` propagation through Nginx.
+- A validated environment record (`config/environments/`), proposed deployment and release descriptors, and a discoverable `make` command contract.
+
+## Prerequisites
+
+Linux, macOS or WSL 2 with: Docker Engine + Compose v2, Go 1.26.11, Node 24.23.0 (Corepack enables pnpm 10.34.9), GNU Make, `curl`, `jq`, `openssl`. Linux browsers additionally need `certutil` (`libnss3-tools`) for `make trust`. No cloud account or credential is required.
+
+## Onboarding sequence
+
+Copy and run from the repository root. `local-dev` is the committed local environment record.
+
+```bash
+corepack enable                      # pnpm version comes from package.json
+make doctor                          # versions, Docker, CA, port 8443 (no cloud calls)
+make bootstrap ENV=local-dev         # locked deps, project CA + leaf cert, local secrets (never overwritten)
+make trust                           # explicit: adds the project CA to this machine's trust stores
+make check                           # formatting, lint, tests, vuln scan, records, boundaries, generated drift
+make build                           # api/web/entry images; records source identity (nothing published)
+make up ENV=local-dev                # postgres -> serialized migration -> api/web/entry -> trusted readiness
+make status ENV=local-dev
+make smoke ENV=local-dev             # TLS-verified edge checks and negative routes
+make test-integration ENV=local-dev  # migration lock, ownership and readiness on synthetic databases
+make test-e2e ENV=local-dev          # Chrome against the production images, TLS verification on
+```
+
+Then open <https://localhost:8443>. The page shows readiness and the identity returned by `/version`.
+
+```bash
+curl --cacert artifacts/private/ca/rootCA.pem https://localhost:8443/version
+make logs ENV=local-dev SERVICE=api TAIL=50
+make down ENV=local-dev              # stops containers; keeps volumes, secrets, certificates and evidence
+```
+
+**Windows with WSL 2:** run the commands inside WSL. A Windows browser does not read the WSL trust store: import `artifacts/private/ca/rootCA.pem` (public certificate only, never `rootCA-key.pem`) into the current user's *Trusted Root Certification Authorities* store and restart the browser. See [local foundation guide](docs/engineering/local-foundation.md#trust-the-local-ca).
+
+**Restricted networks:** `make check` runs `govulncheck`, which needs `https://vuln.go.dev`. If your network blocks it, the check fails and names that step; it is never skipped.
+
+## Commands
+
+`make help` lists every target. Environment-dependent targets require `ENV=<id>` naming a validated record; nothing falls back to a folder name or a cloud CLI default. Make delegates to [`ops/rdv2.sh`](ops/rdv2.sh), which runs native Go, pnpm, Docker Compose and mkcert commands you can also call directly. `ENV=<id> ./ops/rdv2.sh compose <args>` passes through to Compose for the selected environment.
+
+No target deletes volumes or private material, publishes images, calls a cloud API or deploys anything.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `apps/api` | Go composition roots (`cmd/api`, `cmd/migrate`), HTTP adapter, generated server (`internal/httpgen`) |
+| `apps/web` | Next.js App Router app (standalone output) and its OTel instrumentation hook |
+| `packages/ui`, `packages/api-client` | Shared UI components (Base UI + Tailwind) and the generated OpenAPI client |
+| `internal/platform` | Environment/deployment/release records, build identity, telemetry, database adapter, readiness port |
+| `database` | goose migrations and sqlc queries |
+| `contracts/http` | Canonical OpenAPI 3.0.3 contract |
+| `config` | Environment records, proposed deployment configuration, version lock record |
+| `platform/entry`, `platform/local` | Nginx entry image; Compose stack, Postgres init, collector config |
+| `ops` | Command layer, `rdv2ctl` validator, evidence procedure |
+| `tests` | Smoke (edge), integration (database), architecture and E2E (Playwright) suites |
+| `docs` | Architecture, ADRs, delivery plan, execution status and evidence index |
+| `artifacts/evidence` | Sanitized evidence per prompt and environment; `artifacts/private` is ignored and holds keys and secrets |
+
+## Extending
+
+Add an operation by changing the contract first: edit `contracts/http/openapi.yaml`, run `make generate`, implement the generated strict-server method in `apps/api/internal/httpapi`, call it from the web through `@rdv2/api-client`, and add tests. `make check` fails on generated drift and on dependency-rule violations. Details and the capability path for later prompts: [local foundation guide](docs/engineering/local-foundation.md#extension-path).
+
+## Documentation
+
+- [Roadmap](ROADMAP.md) and [agent instructions](AGENTS.md)
+- [Local foundation guide](docs/engineering/local-foundation.md): stack, routes, trust, identity, telemetry, troubleshooting
+- [Architecture decisions](docs/architecture/adr/README.md), including [ADR-0013 environment lifecycle](docs/architecture/adr/0013-environment-identity-and-lifecycle.md)
+- [Execution status](docs/execution/status.md) and [evidence index](docs/execution/evidence-index.md)
+- [Version lock record](config/versions.lock.yaml)

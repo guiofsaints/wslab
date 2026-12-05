@@ -1,0 +1,11 @@
+# Keep secrets, private material, evidence and local outputs out of build contexts.
+.git
+artifacts
+**/node_modules
+**/.next
+tests/e2e/test-results
+tests/e2e/playwright-report
+bin
+tmp
+*.pem
+*.key

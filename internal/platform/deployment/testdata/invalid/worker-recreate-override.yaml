@@ -1,0 +1,53 @@
+# PROPOSED Kubernetes deployment behavior for main environments.
+# NOT executed locally: Compose start/restart is not evidence of Kubernetes
+# rollout behavior. P06 renders manifests; P08 proves controller behavior.
+schemaVersion: rdv2.deployment/v1alpha1
+status: proposed-not-executed
+environmentKind: main
+workloads:
+  api:
+    kind: http
+    implementation: implemented
+    strategy: RollingUpdate
+    replicas: 1
+    rollingUpdate:
+      maxSurge: "1"
+      maxUnavailable: "0"
+    readinessPath: /health/ready
+    terminationGracePeriodSeconds: 30
+    progressDeadlineSeconds: 300
+    transientCapacity: one extra api pod (maxSurge 1) must fit the fixed node headroom
+  web:
+    kind: http
+    implementation: implemented
+    strategy: RollingUpdate
+    replicas: 1
+    rollingUpdate:
+      maxSurge: "1"
+      maxUnavailable: "0"
+    readinessPath: /
+    terminationGracePeriodSeconds: 30
+    progressDeadlineSeconds: 300
+    transientCapacity: one extra web+entry pod during rollout
+  worker:
+    kind: temporal-worker
+    implementation: not_implemented
+    strategy: Recreate
+    replicas: 1
+    rollingUpdate:
+      maxSurge: "0"
+      maxUnavailable: "1"
+    maxConcurrentActivities: 1
+    terminationGracePeriodSeconds: 60
+  dispatcher:
+    kind: outbox-dispatcher
+    implementation: not_implemented
+    scaling:
+      owner: keda
+      minReplicas: 0
+      maxReplicas: 1
+    preserveLeases: true
+  migrations:
+    kind: migration-job
+    implementation: implemented
+    serialization: goose-postgres-session-lock

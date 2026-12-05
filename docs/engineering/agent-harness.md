@@ -35,6 +35,20 @@ The implementation must create these entrypoints and document their inputs. The 
 | `make rollback`, `make backup`, `make restore-check` | Revert a release and demonstrate data recovery |
 | `make destroy-plan`, `make destroy-study` | Preview and deliberately remove only the recorded study environment |
 
+### Implemented local subset (RDV2-WS-P01)
+
+P01 implemented the local part of this contract with the names fixed by the P01 prompt; `make help` is authoritative. Mapping to the specification above:
+
+| Specified | Implemented in P01 | Notes |
+| --- | --- | --- |
+| `make preflight` | `make doctor` | Toolchains, Docker, CA, port 8443; no cloud calls |
+| `make up` | `make bootstrap`, `make trust`, `make up ENV=<id>`, `make migrate`, `make status`, `make logs`, `make down` | Explicit environment selection; `down` keeps volumes |
+| `make check` | `make check`, `make generate`, `make check-generated` | Plus `make smoke`, `make test-integration`, `make test-e2e` |
+| `make build` | `make build` | Local images only; `make publish`/`deploy` do not exist yet |
+| `make infra-*`, `access`, `verify`, `rollback`, `backup`, `restore-check`, `destroy-*` | not implemented | Owned by P06-P08; not advertised as working |
+
+Implementation: `Makefile` → `ops/rdv2.sh` (native Go, pnpm, Docker Compose, mkcert) and `ops/rdv2ctl` (record validation). The P01 acceptance procedure is `ops/evidence/p01-evidence.sh <env-id>`. See the [local foundation guide](local-foundation.md).
+
 ## Working loop and parallelism
 
 Choose the next dependency-ready task, implement the smallest complete change, run the relevant checks and record the result. Use states `planned`, `in_progress`, `blocked`, `verified` and `deferred`. Assign disjoint paths to parallel agents and one writer to shared contracts, lockfiles and release metadata. Never run concurrent infrastructure applies against the same state.

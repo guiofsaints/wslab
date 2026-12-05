@@ -1,0 +1,234 @@
+// Command rdv2ctl is the small Go helper behind the Makefile: it validates
+// environment/deployment/release records, derives environment IDs, computes
+// source identity and renders non-secret runtime variables for Compose.
+// It makes no network or cloud calls.
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"sort"
+	"strings"
+
+	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/release"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+	}
+	var err error
+	switch os.Args[1] {
+	case "validate-env":
+		err = each(os.Args[2:], func(p string) error { _, e := environment.Load(p); return e })
+	case "validate-deploy":
+		err = each(os.Args[2:], func(p string) error { _, e := deployment.Load(p); return e })
+	case "validate-release":
+		err = each(os.Args[2:], func(p string) error { _, e := release.Load(p); return e })
+	case "env-id":
+		err = envID(os.Args[2:])
+	case "runtime-env":
+		err = runtimeEnv(os.Args[2:])
+	case "source-id":
+		err = sourceID(os.Args[2:])
+	default:
+		usage()
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "rdv2ctl:", err)
+		os.Exit(1)
+	}
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, `usage: rdv2ctl <command>
+  validate-env FILE...       validate environment records
+  validate-deploy FILE...    validate proposed deployment policies
+  validate-release FILE...   validate release descriptors
+  env-id -repository-key K -ref R   derive a preview environment ID
+  runtime-env FILE           print non-secret Compose variables for a runnable record
+  source-id [-manifest F]    print source revision/state/content digest`)
+	os.Exit(2)
+}
+
+func each(paths []string, fn func(string) error) error {
+	if len(paths) == 0 {
+		return errors.New("no files given")
+	}
+	var errs []error
+	for _, p := range paths {
+		if err := fn(p); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", p, err))
+		} else {
+			fmt.Println("valid:", p)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func envID(args []string) error {
+	fs := flag.NewFlagSet("env-id", flag.ExitOnError)
+	key := fs.String("repository-key", "", "immutable repository key, e.g. github:1485075807")
+	ref := fs.String("ref", "", "git ref, e.g. refs/heads/feature/x or refs/pull/42/head")
+	_ = fs.Parse(args)
+	id, err := environment.PreviewID(*key, *ref)
+	if err != nil {
+		return err
+	}
+	fmt.Println(id)
+	return nil
+}
+
+// runtimeEnv prints variables consumed by platform/local/compose.yaml. Values
+// come from the validated record so Compose and the API share one source.
+func runtimeEnv(args []string) error {
+	if len(args) != 1 {
+		return errors.New("runtime-env needs exactly one record")
+	}
+	r, err := environment.Load(args[0])
+	if err != nil {
+		return err
+	}
+	if err := r.Runnable(); err != nil {
+		return err
+	}
+	if r.Runtime.Target != "local" {
+		return errors.New("only local records can be started by Compose")
+	}
+	ref := func(k string) string {
+		v := r.Isolation.Database.SecretRefs[k]
+		p, ok := strings.CutPrefix(v, "file:")
+		if !ok {
+			return ""
+		}
+		return p
+	}
+	vars := [][2]string{
+		{"COMPOSE_PROJECT_NAME", r.Runtime.ComposeProject},
+		{"RDV2_ENV_ID", r.ID},
+		{"RDV2_ENV_KIND", string(r.Kind)},
+		{"RDV2_RUNTIME_TARGET", r.Runtime.Target},
+		{"RDV2_CONFIG_VERSION", r.ConfigVersion},
+		{"RDV2_DB_NAME", r.Isolation.Database.Name},
+		{"RDV2_DB_RUNTIME_USER", r.Isolation.Database.RuntimePrincipal},
+		{"RDV2_DB_MIGRATOR_USER", r.Isolation.Database.MigrationPrincipal},
+		{"RDV2_SECRET_RUNTIME_PASSWORD", ref("runtimePassword")},
+		{"RDV2_SECRET_MIGRATOR_PASSWORD", ref("migrationPassword")},
+		{"RDV2_SERVICE_NAMESPACE", r.Observability.ServiceNamespace},
+		{"RDV2_DEPLOYMENT_TIER", r.Observability.DeploymentTier},
+		{"RDV2_OTLP_ENDPOINT", r.Observability.OTLPEndpointRef},
+	}
+	for _, kv := range vars {
+		if kv[1] == "" {
+			return fmt.Errorf("%s resolved empty", kv[0])
+		}
+		fmt.Printf("%s=%s\n", kv[0], kv[1])
+	}
+	return nil
+}
+
+// excluded paths never contribute to source identity: retained evidence,
+// private material and generated/dependency outputs are not build inputs.
+var excluded = []string{"artifacts/", ".git/"}
+
+func sourceID(args []string) error {
+	fs := flag.NewFlagSet("source-id", flag.ExitOnError)
+	manifest := fs.String("manifest", "", "write the included-input manifest to this file")
+	_ = fs.Parse(args)
+
+	revision, state := "", "unborn"
+	if out, err := git("rev-parse", "--verify", "-q", "HEAD"); err == nil {
+		revision = strings.TrimSpace(out)
+		status, err := git("status", "--porcelain", "--untracked-files=all", "--", ".", ":(exclude)artifacts")
+		if err != nil {
+			return err
+		}
+		state = "clean"
+		if strings.TrimSpace(status) != "" {
+			state = "dirty"
+		}
+	}
+	list, err := git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	if err != nil {
+		return err
+	}
+	var files []string
+	for _, f := range strings.Split(list, "\x00") {
+		if f == "" || hasExcludedPrefix(f) {
+			continue
+		}
+		if st, err := os.Lstat(f); err != nil || !st.Mode().IsRegular() {
+			continue // deleted in the working tree, or not a regular file
+		}
+		files = append(files, f)
+	}
+	sort.Strings(files)
+	files = dedupe(files)
+	var buf bytes.Buffer
+	for _, f := range files {
+		h, err := hashFile(f)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(&buf, "%s  %s\n", h, f)
+	}
+	sum := sha256.Sum256(buf.Bytes())
+	digest := "sha256:" + hex.EncodeToString(sum[:])
+	if *manifest != "" {
+		if err := os.WriteFile(*manifest, buf.Bytes(), 0o644); err != nil { //nolint:gosec // non-secret manifest
+			return err
+		}
+	}
+	fmt.Printf("SOURCE_REVISION=%s\nSOURCE_STATE=%s\nSOURCE_CONTENT_DIGEST=%s\nSOURCE_FILE_COUNT=%d\n", revision, state, digest, len(files))
+	return nil
+}
+
+func git(args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = io.Discard
+	err := cmd.Run()
+	return out.String(), err
+}
+
+func hasExcludedPrefix(f string) bool {
+	for _, p := range excluded {
+		if strings.HasPrefix(f, p) {
+			return true
+		}
+	}
+	return false
+}
+
+func dedupe(s []string) []string {
+	out := s[:0]
+	for i, v := range s {
+		if i == 0 || v != s[i-1] {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func hashFile(path string) (string, error) {
+	f, err := os.Open(path) //nolint:gosec // repository-relative path from git
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}

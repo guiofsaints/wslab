@@ -31,3 +31,7 @@ Expand eligibility after measuring latency and validating additional failure mod
 ## Sources
 
 [KEDA PostgreSQL scaler](https://keda.sh/docs/2.21/scalers/postgresql/).
+
+## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+
+Consequence noted in P01: the proposed deployment configuration forbids generic overrides of dispatcher replicas because KEDA owns its scaling (min 0, max 1). Each environment's dispatcher must use environment-scoped leases and scaler credentials. Nothing in this ADR was implemented in P01.

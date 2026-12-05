@@ -31,3 +31,11 @@ Add canaries or independent capability releases when workload and team boundarie
 ## Sources
 
 [Argo CD automated sync](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/); [GCP pipeline federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines).
+
+## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+
+**Selected refinement (P01):** the promotion path is `main revision → build once → immutable candidate → ephemeral staging acceptance → permanent main/production`, promoting unchanged digests and never databases ([ADR-0013](0013-environment-identity-and-lifecycle.md)). Release descriptors use `rdv2.release/v1alpha1`; a candidate requires a clean commit SHA and registry manifest digests, while templates may carry explicit `pending` values. Unimplemented components carry `not_applicable`.
+
+Proposed deployment configuration (`rdv2.deployment/v1alpha1`, `config/deployment/proposed/`, status `proposed-not-executed`) supports `RollingUpdate` and `Recreate` for HTTP workloads, rejects unknown or incompatible parameters, requires an explicit interruption acknowledgement for `Recreate`, and forbids overriding the Temporal worker constraints or the KEDA-owned dispatcher scaling. Next obtains environment identity at runtime through same-origin API calls; no environment value is baked into the browser bundle.
+
+**Implemented locally:** descriptor/proposal validation and local build identity (`releaseId = local-<12 hex of the source content digest>`, local Docker image IDs labelled as such). **Not implemented:** CI publication, registry digests, Argo CD, rendering and controller behavior (P06-P08). Verified in [P01 evidence](../../execution/evidence-index.md).

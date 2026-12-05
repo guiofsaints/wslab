@@ -1,0 +1,8 @@
+packages:
+  - apps/web
+  - packages/*
+  - tests/e2e
+# Only these dependencies may run install scripts.
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver

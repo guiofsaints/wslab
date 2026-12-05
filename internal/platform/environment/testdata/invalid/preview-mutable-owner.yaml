@@ -1,0 +1,63 @@
+# PROPOSED TEMPLATE (validation fixture) for a branch preview of
+# refs/heads/feature/contact-search. The ID is derived from the immutable
+# repository key and the ref, never from a commit SHA. TTL/grace values are
+# proposed laboratory defaults, not an owner-approved policy; P06 finalizes them.
+schemaVersion: rdv2.environment/v1
+status: template
+id: pv-feature-contact-search-7259707287
+kind: preview
+configVersion: "2026-12-05.1"
+owner:
+  repositoryKey: guiofsaints/rdv2-lab
+  repository: github.com/guiofsaints/rdv2-lab
+source:
+  ref: refs/heads/feature/contact-search
+  revision: pending
+release:
+  releaseId: pending
+  contractVersion: pending
+  schemaVersion: pending
+runtime:
+  target: gke
+  namespace:
+    status: not_implemented
+    value: rdv2-pv-feature-contact-search-7259707287
+  entry: https://localhost:8443
+  routes: ["/", "/api/", "/health/", "/version", "/mcp", "/auth/", "/.well-known/"]
+  resourceProfile: study-preview-small
+  deploymentProfile: config/deployment/proposed/preview.yaml
+isolation:
+  database:
+    name: rdv2_app
+    runtimePrincipal: rdv2_app_runtime
+    migrationPrincipal: rdv2_migrator
+    secretRefs:
+      runtimePassword: secretmanager:rdv2-pv-feature-contact-search-7259707287-app-runtime-password
+      migrationPassword: secretmanager:rdv2-pv-feature-contact-search-7259707287-migrator-password
+  identity:
+    status: not_implemented
+    value: keycloak realm rdv2-pv-feature-contact-search-7259707287
+  workflow:
+    status: not_implemented
+    value: temporal namespace rdv2-pv-feature-contact-search-7259707287
+  outbox:
+    status: not_implemented
+    value: outbox scope pv-feature-contact-search-7259707287
+lifecycle:
+  state: proposed
+  ephemeral: true
+  protection: none
+  createdByEvent: pending
+  expiry:
+    ttl: 168h    # 7 days after the last update event
+    grace: 24h   # drain/export window before teardown
+  evidenceRetention:
+    location: artifacts/evidence/v0.1.0/
+    retainFor: 2160h
+observability:
+  serviceNamespace: rdv2.pv-feature-contact-search-7259707287
+  deploymentTier: development
+  otlpEndpointRef: http://otel-collector.rdv2-platform:4318
+model:
+  mode: none
+  status: not_executed
