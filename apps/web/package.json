@@ -20,6 +20,7 @@
     "@opentelemetry/semantic-conventions": "1.45.0",
     "@rdv2/api-client": "workspace:*",
     "@rdv2/ui": "workspace:*",
+    "keycloak-js": "26.2.5",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

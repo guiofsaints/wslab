@@ -1,3 +1,4 @@
+import { AuthPanel } from "./auth-panel";
 import { StatusPanel } from "./status-panel";
 
 // Rendered per request so the standalone runtime serves (and traces) a real
@@ -9,7 +10,7 @@ export default function Page() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6 sm:p-10">
       <header className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-primary">RDV2 foundation · P01</p>
+        <p className="text-sm font-medium text-primary">RDV2 foundation · P02</p>
         <h1 className="text-2xl font-semibold">Runtime status</h1>
         <p className="text-sm">
           Private laboratory environment with synthetic data only. Values below come from the Go API
@@ -17,6 +18,7 @@ export default function Page() {
         </p>
       </header>
       <StatusPanel />
+      <AuthPanel />
     </main>
   );
 }
