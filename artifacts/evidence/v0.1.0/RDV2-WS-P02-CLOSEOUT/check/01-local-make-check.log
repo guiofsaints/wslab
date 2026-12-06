@@ -1,0 +1,152 @@
+### 2026-12-06T13:54:51Z HEAD=6fa55682d2605c287ff3ededc76851e3735c5d30 dirty_files=0
+$ make check
+[1m==>[0m Go formatting
+[1m==>[0m go vet
+[1m==>[0m golangci-lint
+0 issues.
+[1m==>[0m golangci-lint (tagged tests)
+0 issues.
+[1m==>[0m go test (unit, contract, architecture)
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/api	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/migrate	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/internal/config	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	0.075s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.026s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.003s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/database/migrations	0.003s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/authz	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/deployment	0.003s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/environment	0.007s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/identity	1.331s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/readiness	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/release	0.005s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	2.043s
+?   	github.com/guiofsaints/rdv2-lab/ops/rdv2seed	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/tests/architecture	0.203s
+?   	github.com/guiofsaints/rdv2-lab/tests/entry/echoupstream	[no test files]
+[1m==>[0m govulncheck
+go: golang.org/x/vuln@v1.10.0 requires go >= 1.26.0; switching to go1.26.11
+govulncheck: fetching vulnerabilities: Get "https://vuln.go.dev/index/modules.json.gz": Forbidden (agent proxy: no rule or network setting allows this host)
+exit status 1
+[1m==>[0m records and proposals
+[1m==>[0m prettier
+
+> rdv2-lab@ format:check /home/user/rdv2-lab
+> prettier --check "**/*.{ts,tsx,mjs,css,json}"
+
+Checking formatting...
+All matched files use Prettier code style!
+[1m==>[0m eslint
+
+> rdv2-lab@ lint /home/user/rdv2-lab
+> pnpm -r --if-present lint
+
+Scope: 4 of 5 workspace projects
+apps/web lint$ eslint .
+apps/web lint: Done
+[1m==>[0m tsc
+
+> rdv2-lab@ typecheck /home/user/rdv2-lab
+> pnpm -r --if-present typecheck
+
+Scope: 4 of 5 workspace projects
+packages/api-client typecheck$ tsc --noEmit -p .
+packages/ui typecheck$ tsc --noEmit -p .
+tests/e2e typecheck$ tsc --noEmit -p .
+packages/api-client typecheck: Done
+packages/ui typecheck: Done
+tests/e2e typecheck: Done
+apps/web typecheck$ tsc --noEmit -p .
+apps/web typecheck: Done
+[1m==>[0m web unit tests
+
+> @rdv2/web@0.1.0 test /home/user/rdv2-lab/apps/web
+> node --test "app/**/*.test.ts"
+
+✔ a refresh released after logout cannot leave tokens on the retired adapter (5.422277ms)
+✔ a late refresh of the old adapter never touches a replacement session (0.894467ms)
+✔ a late refresh failure of the old adapter does not end the new session (0.770832ms)
+✔ concurrent callers share one refresh of the current session (1.165584ms)
+✔ a refresh failure of the current session ends it exactly once (0.744131ms)
+✔ retire can keep the logout hint until the protocol request is prepared (0.411306ms)
+✔ an adapter retired during initialization is scrubbed when its result arrives (0.322134ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 425.230489
+[1m==>[0m web boundary
+web boundary: OK
+[1m==>[0m generated outputs
+check-generated: 8 declared outputs match two isolated regenerations
+[1m==>[0m convention fixtures
+✔ valid branch names pass (182.05218ms)
+✔ invalid branch names fail (456.669863ms)
+✔ compliant messages pass (896.350211ms)
+✔ a missing commitlint install fails with the install command, not a TypeError (32.009543ms)
+✔ invalid type, scope, trailer and header fail (2848.690056ms)
+✔ malformed breaking markers fail (545.261927ms)
+✔ merge, revert, version-only and fixup messages are not ignored (1957.31234ms)
+✔ message mode also validates the intended branch (310.73399ms)
+✔ every introduced commit is validated; one invalid commit between valid ones fails (937.537116ms)
+✔ hook bypass (--no-verify) is still rejected by the authoritative checker (337.684163ms)
+✔ merge commits fail even with a compliant message (637.4383ms)
+✔ detached CI head uses the given source branch, never HEAD (521.830986ms)
+✔ empty, truncated, unrelated and narrowed ranges fail (329.587812ms)
+✔ frozen historical exception passes only at its exact SHA (103.365046ms)
+✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (1807.666363ms)
+✔ contract path changes require an entry; docs-only changes do not (965.569355ms)
+✔ an invented released section without its tag fails (323.674776ms)
+✔ release version policy (377.139005ms)
+✔ a pending template is valid but never publication-ready (223.836412ms)
+✔ G01 a declared prepared stable release passes before its tag exists (1584.279217ms)
+✔ G01 untagged historical or undeclared extra sections still fail (1010.902938ms)
+✔ G02 release candidates and stable versions follow SemVer precedence (581.671781ms)
+✔ G03 consecutive main pushes each need their own CHANGELOG entry (1508.586899ms)
+✔ G03 trusted inputs are required and consistent (673.822728ms)
+✔ G03 first push and rebased work branches use the increment main lacks (3282.852352ms)
+✔ G03 pull requests use the trusted base and its merge base (660.36163ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23263.53754
+[1m==>[0m repository conventions
+skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+check-conventions: branch fix/rdv2-ws-p02-build-ref-safety OK; 16 commit(s) after adoption baseline 304864cefbc0 validated:
+  ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+  ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+  7d4228d4eec732bdb98c954295bdccbb7313122a
+  290a7337574ef3d1e879225b903aad0fb4419149
+  629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+  717cd5f56da339b42b3082ac8d98ee160fd839be
+  df6422e73c640e7c7d85245887e96c09321ffac4
+  3dc225dcb7a8cdff3032e93123037958b44104ad
+  837004910ecc331dc5694b4bbbd48ac0facf749e
+  1b6d40c5bb585321fed3554502ec690ad125ec2a
+  471170f1572c119de95cab7826b71d3bf8044c92
+  183a8254ba8031c5dd811bc52e7628e9665e99af
+  d92e3a72df6e46f69024ded23da2d7c8a9288f90
+  3ce118d8459d01385a2cd1bb8a6db316b542c4f9
+  468b4eb114324c6d512c325262df40d5d70d5e42
+  6fa55682d2605c287ff3ededc76851e3735c5d30
+check-conventions: CHANGELOG entry present for 183a8254ba80..6fa55682d260 (3 trigger(s))
+check: FAILED steps: govulncheck
+make: *** [Makefile:55: check] Error 1
+### exit=2

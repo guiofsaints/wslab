@@ -1,0 +1,45 @@
+### BEFORE: ops/conventions/conventions.mjs as at 183a8254ba8031c5dd811bc52e7628e9665e99af; regression test added to conventions.test.mjs
+### 2026-12-06T13:47:09Z node --test --test-name-pattern 'missing commitlint' ops/conventions/conventions.test.mjs
+✖ a missing commitlint install fails with the install command, not a TypeError (29.742804ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.835212
+
+✖ failing tests:
+
+test at ops/conventions/conventions.test.mjs:151:1
+✖ a missing commitlint install fails with the install command, not a TypeError (29.742804ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /commitlint is not installed/. Input:
+  
+  'file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:87\n' +
+    '  if (r.status !== 0) fail(`${label} violates the commit policy:\\n${(r.stdout + r.stderr).trim()}`);\n' +
+    '                                                                                          ^\n' +
+    '\n' +
+    'TypeError: (r.stdout + r.stderr).trim is not a function\n' +
+    '    at lintMessage (file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:87:91)\n' +
+    '    at main (file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:421:7)\n' +
+    '    at file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:463:5\n' +
+    '    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n' +
+    '    at async node:internal/modules/esm/loader:647:26\n' +
+    '    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n' +
+    '\n' +
+    'Node.js v24.23.0\n'
+  
+      at TestContext.<anonymous> (file:///home/user/rdv2-lab/ops/conventions/conventions.test.mjs:163:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:87\n  if (r.status !== 0) fail(`${label} violates the commit policy:\\n${(r.stdout + r.stderr).trim()}`);\n                                                                                          ^\n\nTypeError: (r.stdout + r.stderr).trim is not a function\n    at lintMessage (file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:87:91)\n    at main (file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:421:7)\n    at file:///tmp/rdv2-conv-hWSekz/ops/conventions/conventions.mjs:463:5\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.23.0\n',
+    expected: /commitlint is not installed/,
+    operator: 'match',
+    diff: 'simple'
+  }
+### exit=1 (non-zero expected before the fix)

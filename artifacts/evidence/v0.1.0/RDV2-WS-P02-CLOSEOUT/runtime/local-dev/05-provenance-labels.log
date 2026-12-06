@@ -1,0 +1,33 @@
+### 2026-12-06T13:54:45Z image labels vs build.env (release local-12973645f78f)
+$ docker image inspect rdv2-api:local-12973645f78f --format '{{json .Config.Labels}}'
+{
+  "dev.rdv2.release.id": "local-12973645f78f",
+  "dev.rdv2.source.content-digest": "sha256:12973645f78f2f82c2bfb6edbd42fabd0304831e16217c7b9c43b7eef7201ad0",
+  "dev.rdv2.source.ref": "refs/heads/fix/rdv2-ws-p02-build-ref-safety",
+  "dev.rdv2.source.revision": "6fa55682d2605c287ff3ededc76851e3735c5d30",
+  "dev.rdv2.source.state": "clean"
+}
+$ docker image inspect rdv2-web:local-12973645f78f --format '{{json .Config.Labels}}'
+{
+  "dev.rdv2.release.id": "local-12973645f78f",
+  "dev.rdv2.source.content-digest": "sha256:12973645f78f2f82c2bfb6edbd42fabd0304831e16217c7b9c43b7eef7201ad0",
+  "dev.rdv2.source.ref": "refs/heads/fix/rdv2-ws-p02-build-ref-safety",
+  "dev.rdv2.source.revision": "6fa55682d2605c287ff3ededc76851e3735c5d30",
+  "dev.rdv2.source.state": "clean"
+}
+$ docker image inspect rdv2-entry:local-12973645f78f --format '{{json .Config.Labels}}'
+{
+  "dev.rdv2.release.id": "local-12973645f78f",
+  "dev.rdv2.source.content-digest": "sha256:12973645f78f2f82c2bfb6edbd42fabd0304831e16217c7b9c43b7eef7201ad0",
+  "dev.rdv2.source.ref": "refs/heads/fix/rdv2-ws-p02-build-ref-safety",
+  "dev.rdv2.source.revision": "6fa55682d2605c287ff3ededc76851e3735c5d30",
+  "dev.rdv2.source.state": "clean"
+}
+$ grep -E '^RDV2_SOURCE_(REF|REVISION|STATE|CONTENT_DIGEST)=' artifacts/private/build/build.env
+RDV2_SOURCE_REVISION=6fa55682d2605c287ff3ededc76851e3735c5d30
+RDV2_SOURCE_REF=refs/heads/fix/rdv2-ws-p02-build-ref-safety
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:12973645f78f2f82c2bfb6edbd42fabd0304831e16217c7b9c43b7eef7201ad0
+$ make status ENV=local-dev (build line)
+build: release local-12973645f78f from refs/heads/fix/rdv2-ws-p02-build-ref-safety at 6fa55682d2605c287ff3ededc76851e3735c5d30 (clean)
+### exit=0

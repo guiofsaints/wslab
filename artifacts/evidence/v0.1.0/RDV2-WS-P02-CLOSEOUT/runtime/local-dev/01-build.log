@@ -1,0 +1,15 @@
+### 2026-12-06T13:52:39Z HEAD=6fa55682d2605c287ff3ededc76851e3735c5d30 branch=fix/rdv2-ws-p02-build-ref-safety dirty_files=0
+$ make build
+[1m==>[0m building release local-12973645f78f (source refs/heads/fix/rdv2-ws-p02-build-ref-safety clean 6fa55682d2605c287ff3ededc76851e3735c5d30, 242 inputs)
+RDV2_RELEASE_ID=local-12973645f78f
+RDV2_SOURCE_REVISION=6fa55682d2605c287ff3ededc76851e3735c5d30
+RDV2_SOURCE_REF=refs/heads/fix/rdv2-ws-p02-build-ref-safety
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:12973645f78f2f82c2bfb6edbd42fabd0304831e16217c7b9c43b7eef7201ad0
+RDV2_SOURCE_FILE_COUNT=242
+RDV2_API_IMAGE_ID=sha256:20f36218a9d7fbe495a982e89b22b841d86be9497564fcc96778f53bf877fab6
+RDV2_WEB_IMAGE_ID=sha256:6345f09a14f041b81ccde0bb87e155d79ec7d5b768cc914fe016a0907541ccf8
+RDV2_ENTRY_IMAGE_ID=sha256:980babf99f75d8ee6157a39fbc297fc723617fc8f44f78a9775e90d3647ed617
+RDV2_BUILT_AT=2026-12-06T13:53:14Z
+Local image IDs are not registry digests; nothing was published.
+### exit=0

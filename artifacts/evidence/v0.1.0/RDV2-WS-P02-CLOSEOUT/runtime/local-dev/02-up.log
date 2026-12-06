@@ -1,0 +1,83 @@
+### 2026-12-06T13:53:18Z HEAD=6fa55682d2605c287ff3ededc76851e3735c5d30
+$ make up ENV=local-dev
+[1m==>[0m starting local-dev (release local-12973645f78f)
+ Network rdv2-local-dev_default Creating 
+ Network rdv2-local-dev_default Created 
+ Container rdv2-local-dev-postgres-1 Creating 
+ Container rdv2-local-dev-postgres-1 Created 
+ Container rdv2-local-dev-postgres-1 Starting 
+ Container rdv2-local-dev-postgres-1 Started 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+[1m==>[0m verifying/provisioning identity storage for local-dev
+rdv2: identity storage verified for environment local-dev (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-local-dev-otel-collector-1 Creating 
+ Container rdv2-local-dev-otel-collector-1 Created 
+ Container rdv2-local-dev-otel-collector-1 Starting 
+ Container rdv2-local-dev-otel-collector-1 Started 
+ Container rdv2-local-dev-migrate-run-0b4ec26b905a Creating 
+ Container rdv2-local-dev-migrate-run-0b4ec26b905a Created 
+{"time":"2026-12-06T13:53:27.961220401Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-12973645f78f","waited_ms":319}
+{"time":"2026-12-06T13:53:27.987089265Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-12973645f78f","applied":[],"version":2,"expected":2,"ownership_initialized":false,"lock_waited_ms":319}
+ Container rdv2-local-dev-otel-collector-1 Running 
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-web-1 Creating 
+ Container rdv2-local-dev-keycloak-1 Creating 
+ Container rdv2-local-dev-api-1 Creating 
+ Container rdv2-local-dev-api-1 Created 
+ Container rdv2-local-dev-web-1 Created 
+ Container rdv2-local-dev-entry-1 Creating 
+ Container rdv2-local-dev-keycloak-1 Created 
+ Container rdv2-local-dev-entry-1 Created 
+ Container rdv2-local-dev-web-1 Starting 
+ Container rdv2-local-dev-api-1 Starting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-keycloak-1 Starting 
+ Container rdv2-local-dev-web-1 Started 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-api-1 Started 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-keycloak-1 Started 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-api-1 Healthy 
+ Container rdv2-local-dev-entry-1 Starting 
+ Container rdv2-local-dev-entry-1 Started 
+ Container rdv2-local-dev-entry-1 Waiting 
+ Container rdv2-local-dev-keycloak-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-api-1 Healthy 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-otel-collector-1 Healthy 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-entry-1 Healthy 
+ Container rdv2-local-dev-keycloak-1 Healthy 
+[1m==>[0m edge readiness: 200 (TLS verified)
+NAME                              IMAGE                                                                                                                  COMMAND                  SERVICE          CREATED          STATUS                    PORTS
+rdv2-local-dev-api-1              rdv2-api:local-12973645f78f                                                                                            "/usr/local/bin/api"     api              38 seconds ago   Up 36 seconds (healthy)   8080/tcp
+rdv2-local-dev-entry-1            rdv2-entry:local-12973645f78f                                                                                          "/docker-entrypoint.…"   entry            38 seconds ago   Up 30 seconds (healthy)   8080/tcp, 127.0.0.1:8443->8443/tcp
+rdv2-local-dev-keycloak-1         keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3                       "/bin/bash -c 'expor…"   keycloak         38 seconds ago   Up 35 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-local-dev-otel-collector-1   otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f   "/otelcol-contrib --…"   otel-collector   40 seconds ago   Up 40 seconds             4317-4318/tcp, 55679/tcp
+rdv2-local-dev-postgres-1         postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5                       "docker-entrypoint.s…"   postgres         48 seconds ago   Up 47 seconds (healthy)   5432/tcp
+rdv2-local-dev-web-1              rdv2-web:local-12973645f78f                                                                                            "docker-entrypoint.s…"   web              38 seconds ago   Up 37 seconds (healthy)   3000/tcp
+build: release local-12973645f78f from refs/heads/fix/rdv2-ws-p02-build-ref-safety at 6fa55682d2605c287ff3ededc76851e3735c5d30 (clean)
+{
+  "component": "api",
+  "configVersion": "2026-12-06.1",
+  "contractVersion": "0.2.0",
+  "environmentId": "local-dev",
+  "environmentKind": "local",
+  "imageId": "sha256:20f36218a9d7fbe495a982e89b22b841d86be9497564fcc96778f53bf877fab6",
+  "releaseId": "local-12973645f78f",
+  "runtimeTarget": "local",
+  "schemaVersion": 2,
+  "sourceContentDigest": "sha256:12973645f78f2f82c2bfb6edbd42fabd0304831e16217c7b9c43b7eef7201ad0",
+  "sourceRevision": "6fa55682d2605c287ff3ededc76851e3735c5d30",
+  "sourceState": "clean"
+}
+{"environmentId":"local-dev","expectedSchemaVersion":2,"observedSchemaVersion":2,"status":"ready"}
+next: make seed ENV=local-dev (realm, client, fixture users and memberships; idempotent)
+### exit=0

@@ -1,0 +1,25 @@
+### AFTER: base 183a8254ba8031c5dd811bc52e7628e9665e99af + uncommitted 5.2 fix (ops/conventions/conventions.mjs) + regression
+### 2026-12-06T13:47:26Z node --test --test-name-pattern 'missing commitlint' ops/conventions/conventions.test.mjs
+✔ a missing commitlint install fails with the install command, not a TypeError (33.38085ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.142561
+### exit=0
+### diagnostic shown to a user (fixture copy without node_modules):
+conventions: commitlint is not installed (ENOENT at <fixture>/node_modules/.bin/commitlint); run make bootstrap (pnpm install --frozen-lockfile), then retry
+### exit=1
+### normal path: node --test ops/conventions/conventions.test.mjs (installed commitlint)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22992.982524
+### exit=0

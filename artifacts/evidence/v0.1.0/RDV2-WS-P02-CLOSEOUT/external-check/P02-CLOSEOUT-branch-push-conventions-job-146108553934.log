@@ -1,0 +1,374 @@
+﻿2026-12-06T13:57:00.7801858Z Current runner version: '2.338.2'
+2026-12-06T13:57:00.7841721Z ##[group]Runner Image Provisioner
+2026-12-06T13:57:00.7843681Z Hosted Compute Agent
+2026-12-06T13:57:00.7844705Z Version: 20261111.635
+2026-12-06T13:57:00.7845744Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-06T13:57:00.7847112Z Build Date: 2026-11-11T01:49:01Z
+2026-12-06T13:57:00.7848257Z Worker ID: {a20b77e8-6c2f-4abf-9793-7295522636d6}
+2026-12-06T13:57:00.7850130Z Region: westus
+2026-12-06T13:57:00.7851097Z Cloud: Azure
+2026-12-06T13:57:00.7852017Z ##[endgroup]
+2026-12-06T13:57:00.7855172Z ##[group]Operating System
+2026-12-06T13:57:00.7856282Z Ubuntu
+2026-12-06T13:57:00.7857333Z 24.04.5
+2026-12-06T13:57:00.7858289Z LTS
+2026-12-06T13:57:00.7859514Z ##[endgroup]
+2026-12-06T13:57:00.7860707Z ##[group]Runner Image
+2026-12-06T13:57:00.7861832Z Image: ubuntu-24.04
+2026-12-06T13:57:00.7862976Z Version: 20261129.29.1
+2026-12-06T13:57:00.7865074Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-06T13:57:00.7867977Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-06T13:57:00.7869950Z ##[endgroup]
+2026-12-06T13:57:00.7872004Z ##[group]GITHUB_TOKEN Permissions
+2026-12-06T13:57:00.7875121Z Contents: read
+2026-12-06T13:57:00.7876185Z Metadata: read
+2026-12-06T13:57:00.7877093Z ##[endgroup]
+2026-12-06T13:57:00.7900952Z Secret source: Actions
+2026-12-06T13:57:00.7902647Z Cache mode: write
+2026-12-06T13:57:00.7904451Z Prepare workflow directory
+2026-12-06T13:57:00.8604161Z Prepare all required actions
+2026-12-06T13:57:00.8681939Z Getting action download info
+2026-12-06T13:57:01.3558141Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-06T13:57:01.5009986Z Download action repository 'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5' (SHA:d8cbb8045d7f43706b9177cceb36c1f91a6644d5)
+2026-12-06T13:57:01.8936047Z Download action repository 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-06T13:57:02.4202374Z Complete job name: repository-conventions
+2026-12-06T13:57:02.5326066Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-06T13:57:02.5327935Z with:
+2026-12-06T13:57:02.5329049Z   ref: 6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-06T13:57:02.5330245Z   fetch-depth: 0
+2026-12-06T13:57:02.5331155Z   persist-credentials: false
+2026-12-06T13:57:02.5332209Z   repository: guiofsaints/rdv2-lab
+2026-12-06T13:57:02.5341580Z   token: ***
+2026-12-06T13:57:02.5342472Z   ssh-strict: true
+2026-12-06T13:57:02.5343344Z   ssh-user: git
+2026-12-06T13:57:02.5344183Z   clean: true
+2026-12-06T13:57:02.5345081Z   sparse-checkout-cone-mode: true
+2026-12-06T13:57:02.5346158Z   fetch-tags: false
+2026-12-06T13:57:02.5347053Z   show-progress: true
+2026-12-06T13:57:02.5347954Z   lfs: false
+2026-12-06T13:57:02.5349068Z   submodules: false
+2026-12-06T13:57:02.5350010Z   set-safe-directory: true
+2026-12-06T13:57:02.5351035Z   allow-unsafe-pr-checkout: false
+2026-12-06T13:57:02.5352453Z ##[endgroup]
+2026-12-06T13:57:02.8737904Z Syncing repository: guiofsaints/rdv2-lab
+2026-12-06T13:57:02.8739888Z ##[group]Getting Git version info
+2026-12-06T13:57:02.8740422Z Working directory is '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-06T13:57:02.8741143Z [command]/usr/bin/git version
+2026-12-06T13:57:02.8742266Z git version 2.56.1
+2026-12-06T13:57:02.8774091Z ##[endgroup]
+2026-12-06T13:57:02.8780074Z Temporarily overriding HOME='/home/runner/work/_temp/24ec8117-1eb7-41af-9857-8baf8c4c3489' before making global git config changes
+2026-12-06T13:57:02.8782354Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T13:57:02.8789014Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-06T13:57:02.8846732Z Deleting the contents of '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-06T13:57:02.8852426Z ##[group]Determining repository object format
+2026-12-06T13:57:02.8854502Z ##[endgroup]
+2026-12-06T13:57:02.8856327Z ##[group]Initializing the repository
+2026-12-06T13:57:02.8860067Z [command]/usr/bin/git init /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-06T13:57:02.8968043Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-06T13:57:02.8969639Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-06T13:57:02.8971148Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-06T13:57:02.8972233Z hint: call:
+2026-12-06T13:57:02.8976668Z hint:
+2026-12-06T13:57:02.8977984Z hint: 	git config --global init.defaultBranch <name>
+2026-12-06T13:57:02.8979290Z hint:
+2026-12-06T13:57:02.8980888Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-06T13:57:02.8983071Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-06T13:57:02.8986508Z hint:
+2026-12-06T13:57:02.8987971Z hint: 	git branch -m <name>
+2026-12-06T13:57:02.8989882Z hint:
+2026-12-06T13:57:02.8991543Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-06T13:57:02.8994474Z Initialized empty Git repository in /home/runner/work/rdv2-lab/rdv2-lab/.git/
+2026-12-06T13:57:02.8997272Z [command]/usr/bin/git remote add origin https://github.com/guiofsaints/rdv2-lab
+2026-12-06T13:57:02.9051645Z ##[endgroup]
+2026-12-06T13:57:02.9055043Z ##[group]Disabling automatic garbage collection
+2026-12-06T13:57:02.9056858Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-06T13:57:02.9099293Z ##[endgroup]
+2026-12-06T13:57:02.9101270Z ##[group]Setting up auth
+2026-12-06T13:57:02.9103192Z Removing SSH command configuration
+2026-12-06T13:57:02.9105955Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T13:57:02.9145243Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T13:57:03.0576277Z Removing HTTP extra header
+2026-12-06T13:57:03.0578883Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T13:57:03.0583471Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T13:57:03.0587823Z Removing includeIf entries pointing to credentials config files
+2026-12-06T13:57:03.0589926Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T13:57:03.0593727Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T13:57:03.0598831Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-06T13:57:03.0604139Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path /home/runner/work/_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:03.0610066Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:03.0615236Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:03.0632884Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:03.0672274Z ##[endgroup]
+2026-12-06T13:57:03.0673922Z ##[group]Fetching the repository
+2026-12-06T13:57:03.0678164Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-06T13:57:03.7645633Z From https://github.com/guiofsaints/rdv2-lab
+2026-12-06T13:57:03.7660245Z  * [new branch]      ci/rdv2-ws-p02-a-corrected-source-check -> origin/ci/rdv2-ws-p02-a-corrected-source-check
+2026-12-06T13:57:03.7691104Z  * [new branch]      ci/rdv2-ws-p02-fixed-source-check -> origin/ci/rdv2-ws-p02-fixed-source-check
+2026-12-06T13:57:03.7698100Z  * [new branch]      feat/rdv2-ws-p02-identity-authorization -> origin/feat/rdv2-ws-p02-identity-authorization
+2026-12-06T13:57:03.7719760Z  * [new branch]      fix/rdv2-ws-p02-a-closeout-corrections -> origin/fix/rdv2-ws-p02-a-closeout-corrections
+2026-12-06T13:57:03.7736351Z  * [new branch]      fix/rdv2-ws-p02-build-ref-safety -> origin/fix/rdv2-ws-p02-build-ref-safety
+2026-12-06T13:57:03.7745879Z  * [new branch]      main                 -> origin/main
+2026-12-06T13:57:03.7769453Z  * [new branch]      p01/local-foundation -> origin/p01/local-foundation
+2026-12-06T13:57:03.7783210Z  * [new branch]      verification/p01-check-4ade523 -> origin/verification/p01-check-4ade523
+2026-12-06T13:57:03.7815747Z [command]/usr/bin/git rev-parse --verify --quiet 6fa55682d2605c287ff3ededc76851e3735c5d30^{object}
+2026-12-06T13:57:03.7839450Z 6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-06T13:57:03.7870556Z ##[endgroup]
+2026-12-06T13:57:03.7874028Z ##[group]Determining the checkout info
+2026-12-06T13:57:03.7898627Z ##[endgroup]
+2026-12-06T13:57:03.7909306Z [command]/usr/bin/git sparse-checkout disable
+2026-12-06T13:57:03.8129936Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-06T13:57:03.8261214Z ##[group]Checking out the ref
+2026-12-06T13:57:03.8289859Z [command]/usr/bin/git checkout --progress --force 6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-06T13:57:03.9206791Z Note: switching to '6fa55682d2605c287ff3ededc76851e3735c5d30'.
+2026-12-06T13:57:03.9216532Z 
+2026-12-06T13:57:03.9224326Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-06T13:57:03.9226002Z changes and commit them, and you can discard any commits you make in this
+2026-12-06T13:57:03.9227535Z state without impacting any branches by switching back to a branch.
+2026-12-06T13:57:03.9228674Z 
+2026-12-06T13:57:03.9230370Z If you want to create a new branch to retain commits you create, you may
+2026-12-06T13:57:03.9231751Z do so (now or later) by using -c with the switch command. Example:
+2026-12-06T13:57:03.9232638Z 
+2026-12-06T13:57:03.9233050Z   git switch -c <new-branch-name>
+2026-12-06T13:57:03.9233574Z 
+2026-12-06T13:57:03.9233999Z Or undo this operation with:
+2026-12-06T13:57:03.9234464Z 
+2026-12-06T13:57:03.9234971Z   git switch -
+2026-12-06T13:57:03.9235427Z 
+2026-12-06T13:57:03.9236107Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-06T13:57:03.9236971Z 
+2026-12-06T13:57:03.9237555Z HEAD is now at 6fa5568 docs(docs): record the PR #2 event and correct provenance wording
+2026-12-06T13:57:03.9240968Z ##[endgroup]
+2026-12-06T13:57:03.9356653Z [command]/usr/bin/git log -1 --format=%H
+2026-12-06T13:57:03.9382039Z 6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-06T13:57:03.9396641Z ##[group]Removing auth
+2026-12-06T13:57:03.9398803Z Removing SSH command configuration
+2026-12-06T13:57:03.9400518Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T13:57:03.9453134Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T13:57:03.9940280Z Removing HTTP extra header
+2026-12-06T13:57:03.9942271Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T13:57:03.9946752Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T13:57:04.0350814Z Removing includeIf entries pointing to credentials config files
+2026-12-06T13:57:04.0367668Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T13:57:04.0370786Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-06T13:57:04.0372953Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-06T13:57:04.0449698Z includeif.gitdir:/github/workspace/.git.path
+2026-12-06T13:57:04.0453550Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-06T13:57:04.0456395Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-06T13:57:04.0458260Z /home/runner/work/_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:04.0479007Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-247796f4\-b31f\-42a2\-bf66\-4a0ef9d43bcd\.config
+2026-12-06T13:57:04.0537305Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-06T13:57:04.0579608Z /home/runner/work/_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:04.0635196Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-247796f4\-b31f\-42a2\-bf66\-4a0ef9d43bcd\.config
+2026-12-06T13:57:04.0654844Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-06T13:57:04.0717725Z /github/runner_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:04.0723755Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-247796f4\-b31f\-42a2\-bf66\-4a0ef9d43bcd\.config
+2026-12-06T13:57:04.0877142Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-06T13:57:04.0894801Z /github/runner_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config
+2026-12-06T13:57:04.0948932Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-247796f4\-b31f\-42a2\-bf66\-4a0ef9d43bcd\.config
+2026-12-06T13:57:04.0980713Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T13:57:04.1403933Z Removing credentials config '/home/runner/work/_temp/git-credentials-247796f4-b31f-42a2-bf66-4a0ef9d43bcd.config'
+2026-12-06T13:57:04.1407575Z ##[endgroup]
+2026-12-06T13:57:04.1635698Z ##[group]Run actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+2026-12-06T13:57:04.1636269Z with:
+2026-12-06T13:57:04.1636593Z   go-version: 1.26.11
+2026-12-06T13:57:04.1636961Z   cache: false
+2026-12-06T13:57:04.1637292Z   check-latest: false
+2026-12-06T13:57:04.1640257Z   token: ***
+2026-12-06T13:57:04.1640587Z ##[endgroup]
+2026-12-06T13:57:04.2857093Z ##[group]Installed version
+2026-12-06T13:57:04.2858972Z Setup go version spec 1.26.11
+2026-12-06T13:57:04.2869109Z Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+2026-12-06T13:57:04.2870392Z Added go to the path
+2026-12-06T13:57:04.2872184Z Successfully set up Go version 1.26.11
+2026-12-06T13:57:04.2875671Z ##[endgroup]
+2026-12-06T13:57:04.5192917Z go version go1.26.11 linux/amd64
+2026-12-06T13:57:04.5193764Z 
+2026-12-06T13:57:04.5194817Z ##[group]go env
+2026-12-06T13:57:04.5267491Z AR='ar'
+2026-12-06T13:57:04.5268234Z CC='gcc'
+2026-12-06T13:57:04.5269215Z CGO_CFLAGS='-O2 -g'
+2026-12-06T13:57:04.5270018Z CGO_CPPFLAGS=''
+2026-12-06T13:57:04.5270713Z CGO_CXXFLAGS='-O2 -g'
+2026-12-06T13:57:04.5271371Z CGO_ENABLED='1'
+2026-12-06T13:57:04.5272000Z CGO_FFLAGS='-O2 -g'
+2026-12-06T13:57:04.5272643Z CGO_LDFLAGS='-O2 -g'
+2026-12-06T13:57:04.5273712Z CXX='g++'
+2026-12-06T13:57:04.5274320Z GCCGO='gccgo'
+2026-12-06T13:57:04.5274951Z GO111MODULE=''
+2026-12-06T13:57:04.5275594Z GOAMD64='v1'
+2026-12-06T13:57:04.5276248Z GOARCH='amd64'
+2026-12-06T13:57:04.5276850Z GOAUTH='netrc'
+2026-12-06T13:57:04.5277528Z GOBIN=''
+2026-12-06T13:57:04.5278319Z GOCACHE='/home/runner/.cache/go-build'
+2026-12-06T13:57:04.5279477Z GOCACHEPROG=''
+2026-12-06T13:57:04.5280217Z GODEBUG=''
+2026-12-06T13:57:04.5281023Z GOENV='/home/runner/.config/go/env'
+2026-12-06T13:57:04.5281836Z GOEXE=''
+2026-12-06T13:57:04.5282456Z GOEXPERIMENT=''
+2026-12-06T13:57:04.5283223Z GOFIPS140='off'
+2026-12-06T13:57:04.5284056Z GOFLAGS=''
+2026-12-06T13:57:04.5285781Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1628231871=/tmp/go-build -gno-record-gcc-switches'
+2026-12-06T13:57:04.5287649Z GOHOSTARCH='amd64'
+2026-12-06T13:57:04.5288715Z GOHOSTOS='linux'
+2026-12-06T13:57:04.5289537Z GOINSECURE=''
+2026-12-06T13:57:04.5290466Z GOMOD='/home/runner/work/rdv2-lab/rdv2-lab/go.mod'
+2026-12-06T13:57:04.5291733Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-12-06T13:57:04.5292669Z GONOPROXY=''
+2026-12-06T13:57:04.5293439Z GONOSUMDB=''
+2026-12-06T13:57:04.5294205Z GOOS='linux'
+2026-12-06T13:57:04.5294980Z GOPATH='/home/runner/go'
+2026-12-06T13:57:04.5295832Z GOPRIVATE=''
+2026-12-06T13:57:04.5296730Z GOPROXY='https://proxy.golang.org,direct'
+2026-12-06T13:57:04.5297785Z GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+2026-12-06T13:57:04.5298937Z GOSUMDB='sum.golang.org'
+2026-12-06T13:57:04.5299829Z GOTELEMETRY='local'
+2026-12-06T13:57:04.5300757Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-12-06T13:57:04.5301739Z GOTMPDIR=''
+2026-12-06T13:57:04.5302509Z GOTOOLCHAIN='local'
+2026-12-06T13:57:04.5303587Z GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+2026-12-06T13:57:04.5304661Z GOVCS=''
+2026-12-06T13:57:04.5305451Z GOVERSION='go1.26.11'
+2026-12-06T13:57:04.5306342Z GOWORK=''
+2026-12-06T13:57:04.5307109Z PKG_CONFIG='pkg-config'
+2026-12-06T13:57:04.5307629Z 
+2026-12-06T13:57:04.5308736Z ##[endgroup]
+2026-12-06T13:57:04.5460163Z ##[group]Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+2026-12-06T13:57:04.5460633Z with:
+2026-12-06T13:57:04.5460877Z   node-version: 24.23.0
+2026-12-06T13:57:04.5461168Z   package-manager-cache: false
+2026-12-06T13:57:04.5461461Z   check-latest: false
+2026-12-06T13:57:04.5461721Z   allow-alpha: false
+2026-12-06T13:57:04.5464260Z   token: ***
+2026-12-06T13:57:04.5464500Z env:
+2026-12-06T13:57:04.5464723Z   GOTOOLCHAIN: local
+2026-12-06T13:57:04.5464975Z ##[endgroup]
+2026-12-06T13:57:04.6839232Z Attempting to download 24.23.0...
+2026-12-06T13:57:05.4276505Z Acquiring 24.23.0 - x64 from https://github.com/actions/node-versions/releases/download/24.23.0-46561907900/node-24.23.0-linux-x64.tar.gz
+2026-12-06T13:57:06.0718066Z Extracting ...
+2026-12-06T13:57:06.0903126Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/05f5e46d-b4f5-4717-bd95-a19860a464b5 -f /home/runner/work/_temp/f660f731-f020-4ac8-9967-fe31af901491
+2026-12-06T13:57:07.4897545Z Adding to the cache ...
+2026-12-06T13:57:10.1190237Z ##[group]Environment details
+2026-12-06T13:57:10.4186178Z node: v24.23.0
+2026-12-06T13:57:10.4187060Z npm: 11.21.3
+2026-12-06T13:57:10.4187856Z yarn: 1.22.22
+2026-12-06T13:57:10.4189010Z ##[endgroup]
+2026-12-06T13:57:10.4385364Z ##[group]Run npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9
+2026-12-06T13:57:10.4386066Z [36;1mnpm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9[0m
+2026-12-06T13:57:10.4386510Z [36;1mpnpm install --frozen-lockfile[0m
+2026-12-06T13:57:10.4434083Z shell: /usr/bin/bash -e {0}
+2026-12-06T13:57:10.4434367Z env:
+2026-12-06T13:57:10.4434574Z   GOTOOLCHAIN: local
+2026-12-06T13:57:10.4434795Z ##[endgroup]
+2026-12-06T13:57:11.9563508Z 
+2026-12-06T13:57:11.9573763Z added 1 package in 1s
+2026-12-06T13:57:12.4742273Z Scope: all 5 workspace projects
+2026-12-06T13:57:12.5732123Z Lockfile is up to date, resolution step is skipped
+2026-12-06T13:57:12.6800199Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-06T13:57:12.7515201Z Packages: +464
+2026-12-06T13:57:12.7516479Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-06T13:57:13.6820078Z Progress: resolved 464, reused 0, downloaded 14, added 0
+2026-12-06T13:57:14.6815818Z Progress: resolved 464, reused 0, downloaded 15, added 0
+2026-12-06T13:57:15.6859074Z Progress: resolved 464, reused 0, downloaded 18, added 3
+2026-12-06T13:57:16.6869895Z Progress: resolved 464, reused 0, downloaded 71, added 19
+2026-12-06T13:57:17.6880488Z Progress: resolved 464, reused 0, downloaded 88, added 23
+2026-12-06T13:57:18.6875244Z Progress: resolved 464, reused 0, downloaded 275, added 84
+2026-12-06T13:57:19.7007450Z Progress: resolved 464, reused 0, downloaded 352, added 109
+2026-12-06T13:57:20.7020135Z Progress: resolved 464, reused 0, downloaded 375, added 114
+2026-12-06T13:57:21.7046796Z Progress: resolved 464, reused 0, downloaded 454, added 142
+2026-12-06T13:57:22.5779902Z Progress: resolved 464, reused 0, downloaded 464, added 464, done
+2026-12-06T13:57:23.0389082Z 
+2026-12-06T13:57:23.0409389Z devDependencies:
+2026-12-06T13:57:23.0409969Z + @commitlint/cli 21.3.0
+2026-12-06T13:57:23.0445415Z + @commitlint/config-conventional 21.3.0
+2026-12-06T13:57:23.0479123Z + prettier 3.10.2
+2026-12-06T13:57:23.0524594Z + typescript 6.0.3
+2026-12-06T13:57:23.0553331Z 
+2026-12-06T13:57:23.0767333Z Done in 11s using pnpm v10.34.9
+2026-12-06T13:57:23.1433588Z ##[group]Run node --test ops/conventions/conventions.test.mjs
+2026-12-06T13:57:23.1434083Z [36;1mnode --test ops/conventions/conventions.test.mjs[0m
+2026-12-06T13:57:23.1476398Z shell: /usr/bin/bash -e {0}
+2026-12-06T13:57:23.1476673Z env:
+2026-12-06T13:57:23.1476872Z   GOTOOLCHAIN: local
+2026-12-06T13:57:23.1477096Z ##[endgroup]
+2026-12-06T13:58:08.8400190Z ✔ valid branch names pass (212.861907ms)
+2026-12-06T13:58:08.8416661Z ✔ invalid branch names fail (630.275635ms)
+2026-12-06T13:58:08.8430474Z ✔ compliant messages pass (1386.793729ms)
+2026-12-06T13:58:08.8448761Z ✔ a missing commitlint install fails with the install command, not a TypeError (34.547492ms)
+2026-12-06T13:58:08.8450338Z ✔ invalid type, scope, trailer and header fail (4238.786097ms)
+2026-12-06T13:58:08.8451507Z ✔ malformed breaking markers fail (893.585577ms)
+2026-12-06T13:58:08.8452820Z ✔ merge, revert, version-only and fixup messages are not ignored (3128.871399ms)
+2026-12-06T13:58:08.8454319Z ✔ message mode also validates the intended branch (488.663237ms)
+2026-12-06T13:58:08.8456206Z ✔ every introduced commit is validated; one invalid commit between valid ones fails (1418.752291ms)
+2026-12-06T13:58:08.8482769Z ✔ hook bypass (--no-verify) is still rejected by the authoritative checker (501.146494ms)
+2026-12-06T13:58:08.8495698Z ✔ merge commits fail even with a compliant message (959.544935ms)
+2026-12-06T13:58:08.8497174Z ✔ detached CI head uses the given source branch, never HEAD (704.730903ms)
+2026-12-06T13:58:08.8498869Z ✔ empty, truncated, unrelated and narrowed ranges fail (338.967166ms)
+2026-12-06T13:58:08.8500427Z ✔ frozen historical exception passes only at its exact SHA (103.930823ms)
+2026-12-06T13:58:08.8502387Z ✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (2776.782459ms)
+2026-12-06T13:58:08.8504168Z ✔ contract path changes require an entry; docs-only changes do not (1437.363501ms)
+2026-12-06T13:58:08.8505612Z ✔ an invented released section without its tag fails (512.316659ms)
+2026-12-06T13:58:08.8506824Z ✔ release version policy (410.942394ms)
+2026-12-06T13:58:08.8508160Z ✔ a pending template is valid but never publication-ready (11870.154242ms)
+2026-12-06T13:58:08.8510530Z ✔ G01 a declared prepared stable release passes before its tag exists (2114.138774ms)
+2026-12-06T13:58:08.8512238Z ✔ G01 untagged historical or undeclared extra sections still fail (1523.013565ms)
+2026-12-06T13:58:08.8520219Z ✔ G02 release candidates and stable versions follow SemVer precedence (575.139695ms)
+2026-12-06T13:58:08.8522512Z ✔ G03 consecutive main pushes each need their own CHANGELOG entry (2513.864943ms)
+2026-12-06T13:58:08.8524844Z ✔ G03 trusted inputs are required and consistent (814.615999ms)
+2026-12-06T13:58:08.8526466Z ✔ G03 first push and rebased work branches use the increment main lacks (4971.649377ms)
+2026-12-06T13:58:08.8528107Z ✔ G03 pull requests use the trusted base and its merge base (1030.952419ms)
+2026-12-06T13:58:08.9259742Z ℹ tests 26
+2026-12-06T13:58:08.9261053Z ℹ suites 0
+2026-12-06T13:58:08.9261793Z ℹ pass 26
+2026-12-06T13:58:08.9262534Z ℹ fail 0
+2026-12-06T13:58:08.9262934Z ℹ cancelled 0
+2026-12-06T13:58:08.9263350Z ℹ skipped 0
+2026-12-06T13:58:08.9263880Z ℹ todo 0
+2026-12-06T13:58:08.9264349Z ℹ duration_ms 45739.549193
+2026-12-06T13:58:08.9383628Z ##[group]Run make check-conventions
+2026-12-06T13:58:08.9383977Z [36;1mmake check-conventions[0m
+2026-12-06T13:58:08.9424873Z shell: /usr/bin/bash -e {0}
+2026-12-06T13:58:08.9425130Z env:
+2026-12-06T13:58:08.9425345Z   GOTOOLCHAIN: local
+2026-12-06T13:58:08.9425619Z   BRANCH_NAME: fix/rdv2-ws-p02-build-ref-safety
+2026-12-06T13:58:08.9425960Z   HEAD_REF: 6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-06T13:58:08.9426259Z   EVENT_NAME: push
+2026-12-06T13:58:08.9426461Z   BASE_REF: 
+2026-12-06T13:58:08.9426695Z   BEFORE_REF: 0000000000000000000000000000000000000000
+2026-12-06T13:58:08.9426979Z ##[endgroup]
+2026-12-06T13:58:08.9688842Z skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+2026-12-06T13:58:15.8654522Z check-conventions: branch fix/rdv2-ws-p02-build-ref-safety OK; 16 commit(s) after adoption baseline 304864cefbc0 validated:
+2026-12-06T13:58:15.8656309Z   ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+2026-12-06T13:58:15.8661767Z   ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+2026-12-06T13:58:15.8662738Z   7d4228d4eec732bdb98c954295bdccbb7313122a
+2026-12-06T13:58:15.8663636Z   290a7337574ef3d1e879225b903aad0fb4419149
+2026-12-06T13:58:15.8664488Z   629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+2026-12-06T13:58:15.8665398Z   717cd5f56da339b42b3082ac8d98ee160fd839be
+2026-12-06T13:58:15.8666276Z   df6422e73c640e7c7d85245887e96c09321ffac4
+2026-12-06T13:58:15.8667232Z   3dc225dcb7a8cdff3032e93123037958b44104ad
+2026-12-06T13:58:15.8668121Z   837004910ecc331dc5694b4bbbd48ac0facf749e
+2026-12-06T13:58:15.8669702Z   1b6d40c5bb585321fed3554502ec690ad125ec2a
+2026-12-06T13:58:15.8670663Z   471170f1572c119de95cab7826b71d3bf8044c92
+2026-12-06T13:58:15.8671600Z   183a8254ba8031c5dd811bc52e7628e9665e99af
+2026-12-06T13:58:15.8672468Z   d92e3a72df6e46f69024ded23da2d7c8a9288f90
+2026-12-06T13:58:15.8673344Z   3ce118d8459d01385a2cd1bb8a6db316b542c4f9
+2026-12-06T13:58:15.8674210Z   468b4eb114324c6d512c325262df40d5d70d5e42
+2026-12-06T13:58:15.8675120Z   6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-06T13:58:15.8676394Z check-conventions: CHANGELOG entry present for 183a8254ba80..6fa55682d260 (3 trigger(s))
+2026-12-06T13:58:15.8834677Z Post job cleanup.
+2026-12-06T13:58:16.0237516Z Post job cleanup.
+2026-12-06T13:58:16.2100804Z Post job cleanup.
+2026-12-06T13:58:16.3038124Z [command]/usr/bin/git version
+2026-12-06T13:58:16.3086647Z git version 2.56.1
+2026-12-06T13:58:16.3126235Z Temporarily overriding HOME='/home/runner/work/_temp/4ad44c1e-6622-427b-9f83-07eeb001a76e' before making global git config changes
+2026-12-06T13:58:16.3128061Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-06T13:58:16.3132528Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-06T13:58:16.3170671Z Removing SSH command configuration
+2026-12-06T13:58:16.3177634Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-06T13:58:16.3242294Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-06T13:58:16.3491172Z Removing HTTP extra header
+2026-12-06T13:58:16.3497462Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-06T13:58:16.3539317Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-06T13:58:16.3781137Z Removing includeIf entries pointing to credentials config files
+2026-12-06T13:58:16.3789454Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-06T13:58:16.3826005Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-06T13:58:16.4317921Z Cleaning up orphan processes

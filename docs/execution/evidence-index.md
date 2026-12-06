@@ -2,6 +2,38 @@
 
 Evidence lives under `artifacts/evidence/v0.1.0/<prompt-id>/<environment-id>/` ([ROADMAP §2.2](../../ROADMAP.md#22-language-state-and-evidence)); this supersedes the earlier `<UTC-timestamp>/<acceptance-id>` layout. Keep secret-bearing state and backups in ignored `artifacts/private/`, never here.
 
+## RDV2-WS-P02 post-verification closeout (local + GitHub Actions, 2026-12-06)
+
+Maintenance on `fix/rdv2-ws-p02-build-ref-safety`, created from the reviewed `main` head `183a825`; [PR #3](https://github.com/guiofsaints/rdv2-lab/pull/3), **not integrated** (integration needs a fresh owner authorization). P02 stays `verified`, server-side enforcement of A03 stays `deferred`, P03 is not started. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P02-CLOSEOUT/`. Report (pt-BR): [RELATORIO-P02-CLOSEOUT.md](../../artifacts/evidence/v0.1.0/RDV2-WS-P02-CLOSEOUT/RELATORIO-P02-CLOSEOUT.md).
+
+**Source identities.** A result belongs only to the source in its row.
+
+| Role | Identity | Evidence |
+| --- | --- | --- |
+| Baseline | `183a8254ba8031c5dd811bc52e7628e9665e99af` (`main`, PR #2); 0 code/config/test files changed since the fully checked `1b6d40c` | `preflight/01-baseline.log` |
+| Maintenance commits | `d92e3a7` (5.1 build source ref), `3ce118d` (5.2 commitlint diagnostic), `468b4eb` (5.3 ADR-0014 A2), `6fa5568` (5.4 wording) | `git log 183a825..6fa5568` |
+| Maintenance source (runtime and full check) | `6fa55682d2605c287ff3ededc76851e3735c5d30`, state `clean`, ref `refs/heads/fix/rdv2-ws-p02-build-ref-safety`, content digest `sha256:12973645f78f2f82c2bfb6edbd42fabd0304831e16217c7b9c43b7eef7201ad0`, release `local-12973645f78f` | `runtime/local-dev/01-build.log`, `05-provenance-labels.log` |
+| Helper workflow commit | `dcb7b5a0853e213f99a170cc94b1d893360e0941` on the new branch `ci/rdv2-ws-p02-closeout-maintenance-check`; it checks out `6fa5568` explicitly and is not part of the checked source; the earlier helpers were not reused | `.github/workflows/p02-closeout-check-once.yml` on that branch |
+| Later documentation/evidence commit | this index, [status](status.md), the report and the files in this directory; no code, configuration or test change after `6fa5568`; the full check did not run on it | `git diff --stat 6fa5568..HEAD` |
+
+**Verification matrix.**
+
+| SHA | Check | Command or URL | Exit | Evidence |
+| --- | --- | --- | --- | --- |
+| `183a825` + new test only | 5.1 before | `go test -count=1 -run TestBuildSourceRefIsDataAtBothShellBoundaries -v ./ops/rdv2ctl/` | 1: 10 of 13 subtests fail; markers m1, m2, m4 created at the source-id boundary, m5-m7 when build.env was loaded, m3 had no diagnostic; `BASH_ENV`, `PATH` and a spaced key accepted; the 3 supported-ref round trips pass | `regressions/5.1-source-ref-before.log` |
+| `183a825` + uncommitted fix (= `d92e3a7`) | 5.1 after | same, then `go test -count=1 ./ops/rdv2ctl/` | 0, 13/13; package 0 | `regressions/5.1-source-ref-after.log` |
+| `183a825` checker | 5.2 before | `node --test --test-name-pattern 'missing commitlint' ops/conventions/conventions.test.mjs` | 1: `TypeError: (r.stdout + r.stderr).trim is not a function` | `regressions/5.2-commitlint-missing-before.log` |
+| uncommitted fix (= `3ce118d`) | 5.2 after and normal path | same; the diagnostic on a copy without `node_modules`; `node --test ops/conventions/conventions.test.mjs` | 0; diagnostic exit 1 naming `make bootstrap`; suite 26/26 | `regressions/5.2-commitlint-missing-after.log` |
+| `6fa5568` | build, provenance, smoke | `make build`, `make up ENV=local-dev`, `make seed ENV=local-dev`, `make smoke ENV=local-dev`, image labels vs `build.env`, `make status`, `make down ENV=local-dev` | 0 each (smoke includes `TestBuildRecordsItsSourceRef`) | `runtime/local-dev/01-06*.log` |
+| `6fa5568` | local `make check` | `make check` | 2: only `govulncheck` (vuln.go.dev denied by the sandbox proxy); every other group passes, 16 commits validated | `check/01-local-make-check.log` |
+| `6fa5568` | complete `make check` | [run 47658007075](https://github.com/guiofsaints/rdv2-lab/actions/runs/47658007075), job `146108837281` (2026-12-06T13:57:55Z-14:03:26Z, Ubuntu 24.04 image `20261129.29.1`, Go 1.26.11, Node 24.23.0, pnpm 10.34.9) | `make_check_exit=0`; `0 issues.` twice, `No vulnerabilities found.`, 26 convention fixtures, 16 commits validated, CHANGELOG entry for `183a825..6fa5568` | `external-check/P02-CLOSEOUT-make-check-job-146108837281.log` (sha256 `06bdfd77…`) |
+| `6fa5568` | `repository-conventions`, branch push | [run 47657922143](https://github.com/guiofsaints/rdv2-lab/actions/runs/47657922143), job `146108553934` (`EVENT_NAME=push`, `BEFORE_REF` all zeros) | success | `external-check/P02-CLOSEOUT-branch-push-conventions-job-146108553934.log` |
+| `183a825` (main) | integration read-back | `gh api .../pulls/{1,2}`, `.../actions/runs/...` | PR #2 merged 2026-12-06T09:14:02Z, head `183a825`; main-push run 47632004868 success | `remote/01-pr-integration-readback.log` |
+
+The PR #3 head check (the evidence commit) is recorded in the PR; it is a conventions check, not the full check.
+
+**Cleanup.** Read-only inventory: `cleanup/01-inventory.log`. Nothing was removed: the owner's instruction to execute the cleanup was not given, so every candidate is **awaiting approval** (list and preconditions in the report).
+
 ## RDV2-WS-P02-A (local, 2026-12-06)
 
 Corrective increment on `fix/rdv2-ws-p02-a-closeout-corrections`, created from the reviewed P02 source `717cd5f`. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P02-A/`. The original `RDV2-WS-P02` evidence below stays as historical observation; nothing here re-labels it. Report (pt-BR): [RELATORIO-P02-A.md](../../artifacts/evidence/v0.1.0/RDV2-WS-P02-A/RELATORIO-P02-A.md).

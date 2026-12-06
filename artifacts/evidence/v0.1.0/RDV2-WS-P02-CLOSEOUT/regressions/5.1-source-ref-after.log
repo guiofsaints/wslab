@@ -1,0 +1,36 @@
+### AFTER: base 183a8254ba8031c5dd811bc52e7628e9665e99af + uncommitted 5.1 fix (ops/rdv2ctl/main.go, ops/rdv2.sh, main_test.go) + test (sha256 0422fa48f3efd172)
+### 2026-12-06T13:46:41Z go test -count=1 -run TestBuildSourceRefIsDataAtBothShellBoundaries -v ./ops/rdv2ctl/
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/round-trip/branch
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/round-trip/detached
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/round-trip/unborn
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m1
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m2
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m3
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m4
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/m5
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/m6
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/m7
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/unknown-key/BASH_ENV
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/unknown-key/PATH
+=== RUN   TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/unknown-key/RDV2_RELEASE_ID_RDV2_SOURCE_REVISION
+--- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries (1.87s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/round-trip/branch (0.41s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/round-trip/detached (0.22s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/round-trip/unborn (0.20s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m1 (0.06s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m2 (0.06s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m3 (0.07s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/source-id/m4 (0.06s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/m5 (0.10s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/m6 (0.10s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/m7 (0.10s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/unknown-key/BASH_ENV (0.12s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/unknown-key/PATH (0.10s)
+    --- PASS: TestBuildSourceRefIsDataAtBothShellBoundaries/build.env/unknown-key/RDV2_RELEASE_ID_RDV2_SOURCE_REVISION (0.11s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	1.869s
+### exit=0
+### go test -count=1 ./ops/rdv2ctl/
+ok  	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	1.922s
+### exit=0
