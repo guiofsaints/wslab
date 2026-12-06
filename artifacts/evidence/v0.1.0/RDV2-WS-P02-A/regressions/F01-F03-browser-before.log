@@ -1,0 +1,150 @@
+### 2026-12-06T05:05:43-0300 reviewed implementation: release local-99be1dfe1b71, source 629dd90ec4a41b81dd19db06a00e38f438c5ba0a (runtime code identical to 717cd5f)
+$ ENV=local-dev ./ops/rdv2.sh test-e2e session-lifecycle.spec.ts
+
+> @rdv2/e2e@0.1.0 test /home/user/rdv2-lab/tests/e2e
+> playwright test session-lifecycle.spec.ts
+
+
+Running 10 tests using 1 worker
+
+  ✘   1 session-lifecycle.spec.ts:72:1 › F01 logout posts the hint in the body only and ends the SSO session (2.5s)
+  ✓   2 session-lifecycle.spec.ts:101:3 › F01 remote logout answered 204: the retained page is clean (1.9s)
+  ✓   3 session-lifecycle.spec.ts:101:3 › F01 remote logout failing: the retained page is clean (1.9s)
+  ✘   4 session-lifecycle.spec.ts:126:1 › F02 a refresh released after logout cannot reinstall tokens (1.9s)
+  ✓   5 session-lifecycle.spec.ts:154:1 › F02 a held refresh of the old page cannot disturb a new login (1.2s)
+  ✘   6 session-lifecycle.spec.ts:181:1 › F03 editing the contact field while /me is pending keeps the profile (5.9s)
+  ✘   7 session-lifecycle.spec.ts:193:1 › F03 reading waits for the profile, then works (5.8s)
+  ✘   8 session-lifecycle.spec.ts:211:1 › F03 multi-membership: the tenant selector becomes usable after an early edit (5.9s)
+  ✓   9 session-lifecycle.spec.ts:238:1 › F03 a contact response held across a tenant change is never shown (1.3s)
+  ✓  10 session-lifecycle.spec.ts:260:1 › F03 ending the session while /me is held never restores the profile (1.1s)
+
+
+  1) session-lifecycle.spec.ts:72:1 › F01 logout posts the hint in the body only and ends the SSO session 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "POST"
+    Received: "GET"
+
+      77 |     page.getByTestId("logout").click(),
+      78 |   ]);
+    > 79 |   expect(req.method()).toBe("POST");
+         |                        ^
+      80 |   expect(new URL(req.url()).search === "", "logout URL carries a query").toBe(true);
+      81 |   const body = new URLSearchParams(req.postData() ?? "");
+      82 |   expect([...body.keys()].sort()).toEqual([
+        at /home/user/rdv2-lab/tests/e2e/session-lifecycle.spec.ts:79:24
+
+    Error Context: test-results/session-lifecycle-F01-logo-1a59f-ly-and-ends-the-SSO-session/error-context.md
+
+  2) session-lifecycle.spec.ts:126:1 › F02 a refresh released after logout cannot reinstall tokens ─
+
+    Error: retired tokens reachable in the page heap
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 3
+
+      65 |   expect(await pageHoldsJwt(page), "JWT text in the document or application storage").toBe(false);
+      66 |   expect(tokens.length).toBeGreaterThan(0);
+    > 67 |   expect(await tokensInHeap(page, tokens), "retired tokens reachable in the page heap").toBe(0);
+         |                                                                                         ^
+      68 | }
+      69 |
+      70 | // --------------------------------------------------------------------- F01
+        at expectSignedOutWithoutTokens (/home/user/rdv2-lab/tests/e2e/session-lifecycle.spec.ts:67:89)
+        at /home/user/rdv2-lab/tests/e2e/session-lifecycle.spec.ts:150:3
+
+    Error Context: test-results/session-lifecycle-F02-a-re-0eafc-out-cannot-reinstall-tokens/error-context.md
+
+  3) session-lifecycle.spec.ts:181:1 › F03 editing the contact field while /me is pending keeps the profile 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('tenant')
+    Expected: "0a000000-0000-4000-8000-00000000000a"
+    Received: "…"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('tenant') with timeout 5000ms
+      - waiting for getByTestId('tenant')
+        14 × locator resolved to <dd data-testid="tenant">…</dd>
+           - unexpected value "…"
+
+
+      185 |   await page.getByTestId("contact-id").fill(CONTACT_A_OTHER);
+      186 |   me.release();
+    > 187 |   await expect(page.getByTestId("tenant")).toHaveText(TENANT_A);
+          |                                            ^
+      188 |   await expect(page.getByTestId("actions")).toContainText("contacts:read-sensitive");
+      189 |   const res = await readContact(page, CONTACT_A_OTHER);
+      190 |   expect(res.status).toBe(200);
+        at /home/user/rdv2-lab/tests/e2e/session-lifecycle.spec.ts:187:44
+
+    Error Context: test-results/session-lifecycle-F03-edit-e1030-s-pending-keeps-the-profile/error-context.md
+
+  4) session-lifecycle.spec.ts:193:1 › F03 reading waits for the profile, then works ───────────────
+
+    Error: expect(locator).toBeDisabled() failed
+
+    Locator:  getByTestId('read-contact')
+    Expected: disabled
+    Received: enabled
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toBeDisabled" getByTestId('read-contact') with timeout 5000ms
+      - waiting for getByTestId('read-contact')
+        14 × locator resolved to <button tabindex="0" type="submit" data-testid="read-contact" class="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3">Read contact</button>
+           - unexpected value "enabled"
+
+
+      200 |   await me.seen;
+      201 |   await page.getByTestId("contact-id").fill(CONTACT_A_VIEWER);
+    > 202 |   await expect(page.getByTestId("read-contact")).toBeDisabled();
+          |                                                  ^
+      203 |   await page.getByTestId("contact-id").press("Enter"); // submitting is a no-op while pending
+      204 |   expect(contactCalls).toBe(0);
+      205 |   me.release();
+        at /home/user/rdv2-lab/tests/e2e/session-lifecycle.spec.ts:202:50
+
+    Error Context: test-results/session-lifecycle-F03-read-039cf--for-the-profile-then-works/error-context.md
+
+  5) session-lifecycle.spec.ts:211:1 › F03 multi-membership: the tenant selector becomes usable after an early edit 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByLabel('Tenant')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByLabel('Tenant') with timeout 5000ms
+      - waiting for getByLabel('Tenant')
+
+
+      218 |   me.release();
+      219 |   const select = page.getByLabel("Tenant");
+    > 220 |   await expect(select).toBeVisible();
+          |                        ^
+      221 |   await expect(select.locator("option")).toHaveCount(3); // placeholder + two memberships
+      222 |   // Without a selection the Go API asks for one (it never guesses a tenant).
+      223 |   const unselected = await readContact(page, CONTACT_B);
+        at /home/user/rdv2-lab/tests/e2e/session-lifecycle.spec.ts:220:24
+
+    Error Context: test-results/session-lifecycle-F03-mult-40ee9--usable-after-an-early-edit/error-context.md
+
+  5 failed
+    session-lifecycle.spec.ts:72:1 › F01 logout posts the hint in the body only and ends the SSO session 
+    session-lifecycle.spec.ts:126:1 › F02 a refresh released after logout cannot reinstall tokens ──
+    session-lifecycle.spec.ts:181:1 › F03 editing the contact field while /me is pending keeps the profile 
+    session-lifecycle.spec.ts:193:1 › F03 reading waits for the profile, then works ────────────────
+    session-lifecycle.spec.ts:211:1 › F03 multi-membership: the tenant selector becomes usable after an early edit 
+  5 passed (34.2s)
+/home/user/rdv2-lab/tests/e2e:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @rdv2/e2e@0.1.0 test: `playwright test session-lifecycle.spec.ts`
+Exit status 1
+### exit=1

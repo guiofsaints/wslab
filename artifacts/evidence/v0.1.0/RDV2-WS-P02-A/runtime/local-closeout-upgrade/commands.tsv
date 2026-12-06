@@ -1,0 +1,18 @@
+step	source_tree	command	exit_code	duration_s
+00-fixture-identity	rdv2-lab	bash -c echo 'RECONSTRUCTED fixture for C11'; git -C /home/user/rdv2-p01-baseline log -1 --format='P01 tree: %H %s'; git -C /home/user/rdv2-lab log -1 --format='P02 tree: %H %s'; echo '--- local-closeout storage before the fixture:'; docker volume ls --format '{{.Name}}' | grep -x 'rdv2-local-closeout_pgdata' || echo 'volume rdv2-local-closeout_pgdata: absent'; ls /home/user/rdv2-lab/artifacts/private/environments/	0	0
+01-p01-build	rdv2-p01-baseline	bash -c make build && cat artifacts/private/build/build.env	0	2
+02-p01-up	rdv2-p01-baseline	make up ENV=local-closeout	0	17
+03-p01-state	rdv2-p01-baseline	p01_state	0	1
+04-p01-down	rdv2-p01-baseline	make down ENV=local-closeout	0	1
+05-p02-build	rdv2-lab	bash -c make build && cat artifacts/private/build/build.env	0	2
+06-p02-first-up	rdv2-lab	make up ENV=local-closeout	0	21
+07-p02-first-seed	rdv2-lab	make seed ENV=local-closeout	0	26
+08-p02-state	rdv2-lab	p02_state	0	0
+09-p02-rerun-up	rdv2-lab	make up ENV=local-closeout	0	4
+10-p02-rerun-seed	rdv2-lab	make seed ENV=local-closeout	0	18
+11-p02-smoke	rdv2-lab	make smoke ENV=local-closeout	0	2
+12-compare	rdv2-lab	compare	1	1
+13-redaction	rdv2-lab	redaction	0	0
+14-p02-down	rdv2-lab	make down ENV=local-closeout	0	2
+12-compare-rerun	rdv2-lab	compare	0	0
+13-redaction-rerun	rdv2-lab	redaction	0	0

@@ -1,0 +1,45 @@
+### 2026-12-06T05:18:06-0300 new G01-G03 fixtures against the reviewed checker (ops/conventions/conventions.mjs at 717cd5f)
+$ node --test ops/conventions/conventions.test.mjs
+✔ valid branch names pass (216.160655ms)
+✔ invalid branch names fail (750.643776ms)
+✔ compliant messages pass (1446.524638ms)
+✔ invalid type, scope, trailer and header fail (3967.48433ms)
+✔ malformed breaking markers fail (913.280692ms)
+✔ merge, revert, version-only and fixup messages are not ignored (2957.212197ms)
+✔ message mode also validates the intended branch (455.422887ms)
+✔ every introduced commit is validated; one invalid commit between valid ones fails (1402.655906ms)
+✔ hook bypass (--no-verify) is still rejected by the authoritative checker (469.832231ms)
+✔ merge commits fail even with a compliant message (905.607025ms)
+✔ detached CI head uses the given source branch, never HEAD (763.96308ms)
+✔ empty, truncated, unrelated and narrowed ranges fail (390.384659ms)
+✔ frozen historical exception passes only at its exact SHA (113.520335ms)
+✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (2583.377538ms)
+✔ contract path changes require an entry; docs-only changes do not (1347.529104ms)
+✔ an invented released section without its tag fails (445.777073ms)
+✔ release version policy (445.679048ms)
+✔ a pending template is valid but never publication-ready (224.153479ms)
+✖ G01 a declared prepared stable release passes before its tag exists (144.368007ms)
+✖ G01 untagged historical or undeclared extra sections still fail (438.619782ms)
+✖ G02 release candidates and stable versions follow SemVer precedence (282.018826ms)
+✖ G03 consecutive main pushes each need their own CHANGELOG entry (1328.322425ms)
+✖ G03 trusted inputs are required and consistent (468.600339ms)
+✔ G03 first push and rebased work branches use the increment main lacks (4705.712276ms)
+✔ G03 pull requests use the trusted base and its merge base (997.027265ms)
+ℹ tests 25
+ℹ pass 20
+ℹ fail 5
+✖ failing tests:
+### exit=1
+
+# failure reasons (reviewed checker)
+✖ failing tests:
+✖ G01 a declared prepared stable release passes before its tag exists (143.172842ms)
+  AssertionError [ERR_ASSERTION]: conventions: CHANGELOG.md: "## [0.1.0] - 2026-12-20" names a release without the tag v0.1.0
+✖ G01 untagged historical or undeclared extra sections still fail (494.362155ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /without the tag v0\.0\.9/. Input:
+✖ G02 release candidates and stable versions follow SemVer precedence (288.838764ms)
+  AssertionError [ERR_ASSERTION]: expected failure, got: release v0.1.0-rc.1: policy checks OK (read-only; no tag, release or publication was created)
+✖ G03 consecutive main pushes each need their own CHANGELOG entry (1361.643027ms)
+  AssertionError [ERR_ASSERTION]: expected failure, got: check-conventions: branch main OK; 2 commit(s) after adoption baseline 1435bec5f127 validated:
+✖ G03 trusted inputs are required and consistent (544.646936ms)
+  AssertionError [ERR_ASSERTION]: expected failure, got: check-conventions: branch main OK; 1 commit(s) after adoption baseline 04f937c42fd0 validated:

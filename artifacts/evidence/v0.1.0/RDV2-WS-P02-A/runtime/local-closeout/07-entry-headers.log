@@ -1,0 +1,47 @@
+### 2026-12-06T05:46:15-0300 $ make test-entry
+ Network rdv2-entrytest_default Creating 
+ Network rdv2-entrytest_default Created 
+ Container rdv2-entrytest-upstream-1 Creating 
+ Container rdv2-entrytest-keycloak-upstream-1 Creating 
+ Container rdv2-entrytest-keycloak-upstream-1 Created 
+ Container rdv2-entrytest-upstream-1 Created 
+ Container rdv2-entrytest-entry-1 Creating 
+ Container rdv2-entrytest-entry-1 Created 
+ Container rdv2-entrytest-keycloak-upstream-1 Starting 
+ Container rdv2-entrytest-upstream-1 Starting 
+ Container rdv2-entrytest-keycloak-upstream-1 Started 
+ Container rdv2-entrytest-keycloak-upstream-1 Waiting 
+ Container rdv2-entrytest-upstream-1 Started 
+ Container rdv2-entrytest-upstream-1 Waiting 
+ Container rdv2-entrytest-keycloak-upstream-1 Healthy 
+ Container rdv2-entrytest-upstream-1 Healthy 
+ Container rdv2-entrytest-entry-1 Starting 
+ Container rdv2-entrytest-entry-1 Started 
+ Container rdv2-entrytest-upstream-1 Waiting 
+ Container rdv2-entrytest-keycloak-upstream-1 Waiting 
+ Container rdv2-entrytest-entry-1 Waiting 
+ Container rdv2-entrytest-upstream-1 Healthy 
+ Container rdv2-entrytest-keycloak-upstream-1 Healthy 
+ Container rdv2-entrytest-entry-1 Healthy 
+ Container rdv2-entrytest-tester-run-216f9b8803ec Creating 
+ Container rdv2-entrytest-tester-run-216f9b8803ec Created 
+=== RUN   TestTrustHeadersAreEdgeDerivedOnEveryLocation
+    headers_test.go:127: /                                        -> web  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /_next/static/chunks/app.js              -> web  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /robots.txt                              -> web  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /mcpx                                    -> web  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /version                                 -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /health/ready                            -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /api/contacts                            -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /mcp                                     -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /auth/callback                           -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /auth/realms/rdv2-local-dev/protocol/openid-connect/certs -> keycloak  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /auth/resources/abc/login/keycloak.v2/css/login.css -> keycloak  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /auth/realms/master/protocol/openid-connect/token -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /auth/admin/master/console/              -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /login/callback                          -> web  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+    headers_test.go:127: /.well-known/oauth-protected-resource    -> api  xff=172.19.0.5 proto=https fhost=localhost forwarded=[] traceparent=ok
+--- PASS: TestTrustHeadersAreEdgeDerivedOnEveryLocation (0.02s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/entry	0.020s
+### exit=0

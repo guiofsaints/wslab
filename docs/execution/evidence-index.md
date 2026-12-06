@@ -2,6 +2,87 @@
 
 Evidence lives under `artifacts/evidence/v0.1.0/<prompt-id>/<environment-id>/` ([ROADMAP §2.2](../../ROADMAP.md#22-language-state-and-evidence)); this supersedes the earlier `<UTC-timestamp>/<acceptance-id>` layout. Keep secret-bearing state and backups in ignored `artifacts/private/`, never here.
 
+## RDV2-WS-P02-A (local, 2026-12-06)
+
+Corrective increment on `fix/rdv2-ws-p02-a-closeout-corrections`, created from the reviewed P02 source `717cd5f`. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P02-A/`. The original `RDV2-WS-P02` evidence below stays as historical observation; nothing here re-labels it. Report (pt-BR): [RELATORIO-P02-A.md](../../artifacts/evidence/v0.1.0/RDV2-WS-P02-A/RELATORIO-P02-A.md).
+
+**Source identities.** A result belongs only to the source in its row.
+
+| Role | Identity | Evidence |
+| --- | --- | --- |
+| Original runtime-tested source | `629dd90ec4a41b81dd19db06a00e38f438c5ba0a`, release `local-99be1dfe1b71` | `RDV2-WS-P02/*/commands.tsv` |
+| Original externally checked source | `717cd5f56da339b42b3082ac8d98ee160fd839be`; [run 47622916705](https://github.com/guiofsaints/rdv2-lab/actions/runs/47622916705), job `145997819924`, `make_check_exit=0`; helper `0e0f303` on `ci/rdv2-ws-p02-fixed-source-check` | `external-check/P02-make-check-job-145997819924.log` (sha256 `b1d81524…`) |
+| Corrections | `df6422e` (F01-F03), `3dc225d` (G01-G03), `8370049` (G04), `1b6d40c` (W01) | `regressions/` |
+| Corrected runtime-tested source | `1b6d40c5bb585321fed3554502ec690ad125ec2a`, state `clean`, ref `refs/heads/fix/rdv2-ws-p02-a-closeout-corrections`, content digest `sha256:5fdcbc95e40baa8ab57c94c7d5ac49130097e880ae5117658d4428c17f0d0074`, release `local-5fdcbc95e40b` | `runtime/*/00-identity.log`, `runtime/local-closeout-upgrade/05-p02-build.log` |
+| Corrected full-check source | `1b6d40c` (the same commit); [run 47629333594](https://github.com/guiofsaints/rdv2-lab/actions/runs/47629333594), job `146017988000`, `make_check_exit=0` (2026-12-06T08:43:16Z-08:48:52Z, Ubuntu 24.04 runner image `20261129.29.1`, Go 1.26.11, Node 24.23.0, pnpm 10.34.9; 15 check groups incl. `0 issues.` twice, `No vulnerabilities found.`, 8 deterministic generated outputs, 25 convention fixtures, 10 commits validated) | `external-check/P02-A-make-check-job-146017988000.log` (sha256 `a858cec4…`) |
+| Helper workflow commit | `c8405a15f4be78ff4f5ebd9711ec18d281f42760` on the new branch `ci/rdv2-ws-p02-a-corrected-source-check`; it checks out `1b6d40c` explicitly and is not part of the checked source | `.github/workflows/p02-a-check-once.yml` on that branch |
+| Later documentation/evidence commits | this index, [status](status.md), report and the files in this directory; no code, configuration or test change after `1b6d40c` | `git diff --stat 1b6d40c..HEAD` |
+
+Local image IDs for release `local-5fdcbc95e40b` differ between the two builds of the same source (`runtime/local-dev/00-identity.log`: api `sha256:7e4e3f24b14d…`; later runs: api `sha256:fc303877c827…`, web `sha256:71eec335d124…`, entry `sha256:52ef91597c6c…`) while the image configuration creation times are unchanged: this Docker uses the containerd image store, whose local IDs are not artifact identities. The source revision and content digest are authoritative; registry digests start in P07.
+
+**Findings.** Before = the reviewed implementation (`717cd5f`, runtime code identical to `629dd90`/`local-99be1dfe1b71`); after = `1b6d40c`/`local-5fdcbc95e40b`.
+
+| Finding | Before (reproduced) | Correction | After |
+| --- | --- | --- | --- |
+| F01 logout hint in URL/error log | `regressions/F01-F03-browser-before.log`: POST-logout test fails (GET with `id_token_hint`); `regressions/F01-entry-error-log-path.log`: with Keycloak stopped, a synthetic GET hint reaches the entry error log (1 line), a POST body hint does not (0) | `df6422e`: adapter POST logout, app session retired first, retiring adapter scrubbed after the form is prepared, only that form's sensitive fields removed | `runtime/*/08-e2e.log`: three F01 tests and the gated outage test (`evidence.spec.ts`, real entry, Keycloak stopped, 502/504, entry logs: 0 JWT, 0 marker, 0 `id_token_hint`) pass |
+| F02 late refresh restores tokens | `regressions/F02-lifecycle-unit.log` (mutated copy without the settlement scrub: 2 of 7 fail) and `F01-F03-browser-before.log` (held refresh after logout: tokens found in the page) | `df6422e`: `AuthLifecycle` epoch, retiring-instance scrub, guarded callbacks | `regressions/after/F02-lifecycle-unit-after.log` (7/7), `runtime/*/08-e2e.log` (two F02 browser tests, heap scan count 0) |
+| F03 `/me` discarded by contact edits | `F01-F03-browser-before.log`: 3 F03 tests fail (profile never loads after an early edit; selector never appears) | `df6422e`: contact-request sequence separate from the session epoch; Read disabled only while `/me` is pending | `runtime/*/08-e2e.log`: five F03 tests pass, including the multi-membership persona `multi-tenant-operator` |
+| G01 prepared stable release impossible | `regressions/G01-G03-conventions-before.log`: 2 G01 fixtures fail | `3dc225d`: one declared `release.prepared` untagged section | `regressions/after/G01-G03-conventions-after.log` (25/25) |
+| G02 RC precedence | same log: G02 matrix fails (`rc.1` after `rc.2` accepted) | `3dc225d`: closed-syntax SemVer comparator | same, 25/25 |
+| G03 CHANGELOG range on `main` | same log: consecutive-main-push and trusted-input fixtures fail | `3dc225d`: `EVENT_NAME`/`BASE_REF`/`BEFORE_REF` from the event; hook passes the previous SHA | same, 25/25; CI [run 47628075210](https://github.com/guiofsaints/rdv2-lab/actions/runs/47628075210) on `1b6d40c` with `EVENT_NAME=push` (`external-check/P02-A-conventions-job-146014024202.log`) |
+| G04 `source.ref: refs/heads/main` on work-branch builds | `regressions/G04-provenance-before.log` | `8370049`: local records declare `from-build`; the build records `refs/heads/<branch>` or `detached` in `build.env` and image labels | `regressions/after/G04-smoke-local-dev.log` (`TestBuildRecordsItsSourceRef`), `ops/rdv2ctl` unit test (work branch, branch also in `main`, detached) in `make check` |
+| W01 tagged test lint | `regressions/W01-tagged-lint-before.log`: 4 `errcheck` findings (2 entry, 2 smoke) behind a standard `0 issues.` | `1b6d40c`: close errors checked; new `make check` step "golangci-lint (tagged tests)" | `regressions/after/W01-tagged-lint-after.log` (0 issues), `runtime/*/07-entry-headers.log` |
+
+**Runtime on the corrected build.** `ops/evidence/p02-evidence.sh` exit 0 for all 12 steps on retained `local-dev` (`runtime/local-dev/commands.tsv`; 25 browser tests including the gated outage tests; redaction 0) and on the upgraded `local-closeout` (`runtime/local-closeout/commands.tsv`). `make smoke ENV=local-dev` exit 0 (`regressions/after/G04-smoke-local-dev.log`). No fresh-P02-storage rerun: the fresh-storage targets now hold retained volumes, and recreating a volume is not authorized.
+
+**C11 first retained-storage upgrade (RECONSTRUCTED fixture).** `runtime/local-closeout-upgrade/`: storage created in this sandbox by the P01 release (`304864c`, `local-ee6e8249024b`), not storage that predates P02. Before: schema v1, ownership row (`03-p01-state.log`). First P02 `make up`: identity role and database created, migration `applied:[2]`, `ownership_initialized:false` (`06-p02-first-up.log`); first `make seed` created the realm, client and users (`07-p02-first-seed.log`). After: same cluster system identifier, volume, ownership row and digest, instance record and P01 secret files (`12-compare-rerun.log`). Rerun: no identity object, `applied:[]`, seed `0 rows created` (`09`, `10`). The first comparison (`12-compare.log`, exit 1) used a wrong pattern for the secret-file lines in the driver; the corrected read-only rerun is `12-compare-rerun.log`. Driver: `c11-driver.sh`. The volume `rdv2-local-closeout_pgdata` is kept for owner-approved cleanup.
+
+**Revised P02 matrix.** "Earlier" keeps the RDV2-WS-P02 observation; "P02-A" names only what the new runs add.
+
+| Acceptance ID | Status | Earlier evidence (P02, `629dd90` / `717cd5f`) | P02-A evidence (`1b6d40c` / `local-5fdcbc95e40b`) |
+| --- | --- | --- | --- |
+| P02-A01 | verified | preflight, baseline `304864c` | `preflight/01-refs-and-remote.log`, `preflight/02-owner-clone-readonly.log` (C01) |
+| P02-A02 | verified | conventions on the six P02 commits | 4 corrections + helper validated by hooks, `make check-conventions`, CI (C02) |
+| P02-A03 | implemented; server-side enforcement blocked (plan) | 18 fixtures, hooks, CI | G03 fixtures and event inputs; `remote/01-remote-state-readback.log`: rulesets 403 "Upgrade to GitHub Pro", branch protection 403 for the integration, `main.protected=false` (C08, C13) |
+| P02-A04 | verified | release fixtures (reopened by G01/G02) | G01/G02 fixtures 25/25; no tag or release created (C06, C07) |
+| P02-A05 | verified | provisioning, seed twice, restart | `runtime/local-dev/02`, `10`; first upgrade transcript `runtime/local-closeout-upgrade/` (C11) |
+| P02-A06 | verified | discovery/JWKS, entry headers | `runtime/*/03`, `05`, `07` |
+| P02-A07 | verified | Code+PKCE, refresh, logout (reopened by F01/F02) | F01/F02 browser tests, outage logout (C03, C04) |
+| P02-A08 | verified | 21 invalid-token unit cases (`exp` required; `nbf`/`iat` validated when present) | unchanged code; hosted `make check` on `1b6d40c` |
+| P02-A09 | verified | foreign realm rejected | `runtime/*/08-e2e.log` (`foreign-realm.spec.ts`) |
+| P02-A10 | verified | Go policy matrix; browser profile experience reopened by F03 | F03 browser tests incl. multi-membership (C05) |
+| P02-A11 | verified | viewer field, identical 404s | `runtime/*/06`, `08` |
+| P02-A12 | verified | `MaxConns=1` pool | `runtime/*/06-integration.log` |
+| P02-A13 | verified | shared facade, boundaries | hosted `make check` on `1b6d40c` |
+| P02-A14 | verified | contracts, RFC 9457/6750 | hosted `make check`; `runtime/*/04`, `05` |
+| P02-A15 | verified | late contact response after logout (reopened by F01-F03) | F01-F03 browser tests and lifecycle unit tests (C03-C05) |
+| P02-A16 | verified | rotation, outage, recovery | `runtime/*/08-e2e.log` (`evidence.spec.ts`) |
+| P02-A17 | verified | trace context, redaction 0 | `runtime/*/09`, `11`; outage-logout entry log scan (C03) |
+| P02-A18 | verified | `717cd5f`: run 47622916705 exit 0 | hosted [run 47629333594](https://github.com/guiofsaints/rdv2-lab/actions/runs/47629333594) on `1b6d40c`, `make_check_exit=0`, `No vulnerabilities found.` (`external-check/P02-A-make-check-job-146017988000.log`) (C12) |
+| P02-A19 | implemented | P02 documents | CONTRIBUTING, ADR-0009/0013/0014 amendments, playbooks, identity docs, CHANGELOG `Unreleased`, this index, status, report (C14); owner review pending |
+
+**P02-A acceptance.**
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| C01 | verified | `preflight/` |
+| C02 | verified | commit hooks, `make check-conventions`, CI runs 47628075210 and [47629333491](https://github.com/guiofsaints/rdv2-lab/actions/runs/47629333491) (helper) |
+| C03 | verified | F01 rows above |
+| C04 | verified | F02 rows above |
+| C05 | verified | F03 rows above |
+| C06 | verified | G01 fixtures |
+| C07 | verified | G02 matrix |
+| C08 | verified | G03 fixtures and CI inputs |
+| C09 | verified | G04 rows above; ADR-0013 Amendment A1 |
+| C10 | verified | W01 rows above |
+| C11 | verified (reconstructed fixture) | `runtime/local-closeout-upgrade/` |
+| C12 | verified | hosted [run 47629333594](https://github.com/guiofsaints/rdv2-lab/actions/runs/47629333594) on `1b6d40c`, `make_check_exit=0`, `No vulnerabilities found.` (`external-check/P02-A-make-check-job-146017988000.log`); runtime rows above |
+| C13 | settings verified; enforcement blocked (plan) | `remote/01-remote-state-readback.log` |
+| C14 | implemented | reviewed diff `717cd5f..HEAD` |
+| C15 | implemented | report; P03 not started |
+
+Corrections to the historical P02 report (kept unchanged as history): its sixth commit is `717cd5f` (not "(seguinte)"); the verifier requires `exp` and validates `nbf`/`iat` when present (not "requires `exp`/`nbf`/`iat`"); its Windows checkout line was an observation at that time, re-inspected read-only on 2026-12-06 (`preflight/02-owner-clone-readonly.log`: `feat/rdv2-ws-p02-identity-authorization` at `717cd5f`, clean).
+
 ## RDV2-WS-P02 (local, 2026-12-05)
 
 Product commits on `feat/rdv2-ws-p02-identity-authorization`: `ff6917c` (conventions, T01), `ea37acb` (identity), `7d4228d` (contacts and contract 0.2.0), `290a733` (web), `629dd90` (evidence procedure); documentation and evidence follow in a separate commit. Procedure: `ops/evidence/p02-evidence.sh <env-id>` on the retained `local-dev` (storage reconstructed from P01 `304864c` images in this sandbox, see `local-dev/00-p01-reconstructed-baseline.txt`) and on the fresh `local-verify`. Built from `629dd90ec4a41b81dd19db06a00e38f438c5ba0a`, source `clean`, content digest `sha256:99be1dfe1b7176325cb753eb06c32150b1551c62ee716f89f0c2e10d840723fb`, release `local-99be1dfe1b71`. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P02/`. Report (pt-BR): [RELATORIO-P02.md](../../artifacts/evidence/v0.1.0/RDV2-WS-P02/RELATORIO-P02.md).

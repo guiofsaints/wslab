@@ -1,0 +1,36 @@
+### 2026-12-06T08:37:14+0000 G01-G03 fixtures at corrected source 1b6d40c5bb585321fed3554502ec690ad125ec2a (tracked changes outside evidence: 0)
+$ node --test ops/conventions/conventions.test.mjs
+✔ valid branch names pass (226.316005ms)
+✔ invalid branch names fail (632.331779ms)
+✔ compliant messages pass (1175.286522ms)
+✔ invalid type, scope, trailer and header fail (3748.238155ms)
+✔ malformed breaking markers fail (785.81772ms)
+✔ merge, revert, version-only and fixup messages are not ignored (3074.001651ms)
+✔ message mode also validates the intended branch (455.116594ms)
+✔ every introduced commit is validated; one invalid commit between valid ones fails (1505.37088ms)
+✔ hook bypass (--no-verify) is still rejected by the authoritative checker (528.754572ms)
+✔ merge commits fail even with a compliant message (968.040929ms)
+✔ detached CI head uses the given source branch, never HEAD (888.068302ms)
+✔ empty, truncated, unrelated and narrowed ranges fail (434.628738ms)
+✔ frozen historical exception passes only at its exact SHA (120.753819ms)
+✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (2726.111014ms)
+✔ contract path changes require an entry; docs-only changes do not (1669.122971ms)
+✔ an invented released section without its tag fails (519.839507ms)
+✔ release version policy (498.593697ms)
+✔ a pending template is valid but never publication-ready (259.637767ms)
+✔ G01 a declared prepared stable release passes before its tag exists (2298.457663ms)
+✔ G01 untagged historical or undeclared extra sections still fail (1862.09096ms)
+✔ G02 release candidates and stable versions follow SemVer precedence (855.359011ms)
+✔ G03 consecutive main pushes each need their own CHANGELOG entry (2303.554026ms)
+✔ G03 trusted inputs are required and consistent (874.380265ms)
+✔ G03 first push and rebased work branches use the increment main lacks (5125.858614ms)
+✔ G03 pull requests use the trusted base and its merge base (949.35594ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34657.386875
+### exit=0

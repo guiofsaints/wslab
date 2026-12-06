@@ -1,0 +1,13 @@
+### 2026-12-06T08:45:33Z read-only inspection of the owner's clone C:\Workspace\RDV2\rdv2-lab (device folder, GIT_OPTIONAL_LOCKS=0, no writes)
+$ git symbolic-ref -q HEAD || echo detached
+refs/heads/feat/rdv2-ws-p02-identity-authorization
+$ git rev-parse HEAD
+717cd5f56da339b42b3082ac8d98ee160fd839be
+$ git status --porcelain | wc -l
+0
+$ git for-each-ref refs/heads refs/remotes
+feat/rdv2-ws-p02-identity-authorization 717cd5f
+origin/feat/rdv2-ws-p02-identity-authorization 717cd5f
+origin/p01/local-foundation 304864c
+origin/verification/p01-check-4ade523 06bf3ce
+# The clone was not used for any build or test in P02-A and was not updated; it does not hold the correction branch.

@@ -1,0 +1,14 @@
+### 2026-12-06T05:06:32-0300 F01 log-path reproduction with a synthetic, non-secret hint value (no real token is used)
+$ ENV=local-dev ./ops/rdv2.sh compose stop keycloak
+ Container rdv2-local-dev-keycloak-1 Stopped 
+GET logout with Keycloak stopped -> HTTP 502
+POST logout with Keycloak stopped -> HTTP 502
+entry log lines since 2026-12-06T08:06:32Z: 4
+GET (hint in the query): lines containing the synthetic hint: 1 (of which error-level: 1)
+POST (hint in the body): lines containing the POST hint value: 0
+error-level lines for the logout path: 2
+sanitized error-level shape (hint value replaced):
+| 2026/12/06 08:06:34 [error] 20#20: *767 keycloak could not be resolved (3: Host not found), client: <ip>, server: localhost, request: "GET /auth/realms/rdv2-local-dev/protocol/openid-connect/logout?client_id=rdv2-web-local-dev&id_token_hint=<SYNTHETIC-HINT> HTTP/2.0", host: "localhost:8443"
+| 2026/12/06 08:06:34 [error] 20#20: *768 keycloak could not be resolved (3: Host not found), client: <ip>, server: localhost, request: "POST /auth/realms/rdv2-local-dev/protocol/openid-connect/logout HTTP/2.0", host: "localhost:8443"
+$ ENV=local-dev ./ops/rdv2.sh compose up -d --wait keycloak
+ Container rdv2-local-dev-keycloak-1 Healthy 

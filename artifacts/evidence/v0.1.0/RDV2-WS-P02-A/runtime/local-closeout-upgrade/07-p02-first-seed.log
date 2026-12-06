@@ -1,0 +1,24 @@
+### 2026-12-06T08:40:56Z step 07-p02-first-seed in /home/user/rdv2-lab
+### source: 1b6d40c5bb585321fed3554502ec690ad125ec2a dirty-tracked-outside-evidence: 0
+$ make seed ENV=local-closeout
+ Container rdv2-local-closeout-postgres-1 Running 
+ Container rdv2-local-closeout-keycloak-1 Running 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-keycloak-1 Waiting 
+ Container rdv2-local-closeout-keycloak-1 Healthy 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-tester-run-b61248d5e78c Creating 
+ Container rdv2-local-closeout-tester-run-b61248d5e78c Created 
+keycloak: created realm rdv2-local-closeout
+keycloak: created client rdv2-web-local-closeout in rdv2-local-closeout
+keycloak: disabled self-service client account-console in rdv2-local-closeout
+keycloak: disabled self-service client account in rdv2-local-closeout
+keycloak: created user tenant-a-operator in rdv2-local-closeout
+keycloak: created user tenant-a-viewer in rdv2-local-closeout
+keycloak: created user tenant-b-operator in rdv2-local-closeout
+keycloak: created user multi-tenant-operator in rdv2-local-closeout
+keycloak: realm rdv2-local-closeout, client rdv2-web-local-closeout (audience rdv2-api-local-closeout), 4 users ready
+database: 10 rows created, 0 existing rows verified
+### exit=0

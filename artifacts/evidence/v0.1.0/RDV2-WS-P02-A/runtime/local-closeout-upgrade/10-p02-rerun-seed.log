@@ -1,0 +1,16 @@
+### 2026-12-06T08:41:26Z step 10-p02-rerun-seed in /home/user/rdv2-lab
+### source: 1b6d40c5bb585321fed3554502ec690ad125ec2a dirty-tracked-outside-evidence: 0
+$ make seed ENV=local-closeout
+ Container rdv2-local-closeout-postgres-1 Running 
+ Container rdv2-local-closeout-keycloak-1 Running 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-keycloak-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-keycloak-1 Healthy 
+ Container rdv2-local-closeout-tester-run-f40546adad95 Creating 
+ Container rdv2-local-closeout-tester-run-f40546adad95 Created 
+keycloak: realm rdv2-local-closeout, client rdv2-web-local-closeout (audience rdv2-api-local-closeout), 4 users ready
+database: 0 rows created, 8 existing rows verified
+### exit=0

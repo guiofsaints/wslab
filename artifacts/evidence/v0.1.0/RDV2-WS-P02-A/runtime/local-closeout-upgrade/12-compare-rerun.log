@@ -1,0 +1,25 @@
+### 2026-12-06T08:42:19Z step 12-compare-rerun in /home/user/rdv2-lab
+### source: 1b6d40c5bb585321fed3554502ec690ad125ec2a dirty-tracked-outside-evidence: 0
+$ compare
+unchanged: cluster identity
+unchanged: ownership record (immutable
+unchanged: ownership record digest
+unchanged: volume
+unchanged: instance record
+--- P01 secret files: same inode and mtime after the upgrade (never rotated)
+unchanged: secrets/postgres_superuser_password
+unchanged: secrets/migrator_password
+unchanged: secrets/app_runtime_password
+--- migrations: P01 holds v1 only; P02 holds v1 and v2
+          1 | t
+          1 | t
+          2 | t
+first up created the identity role
+first up created the identity database
+P01 up applied 00001 and initialized ownership
+first P02 up applied only 00002 and kept the existing ownership
+rerun: no identity role or database created
+rerun: no migration applied, version 2
+rerun seed: 0 rows created
+rerun seed: no realm, client or user created
+### exit=0

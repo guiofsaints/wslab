@@ -1,0 +1,35 @@
+### 2026-12-06T05:48:19-0300 $ restart_persistence
+ Container rdv2-local-closeout-api-1 Restarting 
+ Container rdv2-local-closeout-keycloak-1 Restarting 
+ Container rdv2-local-closeout-api-1 Started 
+ Container rdv2-local-closeout-keycloak-1 Started 
+ Container rdv2-local-closeout-keycloak-1 Running 
+ Container rdv2-local-closeout-otel-collector-1 Running 
+ Container rdv2-local-closeout-postgres-1 Running 
+ Container rdv2-local-closeout-api-1 Running 
+ Container rdv2-local-closeout-web-1 Running 
+ Container rdv2-local-closeout-entry-1 Running 
+ Container rdv2-local-closeout-web-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-api-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-web-1 Healthy 
+ Container rdv2-local-closeout-api-1 Healthy 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-api-1 Waiting 
+ Container rdv2-local-closeout-web-1 Waiting 
+ Container rdv2-local-closeout-entry-1 Waiting 
+ Container rdv2-local-closeout-keycloak-1 Waiting 
+ Container rdv2-local-closeout-otel-collector-1 Waiting 
+ Container rdv2-local-closeout-api-1 Healthy 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-otel-collector-1 Healthy 
+ Container rdv2-local-closeout-web-1 Healthy 
+ Container rdv2-local-closeout-entry-1 Healthy 
+ Container rdv2-local-closeout-keycloak-1 Healthy 
+keycloak: realm rdv2-local-closeout, client rdv2-web-local-closeout (audience rdv2-api-local-closeout), 4 users ready
+database: 0 rows created, 8 existing rows verified
+local-closeout|local-bootstrap-73af9be3-56cf-44cc-80b1-742d44168448|local-ee6e8249024b|2026-12-06 08:40:21.670772+00
+1
+2
+### exit=0

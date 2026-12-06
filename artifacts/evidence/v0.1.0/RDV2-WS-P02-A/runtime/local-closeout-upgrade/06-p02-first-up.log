@@ -1,0 +1,93 @@
+### 2026-12-06T08:40:35Z step 06-p02-first-up in /home/user/rdv2-lab
+### source: 1b6d40c5bb585321fed3554502ec690ad125ec2a dirty-tracked-outside-evidence: 0
+$ make up ENV=local-closeout
+[1m==>[0m generated local secret keycloak_db_password for local-closeout (not printed)
+[1m==>[0m generated local secret keycloak_bootstrap_secret for local-closeout (not printed)
+[1m==>[0m generated fixture password for tenant-a-operator in local-closeout (not printed)
+[1m==>[0m generated fixture password for tenant-a-viewer in local-closeout (not printed)
+[1m==>[0m generated fixture password for tenant-b-operator in local-closeout (not printed)
+[1m==>[0m generated fixture password for multi-tenant-operator in local-closeout (not printed)
+[1m==>[0m generated fixture password for foreign-operator in local-closeout (not printed)
+[1m==>[0m starting local-closeout (release local-5fdcbc95e40b)
+ Network rdv2-local-closeout_default Creating 
+ Network rdv2-local-closeout_default Created 
+ Container rdv2-local-closeout-postgres-1 Creating 
+ Container rdv2-local-closeout-postgres-1 Created 
+ Container rdv2-local-closeout-postgres-1 Starting 
+ Container rdv2-local-closeout-postgres-1 Started 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+[1m==>[0m verifying/provisioning identity storage for local-closeout
+rdv2: created identity role
+rdv2: created identity database
+rdv2: identity storage verified for environment local-closeout (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-local-closeout-otel-collector-1 Creating 
+ Container rdv2-local-closeout-otel-collector-1 Created 
+ Container rdv2-local-closeout-otel-collector-1 Starting 
+ Container rdv2-local-closeout-otel-collector-1 Started 
+ Container rdv2-local-closeout-migrate-run-ab8fea90e555 Creating 
+ Container rdv2-local-closeout-migrate-run-ab8fea90e555 Created 
+{"time":"2026-12-06T08:40:39.991939518Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-closeout","rdv2.release.id":"local-5fdcbc95e40b","waited_ms":0}
+{"time":"2026-12-06T08:40:40.027577553Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-closeout","rdv2.release.id":"local-5fdcbc95e40b","applied":[2],"version":2,"expected":2,"ownership_initialized":false,"lock_waited_ms":0}
+ Container rdv2-local-closeout-otel-collector-1 Running 
+ Container rdv2-local-closeout-postgres-1 Running 
+ Container rdv2-local-closeout-api-1 Creating 
+ Container rdv2-local-closeout-keycloak-1 Creating 
+ Container rdv2-local-closeout-web-1 Creating 
+ Container rdv2-local-closeout-web-1 Created 
+ Container rdv2-local-closeout-keycloak-1 Created 
+ Container rdv2-local-closeout-api-1 Created 
+ Container rdv2-local-closeout-entry-1 Creating 
+ Container rdv2-local-closeout-entry-1 Created 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-api-1 Starting 
+ Container rdv2-local-closeout-web-1 Starting 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-keycloak-1 Starting 
+ Container rdv2-local-closeout-api-1 Started 
+ Container rdv2-local-closeout-api-1 Waiting 
+ Container rdv2-local-closeout-web-1 Started 
+ Container rdv2-local-closeout-web-1 Waiting 
+ Container rdv2-local-closeout-keycloak-1 Started 
+ Container rdv2-local-closeout-api-1 Healthy 
+ Container rdv2-local-closeout-web-1 Healthy 
+ Container rdv2-local-closeout-entry-1 Starting 
+ Container rdv2-local-closeout-entry-1 Started 
+ Container rdv2-local-closeout-otel-collector-1 Waiting 
+ Container rdv2-local-closeout-postgres-1 Waiting 
+ Container rdv2-local-closeout-api-1 Waiting 
+ Container rdv2-local-closeout-web-1 Waiting 
+ Container rdv2-local-closeout-entry-1 Waiting 
+ Container rdv2-local-closeout-keycloak-1 Waiting 
+ Container rdv2-local-closeout-api-1 Healthy 
+ Container rdv2-local-closeout-otel-collector-1 Healthy 
+ Container rdv2-local-closeout-postgres-1 Healthy 
+ Container rdv2-local-closeout-web-1 Healthy 
+ Container rdv2-local-closeout-entry-1 Healthy 
+ Container rdv2-local-closeout-keycloak-1 Healthy 
+[1m==>[0m edge readiness: 200 (TLS verified)
+NAME                                   IMAGE                                                                                                                  COMMAND                  SERVICE          CREATED          STATUS                    PORTS
+rdv2-local-closeout-api-1              rdv2-api:local-5fdcbc95e40b                                                                                            "/usr/local/bin/api"     api              16 seconds ago   Up 16 seconds (healthy)   8080/tcp
+rdv2-local-closeout-entry-1            rdv2-entry:local-5fdcbc95e40b                                                                                          "/docker-entrypoint.…"   entry            16 seconds ago   Up 10 seconds (healthy)   8080/tcp, 127.0.0.1:8443->8443/tcp
+rdv2-local-closeout-keycloak-1         keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3                       "/bin/bash -c 'expor…"   keycloak         16 seconds ago   Up 15 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-local-closeout-otel-collector-1   otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f   "/otelcol-contrib --…"   otel-collector   17 seconds ago   Up 17 seconds             4317-4318/tcp, 55679/tcp
+rdv2-local-closeout-postgres-1         postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5                       "docker-entrypoint.s…"   postgres         20 seconds ago   Up 20 seconds (healthy)   5432/tcp
+rdv2-local-closeout-web-1              rdv2-web:local-5fdcbc95e40b                                                                                            "docker-entrypoint.s…"   web              16 seconds ago   Up 16 seconds (healthy)   3000/tcp
+build: release local-5fdcbc95e40b from refs/heads/fix/rdv2-ws-p02-a-closeout-corrections at 1b6d40c5bb585321fed3554502ec690ad125ec2a (clean)
+{
+  "component": "api",
+  "configVersion": "2026-12-06.1",
+  "contractVersion": "0.2.0",
+  "environmentId": "local-closeout",
+  "environmentKind": "local",
+  "imageId": "sha256:fc303877c827ea7967f4d096d36ce0c5735f6f02fe1ceea523386af0a2ecfa47",
+  "releaseId": "local-5fdcbc95e40b",
+  "runtimeTarget": "local",
+  "schemaVersion": 2,
+  "sourceContentDigest": "sha256:5fdcbc95e40baa8ab57c94c7d5ac49130097e880ae5117658d4428c17f0d0074",
+  "sourceRevision": "1b6d40c5bb585321fed3554502ec690ad125ec2a",
+  "sourceState": "clean"
+}
+{"environmentId":"local-closeout","expectedSchemaVersion":2,"observedSchemaVersion":2,"status":"ready"}
+next: make seed ENV=local-closeout (realm, client, fixture users and memberships; idempotent)
+### exit=0

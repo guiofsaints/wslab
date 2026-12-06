@@ -1,0 +1,76 @@
+### 2026-12-06T08:41:22Z step 08-p02-state in /home/user/rdv2-lab
+### source: 1b6d40c5bb585321fed3554502ec690ad125ec2a dirty-tracked-outside-evidence: 0
+$ p02_state
+--- cluster identity (same value before and after = same retained storage)
+  system_identifier  
+---------------------
+ 7716108100815761446
+(1 row)
+
+--- applied migrations
+ version_id | is_applied 
+------------+------------
+          1 | t
+          2 | t
+(2 rows)
+
+--- ownership record (immutable singleton)
+ environment_id | environment_kind |  repository_key   |                   created_by_event                   | initialized_by_release |          created_at           
+----------------+------------------+-------------------+------------------------------------------------------+------------------------+-------------------------------
+ local-closeout | local            | github:1485075807 | local-bootstrap-73af9be3-56cf-44cc-80b1-742d44168448 | local-ee6e8249024b     | 2026-12-06 08:40:21.670772+00
+(1 row)
+
+--- ownership record digest
+          ownership_md5           
+----------------------------------
+ 5cbe93ff476c130fef3f5f8b28afc784
+(1 row)
+
+--- application schemas and tables
+     table_schema      |      table_name       
+-----------------------+-----------------------
+ public                | goose_db_version
+ rdv2_customer_service | contacts
+ rdv2_foundation       | environment_ownership
+ rdv2_tenancy          | membership_actions
+ rdv2_tenancy          | memberships
+ rdv2_tenancy          | tenants
+(6 rows)
+
+--- databases and markers
+    datname    |     owner     |                   marker                   
+---------------+---------------+--------------------------------------------
+ postgres      | postgres      | default administrative connection database
+ rdv2_app      | rdv2_migrator | rdv2:environment=local-closeout
+ rdv2_identity | rdv2_keycloak | rdv2:identity-environment=local-closeout
+(3 rows)
+
+--- rdv2 and identity roles
+     rolname      | rolsuper | rolcreatedb | rolcreaterole | rolbypassrls 
+------------------+----------+-------------+---------------+--------------
+ rdv2_app_runtime | f        | f           | f             | f
+ rdv2_keycloak    | f        | f           | f             | f
+ rdv2_migrator    | f        | f           | f             | f
+(3 rows)
+
+--- volume
+rdv2-local-closeout_pgdata created 2026-12-06T08:40:15Z
+--- private files (name, inode, mtime epoch, size; never contents)
+./compose.env 1444285 1796546482.7217349050 1640
+./identity-fixtures/foreign-operator 1706322 1796546436.1657321380 33
+./identity-fixtures/multi-tenant-operator 1706321 1796546436.1577321370 33
+./identity-fixtures/tenant-a-operator 1706318 1796546436.1377321360 33
+./identity-fixtures/tenant-a-viewer 1706319 1796546436.1457321370 33
+./identity-fixtures/tenant-b-operator 1706320 1796546436.1497321370 33
+./instance.env 1444284 1796546415.0337308820 126
+./secrets/app_runtime_password 1444283 1796546415.0257308810 49
+./secrets/keycloak_bootstrap_secret 1444149 1796546436.1257321350 49
+./secrets/keycloak_db_password 1444118 1796546436.1177321350 49
+./secrets/migrator_password 1444282 1796546415.0177308810 49
+./secrets/postgres_superuser_password 1444281 1796546415.0097308800 49
+--- instance record (non-secret)
+RDV2_CREATED_BY_EVENT=local-bootstrap-73af9be3-56cf-44cc-80b1-742d44168448
+RDV2_INSTANCE_MATERIALIZED_AT=2026-12-06T08:40:15Z
+--- served identity
+{"component":"api","configVersion":"2026-12-06.1","contractVersion":"0.2.0","environmentId":"local-closeout","environmentKind":"local","imageId":"sha256:fc303877c827ea7967f4d096d36ce0c5735f6f02fe1ceea523386af0a2ecfa47","releaseId":"local-5fdcbc95e40b","runtimeTarget":"local","schemaVersion":2,"sourceContentDigest":"sha256:5fdcbc95e40baa8ab57c94c7d5ac49130097e880ae5117658d4428c17f0d0074","sourceRevision":"1b6d40c5bb585321fed3554502ec690ad125ec2a","sourceState":"clean"}
+### exit=0
