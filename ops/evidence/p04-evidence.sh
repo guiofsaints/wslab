@@ -11,15 +11,18 @@
 #   ops/evidence/p04-evidence.sh <env-id> [--self-test]
 #
 # Output: ${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P04}/<env-id>/
-# RDV2_P04_BASELINE_SNAPSHOT=<file>: a p03-snapshot.sh snapshot taken on the
-# P03 baseline; only the additive P04 lines may differ from it.
+# (RDV2-WS-P04-CORRECTIONS runs use RDV2_EVIDENCE_ROOT=
+# artifacts/evidence/v0.1.0/RDV2-WS-P04/corrections.)
+# RDV2_P04_BASELINE_SNAPSHOT=<file>: a snapshot taken on an earlier baseline
+# (P03, or the P04 run); only the documented additive lines may differ.
 # RDV2_PEER_PROJECT=<compose project>: another environment whose engine and
 # databases are running, for the cross-environment isolation probe.
 #
 # Non-destructive: it stops/restarts services of the selected environment
 # only and never deletes volumes. Tokens, passwords, contact emails and the
 # instruction sentinel are never written; the redaction step fails the run
-# if one appears.
+# if one appears. The script and the source are frozen for the run: a change
+# to either ends the attempt (exit 98) and keeps its partial output.
 set -uo pipefail
 
 ENV_ID="${1:?usage: p04-evidence.sh <env-id> [--self-test]}"
@@ -32,6 +35,24 @@ OTEL_FILE="$PRIV/environments/$ENV_ID/otel/traces.jsonl"
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
+# Documented additive upgrade differences (P03 -> P04 -> P04 corrections);
+# everything else, including any removal, is an unexpected change.
+ADD_MIGRATIONS="3 4"                                              # 00003 durable follow-ups, 00004 decision-binding repair
+ADD_ACTIONS="executions:read followups:approve followups:request" # seed grant set p04-journey
+ADD_MCP_SCOPES="executions:read(optional) followups:request(optional)"
+ADD_TABLES="rdv2_customer_service.attempts rdv2_customer_service.commands rdv2_customer_service.decisions
+  rdv2_customer_service.execution_events rdv2_customer_service.executions rdv2_customer_service.followups
+  rdv2_customer_service.proposals rdv2_tenancy.seed_grant_sets integration.outbox"
+ADD_CONSTRAINTS="decisions_execution_id_decision_id_key commands_execution_id_decision_id_fkey followups_execution_id_decision_id_fkey"
+
+SCRIPT="$ROOT/ops/evidence/p04-evidence.sh"
+fingerprint() {
+  printf '%s %s %s' "$(sha256sum "$SCRIPT" | cut -d' ' -f1)" "$(git rev-parse HEAD)" \
+    "$(git status --porcelain --untracked-files=all -- . ':(exclude)artifacts' | sha256sum | cut -d' ' -f1)"
+}
+FREEZE="$(fingerprint)"
+frozen() { [[ "$(fingerprint)" == "$FREEZE" ]]; }
+
 strip() { sed -E 's/\x1b\[[0-9;]*m//g'; }
 now() { TZ=America/Sao_Paulo date '+%Y-%m-%dT%H:%M:%S%z'; }
 # step <name> <command...>: logs output, records the command's own exit code
@@ -39,6 +60,11 @@ now() { TZ=America/Sao_Paulo date '+%Y-%m-%dT%H:%M:%S%z'; }
 step() {
   local name="$1"; shift
   local start rc
+  if ! frozen; then
+    printf '%s\t%s\t%s\t%s\n' "$name" "source-freeze check" 98 0 >>"$OUT/commands.tsv"
+    echo "ABORT before $name: this script or the source changed during the run; attempt ended, output kept in $OUT"
+    exit 98
+  fi
   start=$(date +%s)
   echo "### $(now) \$ $*" >"$OUT/$name.log"
   "$@" 2>&1 | strip >>"$OUT/$name.log"
@@ -50,45 +76,102 @@ step() {
 }
 verdict() { awk -F'\t' 'NR>1 && $3!=0 {bad=1; print "non-zero: " $1} END{exit bad}' "$OUT/commands.tsv"; }
 
-# unexpected <before> <after>: changed lines other than the additive P04
-# ones (migration 3 and its tables, the journey grant set and its actions,
-# the new MCP optional scopes and the engine's own volume).
-unexpected() {
-  diff "$1" "$2" | grep -E '^[<>]' |
-    grep -vE '^[<>] (migrations |app rdv2_tenancy\.membership_actions |app public\.goose_db_version |kc client-scopes rdv2-[a-z0-9-]* rdv2-mcp-cli-)' |
-    grep -vE '^> owner (rdv2_customer_service|rdv2_tenancy|integration)\.' |
-    grep -vE '^> volume rdv2-[a-z0-9-]*_temporaldata ' || true
+# in_list <word> <space-separated list>
+in_list() { local w; for w in $2; do [[ "$w" == "$1" ]] && return 0; done; return 1; }
+
+# migrations_ok <before> <after>: the after list extends the before list
+# with documented migrations only.
+migrations_ok() {
+  local b a v
+  b="$(sed -n 's/^migrations //p' "$1")"; a="$(sed -n 's/^migrations //p' "$2")"
+  [[ -n "$b" && -n "$a" && "$a" == "$b"* ]] || return 1
+  for v in $(tr ',' ' ' <<<"${a#"$b"}"); do in_list "$v" "$ADD_MIGRATIONS" || return 1; done
 }
 
-if [[ "${2:-}" == "--self-test" ]]; then
-  # Failure propagation through step/tee/strip, the snapshot filter and the
-  # final verdict.
-  OUT="$SCRATCH/self-test"; mkdir -p "$OUT"
-  printf 'step\tcommand\texit_code\tduration_s\n' >"$OUT/commands.tsv"
-  step ok true >/dev/null
-  step fails bash -c 'echo visible; exit 7' >/dev/null && { echo "self-test FAIL: step hid exit 7"; exit 1; }
-  grep -qP '^fails\tbash -c echo visible; exit 7\t7\t' "$OUT/commands.tsv" || { echo "self-test FAIL: exit code not recorded"; exit 1; }
-  verdict >/dev/null && { echo "self-test FAIL: verdict passed with a failed step"; exit 1; }
-  printf 'app rdv2_tenancy.tenants rows=2 md5=a\n' >"$SCRATCH/b"; printf 'app rdv2_tenancy.tenants rows=3 md5=b\n' >"$SCRATCH/a"
-  unexpected "$SCRATCH/b" "$SCRATCH/a" >/dev/null 2>&1 || true
-  [[ -n "$(unexpected "$SCRATCH/b" "$SCRATCH/a")" ]] || { echo "self-test FAIL: a changed tenant row passed the upgrade filter"; exit 1; }
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter rejects a changed P03 row"
-  exit 0
-fi
+# scopes_ok <client> <before> <after>: the client's scope set only gains
+# documented MCP scopes (and only on an MCP client).
+scopes_ok() {
+  local b a
+  b="$(grep -F " $1 " "$2" | sed -n 's/^kc client-scopes [^ ]* [^ ]* //p' | tr ',' '\n' | sort)"
+  a="$(grep -F " $1 " "$3" | sed -n 's/^kc client-scopes [^ ]* [^ ]* //p' | tr ',' '\n' | sort)"
+  [[ -n "$b" && -n "$a" && "$1" == rdv2-mcp-cli-* ]] || return 1
+  [[ -z "$(comm -23 <(echo "$b") <(echo "$a"))" ]] || return 1
+  while read -r sc; do [[ -z "$sc" ]] || in_list "$sc" "$ADD_MCP_SCOPES" || return 1; done < <(comm -13 <(echo "$b") <(echo "$a"))
+}
 
-mkdir -p "$OUT"
-printf 'step\tcommand\texit_code\tduration_s\n' >"$OUT/commands.tsv"
+# changes <before> <after>: diff output (diff's "files differ" status is not
+# a failure here; pipelines run under pipefail).
+changes() { diff "$1" "$2" || true; }
+
+# actions_added <before> <after>: the membership change is itemized by
+# row-level lines in both snapshots and consists of additions only.
+actions_added() {
+  grep -q '^snapshot-format p04c$' "$1" || return 1
+  changes "$1" "$2" | grep -q '^> action ' && ! changes "$1" "$2" | grep -q '^< action '
+}
+
+# unexpected <before> <after>: changed lines other than the documented
+# additive ones. Row-level lines (action, constraint) are compared only when
+# both snapshots carry them; a membership change the before snapshot cannot
+# itemize is unexpected.
+unexpected() {
+  local before="$1" after="$2" line t f
+  if ! grep -q '^snapshot-format p04c$' "$before"; then
+    f="$(mktemp)"; grep -vE '^(snapshot-format|action|constraint) ' "$after" >"$f"; after="$f"
+  fi
+  changes "$before" "$after" | grep -E '^[<>]' | while IFS= read -r line; do
+    case "$line" in
+      "< migrations "* | "> migrations "* | "< app public.goose_db_version "* | "> app public.goose_db_version "*)
+        migrations_ok "$before" "$after" || echo "$line" ;;
+      "< app rdv2_tenancy.membership_actions "* | "> app rdv2_tenancy.membership_actions "*)
+        actions_added "$before" "$after" || echo "$line" ;;
+      "> action "*) in_list "${line##* }" "$ADD_ACTIONS" || echo "$line" ;;
+      "> owner "*) t="${line#> owner }"; in_list "${t%% *}" "$ADD_TABLES" || echo "$line" ;;
+      "> constraint "*)
+        t="${line#> constraint }"; f="${t#* }"
+        in_list "${f%% *}" "$ADD_CONSTRAINTS" || changes "$before" "$after" | grep -q "^> owner ${t%% *} " || echo "$line" ;;
+      "> volume rdv2-"*"_temporaldata "*) ;;
+      "< kc client-scopes "* | "> kc client-scopes "*)
+        t="${line#? kc client-scopes }"; t="${t#* }"; scopes_ok "${t%% *}" "$before" "$after" || echo "$line" ;;
+      *) echo "$line" ;;
+    esac
+  done
+}
+
+# snapshot: the P03 storage/identity snapshot plus row-level lines for the
+# journey grants (subject hashed) and the effective decision-binding keys.
+snapshot() {
+  echo "snapshot-format p04c"
+  ops/evidence/p03-snapshot.sh "$ENV_ID" || return 1
+  ./ops/rdv2.sh compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -d rdv2_app -c "
+    select 'action ' || tenant_id || ' ' || md5(subject_id) || ' ' || action from rdv2_tenancy.membership_actions order by 1;
+    select 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) || ' valid=' || convalidated
+    from pg_constraint where contype in ('p', 'u', 'f') and conrelid in (select c.oid from pg_class c
+      where c.relnamespace = 'rdv2_customer_service'::regnamespace and c.relname in ('decisions', 'commands', 'followups'))
+    order by 1" || return 1
+}
+
+# same_state <before> <after>: the application state recorded around down/up.
+same_state() { [[ -n "$1" && "$1" == "$2" ]]; }
+
+
 dc() { ./ops/rdv2.sh compose "$@"; }
 
 # ---------------------------------------------------------------- scenarios
 
+# The environment is fresh only when its application volume does not exist;
+# retained storage is snapshotted from its own database server (started if
+# stopped), and a failed snapshot fails the step.
 pre_snapshot() {
-  if ops/evidence/p03-snapshot.sh "$ENV_ID" >"$OUT/snapshot-before.txt" 2>"$SCRATCH/snap.err"; then
-    echo "retained storage: snapshot taken before make up"; cat "$OUT/snapshot-before.txt"
-  else
-    : >"$OUT/snapshot-before.txt"
-    echo "no running storage to snapshot (fresh environment start)"
+  if [[ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=rdv2-$ENV_ID" --filter label=com.docker.compose.volume=pgdata)" ]]; then
+    : >"$OUT/snapshot-before.txt"; echo absent >"$OUT/storage-before.txt"
+    echo "no application volume for $ENV_ID: fresh environment start"
+    return 0
   fi
+  echo retained >"$OUT/storage-before.txt"
+  dc up -d --wait --wait-timeout 120 postgres >/dev/null 2>&1 || { echo "FAIL: retained storage present but its database did not start"; return 1; }
+  snapshot >"$OUT/snapshot-before.txt" || { echo "FAIL: snapshot of the retained storage failed"; return 1; }
+  echo "retained storage: snapshot taken before make up"; cat "$OUT/snapshot-before.txt"
 }
 
 seed_twice() {
@@ -109,19 +192,28 @@ seed_twice() {
 
 compare_snapshots() {
   local before="$1" after="$2" label="$3" extra
-  [[ -s "$before" ]] || { echo "$label: no earlier snapshot (fresh start); after-state recorded"; return 0; }
+  if [[ ! -s "$before" ]]; then
+    [[ "$(cat "$OUT/storage-before.txt" 2>/dev/null)" == absent ]] || { echo "FAIL $label: no earlier snapshot although the storage was not absent"; return 1; }
+    echo "$label: no earlier snapshot (fresh start); after-state recorded"; return 0
+  fi
   diff "$before" "$after" | sed 's/^/  /'
   extra="$(unexpected "$before" "$after")"
   if [[ -n "$extra" ]]; then echo "FAIL $label: unexpected storage/identity change:"; echo "$extra"; return 1; fi
-  echo "PASS $label: tenants, memberships, contacts, ownership record, Keycloak users, browser clients, realm default scopes and the application volume unchanged; only additive P04 lines differ"
+  echo "PASS $label: tenants, memberships, contacts, ownership record, Keycloak users, browser clients, realm default scopes and the application volume unchanged; only documented additive lines differ"
 }
 post_snapshot() {
-  ops/evidence/p03-snapshot.sh "$ENV_ID" >"$OUT/snapshot-after-up.txt" || return 1
-  local bad=0
+  local bad=0 c
+  snapshot >"$OUT/snapshot-after-up.txt" || return 1
+  # The decision-binding repair (00004): composite keys present and validated.
+  for c in $ADD_CONSTRAINTS; do
+    grep -qE "^constraint [^ ]+ $c .* valid=true$" "$OUT/snapshot-after-up.txt" && echo "decision binding: $c present and valid" ||
+      { echo "FAIL decision binding: $c missing or not valid"; bad=1; }
+  done
   compare_snapshots "$OUT/snapshot-before.txt" "$OUT/snapshot-after-up.txt" "before/after make up+seed" || bad=1
   if [[ -n "${RDV2_P04_BASELINE_SNAPSHOT:-}" ]]; then
-    cp "$RDV2_P04_BASELINE_SNAPSHOT" "$OUT/snapshot-p03-baseline.txt"
-    compare_snapshots "$OUT/snapshot-p03-baseline.txt" "$OUT/snapshot-after-up.txt" "P03 baseline/P04" || bad=1
+    cp "$RDV2_P04_BASELINE_SNAPSHOT" "$OUT/snapshot-baseline.txt"
+    [[ -s "$OUT/snapshot-baseline.txt" ]] || { echo "FAIL: baseline snapshot is empty"; return 1; }
+    compare_snapshots "$OUT/snapshot-baseline.txt" "$OUT/snapshot-after-up.txt" "baseline/after" || bad=1
   fi
   return "$bad"
 }
@@ -178,14 +270,26 @@ diagnose() {
 # `down` preserves data and history: a completed execution is still found in
 # the application database and in the engine after down + up.
 down_preserves() {
-  local id wid run
+  local id wid run before after
   read -r id wid run < <(dc exec -T postgres psql -U postgres -d rdv2_app -XAtc \
     "select execution_id || ' ' || workflow_id || ' ' || workflow_run_id from rdv2_customer_service.executions where state = 'succeeded' order by updated_at desc limit 1" | tr -d '\r')
   [[ -n "$id" ]] || { echo "FAIL: no succeeded execution"; return 1; }
+  app_state() {
+    dc exec -T postgres psql -U postgres -d rdv2_app -XAtc "select 'execution ' || execution_id || ' state=' || state || ' version=' || state_version ||
+      ' effects=' || (select count(*) from rdv2_customer_service.followups f where f.execution_id = e.execution_id) ||
+      ' events=' || (select count(*) from rdv2_customer_service.execution_events v where v.execution_id = e.execution_id)
+      from rdv2_customer_service.executions e where execution_id = '$id';
+      select 'totals executions=' || (select count(*) from rdv2_customer_service.executions) || ' effects=' ||
+      (select count(*) from rdv2_customer_service.followups) || ' events=' || (select count(*) from rdv2_customer_service.execution_events) ||
+      ' outbox=' || (select count(*) from integration.outbox)" | tr -d '\r'
+  }
+  before="$(app_state)"; echo "before down: $before"
   make down || return 1
   docker volume ls -q --filter "label=com.docker.compose.project=$(grep '^COMPOSE_PROJECT_NAME=' "$PRIV/environments/$ENV_ID/compose.env" | cut -d= -f2)" | sort
   make up >/dev/null || return 1
-  dc exec -T postgres psql -U postgres -d rdv2_app -XAtc "select 'execution after down/up: state=' || state || ' effects=' || (select count(*) from rdv2_customer_service.followups f where f.execution_id = e.execution_id) from rdv2_customer_service.executions e where execution_id = '$id'"
+  after="$(app_state)"; echo "after up:    $after"
+  same_state "$before" "$after" || { echo "FAIL: application state or effect count changed across down/up"; return 1; }
+  echo "PASS: application state, events and effect count unchanged across down/up"
   dc --profile tools run --rm --no-deps -T temporal-cli workflow describe -w "$wid" -r "$run" -o json 2>/dev/null |
     jq -r '"engine history after down/up: " + .workflowExecutionInfo.status' | tee "$SCRATCH/eng"
   grep -q COMPLETED "$SCRATCH/eng" || { echo "FAIL: engine history lost"; return 1; }
@@ -218,6 +322,69 @@ redaction() {
   return "$bad"
 }
 
+if [[ "${2:-}" == "--self-test" ]]; then
+  # Failure propagation through step/tee/strip, the snapshot filter and the
+  # final verdict.
+  OUT="$SCRATCH/self-test"; mkdir -p "$OUT"
+  printf 'step\tcommand\texit_code\tduration_s\n' >"$OUT/commands.tsv"
+  step ok true >/dev/null
+  step fails bash -c 'echo visible; exit 7' >/dev/null && { echo "self-test FAIL: step hid exit 7"; exit 1; }
+  grep -qP '^fails\tbash -c echo visible; exit 7\t7\t' "$OUT/commands.tsv" || { echo "self-test FAIL: exit code not recorded"; exit 1; }
+  verdict >/dev/null && { echo "self-test FAIL: verdict passed with a failed step"; exit 1; }
+  printf 'app rdv2_tenancy.tenants rows=2 md5=a\n' >"$SCRATCH/b"; printf 'app rdv2_tenancy.tenants rows=3 md5=b\n' >"$SCRATCH/a"
+  [[ -n "$(unexpected "$SCRATCH/b" "$SCRATCH/a")" ]] || { echo "self-test FAIL: a changed tenant row passed the upgrade filter"; exit 1; }
+
+  # Upgrade filter: documented additions pass; removals, mutations and
+  # undocumented additions do not.
+  base() {
+    printf '%s\n' 'snapshot-format p04c' 'app rdv2_tenancy.membership_actions rows=2 md5=m1' 'app public.goose_db_version rows=3 md5=g1' \
+      'migrations 1,2,3' 'action t1 s1 contacts:read' 'action t1 s1 followups:request' \
+      'constraint rdv2_customer_service.followups followups_decision_id_fkey FOREIGN KEY (decision_id) valid=true' \
+      'kc client-scopes rdv2-e rdv2-mcp-cli-e contacts:read(optional),email(default)' 'kc client-scopes rdv2-e rdv2-web-e email(default)'
+  }
+  expect_filter() { # expect_filter <pass|fail> <label> <sed expression>
+    base >"$SCRATCH/b"; base | sed -E "$3" >"$SCRATCH/a"
+    local out; out="$(unexpected "$SCRATCH/b" "$SCRATCH/a")"
+    if [[ "$1" == pass && -n "$out" ]] || [[ "$1" == fail && -z "$out" ]]; then
+      echo "self-test FAIL: upgrade filter, $2 (expected $1): $out"; exit 1
+    fi
+  }
+  expect_filter pass "documented migration, grant and repair constraint" 's/^migrations 1,2,3$/migrations 1,2,3,4/; s/rows=3 md5=g1/rows=4 md5=g2/; s/rows=2 md5=m1/rows=3 md5=m2/; $a action t1 s1 executions:read
+$a constraint rdv2_customer_service.followups followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) valid=true'
+  expect_filter pass "documented MCP scope" '/rdv2-mcp-cli-e /s/$/,followups:request(optional)/'
+  expect_filter fail "removed migration record" 's/^migrations 1,2,3$/migrations 1,2/'
+  expect_filter fail "replaced migration record" 's/^migrations 1,2,3$/migrations 1,2,4/'
+  expect_filter fail "undocumented migration" 's/^migrations 1,2,3$/migrations 1,2,3,5/'
+  expect_filter fail "removed membership action" '/^action t1 s1 followups:request$/d; s/rows=2 md5=m1/rows=1 md5=m2/'
+  expect_filter fail "undocumented membership action" 's/rows=2 md5=m1/rows=3 md5=m2/; $a action t1 s1 contacts:delete'
+  expect_filter fail "mutated membership rows" 's/rows=2 md5=m1/rows=2 md5=m3/'
+  expect_filter fail "removed MCP scope" 's/rdv2-mcp-cli-e contacts:read\(optional\),email/rdv2-mcp-cli-e email/'
+  expect_filter fail "undocumented MCP scope" 's/rdv2-mcp-cli-e contacts:read\(optional\)/rdv2-mcp-cli-e admin(optional),contacts:read(optional)/'
+  expect_filter fail "scope added to the web client" '/rdv2-web-e /s/$/,followups:request(optional)/'
+  expect_filter fail "removed constraint" '/followups_decision_id_fkey/d'
+  # A baseline without row-level lines cannot vouch for a membership change.
+  base | grep -vE '^(snapshot-format|action|constraint) ' >"$SCRATCH/b"; base | sed 's/rows=2 md5=m1/rows=3 md5=m2/' >"$SCRATCH/a"
+  [[ -n "$(unexpected "$SCRATCH/b" "$SCRATCH/a")" ]] || { echo "self-test FAIL: an unitemized membership change passed"; exit 1; }
+
+  # Absent versus failed baseline snapshot.
+  : >"$SCRATCH/empty"; printf 'x\n' >"$SCRATCH/after"
+  echo absent >"$OUT/storage-before.txt"
+  compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" absent >/dev/null || { echo "self-test FAIL: an absent environment failed"; exit 1; }
+  echo retained >"$OUT/storage-before.txt"
+  compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" retained >/dev/null && { echo "self-test FAIL: a failed retained snapshot passed"; exit 1; }
+
+  # Down/up assertion and source freeze.
+  same_state "execution x state=succeeded effects=1" "execution x state=succeeded effects=0" && { echo "self-test FAIL: changed state after down/up passed"; exit 1; }
+  same_state "" "" && { echo "self-test FAIL: an unrecorded state passed"; exit 1; }
+  same_state "execution x state=succeeded effects=1" "execution x state=succeeded effects=1" || { echo "self-test FAIL: equal state failed"; exit 1; }
+  FREEZE="changed"
+  ( step after-change true ) >/dev/null; [[ $? == 98 ]] || { echo "self-test FAIL: a changed source did not end the attempt"; exit 1; }
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (14 cases); absent and failed snapshots differ; down/up state and the source freeze are asserted"
+  exit 0
+fi
+
+mkdir -p "$OUT"
+printf 'step\tcommand\texit_code\tduration_s\n' >"$OUT/commands.tsv"
 step 00-identity bash -c "git rev-parse HEAD; git status --porcelain | wc -l | sed 's/^/dirty files: /'; cat $PRIV/build/build.env"
 step 01-snapshot-before pre_snapshot
 step 02-up make up
