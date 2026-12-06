@@ -21,8 +21,10 @@
 # Non-destructive: it stops/restarts services of the selected environment
 # only and never deletes volumes. Tokens, passwords, contact emails and the
 # instruction sentinel are never written; the redaction step fails the run
-# if one appears. The script and the source are frozen for the run: a change
-# to either ends the attempt (exit 98) and keeps its partial output.
+# if one appears. The run starts only from a committed source tree (exit 97
+# otherwise; artifacts/ excluded), and the script and the source are frozen
+# for the run: a change to either ends the attempt (exit 98) and keeps its
+# partial output.
 set -uo pipefail
 
 ENV_ID="${1:?usage: p04-evidence.sh <env-id> [--self-test]}"
@@ -37,13 +39,18 @@ trap 'rm -rf "$SCRATCH"' EXIT
 
 # Documented additive upgrade differences (P03 -> P04 -> P04 corrections);
 # everything else, including any removal, is an unexpected change.
-ADD_MIGRATIONS="3 4"                                              # 00003 durable follow-ups, 00004 decision-binding repair
-ADD_ACTIONS="executions:read followups:approve followups:request" # seed grant set p04-journey
+ADD_MIGRATIONS="3 4" # 00003 durable follow-ups, 00004 decision-binding repair
+# Seed grant set p04-journey: "<tenant> <username> <action>" per grant.
+ADD_GRANTS="$(jq -r '.grantSets[] | select(.name == "p04-journey") | .grants[] | .tenantId as $t | .username as $u | .actions[] | "\($t) \($u) \(.)"' database/seeds/p02-fixtures.json)"
+[[ -n "$ADD_GRANTS" ]] || { echo "cannot read the p04-journey grant set"; exit 2; }
 ADD_MCP_SCOPES="executions:read(optional) followups:request(optional)"
 ADD_TABLES="rdv2_customer_service.attempts rdv2_customer_service.commands rdv2_customer_service.decisions
   rdv2_customer_service.execution_events rdv2_customer_service.executions rdv2_customer_service.followups
   rdv2_customer_service.proposals rdv2_tenancy.seed_grant_sets integration.outbox"
-ADD_CONSTRAINTS="decisions_execution_id_decision_id_key commands_execution_id_decision_id_fkey followups_execution_id_decision_id_fkey"
+# Exact constraint lines of the decision-binding repair (00004).
+ADD_CONSTRAINTS="constraint rdv2_customer_service.decisions decisions_execution_id_decision_id_key UNIQUE (execution_id, decision_id) valid=true
+constraint rdv2_customer_service.commands commands_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
+constraint rdv2_customer_service.followups followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true"
 
 SCRIPT="$ROOT/ops/evidence/p04-evidence.sh"
 fingerprint() {
@@ -78,14 +85,16 @@ verdict() { awk -F'\t' 'NR>1 && $3!=0 {bad=1; print "non-zero: " $1} END{exit ba
 
 # in_list <word> <space-separated list>
 in_list() { local w; for w in $2; do [[ "$w" == "$1" ]] && return 0; done; return 1; }
+# in_lines <line> <newline-separated list>: exact whole-line membership.
+in_lines() { grep -qxF -- "$1" <<<"$2"; }
 
-# migrations_ok <before> <after>: the after list extends the before list
-# with documented migrations only.
+# migrations_ok <before> <after>: the after list strictly extends the before
+# list with documented migrations only.
 migrations_ok() {
   local b a v
   b="$(sed -n 's/^migrations //p' "$1")"; a="$(sed -n 's/^migrations //p' "$2")"
-  [[ -n "$b" && -n "$a" && "$a" == "$b"* ]] || return 1
-  for v in $(tr ',' ' ' <<<"${a#"$b"}"); do in_list "$v" "$ADD_MIGRATIONS" || return 1; done
+  [[ -n "$b" && -n "$a" && "$a" == "$b,"* ]] || return 1
+  for v in $(tr ',' ' ' <<<"${a#"$b,"}"); do in_list "$v" "$ADD_MIGRATIONS" || return 1; done
 }
 
 # scopes_ok <client> <before> <after>: the client's scope set only gains
@@ -125,11 +134,11 @@ unexpected() {
         migrations_ok "$before" "$after" || echo "$line" ;;
       "< app rdv2_tenancy.membership_actions "* | "> app rdv2_tenancy.membership_actions "*)
         actions_added "$before" "$after" || echo "$line" ;;
-      "> action "*) in_list "${line##* }" "$ADD_ACTIONS" || echo "$line" ;;
+      "> action "*) in_lines "${line#> action }" "$ADD_GRANTS" || echo "$line" ;;
       "> owner "*) t="${line#> owner }"; in_list "${t%% *}" "$ADD_TABLES" || echo "$line" ;;
       "> constraint "*)
-        t="${line#> constraint }"; f="${t#* }"
-        in_list "${f%% *}" "$ADD_CONSTRAINTS" || changes "$before" "$after" | grep -q "^> owner ${t%% *} " || echo "$line" ;;
+        t="${line#> constraint }"
+        in_lines "${line#> }" "$ADD_CONSTRAINTS" || changes "$before" "$after" | grep -q "^> owner ${t%% *} " || echo "$line" ;;
       "> volume rdv2-"*"_temporaldata "*) ;;
       "< kc client-scopes "* | "> kc client-scopes "*)
         t="${line#? kc client-scopes }"; t="${t#* }"; scopes_ok "${t%% *}" "$before" "$after" || echo "$line" ;;
@@ -139,12 +148,21 @@ unexpected() {
 }
 
 # snapshot: the P03 storage/identity snapshot plus row-level lines for the
-# journey grants (subject hashed) and the effective decision-binding keys.
+# grants ("action <tenant> <fixture username> <action>"; a subject that is
+# not a user of this environment's realm is shown as md5:<hash>) and the
+# effective decision-binding keys.
 snapshot() {
+  local users
   echo "snapshot-format p04c"
   ops/evidence/p03-snapshot.sh "$ENV_ID" || return 1
+  users="$(./ops/rdv2.sh compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -F ' ' -d rdv2_identity -c \
+    "select u.id, u.username from user_entity u join realm r on r.id = u.realm_id where r.name = 'rdv2-$ENV_ID'")" || return 1
+  ./ops/rdv2.sh compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -F ' ' -d rdv2_app -c \
+    "select tenant_id, subject_id, md5(subject_id), action from rdv2_tenancy.membership_actions" |
+    awk 'NR == FNR { if (NF == 2) user[$1] = $2; next }
+         { print "action " $1 " " (($2 in user) ? user[$2] : "md5:" $3) " " $4 }' <(printf '%s\n' "$users") - | LC_ALL=C sort
+  [[ "${PIPESTATUS[0]}" == 0 ]] || return 1
   ./ops/rdv2.sh compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -d rdv2_app -c "
-    select 'action ' || tenant_id || ' ' || md5(subject_id) || ' ' || action from rdv2_tenancy.membership_actions order by 1;
     select 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) || ' valid=' || convalidated
     from pg_constraint where contype in ('p', 'u', 'f') and conrelid in (select c.oid from pg_class c
       where c.relnamespace = 'rdv2_customer_service'::regnamespace and c.relname in ('decisions', 'commands', 'followups'))
@@ -204,11 +222,12 @@ compare_snapshots() {
 post_snapshot() {
   local bad=0 c
   snapshot >"$OUT/snapshot-after-up.txt" || return 1
-  # The decision-binding repair (00004): composite keys present and validated.
-  for c in $ADD_CONSTRAINTS; do
-    grep -qE "^constraint [^ ]+ $c .* valid=true$" "$OUT/snapshot-after-up.txt" && echo "decision binding: $c present and valid" ||
-      { echo "FAIL decision binding: $c missing or not valid"; bad=1; }
-  done
+  # The decision-binding repair (00004): composite keys present and validated
+  # with exactly the documented definition.
+  while IFS= read -r c; do
+    grep -qxF -- "$c" "$OUT/snapshot-after-up.txt" && echo "decision binding present and valid: $c" ||
+      { echo "FAIL decision binding missing, different or not valid: $c"; bad=1; }
+  done <<<"$ADD_CONSTRAINTS"
   compare_snapshots "$OUT/snapshot-before.txt" "$OUT/snapshot-after-up.txt" "before/after make up+seed" || bad=1
   if [[ -n "${RDV2_P04_BASELINE_SNAPSHOT:-}" ]]; then
     cp "$RDV2_P04_BASELINE_SNAPSHOT" "$OUT/snapshot-baseline.txt"
@@ -268,28 +287,37 @@ diagnose() {
 }
 
 # `down` preserves data and history: a completed execution is still found in
-# the application database and in the engine after down + up.
+# the application database and in the engine after down + up, and every
+# execution that was terminal before down (by the database clock) keeps its
+# state, version, events and effect. Open executions may legitimately move
+# (a real expiry) while the environment restarts, so they are not compared.
 down_preserves() {
-  local id wid run before after
+  local id wid run cutoff before after
   read -r id wid run < <(dc exec -T postgres psql -U postgres -d rdv2_app -XAtc \
     "select execution_id || ' ' || workflow_id || ' ' || workflow_run_id from rdv2_customer_service.executions where state = 'succeeded' order by updated_at desc limit 1" | tr -d '\r')
   [[ -n "$id" ]] || { echo "FAIL: no succeeded execution"; return 1; }
+  cutoff="$(dc exec -T postgres psql -U postgres -d rdv2_app -XAtc "select now()" | tr -d '\r')"
+  [[ -n "$cutoff" ]] || { echo "FAIL: no database clock"; return 1; }
   app_state() {
     dc exec -T postgres psql -U postgres -d rdv2_app -XAtc "select 'execution ' || execution_id || ' state=' || state || ' version=' || state_version ||
       ' effects=' || (select count(*) from rdv2_customer_service.followups f where f.execution_id = e.execution_id) ||
       ' events=' || (select count(*) from rdv2_customer_service.execution_events v where v.execution_id = e.execution_id)
       from rdv2_customer_service.executions e where execution_id = '$id';
-      select 'totals executions=' || (select count(*) from rdv2_customer_service.executions) || ' effects=' ||
-      (select count(*) from rdv2_customer_service.followups) || ' events=' || (select count(*) from rdv2_customer_service.execution_events) ||
-      ' outbox=' || (select count(*) from integration.outbox)" | tr -d '\r'
+      select 'terminal before $cutoff: executions=' || count(*) || ' effects=' || coalesce(sum(x.effects), 0) || ' events=' || coalesce(sum(x.events), 0) ||
+        ' md5=' || coalesce(md5(string_agg(x.execution_id || ':' || x.state || ':' || x.state_version || ':' || x.effects || ':' || x.events, '|' order by x.execution_id)), '-')
+      from (select e.execution_id::text, e.state, e.state_version,
+          (select count(*) from rdv2_customer_service.followups f where f.execution_id = e.execution_id) effects,
+          (select count(*) from rdv2_customer_service.execution_events v where v.execution_id = e.execution_id) events
+        from rdv2_customer_service.executions e
+        where e.state in ('succeeded', 'rejected', 'expired', 'failed') and e.updated_at <= '$cutoff'::timestamptz) x" | tr -d '\r'
   }
   before="$(app_state)"; echo "before down: $before"
   make down || return 1
   docker volume ls -q --filter "label=com.docker.compose.project=$(grep '^COMPOSE_PROJECT_NAME=' "$PRIV/environments/$ENV_ID/compose.env" | cut -d= -f2)" | sort
   make up >/dev/null || return 1
   after="$(app_state)"; echo "after up:    $after"
-  same_state "$before" "$after" || { echo "FAIL: application state or effect count changed across down/up"; return 1; }
-  echo "PASS: application state, events and effect count unchanged across down/up"
+  same_state "$before" "$after" || { echo "FAIL: terminal application state, events or effects changed across down/up"; return 1; }
+  echo "PASS: every execution terminal before down keeps its state, version, events and effect across down/up"
   dc --profile tools run --rm --no-deps -T temporal-cli workflow describe -w "$wid" -r "$run" -o json 2>/dev/null |
     jq -r '"engine history after down/up: " + .workflowExecutionInfo.status' | tee "$SCRATCH/eng"
   grep -q COMPLETED "$SCRATCH/eng" || { echo "FAIL: engine history lost"; return 1; }
@@ -336,9 +364,10 @@ if [[ "${2:-}" == "--self-test" ]]; then
 
   # Upgrade filter: documented additions pass; removals, mutations and
   # undocumented additions do not.
+  TA=0a000000-0000-4000-8000-00000000000a
   base() {
     printf '%s\n' 'snapshot-format p04c' 'app rdv2_tenancy.membership_actions rows=2 md5=m1' 'app public.goose_db_version rows=3 md5=g1' \
-      'migrations 1,2,3' 'action t1 s1 contacts:read' 'action t1 s1 followups:request' \
+      'migrations 1,2,3' "action $TA tenant-a-operator contacts:read" "action $TA tenant-a-viewer contacts:read" \
       'constraint rdv2_customer_service.followups followups_decision_id_fkey FOREIGN KEY (decision_id) valid=true' \
       'kc client-scopes rdv2-e rdv2-mcp-cli-e contacts:read(optional),email(default)' 'kc client-scopes rdv2-e rdv2-web-e email(default)'
   }
@@ -349,19 +378,26 @@ if [[ "${2:-}" == "--self-test" ]]; then
       echo "self-test FAIL: upgrade filter, $2 (expected $1): $out"; exit 1
     fi
   }
-  expect_filter pass "documented migration, grant and repair constraint" 's/^migrations 1,2,3$/migrations 1,2,3,4/; s/rows=3 md5=g1/rows=4 md5=g2/; s/rows=2 md5=m1/rows=3 md5=m2/; $a action t1 s1 executions:read
-$a constraint rdv2_customer_service.followups followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) valid=true'
+  repair="$(sed -n 3p <<<"$ADD_CONSTRAINTS")"
+  expect_filter pass "documented migration, grant and repair constraint" "s/^migrations 1,2,3\$/migrations 1,2,3,4/; s/rows=3 md5=g1/rows=4 md5=g2/; s/rows=2 md5=m1/rows=3 md5=m2/; \$a action $TA tenant-a-operator executions:read
+\$a $repair"
   expect_filter pass "documented MCP scope" '/rdv2-mcp-cli-e /s/$/,followups:request(optional)/'
   expect_filter fail "removed migration record" 's/^migrations 1,2,3$/migrations 1,2/'
   expect_filter fail "replaced migration record" 's/^migrations 1,2,3$/migrations 1,2,4/'
   expect_filter fail "undocumented migration" 's/^migrations 1,2,3$/migrations 1,2,3,5/'
-  expect_filter fail "removed membership action" '/^action t1 s1 followups:request$/d; s/rows=2 md5=m1/rows=1 md5=m2/'
-  expect_filter fail "undocumented membership action" 's/rows=2 md5=m1/rows=3 md5=m2/; $a action t1 s1 contacts:delete'
+  expect_filter fail "renumbered last migration" 's/^migrations 1,2,3$/migrations 1,2,34/'
+  expect_filter fail "migration table changed without a new migration" 's/rows=3 md5=g1/rows=3 md5=g9/'
+  expect_filter fail "removed membership action" "/^action $TA tenant-a-viewer contacts:read\$/d; s/rows=2 md5=m1/rows=1 md5=m2/"
+  expect_filter fail "undocumented membership action" "s/rows=2 md5=m1/rows=3 md5=m2/; \$a action $TA tenant-a-operator contacts:delete"
+  expect_filter fail "viewer escalated to a documented action" "s/rows=2 md5=m1/rows=3 md5=m2/; \$a action $TA tenant-a-viewer followups:approve"
+  expect_filter fail "grant to a subject outside the realm" "s/rows=2 md5=m1/rows=3 md5=m2/; \$a action $TA md5:0123 executions:read"
   expect_filter fail "mutated membership rows" 's/rows=2 md5=m1/rows=2 md5=m3/'
   expect_filter fail "removed MCP scope" 's/rdv2-mcp-cli-e contacts:read\(optional\),email/rdv2-mcp-cli-e email/'
   expect_filter fail "undocumented MCP scope" 's/rdv2-mcp-cli-e contacts:read\(optional\)/rdv2-mcp-cli-e admin(optional),contacts:read(optional)/'
   expect_filter fail "scope added to the web client" '/rdv2-web-e /s/$/,followups:request(optional)/'
   expect_filter fail "removed constraint" '/followups_decision_id_fkey/d'
+  expect_filter fail "repair constraint with another definition" "\$a ${repair/ valid=true/ ON DELETE CASCADE valid=true}"
+  expect_filter fail "repair constraint not validated" "\$a ${repair/valid=true/valid=false}"
   # A baseline without row-level lines cannot vouch for a membership change.
   base | grep -vE '^(snapshot-format|action|constraint) ' >"$SCRATCH/b"; base | sed 's/rows=2 md5=m1/rows=3 md5=m2/' >"$SCRATCH/a"
   [[ -n "$(unexpected "$SCRATCH/b" "$SCRATCH/a")" ]] || { echo "self-test FAIL: an unitemized membership change passed"; exit 1; }
@@ -379,10 +415,14 @@ $a constraint rdv2_customer_service.followups followups_execution_id_decision_id
   same_state "execution x state=succeeded effects=1" "execution x state=succeeded effects=1" || { echo "self-test FAIL: equal state failed"; exit 1; }
   FREEZE="changed"
   ( step after-change true ) >/dev/null; [[ $? == 98 ]] || { echo "self-test FAIL: a changed source did not end the attempt"; exit 1; }
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (14 cases); absent and failed snapshots differ; down/up state and the source freeze are asserted"
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (20 cases); absent and failed snapshots differ; down/up state and the source freeze are asserted"
   exit 0
 fi
 
+if [[ -n "$(git status --porcelain --untracked-files=all -- . ':(exclude)artifacts')" ]]; then
+  echo "refusing to start: uncommitted source changes (the evidence must name one commit; artifacts/ is excluded)"
+  exit 97
+fi
 mkdir -p "$OUT"
 printf 'step\tcommand\texit_code\tduration_s\n' >"$OUT/commands.tsv"
 step 00-identity bash -c "git rev-parse HEAD; git status --porcelain | wc -l | sed 's/^/dirty files: /'; cat $PRIV/build/build.env"
@@ -404,5 +444,6 @@ step 15-redaction redaction
 cp "$OUT/mcp/milestones.txt" "$OUT/mcp-milestones.txt" 2>/dev/null || true
 cp "$OUT/workflows/milestones.txt" "$OUT/workflows-milestones.txt" 2>/dev/null || true
 
+frozen || { printf '%s\t%s\t%s\t%s\n' verdict "source-freeze check" 98 0 >>"$OUT/commands.tsv"; echo "ABORT: this script or the source changed during the run"; exit 98; }
 echo "done: $OUT (see commands.tsv)"
 verdict
