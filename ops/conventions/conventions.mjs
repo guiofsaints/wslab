@@ -6,12 +6,15 @@
 //   conventions.mjs check                           validate branch + every introduced commit + CHANGELOG
 //   conventions.mjs release <version> [--descriptor <file>] [--publication-ready]
 //
-// `check` inputs (environment): BRANCH_NAME, HEAD_REF (default HEAD), BASE_REF.
+// `check` inputs (environment): BRANCH_NAME, HEAD_REF (default HEAD),
+// EVENT_NAME (push | pull_request | empty for a local run), BASE_REF (a pull
+// request's target-branch commit) and BEFORE_REF (a push event's previous
+// SHA, all zeros for a new branch).
 // The validated commit range is ALWAYS <adoption baseline>..HEAD_REF, so no
-// input can narrow it; BASE_REF only selects the reviewed increment for the
-// CHANGELOG rule and must be the baseline or a commit of the integration
-// branch. Every git value is passed as an argument vector, never through a
-// shell. Options --repo and --config exist for isolated fixture repositories.
+// input can narrow it. The trusted event inputs select only the reviewed
+// increment for the CHANGELOG rule; missing, unrelated or inconsistent
+// inputs fail. Every git value is passed as an argument vector, never through
+// a shell. Options --repo and --config exist for isolated fixture repositories.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -156,9 +159,34 @@ export function deriveRange(repo, cfg, env) {
       fail("the range crosses a shallow boundary: fetch full history");
   }
 
-  // CHANGELOG increment: base is trusted ancestry, never an arbitrary suffix.
+  const changelogBase = deriveChangelogBase(repo, cfg, env, { branch, head, baseline });
+  return { branch, head, commits, changelogBase };
+}
+
+const FULL_SHA = /^[0-9a-f]{40}$/;
+const ZERO_SHA = /^0{40}$/;
+const mergeBase = (repo, a, b) => git(repo, ["merge-base", a, b]).trim();
+
+// The CHANGELOG increment is the change introduced by the current trusted
+// event, never the whole post-adoption history: a pull request is checked
+// against its target-branch base, a push against the SHA the ref had before.
+function deriveChangelogBase(repo, cfg, env, { branch, head, baseline }) {
+  const event = env.EVENT_NAME || "";
+  if (event && event !== "push" && event !== "pull_request")
+    fail(
+      `EVENT_NAME "${event}" is not supported: use push, pull_request or leave it empty locally`,
+    );
+  if (env.BASE_REF && env.BEFORE_REF)
+    fail("BASE_REF (pull request) and BEFORE_REF (push) are exclusive inputs");
+  if (event === "pull_request" && !env.BASE_REF)
+    fail("a pull_request check needs BASE_REF, the trusted target-branch commit");
+  if (event === "push" && !env.BEFORE_REF)
+    fail("a push check needs BEFORE_REF, the event's previous SHA (all zeros for a new branch)");
+
   const mainTip = integrationTip(repo, cfg);
-  let changelogBase;
+  const mainBase = () =>
+    mainTip && isAncestor(repo, baseline, mainTip) ? mergeBase(repo, mainTip, head) : baseline;
+
   if (env.BASE_REF) {
     const base = resolveCommit(repo, env.BASE_REF);
     if (!base) fail(`BASE_REF "${env.BASE_REF}" does not resolve to a commit`);
@@ -170,15 +198,33 @@ export function deriveRange(repo, cfg, env) {
         `BASE_REF ${base} is neither the adoption baseline nor a commit of ${cfg.integrationBranch}; it cannot select the reviewed range`,
       );
     }
-    changelogBase = git(repo, ["merge-base", base, head]).trim();
-  } else {
-    changelogBase =
-      mainTip && isAncestor(repo, baseline, mainTip)
-        ? git(repo, ["merge-base", mainTip, head]).trim()
-        : baseline;
+    return mergeBase(repo, base, head);
   }
-  if (branch === cfg.integrationBranch || changelogBase === head) changelogBase = baseline;
-  return { branch, head, commits, changelogBase };
+
+  if (env.BEFORE_REF) {
+    const before = env.BEFORE_REF;
+    if (!FULL_SHA.test(before)) fail(`BEFORE_REF "${before}" must be a full commit SHA`);
+    // A new branch: its increment is everything the integration branch lacks.
+    if (ZERO_SHA.test(before)) return branch === cfg.integrationBranch ? baseline : mainBase();
+    const previous = resolveCommit(repo, before);
+    if (!previous) fail(`BEFORE_REF ${before} is not in this clone: fetch full history`);
+    if (isAncestor(repo, previous, head)) {
+      if (isAncestor(repo, baseline, previous)) return previous;
+      if (isAncestor(repo, previous, baseline)) return baseline; // the ref predates adoption
+      fail(`BEFORE_REF ${previous} is unrelated to the adoption baseline`);
+    }
+    if (branch === cfg.integrationBranch) {
+      fail(
+        `${branch} moved from ${previous} to ${head} without fast-forward: integrated history is never rewritten`,
+      );
+    }
+    // A work branch rebased onto a newer integration branch: check again
+    // everything that the integration branch does not have.
+    return mainBase();
+  }
+
+  // Local run without an event: the work not yet on the integration branch.
+  return mainBase();
 }
 
 function readShallow(repo) {
@@ -198,15 +244,65 @@ export function unreleasedSection(text) {
   return m ? m[1] : null;
 }
 
+// Closed RDV2 version syntax: vX.Y.Z or vX.Y.Z-rc.N (N >= 1).
+export function parseVersion(v) {
+  const m = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-rc\.([1-9]\d*))?$/.exec(v);
+  return m
+    ? { core: [m[1], m[2], m[3]].map(Number), rc: m[4] === undefined ? null : Number(m[4]) }
+    : null;
+}
+
+// SemVer 2.0.0 precedence for that syntax: core version first, a release
+// candidate before its stable version, candidates by their numeric N.
+export function compareVersions(a, b) {
+  for (let i = 0; i < 3; i++) if (a.core[i] !== b.core[i]) return a.core[i] - b.core[i];
+  if (a.rc === b.rc) return 0;
+  if (a.rc === null) return 1;
+  if (b.rc === null) return -1;
+  return a.rc - b.rc;
+}
+
+/** Fails unless `version` has higher precedence than every existing version tag. */
+function requireAdvance(version, tags) {
+  const v = parseVersion(version);
+  for (const t of tags) {
+    const parsed = parseVersion(t);
+    if (parsed && compareVersions(v, parsed) <= 0)
+      fail(`${version} does not advance beyond existing tag ${t}`);
+  }
+}
+
+// A release section is either published (its tag exists) or the single
+// version declared in release.prepared of the conventions configuration,
+// frozen before the build and tagged later on the accepted source commit.
 export function validateChangelogStructure(cfg, text, tags) {
   const h2 = [...text.matchAll(/^## (.*)$/gm)].map((m) => m[1].trim());
   if (h2[0] !== "[Unreleased]")
     fail("CHANGELOG.md: the first release heading must be ## [Unreleased]");
-  for (const h of h2.slice(1)) {
+  const prepared = cfg.release.prepared ?? null;
+  if (prepared !== null && !parseVersion(prepared))
+    fail(`release.prepared "${prepared}" must be vX.Y.Z or vX.Y.Z-rc.N`);
+  const pending = prepared !== null && !tags.includes(prepared);
+  const seen = new Set();
+  for (const [i, h] of h2.slice(1).entries()) {
     const m = /^\[(\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?)\] - (\d{4}-\d{2}-\d{2})$/.exec(h);
     if (!m) fail(`CHANGELOG.md: release heading "## ${h}" must be "## [X.Y.Z] - YYYY-MM-DD"`);
-    if (!tags.includes(`v${m[1]}`))
-      fail(`CHANGELOG.md: "## ${h}" names a release without the tag v${m[1]}`);
+    const version = `v${m[1]}`;
+    if (seen.has(version)) fail(`CHANGELOG.md: "## ${h}" appears twice`);
+    seen.add(version);
+    if (tags.includes(version)) continue;
+    if (!pending || version !== prepared) {
+      fail(
+        `CHANGELOG.md: "## ${h}" names a release without the tag ${version} and is not the version declared in release.prepared`,
+      );
+    }
+    if (i !== 0)
+      fail(`CHANGELOG.md: the prepared section ${version} must directly follow ## [Unreleased]`);
+  }
+  if (pending) {
+    requireAdvance(prepared, tags);
+    if (!parseVersion(prepared).rc && !seen.has(prepared))
+      fail(`CHANGELOG.md has no section frozen for the prepared release ${prepared}`);
   }
   for (const m of text.matchAll(/^### (.*)$/gm)) {
     if (!cfg.changelog.sections.includes(m[1].trim()))
@@ -271,27 +367,21 @@ export function checkRelease(repo, cfg, version, opts = {}) {
   if (resolveCommit(repo, `refs/tags/${version}`))
     fail(`tag ${version} already exists: published tags are immutable and never reused`);
   const tags = (git(repo, ["tag", "--list", "v*"]) || "").split("\n").filter(Boolean);
-  const core = (v) => v.replace(/^v/, "").split("-")[0].split(".").map(Number);
-  const cmp = (a, b) => a.reduce((d, x, i) => d || x - b[i], 0);
-  const stable = !version.includes("-rc.");
-  for (const t of tags) {
-    if (!new RegExp(cfg.release.versionPattern).test(t)) continue;
-    const d = cmp(core(version), core(t));
-    if (d < 0 || (d === 0 && stable && !t.includes("-rc.")))
-      fail(`${version} does not advance beyond existing tag ${t}`);
-  }
+  requireAdvance(version, tags);
   const text = readFileSync(resolve(repo, cfg.changelog.path), "utf8");
   validateChangelogStructure(cfg, text, tags);
-  if (stable) {
-    const plain = version.slice(1);
-    if (
-      !new RegExp(`^## \\[${plain.replace(/\./g, "\\.")}\\] - \\d{4}-\\d{2}-\\d{2}$`, "m").test(
-        text,
-      )
-    ) {
-      fail(`CHANGELOG.md has no "## [${plain}] - YYYY-MM-DD" section frozen for ${version}`);
-    }
-  } else if (!/[-*] \S/.test(unreleasedSection(text) ?? "")) {
+  const plain = version.slice(1).replace(/\./g, "\\.");
+  const frozen = new RegExp(`^## \\[${plain}\\] - \\d{4}-\\d{2}-\\d{2}$`, "m").test(text);
+  if (!parseVersion(version).rc) {
+    if (!frozen)
+      fail(
+        `CHANGELOG.md has no "## [${version.slice(1)}] - YYYY-MM-DD" section frozen for ${version}`,
+      );
+    if (cfg.release.prepared !== version)
+      fail(
+        `${version} is not the version declared in release.prepared of the conventions configuration`,
+      );
+  } else if (!frozen && !/[-*] \S/.test(unreleasedSection(text) ?? "")) {
     fail(`CHANGELOG.md ## [Unreleased] is empty: nothing to release as ${version}`);
   }
   if (opts.descriptor) {

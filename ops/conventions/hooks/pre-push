@@ -6,9 +6,11 @@ root="$(git rev-parse --show-toplevel)"
 here="$(git rev-parse --git-path hooks)"
 stdin="$(cat)"
 if [[ -x "$here/pre-push.pre-rdv2" ]]; then printf '%s\n' "$stdin" | "$here/pre-push.pre-rdv2" "$@"; fi
-while read -r local_ref local_sha remote_ref _remote_sha; do
+while read -r local_ref local_sha remote_ref remote_sha; do
   [[ -n "${local_ref:-}" ]] || continue
   [[ "$local_sha" =~ ^0+$ ]] && continue # branch deletion: nothing to validate
   [[ "$remote_ref" == refs/heads/* ]] || continue
-  BRANCH_NAME="${remote_ref#refs/heads/}" HEAD_REF="$local_sha" node "$root/ops/conventions/conventions.mjs" check
+  # Same increment as the CI push run: what this push adds to the remote ref.
+  EVENT_NAME=push BEFORE_REF="$remote_sha" BRANCH_NAME="${remote_ref#refs/heads/}" HEAD_REF="$local_sha" \
+    node "$root/ops/conventions/conventions.mjs" check
 done <<<"$stdin"

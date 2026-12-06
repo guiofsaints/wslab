@@ -59,7 +59,11 @@ jobs:
           # Source branch of a PR, or the pushed branch; never HEAD or refs/pull/*.
           BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
           HEAD_REF: ${{ github.event.pull_request.head.sha || github.sha }}
-          # Trusted base: the PR's target-branch commit. Pushes derive the base
-          # from origin/main or the recorded adoption baseline inside the checker.
-          BASE_REF: ${{ github.event.pull_request.base.sha }}
+          # Trusted increment for the CHANGELOG rule: a PR is checked against
+          # its target-branch commit, a push against the SHA the ref had
+          # before it (all zeros for a new branch). The commit range itself
+          # always starts at the adoption baseline.
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          BEFORE_REF: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: make check-conventions

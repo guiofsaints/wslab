@@ -9,7 +9,7 @@ SHELL := /usr/bin/env bash
 ENV ?=
 export ENV
 # Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
-export BASE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN
+export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN
 
 RUN := ./ops/rdv2.sh
 
@@ -42,7 +42,7 @@ generate: ## Regenerate Go (oapi-codegen, sqlc) and TypeScript (openapi-typescri
 check-generated: ## Fail on changed, missing or unexpected generated outputs vs. two isolated regenerations
 	@$(RUN) check-generated
 
-check-conventions: ## [BRANCH_NAME= HEAD_REF= BASE_REF=] Branch, every commit after the adoption baseline, CHANGELOG, skill pins
+check-conventions: ## [BRANCH_NAME= HEAD_REF= EVENT_NAME=push|pull_request BEFORE_REF=|BASE_REF=] Branch, every commit after the adoption baseline, CHANGELOG of the event's increment, skill pins
 	@$(RUN) check-conventions
 
 test-conventions: ## Convention gate fixtures in isolated temporary repositories (never this checkout)

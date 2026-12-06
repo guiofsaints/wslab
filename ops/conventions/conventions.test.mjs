@@ -380,3 +380,189 @@ test("a pending template is valid but never publication-ready", () => {
     /not publication-ready/,
   );
 });
+
+// --- RDV2-WS-P02-A: prepared releases (G01) ---------------------------------
+const STABLE = "\n## [0.1.0] - 2026-12-20\n\n### Added\n\n- Foundation.\n";
+const prepared = (cl, version) =>
+  cl.replace("## [Unreleased]\n\n### Added\n\n- Foundation.\n", `## [Unreleased]\n${version}`);
+
+function withPrepared(f, version) {
+  const cfg = structuredClone(f.cfg);
+  cfg.release.prepared = version;
+  const config = join(tmp(), "conventions.json");
+  writeFileSync(config, JSON.stringify(cfg));
+  return config;
+}
+
+test("G01 a declared prepared stable release passes before its tag exists", () => {
+  const f = fixtureRepo();
+  git(f.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  // State 1: nothing prepared yet.
+  rejects(run(["release", "v0.1.0"], { repo: f.dir, config: f.config }), /no "## \[0\.1\.0\]/);
+  // State 2: the version is selected and its section frozen, without a tag.
+  commit(f.dir, "chore(release): prepare v0.1.0" + REFS, {
+    "CHANGELOG.md": prepared(CHANGELOG, STABLE),
+  });
+  const config = withPrepared(f, "v0.1.0");
+  ok(run(["release", "v0.1.0"], { repo: f.dir, config }));
+  ok(run(["check"], { repo: f.dir, config }));
+  // The same section without the declaration is an invented release.
+  rejects(run(["check"], { repo: f.dir, config: f.config }), /without the tag v0\.1\.0/);
+  rejects(run(["release", "v0.1.0"], { repo: f.dir, config: f.config }), /release\.prepared/);
+  // State 3: the tag exists; the section is history and the tag is never reused.
+  git(f.dir, "tag", "-a", "v0.1.0", "-m", "fixture");
+  rejects(run(["release", "v0.1.0"], { repo: f.dir, config }), /already exists/);
+  ok(run(["check"], { repo: f.dir, config }));
+  ok(run(["check"], { repo: f.dir, config: f.config }));
+});
+
+test("G01 untagged historical or undeclared extra sections still fail", () => {
+  const f = fixtureRepo();
+  git(f.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  const config = withPrepared(f, "v0.1.0");
+  commit(f.dir, "chore(release): prepare v0.1.0" + REFS, {
+    "CHANGELOG.md":
+      prepared(CHANGELOG, STABLE) + "\n## [0.0.9] - 2026-12-01\n\n### Added\n\n- Older.\n",
+  });
+  rejects(run(["check"], { repo: f.dir, config }), /without the tag v0\.0\.9/);
+  const g = fixtureRepo();
+  git(g.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  commit(g.dir, "chore(release): prepare v0.1.0" + REFS, {
+    "CHANGELOG.md": prepared(
+      CHANGELOG,
+      "\n## [0.2.0] - 2026-12-21\n\n### Added\n\n- Next.\n" + STABLE,
+    ),
+  });
+  rejects(run(["check"], { repo: g.dir, config: withPrepared(g, "v0.1.0") }), /v0\.2\.0/);
+  // A declared stable version needs its frozen section.
+  const h = fixtureRepo();
+  git(h.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  commit(h.dir, "docs(docs): describe x" + REFS, { "a.md": "a\n" });
+  rejects(run(["check"], { repo: h.dir, config: withPrepared(h, "v0.1.0") }), /prepared/);
+});
+
+// --- RDV2-WS-P02-A: version precedence (G02) --------------------------------
+test("G02 release candidates and stable versions follow SemVer precedence", () => {
+  const cases = [
+    [null, "v0.1.0-rc.1", true],
+    ["v0.1.0-rc.2", "v0.1.0-rc.3", true],
+    ["v0.1.0-rc.9", "v0.1.0-rc.10", true],
+    ["v0.1.0-rc.2", "v0.1.0-rc.1", false],
+    ["v0.1.0", "v0.1.0-rc.1", false],
+    ["v0.1.0-rc.2", "v0.1.0", true],
+    ["v0.1.0", "v0.1.0", false],
+    ["v0.2.0", "v0.1.9", false],
+    ["v1.0.0", "v0.9.0-rc.1", false],
+  ];
+  for (const [existing, proposed, pass] of cases) {
+    const f = fixtureRepo();
+    git(f.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-candidate");
+    let config = f.config;
+    if (!proposed.includes("-rc.")) {
+      commit(f.dir, "chore(release): prepare" + REFS, {
+        "CHANGELOG.md": prepared(
+          CHANGELOG,
+          `\n## [${proposed.slice(1)}] - 2026-12-20\n\n### Added\n\n- Foundation.\n`,
+        ),
+      });
+      config = withPrepared(f, proposed);
+    }
+    if (existing) git(f.dir, "tag", "-a", existing, "-m", "fixture", f.baseline);
+    const r = run(["release", proposed], { repo: f.dir, config });
+    if (pass) ok(r);
+    else rejects(r, /does not advance|already exists/);
+  }
+});
+
+// --- RDV2-WS-P02-A: changelog range per trusted event (G03) ------------------
+const ZERO = "0".repeat(40);
+
+test("G03 consecutive main pushes each need their own CHANGELOG entry", () => {
+  const f = fixtureRepo();
+  git(f.dir, "switch", "-q", "-c", "main");
+  const first = commit(f.dir, "feat(api): add contact read" + REFS, {
+    "x.go": "package x\n",
+    "CHANGELOG.md": clEntry("Contact read."),
+  });
+  const push = (head, before) =>
+    run(["check"], {
+      repo: f.dir,
+      config: f.config,
+      env: { EVENT_NAME: "push", BRANCH_NAME: "main", HEAD_REF: head, BEFORE_REF: before },
+    });
+  ok(push(first, f.baseline));
+  const second = commit(f.dir, "feat(api): add contact list" + REFS, { "y.go": "package x\n" });
+  rejects(push(second, first), /CHANGELOG/);
+  git(f.dir, "switch", "-q", "-c", "alt", first);
+  const secondWithEntry = commit(f.dir, "feat(api): add contact list" + REFS, {
+    "y.go": "package x\n",
+    "CHANGELOG.md": clEntry("Contact read.\n- Contact list."),
+  });
+  ok(push(secondWithEntry, first));
+  // A rewritten main is never accepted as a narrower increment.
+  rejects(push(secondWithEntry, second), /without fast-forward/);
+});
+
+test("G03 trusted inputs are required and consistent", () => {
+  const f = fixtureRepo();
+  git(f.dir, "switch", "-q", "-c", "main");
+  const head = commit(f.dir, "docs(docs): describe x" + REFS, { "a.md": "a\n" });
+  const env = (extra) => ({ BRANCH_NAME: "main", HEAD_REF: head, ...extra });
+  const check = (extra) => run(["check"], { repo: f.dir, config: f.config, env: env(extra) });
+  rejects(check({ EVENT_NAME: "push" }), /BEFORE_REF/);
+  rejects(check({ EVENT_NAME: "pull_request" }), /BASE_REF/);
+  rejects(check({ EVENT_NAME: "push", BEFORE_REF: "f".repeat(40) }), /not in this clone/);
+  rejects(check({ EVENT_NAME: "push", BEFORE_REF: "main" }), /full commit SHA/);
+  rejects(check({ EVENT_NAME: "push", BEFORE_REF: f.baseline, BASE_REF: f.baseline }), /exclusive/);
+  rejects(check({ EVENT_NAME: "workflow_dispatch" }), /not supported/);
+  ok(check({ EVENT_NAME: "push", BEFORE_REF: ZERO })); // creation of main
+});
+
+test("G03 first push and rebased work branches use the increment main lacks", () => {
+  const f = fixtureRepo();
+  git(f.dir, "switch", "-q", "-c", "main");
+  const mainTip = commit(f.dir, "docs(docs): describe main" + REFS, { "m.md": "m\n" });
+  git(f.dir, "switch", "-q", "-c", VALID_BRANCH);
+  const a = commit(f.dir, "fix(api): handle x" + REFS, { "x.go": "package x\n" });
+  const push = (head, before) =>
+    run(["check"], {
+      repo: f.dir,
+      config: f.config,
+      env: { EVENT_NAME: "push", BRANCH_NAME: VALID_BRANCH, HEAD_REF: head, BEFORE_REF: before },
+    });
+  rejects(push(a, ZERO), /CHANGELOG/); // first push: everything main lacks
+  const b = commit(f.dir, "docs(docs): record x" + REFS, { "CHANGELOG.md": clEntry("X.") });
+  ok(push(b, ZERO));
+  ok(push(b, a)); // the second push only adds the entry
+  // A work branch rebased onto a newer main (force-pushed) is checked against main again.
+  git(f.dir, "switch", "-q", "main");
+  const newer = commit(f.dir, "docs(docs): describe more" + REFS, { "n.md": "n\n" });
+  git(f.dir, "switch", "-q", "-c", "rebased", newer);
+  const a2 = commit(f.dir, "fix(api): handle x" + REFS, { "x.go": "package x\n" });
+  rejects(push(a2, b), /CHANGELOG/);
+  assert.notEqual(mainTip, newer);
+});
+
+test("G03 pull requests use the trusted base and its merge base", () => {
+  const f = fixtureRepo();
+  git(f.dir, "switch", "-q", "-c", "main");
+  const mainTip = commit(f.dir, "feat(api): add x" + REFS, {
+    "x.go": "package x\n",
+    "CHANGELOG.md": clEntry("X."),
+  });
+  git(f.dir, "switch", "-q", "-c", VALID_BRANCH);
+  const head = commit(f.dir, "fix(api): handle y" + REFS, { "y.go": "package x\n" });
+  const pr = (base) =>
+    run(["check"], {
+      repo: f.dir,
+      config: f.config,
+      env: {
+        EVENT_NAME: "pull_request",
+        BRANCH_NAME: VALID_BRANCH,
+        HEAD_REF: head,
+        BASE_REF: base,
+      },
+    });
+  rejects(pr(mainTip), /CHANGELOG/); // main's own entry does not cover the PR's fix
+  rejects(pr(head), /neither the adoption baseline nor a commit of main/);
+});
