@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -15,6 +17,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/config"
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi"
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
+	"github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi"
 	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
@@ -138,6 +141,42 @@ func run() error {
 		return err
 	}
 	authority := authz.Authority{Source: database.Memberships{Pool: pool}}
+	// One capability instance serves every inbound adapter.
+	contacts := customerservice.New(authority, postgres.Contacts{Pool: pool})
+	// RDV2-WS-P03: MCP tokens are a separate profile: the MCP resource as
+	// audience and the environment's MCP client, from the same issuer/JWKS.
+	mcpVerifier, err := identity.NewVerifier(identity.VerifierConfig{
+		Issuer:      id.Issuer,
+		Audience:    id.MCPResource,
+		ClientIDs:   []string{id.MCPClientID},
+		JWKSURL:     id.JWKSConnection,
+		CAFile:      caFile,
+		Leeway:      identity.DefaultLeeway,
+		HTTPTimeout: 3 * time.Second,
+	})
+	if err != nil {
+		return err
+	}
+	metadataClient, err := trustedClient(caFile, 3*time.Second)
+	if err != nil {
+		return err
+	}
+	mcpAdapter, err := mcpapi.New(mcpapi.Config{
+		PublicOrigin: cfg.Env.Runtime.Entry,
+		Resource:     id.MCPResource,
+		Issuer:       id.Issuer,
+		Realm:        id.Realm,
+		ClientID:     id.MCPClientID,
+		// The MCP client may exercise at most the contact read actions; the
+		// token's scopes and current memberships narrow this on every call.
+		ClientActions:     []string{authz.ActionContactsRead, authz.ActionContactsReadSensitive},
+		IssuerMetadataURL: strings.TrimSuffix(id.JWKSConnection, "/protocol/openid-connect/certs") + "/.well-known/openid-configuration",
+		MetadataClient:    metadataClient,
+		ServerVersion:     cfg.Build.ReleaseID,
+	}, mcpapi.Deps{Verifier: mcpVerifier, Authority: authority, Contacts: contacts, Logger: logger})
+	if err != nil {
+		return err
+	}
 	srv := &httpapi.Server{
 		Verifier: verifier,
 		Identity: httpapi.Identity{
@@ -150,7 +189,7 @@ func run() error {
 				ApiAudience:   id.APIAudience,
 			},
 			Memberships: authority,
-			Contacts:    customerservice.New(authority, postgres.Contacts{Pool: pool}),
+			Contacts:    contacts,
 			// The browser client may exercise at most the contact read actions;
 			// tenant grants are intersected with this bound on every call.
 			UpperBounds: map[string][]string{id.BrowserClientID: {authz.ActionContactsRead, authz.ActionContactsReadSensitive}},
@@ -175,6 +214,7 @@ func run() error {
 			// Internal diagnostics only; the client sees the stable reason.
 			logger.WarnContext(ctx, "not ready", "reason", string(r.Reason), "observed", r.ObservedVersion, "expected", r.ExpectedVersion)
 		},
+		Mounts: mcpAdapter.Routes(),
 	}
 	handler, err := httpapi.NewRouter(srv, logger)
 	if err != nil {
@@ -216,4 +256,23 @@ func run() error {
 		logger.Info("telemetry flushed", "duration_ms", time.Since(start).Milliseconds())
 	}
 	return nil
+}
+
+// trustedClient is a private-network HTTPS client that trusts only the
+// project CA, keeps hostname verification, uses no proxy and follows no
+// redirects.
+func trustedClient(caFile string, timeout time.Duration) (*http.Client, error) {
+	pem, err := os.ReadFile(caFile) //nolint:gosec // operator-configured public CA path
+	if err != nil {
+		return nil, err
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, errors.New("RDV2_IDENTITY_CA_FILE holds no certificate")
+	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+	transport.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	return &http.Client{Timeout: timeout, Transport: transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, nil
 }

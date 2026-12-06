@@ -1,0 +1,97 @@
+// Package contracts embeds the canonical MCP contract files (contracts/mcp)
+// and holds the policy checks behind `make check-contracts`: the OpenAPI
+// profile of contracts/http/openapi.yaml, the MCP profile and JSON Schemas,
+// their mapping to the OpenAPI schemas and the shared semantic fixtures.
+//
+// The MCP adapter registers exactly these embedded schemas, so the files a
+// reader sees are the schemas the server publishes (RDV2-WS-P03).
+package contracts
+
+import (
+	"embed"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+)
+
+//go:embed mcp/*.json
+var mcpFiles embed.FS
+
+// MCP returns the canonical MCP contract directory (profile.json, schemas
+// and fixtures).
+func MCP() fs.FS {
+	sub, err := fs.Sub(mcpFiles, "mcp")
+	if err != nil {
+		panic(err) // embedded at build time; cannot fail
+	}
+	return sub
+}
+
+// Profile is the machine-readable MCP profile record (mcp/profile.json).
+type Profile struct {
+	Profile         string `json:"profile"`
+	ProtocolVersion string `json:"protocolVersion"`
+	Transport       string `json:"transport"`
+	Stateless       bool   `json:"stateless"`
+	ResponseMode    string `json:"responseMode"`
+	Lifecycle       string `json:"lifecycle"`
+	SDK             struct {
+		Module  string `json:"module"`
+		Version string `json:"version"`
+	} `json:"sdk"`
+	Endpoint                  string `json:"endpoint"`
+	ProtectedResourceMetadata string `json:"protectedResourceMetadata"`
+	OAuth                     struct {
+		RequiredScopes []string `json:"requiredScopes"`
+		OptionalScopes []string `json:"optionalScopes"`
+		Audience       string   `json:"audience"`
+	} `json:"oauth"`
+	JSONSchemaDialect string `json:"jsonSchemaDialect"`
+	Limits            struct {
+		MaxRequestBytes int64 `json:"maxRequestBytes"`
+		MaxResultBytes  int   `json:"maxResultBytes"`
+	} `json:"limits"`
+	Cache struct {
+		TTLMs      int    `json:"ttlMs"`
+		CacheScope string `json:"cacheScope"`
+	} `json:"cache"`
+	Tools map[string]struct {
+		Input       string            `json:"input"`
+		Output      string            `json:"output"`
+		Error       string            `json:"error"`
+		Mapping     map[string]string `json:"mapping"`
+		Annotations map[string]bool   `json:"annotations"`
+	} `json:"tools"`
+	// Errors maps each public tool error code to its fixed message.
+	Errors map[string]string `json:"errors"`
+}
+
+// LoadProfile decodes profile.json from dir.
+func LoadProfile(dir fs.FS) (Profile, error) {
+	var p Profile
+	err := readJSON(dir, "profile.json", &p)
+	return p, err
+}
+
+// Schema returns the raw bytes of a schema file named by the profile.
+func Schema(dir fs.FS, name string) (json.RawMessage, error) {
+	b, err := fs.ReadFile(dir, name)
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(b) {
+		return nil, fmt.Errorf("%s: invalid JSON", name)
+	}
+	return b, nil
+}
+
+func readJSON(dir fs.FS, name string, v any) error {
+	b, err := fs.ReadFile(dir, name)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, v); err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	return nil
+}

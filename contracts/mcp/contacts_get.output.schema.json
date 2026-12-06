@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "contactId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 36
+    },
+    "displayName": { "type": "string" },
+    "email": {
+      "type": "string",
+      "description": "Present only when the caller's effective authority includes contacts:read-sensitive; otherwise omitted (never null or masked)."
+    }
+  },
+  "required": ["contactId", "displayName"],
+  "additionalProperties": false
+}

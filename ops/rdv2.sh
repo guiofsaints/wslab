@@ -340,6 +340,7 @@ cmd_check() {
     set +e; (set -e; "$@"); rc=$?; set -e
     ((rc == 0)) || failed+=("$name")
   }
+  step "contracts" cmd_check_contracts
   step "Go formatting" check_gofmt
   step "go vet" go vet ./...
   step "golangci-lint" docker run --rm -v "$ROOT:/src" -v "$(go env GOMODCACHE):/go/pkg/mod:ro" -w /src \
@@ -348,7 +349,7 @@ cmd_check() {
   # run but is compiled and linted here, so its findings cannot hide behind
   # the untagged result.
   step "golangci-lint (tagged tests)" docker run --rm -v "$ROOT:/src" -v "$(go env GOMODCACHE):/go/pkg/mod:ro" -w /src \
-    -e GOFLAGS=-mod=mod -e GOPROXY=off -e GOTOOLCHAIN=local "$GOLANGCI_IMAGE" golangci-lint run --build-tags entry,integration,smoke ./tests/...
+    -e GOFLAGS=-mod=mod -e GOPROXY=off -e GOTOOLCHAIN=local "$GOLANGCI_IMAGE" golangci-lint run --build-tags entry,integration,smoke,mcp ./tests/...
   step "go test (unit, contract, architecture)" go test -count=1 ./...
   step "govulncheck" go run "$GOVULNCHECK_MODULE" ./...
   step "records and proposals" check_records
@@ -366,8 +367,14 @@ cmd_check() {
   fi
   echo "check: OK"
 }
+# Canonical contract gate (RDV2-WS-P03): OpenAPI policy, the MCP profile and
+# its JSON Schema 2020-12 schemas/fixtures, OpenAPI<->MCP mapping, the
+# schemas the MCP server actually publishes, and negative mutations.
+cmd_check_contracts() {
+  go test -count=1 ./contracts/ ./apps/api/internal/httpgen/ ./apps/api/internal/mcpapi/
+}
 check_gofmt() {
-  local out; out="$(gofmt -l apps capabilities internal ops database tests)"
+  local out; out="$(gofmt -l apps capabilities contracts internal ops database tests)"
   [[ -z "$out" ]] || { echo "$out"; return 1; }
 }
 check_records() {
@@ -546,6 +553,18 @@ cmd_test_entry() {
   RDV2_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" --profile tools down >/dev/null 2>&1 || true
   return "$rc"
 }
+# Real MCP client journey against the selected environment's trusted entry:
+# official SDK client, OAuth Authorization Code + PKCE S256 completed in a
+# real browser, plus the MCP negative matrix. Tokens and codes stay in process
+# memory; nothing secret is printed.
+cmd_test_mcp() {
+  prepare_runtime
+  mkdir -p "${RDV2_MCP_OUT:-$ENV_DIR/mcp}"
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="${RDV2_MCP_OUT:-$ENV_DIR/mcp}" \
+    go test -count=1 -tags mcp ./tests/mcp/ -v "$@"
+}
 cmd_test_e2e() {
   prepare_runtime
   mkdir -p "$ENV_DIR/e2e"
@@ -575,6 +594,8 @@ main() {
     check-conventions) cmd_check_conventions ;;
     test-conventions) cmd_test_conventions ;;
     check-release) cmd_check_release ;;
+    check-contracts) cmd_check_contracts ;;
+    test-mcp) cmd_test_mcp "$@" ;;
     hooks) cmd_hooks ;;
     web-boundary) cmd_web_boundary ;;
     test-integration) cmd_test_integration "$@" ;;

@@ -1,0 +1,114 @@
+{
+  "description": "Shared semantic fixtures for contacts_get (RDV2-WS-P03). The same cases are checked against the JSON Schemas, the OpenAPI Uuid/ContactView schemas and the running adapter.",
+  "inputs": [
+    {
+      "name": "valid id",
+      "arguments": { "contactId": "c0a00001-0000-4000-8000-000000000001" },
+      "valid": true
+    },
+    { "name": "missing id", "arguments": {}, "valid": false },
+    { "name": "null id", "arguments": { "contactId": null }, "valid": false },
+    { "name": "number id", "arguments": { "contactId": 42 }, "valid": false },
+    { "name": "empty id", "arguments": { "contactId": "" }, "valid": false },
+    {
+      "name": "oversized id",
+      "arguments": { "contactId": "c0a00001-0000-4000-8000-0000000000010" },
+      "valid": false
+    },
+    { "name": "malformed id", "arguments": { "contactId": "not-a-uuid" }, "valid": false },
+    {
+      "name": "uppercase id",
+      "arguments": { "contactId": "C0A00001-0000-4000-8000-000000000001" },
+      "valid": false
+    },
+    {
+      "name": "forged tenantId",
+      "arguments": {
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "tenantId": "0b000000-0000-4000-8000-00000000000b"
+      },
+      "valid": false
+    },
+    {
+      "name": "forged auth",
+      "arguments": {
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "auth": { "subject": "x" }
+      },
+      "valid": false
+    },
+    {
+      "name": "forged actions",
+      "arguments": {
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "actions": ["contacts:read-sensitive"]
+      },
+      "valid": false
+    }
+  ],
+  "outputs": [
+    {
+      "name": "without email",
+      "value": { "contactId": "c0a00001-0000-4000-8000-000000000001", "displayName": "Ada" },
+      "valid": true
+    },
+    {
+      "name": "with email",
+      "value": {
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "displayName": "Ada",
+        "email": "ada@tenant-a.rdv2.test"
+      },
+      "valid": true
+    },
+    {
+      "name": "null email",
+      "value": {
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "displayName": "Ada",
+        "email": null
+      },
+      "valid": false
+    },
+    {
+      "name": "masked email type",
+      "value": {
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "displayName": "Ada",
+        "email": false
+      },
+      "valid": false
+    },
+    {
+      "name": "missing displayName",
+      "value": { "contactId": "c0a00001-0000-4000-8000-000000000001" },
+      "valid": false
+    },
+    {
+      "name": "unexpected field",
+      "value": {
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "displayName": "Ada",
+        "tenantId": "0a000000-0000-4000-8000-00000000000a"
+      },
+      "valid": false
+    }
+  ],
+  "errors": [
+    {
+      "name": "approved error",
+      "value": { "code": "contact_not_found", "message": "Contact not found" },
+      "valid": true
+    },
+    {
+      "name": "unknown code",
+      "value": { "code": "sql_error", "message": "relation does not exist" },
+      "valid": false
+    },
+    {
+      "name": "extra detail",
+      "value": { "code": "internal_error", "message": "Internal error", "detail": "stack" },
+      "valid": false
+    }
+  ]
+}

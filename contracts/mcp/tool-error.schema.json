@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Safe tool execution error, serialized as the only text content of a CallToolResult with isError true. Never sent as structuredContent.",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "action_forbidden",
+        "contact_not_found",
+        "internal_error",
+        "invalid_request",
+        "tenant_selection_required"
+      ]
+    },
+    "message": { "type": "string", "maxLength": 64 }
+  },
+  "required": ["code", "message"],
+  "additionalProperties": false
+}

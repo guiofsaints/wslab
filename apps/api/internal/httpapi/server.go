@@ -5,6 +5,7 @@ package httpapi
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
@@ -19,6 +20,12 @@ type Server struct {
 	Verifier TokenVerifier
 	// Identity carries the P02 identity configuration and capability facade.
 	Identity Identity
+	// Mounts are exact chi route patterns served by other inbound adapters
+	// (the P03 MCP endpoint and its discovery documents). They share the
+	// recovery, no-store, access-log and tracing middleware, but not the
+	// OpenAPI authentication boundary or request validator, which apply
+	// only to contract operations; each mount enforces its own boundary.
+	Mounts map[string]http.Handler
 }
 
 var _ httpgen.StrictServerInterface = (*Server)(nil)

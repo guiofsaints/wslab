@@ -1,0 +1,54 @@
+{
+  "profile": "rdv2-mcp/1",
+  "description": "RDV2-WS-P03 MCP profile. Pinned values are enforced by contracts/contract_test.go, apps/api/internal/mcpapi and tests/mcp.",
+  "protocolVersion": "2026-07-28",
+  "transport": "streamable-http",
+  "stateless": true,
+  "responseMode": "application/json",
+  "lifecycle": "server/discover",
+  "sdk": {
+    "module": "github.com/modelcontextprotocol/go-sdk",
+    "version": "v1.9.0",
+    "lock": "go.mod"
+  },
+  "endpoint": "https://localhost:8443/mcp",
+  "protectedResourceMetadata": "https://localhost:8443/.well-known/oauth-protected-resource/mcp",
+  "oauth": {
+    "flow": "authorization_code",
+    "pkce": "S256",
+    "client": "rdv2-mcp-cli-<env> (public, pre-registered)",
+    "redirectUri": "http://127.0.0.1:8765/oauth/callback",
+    "requiredScopes": ["contacts:read"],
+    "optionalScopes": ["contacts:read-sensitive"],
+    "audience": "https://localhost:8443/mcp"
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "limits": { "maxRequestBytes": 65536, "maxResultBytes": 16384 },
+  "cache": { "ttlMs": 0, "cacheScope": "private" },
+  "tools": {
+    "contacts_get": {
+      "capability": "customer-service GetContact (public facade)",
+      "input": "contacts_get.input.schema.json",
+      "output": "contacts_get.output.schema.json",
+      "error": "tool-error.schema.json",
+      "mapping": {
+        "/properties/contactId": "contracts/http/openapi.yaml#/components/schemas/Uuid",
+        "/": "contracts/http/openapi.yaml#/components/schemas/ContactView"
+      },
+      "tenantSelector": "X-Rdv2-Tenant request header (contracts/http/openapi.yaml#/components/parameters/TenantSelector), never a tool argument",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  },
+  "errors": {
+    "action_forbidden": "Action not permitted",
+    "contact_not_found": "Contact not found",
+    "internal_error": "Internal error",
+    "invalid_request": "Invalid request",
+    "tenant_selection_required": "Tenant selection required"
+  }
+}

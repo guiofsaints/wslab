@@ -72,8 +72,8 @@ func TestDependencyRules(t *testing.T) {
 			inModule(prefix("apps")),
 		},
 		{
-			"the inbound HTTP adapter depends on ports, not on the database adapter or drivers",
-			prefix("apps/api/internal/httpapi", "apps/api/internal/httpgen"),
+			"the inbound HTTP and MCP adapters depend on ports, not on the database adapter or drivers",
+			prefix("apps/api/internal/httpapi", "apps/api/internal/httpgen", "apps/api/internal/mcpapi"),
 			func(imp string) bool {
 				return inModule(prefix("internal/platform/database"))(imp) ||
 					prefix("github.com/jackc/pgx/v5", "github.com/pressly/goose/v3", "database/sql")(imp)
@@ -98,9 +98,25 @@ func TestDependencyRules(t *testing.T) {
 			"capability domain/application/ports carry no transport, token, driver or generated types",
 			prefix("capabilities/customer-service/domain", "capabilities/customer-service/application", "capabilities/customer-service/ports"),
 			func(imp string) bool {
-				return inModule(prefix("apps", "internal/platform/database", "internal/platform/identity", "capabilities/customer-service/adapters"))(imp) ||
-					prefix("net/http", "github.com/jackc/pgx/v5", "github.com/golang-jwt/jwt/v5", "github.com/MicahParks/jwkset", "database/sql")(imp)
+				return inModule(prefix("apps", "contracts", "internal/platform/database", "internal/platform/identity", "capabilities/customer-service/adapters"))(imp) ||
+					prefix("net/http", "github.com/jackc/pgx/v5", "github.com/golang-jwt/jwt/v5", "github.com/MicahParks/jwkset", "database/sql",
+						"github.com/modelcontextprotocol/go-sdk", "github.com/google/jsonschema-go")(imp)
 			},
+		},
+		{
+			"the MCP adapter does not route through the HTTP adapter (both consume the capability facade)",
+			prefix("apps/api/internal/mcpapi"),
+			inModule(prefix("apps/api/internal/httpapi", "apps/api/internal/httpgen")),
+		},
+		{
+			"the HTTP adapter does not depend on the MCP adapter",
+			prefix("apps/api/internal/httpapi", "apps/api/internal/httpgen"),
+			inModule(prefix("apps/api/internal/mcpapi")),
+		},
+		{
+			"the MCP SDK is confined to the MCP adapter, the composition root and tests",
+			not(prefix("apps/api/internal/mcpapi", "apps/api/cmd/api", "tests")),
+			prefix("github.com/modelcontextprotocol/go-sdk"),
 		},
 		{
 			"a capability's application package never imports its public facade",

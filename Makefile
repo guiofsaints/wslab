@@ -13,7 +13,7 @@ export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEA
 
 RUN := ./ops/rdv2.sh
 
-.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check build up migrate seed status smoke test-integration test-entry test-e2e logs down
+.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e logs down
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
@@ -51,7 +51,10 @@ test-conventions: ## Convention gate fixtures in isolated temporary repositories
 check-release: ## RELEASE_VERSION=vX.Y.Z[-rc.N] [RELEASE_DESCRIPTOR=f PUBLICATION_READY=1]: read-only release policy check
 	@$(RUN) check-release
 
-check: ## Go fmt/vet/lint/tests/vuln, JS/TS format/lint/types, records, boundaries, generated drift, conventions
+check-contracts: ## OpenAPI + MCP profile, JSON Schema 2020-12 schemas, fixtures, mapping, published-schema and negative-mutation checks
+	@$(RUN) check-contracts
+
+check: ## Contracts, Go fmt/vet/lint/tests/vuln, JS/TS format/lint/types, records, boundaries, generated drift, conventions
 	@$(RUN) check
 
 build: ## Build api, web and entry runtime images from declared inputs (records source identity; no publication)
@@ -63,7 +66,7 @@ up: ## ENV=<id>: start the selected stack, run the serialized migration, wait fo
 migrate: ## ENV=<id>: apply ordered migrations to the positively validated target (no automatic rollback)
 	@$(RUN) migrate
 
-seed: ## ENV=<id> [SEED_FOREIGN=1]: reconcile owned identity fixtures (realm, client, 4 users, memberships, contacts; SEED_FOREIGN=1 adds the A09 identity-only foreign realm); idempotent
+seed: ## ENV=<id> [SEED_FOREIGN=1]: reconcile owned identity fixtures (realm, browser + MCP clients, MCP scopes, 4 users, memberships, contacts; SEED_FOREIGN=1 adds the A09 identity-only foreign realm); idempotent
 	@$(RUN) seed
 
 status: ## ENV=<id>: show services and non-sensitive environment/release/schema identity
@@ -77,6 +80,9 @@ test-integration: ## ENV=<id>: database/schema/lock/ownership tests on task-owne
 
 test-entry: ## ENV=<id>: entry header-policy check (built entry image + echo upstream, separate test project)
 	@$(RUN) test-entry
+
+test-mcp: ## ENV=<id>: real MCP client journey (OAuth Code+PKCE in a real browser, discover, tools) and the MCP negative matrix
+	@$(RUN) test-mcp
 
 test-e2e: ## ENV=<id>: real browser against the production images with TLS verification enabled
 	@$(RUN) test-e2e

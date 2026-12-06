@@ -15,6 +15,8 @@ COPY apps/api apps/api
 COPY internal internal
 COPY capabilities capabilities
 COPY database database
+# Canonical MCP contract files embedded by the MCP adapter (RDV2-WS-P03).
+COPY contracts contracts
 ARG RELEASE_ID
 ARG SOURCE_REVISION
 ARG SOURCE_STATE

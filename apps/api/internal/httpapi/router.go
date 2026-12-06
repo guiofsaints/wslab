@@ -30,9 +30,10 @@ const (
 	codeInternal         = "internal_error"
 )
 
-// reservedPrefixes belong to future adapters (MCP P03, discovery P03) or are
-// deliberately closed at the API (Keycloak's master realm and admin console,
-// which the entry never forwards to Keycloak). They return a 404 problem.
+// reservedPrefixes are deliberately closed at the API: unknown paths under
+// the MCP endpoint and well-known namespace (only the exact P03 mounts are
+// served) and Keycloak's master realm and admin console, which the entry
+// never forwards to Keycloak. They return a 404 problem, never Next HTML.
 var reservedPrefixes = []string{"/mcp", "/auth", "/.well-known"}
 
 // NewRouter builds the HTTP handler. The OTel handler wraps everything so
@@ -54,6 +55,9 @@ func NewRouter(s *Server, logger *slog.Logger) (http.Handler, error) {
 	r.NotFound(notFound)
 	r.MethodNotAllowed(methodNotAllowed)
 	r.Use(authenticate(protectedOperations(spec), s.Verifier, s.Identity.Config.Realm))
+	for pattern, h := range s.Mounts {
+		r.Handle(pattern, h)
+	}
 
 	validator := nethttpmiddleware.OapiRequestValidatorWithOptions(spec, &nethttpmiddleware.Options{
 		// Bearer tokens are verified by authenticate before validation; the

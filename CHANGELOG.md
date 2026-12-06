@@ -17,11 +17,16 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - Server-owned tenancy (`rdv2_tenancy`) with memberships, actions (`contacts:read`, `contacts:read-sensitive`) and record scope (`all`, `assigned`), decided from current PostgreSQL state on every request.
 - First reference capability `customer-service` with the shared `GetContact` facade and `GET /api/v1/contacts/{contactId}`; contract `0.2.0` adds `GET /api/v1/auth/config` (public) and `GET /api/v1/me`.
 - Browser sign-in with keycloak-js 26.2.5 (tokens in memory only), current subject, memberships and a contact read on the status page.
+- Real MCP endpoint (RDV2-WS-P03): `POST https://localhost:8443/mcp` serves the single read-only tool `contacts_get` over the official MCP Go SDK 1.9.0 (protocol `2026-07-28`, stateless Streamable HTTP with JSON responses, `server/discover`), backed by the same `customer-service` facade and policy as `GET /api/v1/contacts/{contactId}`. Protected-resource metadata at `/.well-known/oauth-protected-resource/mcp` and an RFC 8414 alias of the selected realm's metadata; RFC 6750 challenges (`invalid_token`, `insufficient_scope`); exact-origin check; bounded request and result sizes (the 1 MiB edge ceiling answers `/mcp` with `application/problem+json`); empty, private, non-cached tool lists for callers without effective read authority.
+- MCP identity (RDV2-WS-P03): per-environment public client `rdv2-mcp-cli-<env>` (Authorization Code + PKCE S256 only, exact loopback redirect `http://127.0.0.1:8765/oauth/callback`, no secret, no offline access), a dedicated audience mapper for `https://localhost:8443/mcp`, and the optional client scopes `contacts:read` / `contacts:read-sensitive`. MCP effective actions are database membership ∩ client allowlist ∩ token scopes. `make seed` reconciles and reads them back; browser client and realm defaults are unchanged.
+- Canonical MCP contract under `contracts/mcp/` (profile, JSON Schema 2020-12 input/output/error schemas, shared fixtures) and `make check-contracts` (part of `make check`): OpenAPI policy, OpenAPI↔MCP mapping, fixtures and representative violations that must fail; the server publishes exactly these schemas.
+- `make test-mcp ENV=<id>`: real SDK client journey (token-free start, discovery, browser login with PKCE through the loopback callback, discover/list/call) and the MCP negative/parity matrix; `ops/evidence/p03-evidence.sh <env-id>` records the P03 acceptance procedure.
 - Repository conventions (RDV2-WS-P02): `CONTRIBUTING.md`, this changelog, ADR-0014, commitlint with the project rules, `make check-conventions`, `make test-conventions`, `make check-release`, `make hooks`, and a validation-only `repository-conventions` CI workflow.
 
 ### Changed
 
-- `make check` also compiles and lints the build-tagged Go test code (`entry`, `integration`, `smoke`) with the pinned golangci-lint, and runs the web unit tests (RDV2-WS-P02-A).
+- `make check` also compiles and lints the build-tagged Go test code (`entry`, `integration`, `smoke`) with the pinned golangci-lint, and runs the web unit tests (RDV2-WS-P02-A). RDV2-WS-P03 adds the `mcp` tag and the contract checks.
+- Environment records gain `identity.mcpClientId`, `mcpResource` and `mcpRedirectUri` (validated; required for implemented local records) and the `/mcp` and discovery routes replace the reserved MCP placeholders (RDV2-WS-P03).
 
 ### Fixed
 
