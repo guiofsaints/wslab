@@ -1,0 +1,29 @@
+### 2026-12-06T16:18:48-0300 $ make status
+NAME                                        IMAGE                                                                                                                  COMMAND                  SERVICE             CREATED              STATUS                        PORTS
+rdv2-local-p03-verify-api-1                 rdv2-api:local-8ea507e66d48                                                                                            "/usr/local/bin/api"     api                 About a minute ago   Up About a minute (healthy)   8080/tcp
+rdv2-local-p03-verify-dispatcher-1          rdv2-worker:local-8ea507e66d48                                                                                         "/usr/local/bin/disp…"   dispatcher          52 seconds ago       Up 52 seconds (healthy)       
+rdv2-local-p03-verify-entry-1               rdv2-entry:local-8ea507e66d48                                                                                          "/docker-entrypoint.…"   entry               About a minute ago   Up About a minute (healthy)   8080/tcp, 127.0.0.1:8443->8443/tcp
+rdv2-local-p03-verify-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3                       "/bin/bash -c 'expor…"   keycloak            About a minute ago   Up About a minute (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-local-p03-verify-otel-collector-1      otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f   "/otelcol-contrib --…"   otel-collector      About a minute ago   Up About a minute             4317-4318/tcp, 55679/tcp
+rdv2-local-p03-verify-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5                       "docker-entrypoint.s…"   postgres            About a minute ago   Up About a minute (healthy)   5432/tcp
+rdv2-local-p03-verify-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670                       "sh -c 'export POSTG…"   temporal            58 seconds ago       Up 58 seconds (healthy)       
+rdv2-local-p03-verify-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06                      "docker-entrypoint.s…"   temporal-postgres   About a minute ago   Up About a minute (healthy)   5432/tcp
+rdv2-local-p03-verify-web-1                 rdv2-web:local-8ea507e66d48                                                                                            "docker-entrypoint.s…"   web                 About a minute ago   Up About a minute (healthy)   3000/tcp
+rdv2-local-p03-verify-worker-1              rdv2-worker:local-8ea507e66d48                                                                                         "/usr/local/bin/work…"   worker              52 seconds ago       Up 52 seconds (healthy)       
+build: release local-8ea507e66d48 from refs/heads/feat/rdv2-ws-p04-durable-journey at 7aaa9c367f9b920feee98832ba60eec40caeb32a (clean)
+{
+  "component": "api",
+  "configVersion": "2026-12-06.3",
+  "contractVersion": "0.3.0",
+  "environmentId": "local-p03-verify",
+  "environmentKind": "local",
+  "imageId": "sha256:e96502ca95f549c8d9f6674a3d4cb6ef3080d86373b5ff6773a72443449070c5",
+  "releaseId": "local-8ea507e66d48",
+  "runtimeTarget": "local",
+  "schemaVersion": 3,
+  "sourceContentDigest": "sha256:8ea507e66d480815bb91af24e8a5248c399777223724ca0f30818ebf6862b6bd",
+  "sourceRevision": "7aaa9c367f9b920feee98832ba60eec40caeb32a",
+  "sourceState": "clean"
+}
+{"environmentId":"local-p03-verify","expectedSchemaVersion":3,"observedSchemaVersion":3,"status":"ready"}
+### exit=0

@@ -1,0 +1,3 @@
+### 2026-12-06T19:44:19+00:00 ops/evidence/p04-evidence.sh local-p04-verify --self-test
+self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter rejects a changed P03 row
+### exit=0

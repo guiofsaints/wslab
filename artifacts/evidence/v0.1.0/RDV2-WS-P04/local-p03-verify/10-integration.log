@@ -1,0 +1,64 @@
+### 2026-12-06T16:25:16-0300 $ make test-integration
+ Container rdv2-local-p03-verify-postgres-1 Running 
+ Container rdv2-local-p03-verify-postgres-1 Waiting 
+ Container rdv2-local-p03-verify-postgres-1 Healthy 
+ Container rdv2-local-p03-verify-tester-run-fa37cc1fa1d4 Creating 
+ Container rdv2-local-p03-verify-tester-run-fa37cc1fa1d4 Created 
+=== RUN   TestContactPolicyAgainstPostgres
+    authorization_test.go:121: fixture matrix verified on rdv2_it_8403efe30bca
+--- PASS: TestContactPolicyAgainstPostgres (0.21s)
+=== RUN   TestPolicyChangeAppliesToSameToken
+--- PASS: TestPolicyChangeAppliesToSameToken (0.21s)
+=== RUN   TestSingleConnectionPoolReuse
+--- PASS: TestSingleConnectionPoolReuse (0.19s)
+=== RUN   TestRuntimePrincipalIsReadOnlyForTheSlice
+--- PASS: TestRuntimePrincipalIsReadOnlyForTheSlice (0.19s)
+=== RUN   TestIdentityDatabaseIsolation
+--- PASS: TestIdentityDatabaseIsolation (0.01s)
+=== RUN   TestRequestAtomicityAndIdempotency
+--- PASS: TestRequestAtomicityAndIdempotency (0.31s)
+=== RUN   TestPreparationProposalAndBudgets
+--- PASS: TestPreparationProposalAndBudgets (0.28s)
+=== RUN   TestDecisionAuthorityAtomicityAndConflicts
+--- PASS: TestDecisionAuthorityAtomicityAndConflicts (0.33s)
+=== RUN   TestDeadlineArbitration
+--- PASS: TestDeadlineArbitration (3.81s)
+=== RUN   TestEffectUniquenessAndCurrentAuthority
+--- PASS: TestEffectUniquenessAndCurrentAuthority (0.31s)
+=== RUN   TestFutureDueTimeIsNotEarly
+--- PASS: TestFutureDueTimeIsNotEarly (0.23s)
+=== RUN   TestForgedReferenceIsRefused
+--- PASS: TestForgedReferenceIsRefused (0.20s)
+=== RUN   TestDecisionBindingIsPerExecution
+--- PASS: TestDecisionBindingIsPerExecution (0.24s)
+=== RUN   TestFreshInitializationThenNoopRerun
+    migration_test.go:95: fresh applied=[1 2 3] version=3; rerun applied=[]
+--- PASS: TestFreshInitializationThenNoopRerun (0.21s)
+=== RUN   TestOverlappingMigratorsSerializeOnLock
+    migration_test.go:151: runner 0: applied=[] lock_waited=3.418s
+    migration_test.go:151: runner 1: applied=[1 2 3] lock_waited=1ms
+    migration_test.go:151: runner 2: applied=[] lock_waited=5.027s
+    migration_test.go:151: runner 3: applied=[] lock_waited=1.81s
+    migration_test.go:163: contention observed: 3 of 4 runners waited >= 1.5s; total 6.556s; migration applied once
+--- PASS: TestOverlappingMigratorsSerializeOnLock (6.63s)
+=== RUN   TestLockAcquisitionIsBounded
+--- PASS: TestLockAcquisitionIsBounded (1.09s)
+=== RUN   TestForeignEnvironmentRejectedBeforeMutation
+--- PASS: TestForeignEnvironmentRejectedBeforeMutation (0.33s)
+=== RUN   TestPreexistingDatabaseIsNotAdopted
+--- PASS: TestPreexistingDatabaseIsNotAdopted (0.20s)
+=== RUN   TestOutboxLeaseFencingAndBudget
+--- PASS: TestOutboxLeaseFencingAndBudget (2.76s)
+=== RUN   TestReadinessReflectsSchemaAndOwnership
+    readiness_test.go:39: absent schema: ready=false reason="schema_absent" observed=0 expected=3
+    readiness_test.go:44: migrated and owned: ready=true reason="" observed=3 expected=3
+    readiness_test.go:45: foreign environment: ready=false reason="ownership_mismatch" observed=3 expected=3
+    readiness_test.go:46: build expects newer schema: ready=false reason="schema_incompatible" observed=3 expected=4
+    readiness_test.go:54: ownership missing: ready=false reason="ownership_missing" observed=0 expected=3
+    readiness_test.go:59: recovered: ready=true reason="" observed=3 expected=3
+--- PASS: TestReadinessReflectsSchemaAndOwnership (0.25s)
+=== RUN   TestReadinessBoundedWhenDatabaseUnavailable
+--- PASS: TestReadinessBoundedWhenDatabaseUnavailable (0.00s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/integration	17.979s
+### exit=0

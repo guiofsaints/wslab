@@ -1,0 +1,21 @@
+[1m==>[0m Go modules (locked by go.sum)
+all modules verified
+[1m==>[0m pnpm workspace (frozen lockfile)
+Scope: all 5 workspace projects
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+Done in 684ms using pnpm v10.34.9
+[1m==>[0m generated local secret postgres_superuser_password for local-p03-verify (not printed)
+[1m==>[0m generated local secret migrator_password for local-p03-verify (not printed)
+[1m==>[0m generated local secret app_runtime_password for local-p03-verify (not printed)
+[1m==>[0m generated local secret keycloak_db_password for local-p03-verify (not printed)
+[1m==>[0m generated local secret keycloak_bootstrap_secret for local-p03-verify (not printed)
+[1m==>[0m generated fixture password for tenant-a-operator in local-p03-verify (not printed)
+[1m==>[0m generated fixture password for tenant-a-viewer in local-p03-verify (not printed)
+[1m==>[0m generated fixture password for tenant-b-operator in local-p03-verify (not printed)
+[1m==>[0m generated fixture password for multi-tenant-operator in local-p03-verify (not printed)
+[1m==>[0m generated fixture password for foreign-operator in local-p03-verify (not printed)
+[1m==>[0m materialized instance record /tmp/p04-p03base/artifacts/private/environments/local-p03-verify/instance.env
+bootstrap: done. Existing secrets and certificates were not overwritten.
+Trust (explicit, changes OS/browser trust stores; run once): make trust

@@ -1,0 +1,12 @@
+2026-12-06T19:36:51Z TestWorkflowAExpiryStart: P04-A12 expiry execution reached awaiting_approval; no decision will be sent (checked by TestWorkflowZRealExpiry)
+2026-12-06T19:37:10Z TestWorkflowApprovalWaitRestart: P04-A13 worker killed and replaced while awaiting_approval: same run/proposal/deadline/budget; approval after a past due time -> one effect after the decision; one engine run
+2026-12-06T19:37:30Z TestWorkflowScheduledEngineRestart: P04-A14 scheduled execution survived worker replacement and an engine restart with no early effect
+2026-12-06T19:38:53Z TestWorkflowScheduledEngineRestart: P04-A14 completed at the original due time (effect >= dueAt), one effect, same run
+2026-12-06T19:38:57Z TestWorkflowRedeliveryAfterCompletion: P04-A05/A06 start+decision redelivered after completion: delivered idempotently; still succeeded, one effect, one run, no new events
+2026-12-06T19:39:59Z TestWorkflowDatabaseOutageReconcile: P04-A15 database outage outlasted completion/failure-recording retries: run WORKFLOW_EXECUTION_STATUS_FAILED, application projection still `scheduled` (unreconciled), no effect
+2026-12-06T19:40:04Z TestWorkflowDatabaseOutageReconcile: P04-A15 reconcile-execution: first {"executionId":"60767808-c9d2-402d-ab11-4c0f07596911","state":"failed","engine":"WORKFLOW_EXECUTION_STATUS_FAILED","action":"recorded_workflow_finalization_failed"}; second {"executionId":"60767808-c9d2-402d-ab11-4c0f07596911","state":"not_open","engine":"unchecked","action":"none"}; failed/workflow_finalization_failed, no effect, same run/budget, one run
+2026-12-06T19:40:06Z TestWorkflowHistoryReplayAndSentinels: P04-A18 real history of the approved execution (33901 bytes) replayed with the final workflow code
+2026-12-06T19:40:07Z TestWorkflowHistoryReplayAndSentinels: P04-A21 9 needles (instruction sentinel + 8 environment secrets) scanned in history, service logs and telemetry: 0 found; control: sentinel present in its owning table
+2026-12-06T19:40:08Z TestWorkflowIsolation: P04-A19 api -> temporal:7233 / temporal-postgres:5432 refused; worker -> own temporal:7233 connected
+2026-12-06T19:40:18Z TestWorkflowIsolation: P04-A19 worker of local-p04-verify -> peer rdv2-local-p03-verify engine/engine-db/app-db by resolved address: all refused; positive control from the peer network connected
+2026-12-06T19:41:53Z TestWorkflowZRealExpiry: P04-A12 real 300-second window (no accelerated clock) ended `expired` after the deadline; zero effect, no decision; late approval refused
