@@ -11,6 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
 )
@@ -108,5 +112,43 @@ func TestContainerProbeRequiresLoopback(t *testing.T) {
 	r.RemoteAddr = "172.18.0.7:41000" // the entry container
 	if IsContainerProbe(r) {
 		t.Fatal("non-loopback caller could suppress tracing")
+	}
+}
+
+// A query string (where a client may misplace a credential) never reaches
+// span attributes, while the application still sees the original query.
+func TestQueryStringsStayOutOfSpans(t *testing.T) {
+	rec := tracetest.NewSpanRecorder()
+	prev := otel.GetTracerProvider()
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(rec)))
+	t.Cleanup(func() { otel.SetTracerProvider(prev) })
+
+	var seen string
+	srv := &Server{
+		Version: httpgen.VersionInfo{Component: "api", EnvironmentId: "local-test"}, Readiness: fakeReadiness{readiness.Result{}},
+		Verifier: fakeVerifier{}, Identity: testIdentity(),
+		Mounts: map[string]http.Handler{"/mcp": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			seen = r.URL.RawQuery + "|" + r.RequestURI
+			w.WriteHeader(http.StatusNoContent)
+		})},
+	}
+	h, err := NewRouter(srv, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/mcp?access_token=SECRET-IN-QUERY&x=1", nil))
+	if seen != "access_token=SECRET-IN-QUERY&x=1|/mcp?access_token=SECRET-IN-QUERY&x=1" {
+		t.Fatalf("application saw %q", seen)
+	}
+	spans := rec.Ended()
+	if len(spans) == 0 {
+		t.Fatal("no span recorded")
+	}
+	for _, s := range spans {
+		for _, a := range s.Attributes() {
+			if strings.Contains(a.Value.String(), "SECRET-IN-QUERY") {
+				t.Fatalf("query reached span attribute %s", a.Key)
+			}
+		}
 	}
 }

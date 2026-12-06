@@ -30,6 +30,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Fixed
 
+- API telemetry (RDV2-WS-P03): request query strings are no longer recorded in HTTP span attributes (`url.query`), so a credential a client misplaces in a URL cannot reach traces; the application still receives the query unchanged.
 - Browser sign-out (RDV2-WS-P02-A): the RP-initiated logout is sent as a POST, so the ID token hint is never part of a URL that the entry, browser history or proxies can log; the local session ends before the remote request, and the temporary logout form and its values are removed when the page survives.
 - Browser session lifecycle (RDV2-WS-P02-A): a token refresh or initialization that completes after sign-out or session end can no longer leave tokens in the retired keycloak-js adapter or affect a newer session.
 - Release checks (RDV2-WS-P02-A): a prepared stable release (declared in `release.prepared` with its frozen section) now passes `make check-conventions` and `make check-release` before its tag exists, while undeclared untagged sections and tag reuse still fail; versions follow SemVer precedence including the release-candidate number (`rc.9` < `rc.10` < stable).

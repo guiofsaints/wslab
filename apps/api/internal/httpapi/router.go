@@ -88,10 +88,39 @@ func NewRouter(s *Server, logger *slog.Logger) (http.Handler, error) {
 		},
 	})
 
-	return otelhttp.NewHandler(r, "http.server",
+	traced := otelhttp.NewHandler(restoreQuery(r), "http.server",
 		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string { return r.Method }),
 		otelhttp.WithFilter(func(r *http.Request) bool { return !IsContainerProbe(r) }),
-	), nil
+	)
+	return hideQueryFromTelemetry(traced), nil
+}
+
+type originalRequestKey struct{}
+
+// hideQueryFromTelemetry keeps query strings out of span attributes
+// (url.query / http.target): a client can misplace a credential there even
+// though bearer tokens are accepted only from the Authorization header.
+// restoreQuery gives the application the original query again.
+func hideQueryFromTelemetry(traced http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery == "" && !strings.Contains(r.RequestURI, "?") {
+			traced.ServeHTTP(w, r)
+			return
+		}
+		scrubbed := r.Clone(context.WithValue(r.Context(), originalRequestKey{}, r))
+		scrubbed.URL.RawQuery, scrubbed.URL.ForceQuery = "", false
+		scrubbed.RequestURI = scrubbed.URL.EscapedPath()
+		traced.ServeHTTP(w, scrubbed)
+	})
+}
+
+func restoreQuery(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if orig, ok := r.Context().Value(originalRequestKey{}).(*http.Request); ok {
+			r.URL.RawQuery, r.URL.ForceQuery, r.RequestURI = orig.URL.RawQuery, orig.URL.ForceQuery, orig.RequestURI
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // ContainerProbeHeader marks the in-container healthcheck so its periodic
