@@ -43,7 +43,7 @@ Local image IDs for release `local-5fdcbc95e40b` differ between the two builds o
 | --- | --- | --- | --- |
 | P02-A01 | verified | preflight, baseline `304864c` | `preflight/01-refs-and-remote.log`, `preflight/02-owner-clone-readonly.log` (C01) |
 | P02-A02 | verified | conventions on the six P02 commits | 4 corrections + helper validated by hooks, `make check-conventions`, CI (C02) |
-| P02-A03 | implemented; server-side enforcement blocked (plan) | 18 fixtures, hooks, CI | G03 fixtures and event inputs; `remote/01-remote-state-readback.log`: rulesets 403 "Upgrade to GitHub Pro", branch protection 403 for the integration, `main.protected=false` (C08, C13) |
+| P02-A03 | implemented; server-side enforcement deferred (owner decision 2026-12-06; plan) | 18 fixtures, hooks, CI | G03 fixtures and event inputs; `remote/01-remote-state-readback.log`: rulesets 403 "Upgrade to GitHub Pro", branch protection 403 for the integration, `main.protected=false` (C08, C13) |
 | P02-A04 | verified | release fixtures (reopened by G01/G02) | G01/G02 fixtures 25/25; no tag or release created (C06, C07) |
 | P02-A05 | verified | provisioning, seed twice, restart | `runtime/local-dev/02`, `10`; first upgrade transcript `runtime/local-closeout-upgrade/` (C11) |
 | P02-A06 | verified | discovery/JWKS, entry headers | `runtime/*/03`, `05`, `07` |
@@ -59,7 +59,9 @@ Local image IDs for release `local-5fdcbc95e40b` differ between the two builds o
 | P02-A16 | verified | rotation, outage, recovery | `runtime/*/08-e2e.log` (`evidence.spec.ts`) |
 | P02-A17 | verified | trace context, redaction 0 | `runtime/*/09`, `11`; outage-logout entry log scan (C03) |
 | P02-A18 | verified | `717cd5f`: run 47622916705 exit 0 | hosted [run 47629333594](https://github.com/guiofsaints/rdv2-lab/actions/runs/47629333594) on `1b6d40c`, `make_check_exit=0`, `No vulnerabilities found.` (`external-check/P02-A-make-check-job-146017988000.log`) (C12) |
-| P02-A19 | implemented | P02 documents | CONTRIBUTING, ADR-0009/0013/0014 amendments, playbooks, identity docs, CHANGELOG `Unreleased`, this index, status, report (C14); owner review pending |
+| P02-A19 | verified | P02 documents | CONTRIBUTING, ADR-0009/0013/0014 amendments, playbooks, identity docs, CHANGELOG `Unreleased`, this index, status, report (C14); owner accepted the increment for integration 2026-12-06 |
+
+**Integration (2026-12-06).** Owner request: integrate into `main`; GitHub Pro deferred. [PR #1](https://github.com/guiofsaints/rdv2-lab/pull/1) check green on `471170f` ([run 47631348094](https://github.com/guiofsaints/rdv2-lab/actions/runs/47631348094), `EVENT_NAME=pull_request`, `BASE_REF=304864c`); `main` fast-forwarded `304864c..471170f` with a normal push, so `main` holds the same tested SHAs (GitHub's rebase button would have recreated them); PR #1 reports `merged`; `main` push check green ([run 47631528809](https://github.com/guiofsaints/rdv2-lab/actions/runs/47631528809), `BEFORE_REF=304864c`). Evidence: `remote/02-main-integration.log`, `external-check/P02-A-pr1-conventions-job-146024375844.log`, `external-check/P02-A-main-push-conventions-job-146024962157.log`. **P02 status: `verified`**, with server-side enforcement of A03 `deferred` by the owner.
 
 **P02-A acceptance.**
 
@@ -77,9 +79,9 @@ Local image IDs for release `local-5fdcbc95e40b` differ between the two builds o
 | C10 | verified | W01 rows above |
 | C11 | verified (reconstructed fixture) | `runtime/local-closeout-upgrade/` |
 | C12 | verified | hosted [run 47629333594](https://github.com/guiofsaints/rdv2-lab/actions/runs/47629333594) on `1b6d40c`, `make_check_exit=0`, `No vulnerabilities found.` (`external-check/P02-A-make-check-job-146017988000.log`); runtime rows above |
-| C13 | settings verified; enforcement blocked (plan) | `remote/01-remote-state-readback.log` |
-| C14 | implemented | reviewed diff `717cd5f..HEAD` |
-| C15 | implemented | report; P03 not started |
+| C13 | settings verified; enforcement deferred (owner decision) | `remote/01-remote-state-readback.log`, `remote/02-main-integration.log` |
+| C14 | verified | reviewed diff `717cd5f..HEAD`; owner integration request 2026-12-06 |
+| C15 | verified | report; P03 not started |
 
 Corrections to the historical P02 report (kept unchanged as history): its sixth commit is `717cd5f` (not "(seguinte)"); the verifier requires `exp` and validates `nbf`/`iat` when present (not "requires `exp`/`nbf`/`iat`"); its Windows checkout line was an observation at that time, re-inspected read-only on 2026-12-06 (`preflight/02-owner-clone-readonly.log`: `feat/rdv2-ws-p02-identity-authorization` at `717cd5f`, clean).
 

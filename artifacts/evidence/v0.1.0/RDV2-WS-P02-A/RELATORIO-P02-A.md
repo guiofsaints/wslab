@@ -1,12 +1,12 @@
 # Relatório RDV2-WS-P02-A — correção dos defeitos restantes do P02 e fechamento da verificação
 
-Data: 2026-12-06 (America/Sao_Paulo). Repositório privado `guiofsaints/rdv2-lab` (`github:1485075807`).
+Data: 2026-12-06 (America/Sao_Paulo). Atualizado às 06:10 com a integração em `main` e o adiamento do plano Pro. Repositório privado `guiofsaints/rdv2-lab` (`github:1485075807`).
 
 ## Resumo
 
 Os oito achados da revisão (F01–F03, G01–G04, W01) foram reproduzidos, corrigidos e verificados. O `make check` completo passou no código corrigido `1b6d40c` em runner hospedado do GitHub ([run 47629333594](https://github.com/guiofsaints/rdv2-lab/actions/runs/47629333594), `make_check_exit=0`, `No vulnerabilities found.`). A bateria de runtime passou em 12 de 12 etapas no `local-dev` retido e no `local-closeout` atualizado. A primeira atualização P01→P02 sobre armazenamento retido agora tem transcrição completa, numa fixture reconstruída e identificada como tal.
 
-**Estado do P02: `implemented`, ainda não `verified`.** Só falta a proteção do lado do servidor (parte do A03). Ela exige um plano do GitHub que este repositório privado não tem. Nada foi integrado em `main`, nenhuma tag ou release foi criada e o P03 não foi iniciado.
+**Estado do P02: `verified`.** A pedido seu, o P02 e as correções foram integrados em `main` pelo [PR #1](https://github.com/guiofsaints/rdv2-lab/pull/1), que agora aponta para `471170f`. A proteção do lado do servidor (parte do A03) ficou `deferred` por decisão sua: o plano Pro fica para depois. Nenhuma tag ou release foi criada e o P03 não foi iniciado.
 
 ## 1. Branch, head e caminhos alterados
 
@@ -83,7 +83,7 @@ Nenhum achado foi refutado.
 | --- | --- | --- | --- |
 | A01 | verified | preflight, base `304864c` | preflight novo; clone do Windows inspecionado só para leitura |
 | A02 | verified | convenções nos 6 commits do P02 | 4 correções e o helper validados por hooks, `make check-conventions` e CI |
-| A03 | implemented; proteção no servidor bloqueada (plano) | 18 fixtures, hooks, CI | fixtures G03 e entradas do evento; rulesets 403 (plano), proteção 403, `main.protected=false` |
+| A03 | implemented; proteção no servidor `deferred` (sua decisão, plano Pro depois) | 18 fixtures, hooks, CI | fixtures G03 e entradas do evento; rulesets 403 (plano), proteção 403, `main.protected=false` |
 | A04 | verified | fixtures de release (reabertas por G01/G02) | G01/G02 25/25 |
 | A05 | verified | provisionamento, seed duas vezes, restart | rerun no `local-dev`; primeira atualização em fixture reconstruída |
 | A06 | verified | discovery/JWKS, cabeçalhos da entrada | rerun em dois ambientes |
@@ -99,30 +99,37 @@ Nenhum achado foi refutado.
 | A16 | verified | rotação, queda e recuperação | rerun |
 | A17 | verified | trace context, redação 0 | rerun e varredura dos logs da entrada no logout com queda |
 | A18 | verified | `717cd5f`: run 47622916705 exit 0 | `1b6d40c`: run 47629333594 exit 0 |
-| A19 | implemented | documentos do P02 | documentos desta correção; falta sua revisão |
+| A19 | verified | documentos do P02 | documentos desta correção; você aceitou o incremento ao pedir a integração |
 
 Aceite P02-A:
 
 | Itens | Estado |
 | --- | --- |
 | C01–C12 | verified. C11 em fixture reconstruída: armazenamento criado aqui pela release P01, não um volume anterior ao P02 |
-| C13 | Configurações conferidas; proteção bloqueada pelo plano |
-| C14, C15 | implemented; aguardam sua revisão |
+| C13 | Configurações conferidas; proteção `deferred` por sua decisão |
+| C14, C15 | verified |
 
 Detalhes e caminhos de cada evidência: [índice de evidências](../../../../docs/execution/evidence-index.md#rdv2-ws-p02-a-local-2026-12-06).
 
-## 5. Estado remoto (relido em 2026-12-06 08:44 UTC)
+## 5. Estado remoto e integração em `main`
+
+**Como integrei.** Abri o [PR #1](https://github.com/guiofsaints/rdv2-lab/pull/1) do branch de correção para `main`. Esperei o check `repository-conventions` passar no head do PR ([run 47631348094](https://github.com/guiofsaints/rdv2-lab/actions/runs/47631348094)). Depois avancei `main` por fast-forward, de `304864c` para `471170f`, com um push normal, sem force. O GitHub marcou o PR como `merged`. O check do push em `main` também passou ([run 47631528809](https://github.com/guiofsaints/rdv2-lab/actions/runs/47631528809)).
+
+Não usei o botão "Rebase and merge" porque ele recria todos os commits com SHAs novos. Isso desligaria a evidência dos commits testados (`1b6d40c` e os demais). O fast-forward mantém em `main` exatamente os SHAs verificados, em histórico linear, sem nenhum merge commit. O push foi feito com a credencial do GitHub desta sessão, por isso aparece como seu.
+
+**Estado relido depois da integração (2026-12-06 09:10 UTC):**
 
 - O repositório é privado.
-- `main` é a branch padrão, em `304864c`.
+- `main` é a branch padrão, em `471170f`, e contém P01, P02 e P02-A.
 - `allow_merge_commit=false`, `allow_squash_merge=false`, `allow_rebase_merge=true`.
 - `main.protected=false`.
 - A API de rulesets e a de regras da branch respondem 403 "Upgrade to GitHub Pro or make this repository public".
 - A API de proteção de branch responde 403 "Resource not accessible by integration".
-- Não há tags nem PRs.
-- Branches: `main`, `p01/local-foundation`, `verification/p01-check-4ade523`, `feat/rdv2-ws-p02-identity-authorization`, `ci/rdv2-ws-p02-fixed-source-check`, `fix/rdv2-ws-p02-a-closeout-corrections` e `ci/rdv2-ws-p02-a-corrected-source-check`.
+- Não há tags. Há o PR #1, integrado.
 
-Nada foi alterado nas configurações. O único passo que depende de você para o A03 é um plano elegível, ou uma decisão registrada de aceitar a lacuna. Mudar a visibilidade ou comprar um plano não foi autorizado e não foi feito.
+Nenhuma configuração foi alterada. A proteção no servidor (check obrigatório, histórico linear forçado, bloqueio de force push) continua inativa até o plano Pro. Enquanto isso vale a regra do CONTRIBUTING: quem integra confere o check verde no head do PR e no push em `main`, como fiz aqui.
+
+Este commit de documentação entra em `main` pelo mesmo caminho, num segundo PR.
 
 ## 6. Documentação, ADRs, skills e CHANGELOG
 
@@ -152,14 +159,12 @@ Nada foi alterado nas configurações. O único passo que depende de você para 
 | `tests/e2e/test-results/` | Saída do Playwright (ignorada pelo Git) | 8 KB |
 | Imagens locais antigas `rdv2-*` (releases anteriores e sem tag) | Builds intermediários | parte dos 1,6 GB recuperáveis |
 | Branches auxiliares remotas `ci/rdv2-ws-p02-fixed-source-check` e `ci/rdv2-ws-p02-a-corrected-source-check` | Workflows de checagem única | — |
+| Branches remotas `feat/rdv2-ws-p02-identity-authorization` e `fix/rdv2-ws-p02-a-closeout-corrections` | Já contidas em `main`; podem ser apagadas ou congeladas como históricas | — |
 
 O artifact hospedado `P02-A-make-check-1b6d40c` expira em 14 dias. O log do job já está guardado em `external-check/`.
 
 ## 8. Próxima ação permitida
 
-1. Você revisa a branch `fix/rdv2-ws-p02-a-closeout-corrections` e este relatório.
-2. Você decide sobre a integração do P02 em `main` (rebase, depois da revisão). Ela não foi feita aqui.
-3. Você decide sobre a proteção remota: um plano elegível, ou aceitar a lacuna do A03 com registro.
-4. Você decide sobre a limpeza da seção 7.
-
-Com a decisão do A03 registrada, o P02 pode passar a `verified`. O P03 não foi iniciado e só começa com um novo pedido seu.
+1. Decidir sobre a limpeza da seção 7.
+2. Quando quiser, pedir o refinamento do P03. Ele não foi iniciado.
+3. Mais tarde, com o plano Pro, ativar `repository-conventions` como check obrigatório em `main`, com histórico linear e bloqueio de force push e de exclusão.

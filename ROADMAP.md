@@ -25,6 +25,8 @@ The foundation includes Go ports and adapters, a pnpm/Next.js web workspace, lan
 
 **Update 2026-12-05 (-03:00), RDV2-WS-P02:** identity, authorization and the first reference capability are `implemented` locally with evidence for every product criterion (fresh and retained storage); P02 is not `verified` until the `govulncheck` sub-check passes on an unrestricted network and remote enforcement of the conventions is activated or accepted as a recorded gap. `main` still does not exist. P03 has not started. See [status](docs/execution/status.md).
 
+**Update 2026-12-06 (-03:00), RDV2-WS-P02-A:** the review findings were corrected and P02 is `verified`: complete `make check` on the corrected source (run 47629333594), runtime evidence on retained and upgraded storage, and the owner deferred server-side enforcement of the conventions (GitHub Pro later). `main` exists and holds P01, P02 and P02-A (`471170f`, PR #1). P03 has not started.
+
 ## 2. Guided Engineering agreement
 
 For this project, Guided Engineering is an evidence-driven delivery process with explicit context, decisions, bounded prompts, implementation, verification, and review. It is a project working convention, not a claim of compliance with an external certification or methodology.
