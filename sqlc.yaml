@@ -11,3 +11,15 @@ sql:
         out: internal/platform/database/dbgen
         sql_package: pgx/v5
         emit_methods_with_db_argument: false
+  # Capability-owned SQL stays in the capability's adapter boundary.
+  - engine: postgresql
+    schema:
+      - database/sqlc/goose_version_table.sql
+      - database/migrations
+    queries: capabilities/customer-service/adapters/postgres/queries.sql
+    gen:
+      go:
+        package: sqlcgen
+        out: capabilities/customer-service/adapters/postgres/sqlcgen
+        sql_package: pgx/v5
+        emit_methods_with_db_argument: false

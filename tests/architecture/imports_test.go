@@ -95,6 +95,34 @@ func TestDependencyRules(t *testing.T) {
 			prefix("go.opentelemetry.io/otel/exporters"),
 		},
 		{
+			"capability domain/application/ports carry no transport, token, driver or generated types",
+			prefix("capabilities/customer-service/domain", "capabilities/customer-service/application", "capabilities/customer-service/ports"),
+			func(imp string) bool {
+				return inModule(prefix("apps", "internal/platform/database", "internal/platform/identity", "capabilities/customer-service/adapters"))(imp) ||
+					prefix("net/http", "github.com/jackc/pgx/v5", "github.com/golang-jwt/jwt/v5", "github.com/MicahParks/jwkset", "database/sql")(imp)
+			},
+		},
+		{
+			"a capability's application package never imports its public facade",
+			prefix("capabilities/customer-service/application", "capabilities/customer-service/domain", "capabilities/customer-service/ports"),
+			func(imp string) bool { return imp == module+"/capabilities/customer-service" },
+		},
+		{
+			"capability-generated SQL access is private to the capability's postgres adapter",
+			not(prefix("capabilities/customer-service/adapters/postgres")),
+			inModule(prefix("capabilities/customer-service/adapters/postgres/sqlcgen")),
+		},
+		{
+			"adapters reach a capability only through its public facade",
+			prefix("apps"),
+			inModule(prefix("capabilities/customer-service/application", "capabilities/customer-service/domain")),
+		},
+		{
+			"the shared authorization context is pure",
+			prefix("internal/platform/authz"),
+			func(imp string) bool { return strings.Contains(imp, ".") },
+		},
+		{
 			"test support is not linked into commands or adapters",
 			not(prefix("tests", "internal/platform/testsupport")),
 			inModule(prefix("internal/platform/testsupport")),

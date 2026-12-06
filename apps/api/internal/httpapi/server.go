@@ -1,5 +1,5 @@
 // Package httpapi is the inbound HTTP adapter: it implements the generated
-// strict server interface for the operational endpoints and owns routing,
+// strict server interface for the operational, identity and capability endpoints and owns routing,
 // RFC 9457 errors, request validation and cache headers.
 package httpapi
 
@@ -15,6 +15,10 @@ type Server struct {
 	Version    httpgen.VersionInfo
 	Readiness  readiness.Checker
 	OnNotReady func(ctx context.Context, r readiness.Result)
+	// Verifier authenticates protected operations (required).
+	Verifier TokenVerifier
+	// Identity carries the P02 identity configuration and capability facade.
+	Identity Identity
 }
 
 var _ httpgen.StrictServerInterface = (*Server)(nil)

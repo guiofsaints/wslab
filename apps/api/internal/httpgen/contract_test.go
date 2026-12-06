@@ -38,13 +38,42 @@ func TestContractProfile(t *testing.T) {
 	if doc.Info.Version == "" {
 		t.Fatal("info.version is the contract version and must be set")
 	}
-	want := []string{"/health/live", "/health/ready", "/version"}
+	// P01 operational endpoints plus the P02 identity and first capability
+	// operations. Anything else is out of scope until a later prompt.
+	want := []string{"/api/v1/auth/config", "/api/v1/contacts/{contactId}", "/api/v1/me", "/health/live", "/health/ready", "/version"}
+	// Only these operations are public; every other operation must require
+	// the bearer scheme (no global default that could silently cover them).
+	public := map[string]bool{"/api/v1/auth/config": true, "/health/live": true, "/health/ready": true, "/version": true}
+	if len(doc.Security) != 0 {
+		t.Error("no global security default: each operation declares its own requirement")
+	}
+	if ss := doc.Components.SecuritySchemes["bearerAuth"]; ss == nil || ss.Value.Type != "http" || ss.Value.Scheme != "bearer" {
+		t.Error("components.securitySchemes.bearerAuth must be an http bearer scheme")
+	}
 	var got []string
 	for path, item := range doc.Paths.Map() {
 		got = append(got, path)
 		for method, op := range item.Operations() {
 			if method != http.MethodGet {
-				t.Errorf("%s %s: P01 exposes read-only operational endpoints only", method, path)
+				t.Errorf("%s %s: P01/P02 expose read-only endpoints only", method, path)
+			}
+			bearer := op.Security != nil && len(*op.Security) == 1 && len((*op.Security)[0]["bearerAuth"]) == 0 && (*op.Security)[0]["bearerAuth"] != nil
+			if public[path] {
+				if path == "/api/v1/auth/config" && (op.Security == nil || len(*op.Security) != 0) {
+					t.Errorf("%s %s: must declare security: [] explicitly", method, path)
+				}
+				if op.Security != nil && len(*op.Security) != 0 {
+					t.Errorf("%s %s: public operation must not require credentials", method, path)
+				}
+			} else {
+				if !bearer {
+					t.Errorf("%s %s: protected operation must require exactly bearerAuth", method, path)
+				}
+				for _, code := range []string{"401", "503"} {
+					if op.Responses.Value(code) == nil {
+						t.Errorf("%s %s: protected operation must document %s", method, path, code)
+					}
+				}
 			}
 			if op.OperationID == "" {
 				t.Errorf("%s %s: missing operationId", method, path)
@@ -64,7 +93,7 @@ func TestContractProfile(t *testing.T) {
 	}
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
-		t.Fatalf("paths %v, want %v (business endpoints are out of P01 scope)", got, want)
+		t.Fatalf("paths %v, want %v (other business endpoints are out of P02 scope)", got, want)
 	}
 	for name, s := range doc.Components.Schemas {
 		// Problem stays open: RFC 9457 allows extension members, and

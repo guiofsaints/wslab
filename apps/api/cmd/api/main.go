@@ -15,7 +15,12 @@ import (
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/config"
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi"
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
+	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/telemetry"
 )
@@ -110,7 +115,47 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	id := cfg.Env.Isolation.Identity
+	if id.Status != "implemented" {
+		return errors.New("environment identity is not implemented; P02 requires a realm")
+	}
+	caFile := os.Getenv("RDV2_IDENTITY_CA_FILE")
+	if caFile == "" {
+		return errors.New("RDV2_IDENTITY_CA_FILE is required")
+	}
+	// No network request here: keys are fetched lazily, so the API starts
+	// (and reports readiness) independently of Keycloak.
+	verifier, err := identity.NewVerifier(identity.VerifierConfig{
+		Issuer:      id.Issuer,
+		Audience:    id.APIAudience,
+		ClientIDs:   []string{id.BrowserClientID},
+		JWKSURL:     id.JWKSConnection,
+		CAFile:      caFile,
+		Leeway:      identity.DefaultLeeway,
+		HTTPTimeout: 3 * time.Second,
+	})
+	if err != nil {
+		return err
+	}
+	authority := authz.Authority{Source: database.Memberships{Pool: pool}}
 	srv := &httpapi.Server{
+		Verifier: verifier,
+		Identity: httpapi.Identity{
+			Config: httpgen.AuthConfig{
+				EnvironmentId: cfg.Env.ID,
+				ServerUrl:     cfg.Env.Runtime.Entry + environment.KeycloakPublicPath,
+				Realm:         id.Realm,
+				Issuer:        id.Issuer,
+				ClientId:      id.BrowserClientID,
+				ApiAudience:   id.APIAudience,
+			},
+			Memberships: authority,
+			Contacts:    customerservice.New(authority, postgres.Contacts{Pool: pool}),
+			// The browser client may exercise at most the contact read actions;
+			// tenant grants are intersected with this bound on every call.
+			UpperBounds: map[string][]string{id.BrowserClientID: {authz.ActionContactsRead, authz.ActionContactsReadSensitive}},
+			Logger:      logger,
+		},
 		Version: httpgen.VersionInfo{
 			Component:           component,
 			EnvironmentId:       cfg.Env.ID,

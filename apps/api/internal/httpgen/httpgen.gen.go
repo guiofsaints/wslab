@@ -19,6 +19,24 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for Action.
+const (
+	ContactsRead          Action = "contacts:read"
+	ContactsReadSensitive Action = "contacts:read-sensitive"
+)
+
+// Valid indicates whether the value is a known member of the Action enum.
+func (e Action) Valid() bool {
+	switch e {
+	case ContactsRead:
+		return true
+	case ContactsReadSensitive:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LivenessStatus.
 const (
 	Live LivenessStatus = "live"
@@ -139,6 +157,37 @@ func (e VersionInfoSourceState) Valid() bool {
 	}
 }
 
+// Action defines model for Action.
+type Action string
+
+// AuthConfig defines model for AuthConfig.
+type AuthConfig struct {
+	// ApiAudience Audience the API requires, `rdv2-api-<environmentId>`.
+	ApiAudience string `json:"apiAudience"`
+
+	// ClientId Public browser client, `rdv2-web-<environmentId>`.
+	ClientId      string        `json:"clientId"`
+	EnvironmentId EnvironmentId `json:"environmentId"`
+
+	// Issuer Canonical issuer expected in access tokens.
+	Issuer string `json:"issuer"`
+
+	// Realm Environment realm, `rdv2-<environmentId>`.
+	Realm string `json:"realm"`
+
+	// ServerUrl Public Keycloak base URL, for example `https://localhost:8443/auth`.
+	ServerUrl string `json:"serverUrl"`
+}
+
+// ContactView defines model for ContactView.
+type ContactView struct {
+	ContactId   Uuid   `json:"contactId"`
+	DisplayName string `json:"displayName"`
+
+	// Email Present only for callers holding `contacts:read-sensitive`; otherwise omitted (never null).
+	Email *string `json:"email,omitempty"`
+}
+
 // EnvironmentId defines model for EnvironmentId.
 type EnvironmentId = string
 
@@ -149,6 +198,21 @@ type Liveness struct {
 
 // LivenessStatus defines model for Liveness.Status.
 type LivenessStatus string
+
+// Me defines model for Me.
+type Me struct {
+	Memberships      []Membership `json:"memberships"`
+	SelectedTenantId *Uuid        `json:"selectedTenantId"`
+
+	// SubjectId Verified token subject of the environment realm.
+	SubjectId string `json:"subjectId"`
+}
+
+// Membership defines model for Membership.
+type Membership struct {
+	Actions  []Action `json:"actions"`
+	TenantId Uuid     `json:"tenantId"`
+}
 
 // NotReadyProblem defines model for NotReadyProblem.
 type NotReadyProblem struct {
@@ -190,6 +254,9 @@ type Readiness struct {
 
 // ReadinessStatus defines model for Readiness.Status.
 type ReadinessStatus string
+
+// Uuid defines model for Uuid.
+type Uuid = string
 
 // VersionInfo defines model for VersionInfo.
 type VersionInfo struct {
@@ -233,8 +300,41 @@ type VersionInfoRuntimeTarget string
 // VersionInfoSourceState `dirty` and `unborn` mean the commit alone does not identify the built source; see `sourceContentDigest`.
 type VersionInfoSourceState string
 
+// TenantSelector defines model for TenantSelector.
+type TenantSelector = Uuid
+
+// BadRequest RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type BadRequest = Problem
+
+// IdentityUnavailable RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type IdentityUnavailable = Problem
+
+// Unauthorized RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type Unauthorized = Problem
+
+// GetContactParams defines parameters for GetContact.
+type GetContactParams struct {
+	// XRdv2Tenant Optional selector among the caller's own active memberships. Never grants authority.
+	XRdv2Tenant *TenantSelector `json:"X-Rdv2-Tenant,omitempty"`
+}
+
+// GetMeParams defines parameters for GetMe.
+type GetMeParams struct {
+	// XRdv2Tenant Optional selector among the caller's own active memberships. Never grants authority.
+	XRdv2Tenant *TenantSelector `json:"X-Rdv2-Tenant,omitempty"`
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetAuthConfig Public identity configuration of the selected environment
+	// (GET /api/v1/auth/config)
+	GetAuthConfig(w http.ResponseWriter, r *http.Request)
+	// GetContact Read one synthetic contact visible to the caller
+	// (GET /api/v1/contacts/{contactId})
+	GetContact(w http.ResponseWriter, r *http.Request, contactId Uuid, params GetContactParams)
+	// GetMe Verified subject and current active memberships
+	// (GET /api/v1/me)
+	GetMe(w http.ResponseWriter, r *http.Request, params GetMeParams)
 	// GetLiveness Process liveness
 	// (GET /health/live)
 	GetLiveness(w http.ResponseWriter, r *http.Request)
@@ -248,6 +348,24 @@ type ServerInterface interface {
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
+
+// GetAuthConfig Public identity configuration of the selected environment
+// (GET /api/v1/auth/config)
+func (_ Unimplemented) GetAuthConfig(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetContact Read one synthetic contact visible to the caller
+// (GET /api/v1/contacts/{contactId})
+func (_ Unimplemented) GetContact(w http.ResponseWriter, r *http.Request, contactId Uuid, params GetContactParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMe Verified subject and current active memberships
+// (GET /api/v1/me)
+func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request, params GetMeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // GetLiveness Process liveness
 // (GET /health/live)
@@ -275,6 +393,111 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetAuthConfig operation middleware
+func (siw *ServerInterfaceWrapper) GetAuthConfig(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAuthConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContact operation middleware
+func (siw *ServerInterfaceWrapper) GetContact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "contactId" -------------
+	var contactId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "contactId", chi.URLParam(r, "contactId"), &contactId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "contactId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetContactParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Rdv2-Tenant" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Rdv2-Tenant")]; found {
+		var XRdv2Tenant TenantSelector
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Rdv2-Tenant", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Rdv2-Tenant", valueList[0], &XRdv2Tenant, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Rdv2-Tenant", Err: err})
+			return
+		}
+
+		params.XRdv2Tenant = &XRdv2Tenant
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContact(w, r, contactId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMe operation middleware
+func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMeParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Rdv2-Tenant" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Rdv2-Tenant")]; found {
+		var XRdv2Tenant TenantSelector
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Rdv2-Tenant", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Rdv2-Tenant", valueList[0], &XRdv2Tenant, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Rdv2-Tenant", Err: err})
+			return
+		}
+
+		params.XRdv2Tenant = &XRdv2Tenant
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMe(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetLiveness operation middleware
 func (siw *ServerInterfaceWrapper) GetLiveness(w http.ResponseWriter, r *http.Request) {
@@ -441,11 +664,471 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/version", wrapper.GetVersion)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/auth/config", wrapper.GetAuthConfig)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/me", wrapper.GetMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/contacts/{contactId}", wrapper.GetContact)
+	})
 
 	return r
 }
 
+type BadRequestResponseHeaders struct {
+	CacheControl *string
+}
+type BadRequestApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers BadRequestResponseHeaders
+}
+
+type IdentityUnavailableResponseHeaders struct {
+	CacheControl *string
+}
+type IdentityUnavailableApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers IdentityUnavailableResponseHeaders
+}
+
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type UnauthorizedResponseHeaders struct {
+	CacheControl    *string
+	WWWAuthenticate *string
+}
+type UnauthorizedApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers UnauthorizedResponseHeaders
+}
+
+type GetAuthConfigRequestObject struct {
+}
+
+type GetAuthConfigResponseObject interface {
+	VisitGetAuthConfigResponse(w http.ResponseWriter) error
+}
+
+type GetAuthConfig200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetAuthConfig200JSONResponse struct {
+	Body    AuthConfig
+	Headers GetAuthConfig200ResponseHeaders
+}
+
+func (response GetAuthConfig200JSONResponse) VisitGetAuthConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthConfigdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAuthConfigdefaultApplicationProblemPlusJSONResponse) VisitGetAuthConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactRequestObject struct {
+	ContactId Uuid `json:"contactId"`
+	Params    GetContactParams
+}
+
+type GetContactResponseObject interface {
+	VisitGetContactResponse(w http.ResponseWriter) error
+}
+
+type GetContact200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetContact200JSONResponse struct {
+	Body    ContactView
+	Headers GetContact200ResponseHeaders
+}
+
+func (response GetContact200JSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContact400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetContact400ApplicationProblemPlusJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContact401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetContact401ApplicationProblemPlusJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContact403ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetContact403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetContact403ResponseHeaders
+}
+
+func (response GetContact403ApplicationProblemPlusJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContact404ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetContact404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetContact404ResponseHeaders
+}
+
+func (response GetContact404ApplicationProblemPlusJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContact503ApplicationProblemPlusJSONResponse struct {
+	IdentityUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetContact503ApplicationProblemPlusJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetContactdefaultApplicationProblemPlusJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMeRequestObject struct {
+	Params GetMeParams
+}
+
+type GetMeResponseObject interface {
+	VisitGetMeResponse(w http.ResponseWriter) error
+}
+
+type GetMe200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetMe200JSONResponse struct {
+	Body    Me
+	Headers GetMe200ResponseHeaders
+}
+
+func (response GetMe200JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMe400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetMe400ApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMe401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetMe401ApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMe403ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetMe403ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers GetMe403ResponseHeaders
+}
+
+func (response GetMe403ApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMe503ApplicationProblemPlusJSONResponse struct {
+	IdentityUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetMe503ApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetMedefaultApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetLivenessRequestObject struct {
 }
@@ -641,6 +1324,15 @@ func (response GetVersiondefaultApplicationProblemPlusJSONResponse) VisitGetVers
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetAuthConfig Public identity configuration of the selected environment
+	// (GET /api/v1/auth/config)
+	GetAuthConfig(ctx context.Context, request GetAuthConfigRequestObject) (GetAuthConfigResponseObject, error)
+	// GetContact Read one synthetic contact visible to the caller
+	// (GET /api/v1/contacts/{contactId})
+	GetContact(ctx context.Context, request GetContactRequestObject) (GetContactResponseObject, error)
+	// GetMe Verified subject and current active memberships
+	// (GET /api/v1/me)
+	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
 	// GetLiveness Process liveness
 	// (GET /health/live)
 	GetLiveness(ctx context.Context, request GetLivenessRequestObject) (GetLivenessResponseObject, error)
@@ -692,6 +1384,83 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetAuthConfig operation middleware
+func (sh *strictHandler) GetAuthConfig(w http.ResponseWriter, r *http.Request) {
+	var request GetAuthConfigRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAuthConfig(ctx, request.(GetAuthConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAuthConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAuthConfigResponseObject); ok {
+		if err := validResponse.VisitGetAuthConfigResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetContact operation middleware
+func (sh *strictHandler) GetContact(w http.ResponseWriter, r *http.Request, contactId Uuid, params GetContactParams) {
+	var request GetContactRequestObject
+
+	request.ContactId = contactId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetContact(ctx, request.(GetContactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContactResponseObject); ok {
+		if err := validResponse.VisitGetContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMe operation middleware
+func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request, params GetMeParams) {
+	var request GetMeRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMe(ctx, request.(GetMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMe")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMeResponseObject); ok {
+		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // GetLiveness operation middleware
@@ -771,41 +1540,75 @@ func (sh *strictHandler) GetVersion(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

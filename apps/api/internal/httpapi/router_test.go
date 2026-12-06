@@ -24,6 +24,8 @@ func newTestRouter(t *testing.T, res readiness.Result) http.Handler {
 	srv := &Server{
 		Version:   httpgen.VersionInfo{Component: "api", EnvironmentId: "local-test"},
 		Readiness: fakeReadiness{res},
+		Verifier:  fakeVerifier{},
+		Identity:  testIdentity(),
 	}
 	h, err := NewRouter(srv, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {

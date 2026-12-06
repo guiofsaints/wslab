@@ -69,6 +69,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public identity configuration of the selected environment
+         * @description Public operational endpoint used by the browser to initialize the
+         *     Keycloak adapter at runtime, so one web image serves every
+         *     environment. Derived from the validated server configuration. Never
+         *     contains internal connection URLs, credentials, signing material or
+         *     administration settings.
+         */
+        get: operations["getAuthConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verified subject and current active memberships
+         * @description Returns the verified subject, every current active membership with
+         *     its effective actions, and the selected tenant: the `X-Rdv2-Tenant`
+         *     selector when it names one of the caller's memberships, otherwise
+         *     the sole membership, otherwise `null` (zero or several). An
+         *     authenticated subject without memberships receives an empty
+         *     self-view. Actions are presentation hints; every operation enforces
+         *     them again.
+         */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{contactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one synthetic contact visible to the caller
+         * @description Requires the `contacts:read` action in the selected membership.
+         *     `email` is present only with `contacts:read-sensitive`; otherwise the
+         *     property is omitted (never null or masked). With an `assigned`
+         *     record scope only contacts assigned to the caller are visible.
+         *     Without a selector the sole active membership is used; several
+         *     memberships require `X-Rdv2-Tenant` (`400
+         *     tenant_selection_required`). A missing contact, a contact of another
+         *     tenant, an unassigned record, no active membership and an
+         *     unauthorized selector all return the same `404 contact_not_found`.
+         */
+        get: operations["getContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -133,8 +211,72 @@ export interface components {
             /** @description Local container image ID observed at start time, when supplied by the runtime. Not a registry digest. */
             imageId?: string | null;
         };
+        Uuid: string;
+        /** @enum {string} */
+        Action: "contacts:read" | "contacts:read-sensitive";
+        AuthConfig: {
+            environmentId: components["schemas"]["EnvironmentId"];
+            /** @description Public Keycloak base URL, for example `https://localhost:8443/auth`. */
+            serverUrl: string;
+            /** @description Environment realm, `rdv2-<environmentId>`. */
+            realm: string;
+            /** @description Canonical issuer expected in access tokens. */
+            issuer: string;
+            /** @description Public browser client, `rdv2-web-<environmentId>`. */
+            clientId: string;
+            /** @description Audience the API requires, `rdv2-api-<environmentId>`. */
+            apiAudience: string;
+        };
+        Membership: {
+            tenantId: components["schemas"]["Uuid"];
+            actions: components["schemas"]["Action"][];
+        };
+        Me: {
+            /** @description Verified token subject of the environment realm. */
+            subjectId: string;
+            memberships: components["schemas"]["Membership"][];
+            selectedTenantId: components["schemas"]["Uuid"] | null;
+        };
+        ContactView: {
+            contactId: components["schemas"]["Uuid"];
+            displayName: string;
+            /** @description Present only for callers holding `contacts:read-sensitive`; otherwise omitted (never null). */
+            email?: string;
+        };
     };
     responses: {
+        /** @description `invalid_request` (malformed wire input) or `tenant_selection_required`. */
+        BadRequest: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `unauthenticated` (no bearer credentials) or `invalid_token`. */
+        Unauthorized: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                /** @description RFC 6750 Bearer challenge; `error="invalid_token"` only when a token was presented. */
+                "WWW-Authenticate"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `identity_unavailable`: the trusted signing keys could not be obtained; no data is returned. */
+        IdentityUnavailable: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description RFC 9457 Problem Details with a stable machine-readable code. */
         Problem: {
             headers: {
@@ -145,7 +287,10 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description Optional selector among the caller's own active memberships. Never grants authority. */
+        TenantSelector: components["schemas"]["Uuid"];
+    };
     requestBodies: never;
     headers: {
         /** @description Always `no-store` for dynamic operational responses. */
@@ -228,6 +373,116 @@ export interface operations {
                     "application/json": components["schemas"]["VersionInfo"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAuthConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identity configuration of this environment. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfig"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional selector among the caller's own active memberships. Never grants authority. */
+                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Self-view of the caller. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `tenant_forbidden`: the selector does not name an active membership of the caller (existence of the tenant is not revealed). */
+            403: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            503: components["responses"]["IdentityUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getContact: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional selector among the caller's own active memberships. Never grants authority. */
+                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+            };
+            path: {
+                contactId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The authorized projection of the contact. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `action_forbidden`: the selected membership lacks `contacts:read`; returned before any record-specific lookup. */
+            403: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `contact_not_found`: one indistinguishable representation for absent and inaccessible contacts. */
+            404: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            503: components["responses"]["IdentityUnavailable"];
             default: components["responses"]["Problem"];
         };
     };

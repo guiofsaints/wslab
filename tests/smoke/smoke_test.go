@@ -148,8 +148,8 @@ func TestVersionMatchesBuildAndEnvironmentRecord(t *testing.T) {
 		"sourceState":         s.build["RDV2_SOURCE_STATE"],
 		"sourceContentDigest": s.build["RDV2_SOURCE_CONTENT_DIGEST"],
 		"imageId":             s.build["RDV2_API_IMAGE_ID"],
-		"contractVersion":     "0.1.0",
-		"schemaVersion":       float64(1),
+		"contractVersion":     "0.2.0",
+		"schemaVersion":       float64(2),
 	}
 	if rev := s.build["RDV2_SOURCE_REVISION"]; rev != "" {
 		want["sourceRevision"] = rev
@@ -194,17 +194,20 @@ func assertProblem(t *testing.T, resp *http.Response, body []byte, code string) 
 func TestReservedAndUnknownAPIRoutes(t *testing.T) {
 	s := load(t)
 	for path, code := range map[string]string{
-		"/api":                                  "not_found",
-		"/api/":                                 "not_found",
-		"/api/contacts":                         "not_found",
-		"/health/unknown":                       "not_found",
-		"/mcp":                                  "reserved_route_not_implemented",
-		"/mcp/":                                 "reserved_route_not_implemented",
-		"/mcp/tools":                            "reserved_route_not_implemented",
-		"/auth":                                 "reserved_route_not_implemented",
-		"/auth/callback":                        "reserved_route_not_implemented",
-		"/.well-known/oauth-protected-resource": "reserved_route_not_implemented",
-		"/.well-known/oauth-authorization-server": "reserved_route_not_implemented",
+		"/api":            "not_found",
+		"/api/":           "not_found",
+		"/api/contacts":   "not_found",
+		"/health/unknown": "not_found",
+		"/mcp":            "reserved_route_not_implemented",
+		"/mcp/":           "reserved_route_not_implemented",
+		"/mcp/tools":      "reserved_route_not_implemented",
+		"/auth":           "reserved_route_not_implemented",
+		"/auth/callback":  "reserved_route_not_implemented",
+		// Keycloak administration and the master realm are never published.
+		"/auth/admin/": "reserved_route_not_implemented",
+		"/auth/realms/master/.well-known/openid-configuration": "reserved_route_not_implemented",
+		"/.well-known/oauth-protected-resource":                "reserved_route_not_implemented",
+		"/.well-known/oauth-authorization-server":              "reserved_route_not_implemented",
 	} {
 		resp, body := s.do(t, http.MethodGet, path, http.Header{"Accept": {"text/html"}})
 		if resp.StatusCode != http.StatusNotFound {

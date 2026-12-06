@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -29,13 +30,17 @@ const (
 	codeInternal         = "internal_error"
 )
 
-// reservedPrefixes belong to future adapters (MCP P03, identity P02,
-// discovery P02/P03). Until implemented they return a deliberate 404 problem.
+// reservedPrefixes belong to future adapters (MCP P03, discovery P03) or are
+// deliberately closed at the API (Keycloak's master realm and admin console,
+// which the entry never forwards to Keycloak). They return a 404 problem.
 var reservedPrefixes = []string{"/mcp", "/auth", "/.well-known"}
 
 // NewRouter builds the HTTP handler. The OTel handler wraps everything so
 // incoming W3C traceparent headers become parents of the server span.
 func NewRouter(s *Server, logger *slog.Logger) (http.Handler, error) {
+	if s.Verifier == nil {
+		return nil, errors.New("httpapi: token verifier is required")
+	}
 	spec, err := httpgen.GetSpec()
 	if err != nil {
 		return nil, err
@@ -48,9 +53,12 @@ func NewRouter(s *Server, logger *slog.Logger) (http.Handler, error) {
 	r.Use(accessLog(logger))
 	r.NotFound(notFound)
 	r.MethodNotAllowed(methodNotAllowed)
+	r.Use(authenticate(protectedOperations(spec), s.Verifier, s.Identity.Config.Realm))
 
 	validator := nethttpmiddleware.OapiRequestValidatorWithOptions(spec, &nethttpmiddleware.Options{
-		Options: openapi3filter.Options{MultiError: false},
+		// Bearer tokens are verified by authenticate before validation; the
+		// validator only checks that the declared scheme was satisfied.
+		Options: openapi3filter.Options{MultiError: false, AuthenticationFunc: openapi3filter.NoopAuthenticationFunc},
 		ErrorHandlerWithOpts: func(_ context.Context, _ error, w http.ResponseWriter, _ *http.Request, o nethttpmiddleware.ErrorHandlerOpts) {
 			status := o.StatusCode
 			if status < 400 || status > 499 {
@@ -156,9 +164,11 @@ func writeProblem(w http.ResponseWriter, status int, code, title string, headers
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(httpgen.Problem{
-		Type:   "urn:rdv2:problem:" + strings.ReplaceAll(code, "_", "-"),
+		Type:   problemType(code),
 		Title:  title,
 		Status: status,
 		Code:   code,
 	})
 }
+
+func problemType(code string) string { return "urn:rdv2:problem:" + strings.ReplaceAll(code, "_", "-") }

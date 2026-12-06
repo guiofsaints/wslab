@@ -1,21 +1,37 @@
 openapi: 3.0.3
 info:
-  title: RDV2 operational HTTP API
-  version: 0.1.0
+  title: RDV2 HTTP API
+  version: 0.2.0
   description: |
-    Canonical operational HTTP contract for the RDV2 foundation (P01).
-    Only implemented operational endpoints are published here. Business
-    operations are added by later prompts together with their ADR-declared
-    authorization, idempotency and status rules.
+    Canonical HTTP contract for the RDV2 foundation. P01 published the
+    operational endpoints; RDV2-WS-P02 adds the public identity
+    configuration, the authenticated self-view and the first authorized
+    business read (`GET /api/v1/contacts/{contactId}`). Only implemented
+    operations are published here.
+
+    Authentication (P02): protected operations require an OAuth 2.0 bearer
+    access token in the `Authorization` header (RFC 6750), issued by the
+    selected environment's Keycloak realm for the environment's API
+    audience. Tokens in query strings or cookies and ID tokens are never
+    accepted. Missing or invalid credentials return `401` with a
+    `WWW-Authenticate: Bearer` challenge (`error="invalid_token"` when a
+    token was presented); `503` `identity_unavailable` means the token could
+    not be validated because the trusted key source is unavailable. Product
+    tenant membership, actions and record scope are decided by the server
+    from current PostgreSQL state, never from token claims or headers.
+    `X-Rdv2-Tenant` is only a selector among the caller's own memberships.
+    An inaccessible and an absent contact share one `404 contact_not_found`
+    representation (content non-disclosure, not constant time).
 
     Profile (see ADR-0005 amendment): HTTP semantics follow RFC 9110.
     Successful responses use `application/json`; errors use RFC 9457
     Problem Details (`application/problem+json`) with a stable `code`.
     Every operation is GET-only; other methods return `405` with an
-    `Allow: GET` header. Dynamic operational responses carry
-    `Cache-Control: no-store`. These endpoints are deliberately
-    unauthenticated, expose no user data or secrets, and are reachable
-    only through the private loopback entry.
+    `Allow: GET` header. Every response, including errors, carries
+    `Cache-Control: no-store`. The operational endpoints and
+    `/api/v1/auth/config` are deliberately unauthenticated, expose no user
+    data or secrets, and are reachable only through the private loopback
+    entry.
 servers:
   - url: /
 paths:
@@ -89,7 +105,153 @@ paths:
                 $ref: "#/components/schemas/VersionInfo"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/auth/config:
+    get:
+      operationId: getAuthConfig
+      summary: Public identity configuration of the selected environment
+      description: |
+        Public operational endpoint used by the browser to initialize the
+        Keycloak adapter at runtime, so one web image serves every
+        environment. Derived from the validated server configuration. Never
+        contains internal connection URLs, credentials, signing material or
+        administration settings.
+      tags: [identity]
+      security: []
+      responses:
+        "200":
+          description: Identity configuration of this environment.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthConfig"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/me:
+    get:
+      operationId: getMe
+      summary: Verified subject and current active memberships
+      description: |
+        Returns the verified subject, every current active membership with
+        its effective actions, and the selected tenant: the `X-Rdv2-Tenant`
+        selector when it names one of the caller's memberships, otherwise
+        the sole membership, otherwise `null` (zero or several). An
+        authenticated subject without memberships receives an empty
+        self-view. Actions are presentation hints; every operation enforces
+        them again.
+      tags: [identity]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TenantSelector"
+      responses:
+        "200":
+          description: Self-view of the caller.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`tenant_forbidden`: the selector does not name an active membership of the caller (existence of the tenant is not revealed)."
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/IdentityUnavailable"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/contacts/{contactId}:
+    get:
+      operationId: getContact
+      summary: Read one synthetic contact visible to the caller
+      description: |
+        Requires the `contacts:read` action in the selected membership.
+        `email` is present only with `contacts:read-sensitive`; otherwise the
+        property is omitted (never null or masked). With an `assigned`
+        record scope only contacts assigned to the caller are visible.
+        Without a selector the sole active membership is used; several
+        memberships require `X-Rdv2-Tenant` (`400
+        tenant_selection_required`). A missing contact, a contact of another
+        tenant, an unassigned record, no active membership and an
+        unauthorized selector all return the same `404 contact_not_found`.
+      tags: [contacts]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: contactId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Uuid"
+        - $ref: "#/components/parameters/TenantSelector"
+      responses:
+        "200":
+          description: The authorized projection of the contact.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`action_forbidden`: the selected membership lacks `contacts:read`; returned before any record-specific lookup."
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "`contact_not_found`: one indistinguishable representation for absent and inaccessible contacts."
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/IdentityUnavailable"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Keycloak access token of the selected environment realm, validated
+        by the Go API (RS256 signature from the realm JWKS, exact issuer,
+        API audience, expiry, not-before, access-token type and allowed
+        client). Declaring this scheme does not itself verify anything.
+  parameters:
+    TenantSelector:
+      name: X-Rdv2-Tenant
+      in: header
+      required: false
+      description: Optional selector among the caller's own active memberships. Never grants authority.
+      schema:
+        $ref: "#/components/schemas/Uuid"
   headers:
     NoStore:
       description: Always `no-store` for dynamic operational responses.
@@ -97,6 +259,37 @@ components:
         type: string
         enum: [no-store]
   responses:
+    BadRequest:
+      description: "`invalid_request` (malformed wire input) or `tenant_selection_required`."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: "`unauthenticated` (no bearer credentials) or `invalid_token`."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        WWW-Authenticate:
+          description: RFC 6750 Bearer challenge; `error="invalid_token"` only when a token was presented.
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    IdentityUnavailable:
+      description: "`identity_unavailable`: the trusted signing keys could not be obtained; no data is returned."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     Problem:
       description: RFC 9457 Problem Details with a stable machine-readable code.
       content:
@@ -226,3 +419,71 @@ components:
           type: string
           nullable: true
           description: Local container image ID observed at start time, when supplied by the runtime. Not a registry digest.
+    Uuid:
+      type: string
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      maxLength: 36
+    Action:
+      type: string
+      enum: [contacts:read, contacts:read-sensitive]
+    AuthConfig:
+      type: object
+      additionalProperties: false
+      required: [environmentId, serverUrl, realm, issuer, clientId, apiAudience]
+      properties:
+        environmentId:
+          $ref: "#/components/schemas/EnvironmentId"
+        serverUrl:
+          type: string
+          description: Public Keycloak base URL, for example `https://localhost:8443/auth`.
+        realm:
+          type: string
+          description: Environment realm, `rdv2-<environmentId>`.
+        issuer:
+          type: string
+          description: Canonical issuer expected in access tokens.
+        clientId:
+          type: string
+          description: Public browser client, `rdv2-web-<environmentId>`.
+        apiAudience:
+          type: string
+          description: Audience the API requires, `rdv2-api-<environmentId>`.
+    Membership:
+      type: object
+      additionalProperties: false
+      required: [tenantId, actions]
+      properties:
+        tenantId:
+          $ref: "#/components/schemas/Uuid"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Action"
+    Me:
+      type: object
+      additionalProperties: false
+      required: [subjectId, memberships, selectedTenantId]
+      properties:
+        subjectId:
+          type: string
+          description: Verified token subject of the environment realm.
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+        selectedTenantId:
+          allOf:
+            - $ref: "#/components/schemas/Uuid"
+          nullable: true
+    ContactView:
+      type: object
+      additionalProperties: false
+      required: [contactId, displayName]
+      properties:
+        contactId:
+          $ref: "#/components/schemas/Uuid"
+        displayName:
+          type: string
+        email:
+          type: string
+          description: Present only for callers holding `contacts:read-sensitive`; otherwise omitted (never null).

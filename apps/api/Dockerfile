@@ -13,6 +13,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     go mod download && go mod verify
 COPY apps/api apps/api
 COPY internal internal
+COPY capabilities capabilities
 COPY database database
 ARG RELEASE_ID
 ARG SOURCE_REVISION
