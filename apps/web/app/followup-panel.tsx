@@ -6,13 +6,16 @@ import { Button } from "@rdv2/ui/button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SessionEndedError, currentEpoch, protectedApi, rejectedByApi } from "./auth/session";
 
-// RDV2-WS-P04 reference journey: request a synthetic follow-up proposal,
-// watch the durable execution, and approve or reject the immutable proposal
-// as the signed-in human. The Go API decides every permission; the buttons
-// shown come only from the execution's `allowedActions`.
+// RDV2-WS-P04 reference journey: request a synthetic follow-up proposal or
+// open an existing execution by its ID (for example one requested through
+// MCP), watch the durable execution, and approve or reject the immutable
+// proposal as the signed-in human. The Go API decides every permission; the
+// buttons shown come only from the execution's `allowedActions`. The ID is
+// not a credential and is never written to the URL or browser storage.
 
 const TERMINAL = new Set(["succeeded", "rejected", "expired", "failed"]);
 const POLL_MS = 1000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ERROR_MESSAGES: Record<string, string> = {
   action_forbidden: "Your membership does not allow this action.",
@@ -22,6 +25,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   due_at_out_of_range: "The due time must be within the next 24 hours.",
   idempotency_conflict: "This request was already used with different content.",
   execution_not_found: "Execution not found or not available to you.",
+  invalid_execution_id: "Enter an execution ID (UUID).",
   execution_not_awaiting_decision: "This execution is not waiting for a decision.",
   approval_expired: "The approval window has closed.",
   decision_conflict: "A different decision was already recorded.",
@@ -46,15 +50,19 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
   const [minutes, setMinutes] = useState("1");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [executionId, setExecutionId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState("");
+  // The observed execution. Each observation is a new object, so an
+  // idempotent replay or a reopen of the same ID restarts polling.
+  const [target, setTarget] = useState<{ executionId: string } | null>(null);
   const [view, setView] = useState<ExecutionView | null>(null);
   // One request identity per intended request: a lost response or a second
-  // click resends the same identity (and receives the same execution); an
-  // edit starts a new intent.
+  // click resends the same identity (and receives the same execution); any
+  // change of contact, instruction or due minutes starts a new intent.
   // The due time is fixed with the identity, so the resend is the same request.
-  const intent = useRef<{ requestId: string; dueAt: string } | null>(null);
+  const intent = useRef<{ draft: string; requestId: string; dueAt: string } | null>(null);
   const decisionId = useRef<{ key: string; id: string } | null>(null);
-  // Any newer intent, unmount or session change drops older responses.
+  // Any newer request or open, unmount or session change drops older
+  // request responses; polling has its own lifecycle (see below).
   const seq = useRef(0);
   const headers = tenant ? { "X-Rdv2-Tenant": tenant } : {};
 
@@ -65,19 +73,32 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
     [],
   );
 
-  const edit = (fn: () => void) => {
-    intent.current = null;
-    fn();
+  // Observing keeps the shown view only when it belongs to the same execution.
+  const observe = (executionId: string) => {
+    setView((v) => (v?.executionId === executionId ? v : null));
+    setTarget({ executionId });
+  };
+
+  const openExecution = () => {
+    seq.current += 1;
+    setBusy(false);
+    const id = openId.trim();
+    if (!UUID.test(id)) return setError(message("invalid_execution_id"));
+    setError(null);
+    observe(id.toLowerCase());
   };
 
   const submit = useCallback(async () => {
     const mine = ++seq.current;
     const epoch = currentEpoch();
     const current = () => mine === seq.current && epoch === currentEpoch();
-    intent.current ??= {
-      requestId: crypto.randomUUID(),
-      dueAt: new Date(Date.now() + Math.max(0, Number(minutes) || 0) * 60_000).toISOString(),
-    };
+    const draft = JSON.stringify([contactId.trim(), instruction, minutes]);
+    if (intent.current?.draft !== draft)
+      intent.current = {
+        draft,
+        requestId: crypto.randomUUID(),
+        dueAt: new Date(Date.now() + Math.max(0, Number(minutes) || 0) * 60_000).toISOString(),
+      };
     const { requestId, dueAt } = intent.current;
     setBusy(true);
     setError(null);
@@ -94,10 +115,8 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
       });
       if (!current()) return;
       if (response.status === 401) return rejectedByApi(epoch);
-      if (data) {
-        setView(null);
-        setExecutionId(data.executionId);
-      } else setError(message(codeOf(error)));
+      if (data) observe(data.executionId);
+      else setError(message(codeOf(error)));
     } catch (e) {
       if (current() && !(e instanceof SessionEndedError))
         setError("The request could not be completed.");
@@ -108,21 +127,30 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contactId, instruction, minutes, tenant]);
 
-  // Poll the execution until it is terminal.
+  // Poll the observed execution until it is terminal. A newer observation,
+  // unmount (logout or tenant change) or a session change stops it and drops
+  // its late responses.
   useEffect(() => {
-    if (!executionId) return;
-    const mine = seq.current;
+    if (!target) return;
+    const { executionId } = target;
     const epoch = currentEpoch();
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const poll = async () => {
       try {
-        const { data, response } = await protectedApi.GET("/api/v1/executions/{executionId}", {
-          params: { path: { executionId }, header: headers },
-          cache: "no-store",
-        });
-        if (stopped || mine !== seq.current || epoch !== currentEpoch()) return;
+        const { data, error, response } = await protectedApi.GET(
+          "/api/v1/executions/{executionId}",
+          {
+            params: { path: { executionId }, header: headers },
+            cache: "no-store",
+          },
+        );
+        if (stopped || epoch !== currentEpoch()) return;
         if (response.status === 401) return rejectedByApi(epoch);
+        if (response.status === 403 || response.status === 404) {
+          setView(null);
+          return setError(message(codeOf(error)));
+        }
         if (data) {
           setView(data);
           if (TERMINAL.has(data.state)) return;
@@ -138,7 +166,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [executionId, tenant]);
+  }, [target, tenant]);
 
   const decide = useCallback(
     async (decision: Decision) => {
@@ -195,7 +223,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
             rows={2}
             maxLength={4000}
             value={instruction}
-            onChange={(e) => edit(() => setInstruction(e.target.value))}
+            onChange={(e) => setInstruction(e.target.value)}
             data-testid="followup-instruction"
           />
         </label>
@@ -207,7 +235,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
             min={0}
             max={1440}
             value={minutes}
-            onChange={(e) => edit(() => setMinutes(e.target.value))}
+            onChange={(e) => setMinutes(e.target.value)}
             data-testid="followup-minutes"
           />
         </label>
@@ -217,9 +245,31 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
           </Button>
         </div>
       </form>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          openExecution();
+        }}
+      >
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Open an execution by ID
+          <input
+            className="w-96 max-w-full rounded border px-2 py-1 font-mono"
+            value={openId}
+            onChange={(e) => setOpenId(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            data-testid="open-execution-id"
+          />
+        </label>
+        <Button type="submit" size="sm" variant="outline" data-testid="open-execution">
+          Open
+        </Button>
+      </form>
       <div aria-live="polite" data-testid="followup-status">
         {error && <p data-testid="followup-error">{error}</p>}
-        {executionId && !view && <p>Waiting for the execution…</p>}
+        {target && !view && !error && <p>Waiting for the execution…</p>}
         {view && (
           <div className="flex flex-col gap-3">
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">

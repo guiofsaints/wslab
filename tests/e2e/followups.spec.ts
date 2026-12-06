@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CONTACT_A_VIEWER, CONTACT_B, TENANT_A, TENANT_B, signIn, watchConsole } from "./fixtures";
+import {
+  CONTACT_A_OTHER,
+  CONTACT_A_VIEWER,
+  CONTACT_B,
+  TENANT_A,
+  TENANT_B,
+  signIn,
+  watchConsole,
+} from "./fixtures";
 
 // RDV2-WS-P04 web journey against the real stack (entry, Keycloak, Go API,
 // workflow engine, worker and dispatcher). The model provider is the
@@ -84,6 +92,75 @@ test.describe("P04 follow-up journey", () => {
     expect(ids.size).toBe(1);
   });
 
+  // RDV2-WS-P04-CORRECTIONS F04: an idempotent resend after the first 202
+  // keeps observing the same execution through approval, and resending a
+  // terminal execution keeps its result.
+  test("a resend after the first 202 keeps observing through approval", async ({ page }) => {
+    const errors = watchConsole(page);
+    await signIn(page, "tenant-a-operator");
+    const first = await request(page);
+    expect(first.status()).toBe(202);
+    const id = ((await first.json()) as { executionId: string }).executionId;
+    await awaitState(page, "awaiting_approval");
+    const expires = await page.getByTestId("approval-expires").textContent();
+
+    const again = await request(page);
+    expect(again.status()).toBe(202);
+    expect(((await again.json()) as { executionId: string }).executionId).toBe(id);
+    await expect(page.getByTestId("execution-id")).toHaveText(id);
+    await page.getByTestId("approve").click();
+    await awaitState(page, "succeeded");
+    const followup = await page.getByTestId("followup-id").textContent();
+    await expect(page.getByTestId("approval-expires")).toHaveText(expires ?? "");
+
+    const terminal = await request(page);
+    expect(terminal.status()).toBe(202);
+    expect(((await terminal.json()) as { executionId: string }).executionId).toBe(id);
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId("execution-state")).toHaveText("succeeded");
+    await expect(page.getByTestId("followup-id")).toHaveText(followup ?? "missing");
+    expect(errors).toEqual([]);
+  });
+
+  // RDV2-WS-P04-CORRECTIONS F05: a changed contact is a new intended command
+  // with its own request key.
+  test("changing only the contact sends a new request key", async ({ page }) => {
+    await signIn(page, "tenant-a-operator");
+    const bodies: { contactId: string; requestId: string; dueAt: string }[] = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname === followupsPath && r.method() === "POST")
+        bodies.push(JSON.parse(r.postData() ?? "{}") as (typeof bodies)[number]);
+    });
+    const a = await request(page, "5", CONTACT_A_VIEWER);
+    const b = await request(page, "5", CONTACT_A_OTHER);
+    expect([a.status(), b.status()]).toEqual([202, 202]);
+    const [idA, idB] = await Promise.all(
+      [a, b].map(async (r) => ((await r.json()) as { executionId: string }).executionId),
+    );
+    expect(idA).not.toBe(idB);
+    expect(bodies.map((x) => x.contactId)).toEqual([CONTACT_A_VIEWER, CONTACT_A_OTHER]);
+    expect(new Set(bodies.map((x) => x.requestId)).size).toBe(2);
+    await expect(page.getByTestId("execution-id")).toHaveText(idB ?? "missing");
+  });
+
+  test("an invalid or unknown execution ID shows nothing private", async ({ page }) => {
+    await signIn(page, "tenant-a-operator");
+    await page.getByTestId("open-execution-id").fill("not-a-uuid");
+    await page.getByTestId("open-execution").click();
+    await expect(page.getByTestId("followup-error")).toHaveText("Enter an execution ID (UUID).");
+    const unknown = "00000000-0000-4000-8000-000000000000";
+    await page.getByTestId("open-execution-id").fill(unknown);
+    const [resp] = await Promise.all([
+      page.waitForResponse((r) => new URL(r.url()).pathname === `/api/v1/executions/${unknown}`),
+      page.getByTestId("open-execution").click(),
+    ]);
+    expect(resp.status()).toBe(404);
+    await expect(page.getByTestId("followup-error")).toHaveText(
+      "Execution not found or not available to you.",
+    );
+    await expect(page.getByTestId("execution-id")).toHaveCount(0);
+  });
+
   test("a viewer cannot request and sees no decision controls", async ({ page }) => {
     await signIn(page, "tenant-a-viewer");
     const resp = await request(page);
@@ -112,5 +189,29 @@ test.describe("P04 follow-up journey", () => {
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("execution-id")).toHaveCount(0);
     await expect(page.getByTestId("followup-panel")).toBeVisible();
+  });
+
+  test("logout discards a late execution response", async ({ page }) => {
+    await signIn(page, "tenant-a-operator");
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let held = false;
+    await page.route(
+      (url) => url.pathname.startsWith("/api/v1/executions/"),
+      async (route) => {
+        const r = await route.fetch();
+        held = true;
+        await gate;
+        await route.fulfill({ response: r }).catch(() => undefined);
+      },
+    );
+    expect((await request(page)).status()).toBe(202);
+    await expect.poll(() => held).toBe(true);
+    await page.getByTestId("logout").click();
+    await expect(page.getByTestId("auth-anonymous")).toBeVisible();
+    release();
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId("execution-id")).toHaveCount(0);
+    await expect(page.getByTestId("proposal-content")).toHaveCount(0);
   });
 });
