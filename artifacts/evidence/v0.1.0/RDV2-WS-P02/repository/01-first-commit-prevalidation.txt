@@ -1,0 +1,9 @@
+# Pre-commit validation of the first governance commit (before any P02 commit existed)
+$ make check-conventions  (empty range must fail)
+skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+conventions: empty range 304864cefbc0a9138ed7a353f62e09048b1359ef..304864cefbc0a9138ed7a353f62e09048b1359ef: no introduced commit to validate (validate an intended message with "message")
+exit=1
+
+$ node ops/conventions/conventions.mjs message /tmp/msg1.txt --branch feat/rdv2-ws-p02-identity-authorization
+message: OK
+exit=0

@@ -1,5 +1,12 @@
 {
   "skills": {
+    "committing-with-commitlint": {
+      "commit": "a6c7c59ef4f4849e2af5809d618041e3c0e7efd3",
+      "computedHash": "e7f047c178201a6183320634ba653711afa2bc8671719231bf397a20676a118a",
+      "skillPath": "skills/committing-with-commitlint/SKILL.md",
+      "source": "conventional-changelog/commitlint",
+      "sourceType": "github"
+    },
     "docker-build-strategies": {
       "commit": "ce4693b88722334625780ca8e9d54201b2d96f6d",
       "computedHash": "4eebfd6f90d8493006d3a6d3acd8a9261ca2ab794826409ed5ab112919627df4",

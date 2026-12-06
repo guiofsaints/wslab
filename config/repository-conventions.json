@@ -1,0 +1,77 @@
+{
+  "$comment": "Single machine-readable source for RDV2 branch, commit, changelog and release conventions (ADR-0014, CONTRIBUTING.md). commitlint.config.mjs, ops/conventions/conventions.mjs, the hooks and CI read this file; change it only through a reviewed governance change that updates the fixtures together.",
+  "schemaVersion": "rdv2.conventions/v1",
+  "integrationBranch": "main",
+  "adoption": {
+    "baseline": "304864cefbc0a9138ed7a353f62e09048b1359ef",
+    "recorded": "2026-12-06",
+    "prompt": "RDV2-WS-P02",
+    "note": "Commits reachable from the baseline are pre-adoption history and are not validated; every commit after it must comply."
+  },
+  "historicalExceptions": [
+    {
+      "ref": "refs/heads/p01/local-foundation",
+      "sha": "304864cefbc0a9138ed7a353f62e09048b1359ef",
+      "reason": "Pre-adoption P01 branch, frozen; migrate to main without new commits."
+    },
+    {
+      "ref": "refs/heads/verification/p01-check-4ade523",
+      "sha": "06bf3ce7d9ebc93aa88023e9facf1c5b2592710f",
+      "reason": "One-off owner check of P01 source 4ade523, frozen evidence of run 47582551395."
+    }
+  ],
+  "commit": {
+    "types": [
+      "feat",
+      "fix",
+      "docs",
+      "style",
+      "refactor",
+      "perf",
+      "test",
+      "build",
+      "ci",
+      "chore",
+      "revert"
+    ],
+    "scopes": [
+      "repo",
+      "identity",
+      "authorization",
+      "contacts",
+      "api",
+      "web",
+      "contracts",
+      "database",
+      "platform",
+      "observability",
+      "security",
+      "docs",
+      "release"
+    ],
+    "headerMaxLength": 100,
+    "refsTrailer": "Refs",
+    "refsPattern": "^RDV2-WS-P[0-9]{2}(-[A-Z])?$"
+  },
+  "branch": {
+    "maxLength": 100,
+    "pattern": "^(main|(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/rdv2-ws-p[0-9]{2}(-[a-z])?-[a-z0-9]+(-[a-z0-9]+)*)$"
+  },
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "requiredForTypes": ["feat", "fix", "perf"],
+    "releaseVisiblePaths": [
+      "contracts/",
+      "database/migrations/",
+      "config/environments/",
+      "platform/",
+      "Makefile",
+      "ops/rdv2.sh"
+    ],
+    "sections": ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]
+  },
+  "release": {
+    "versionPattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-rc\\.[1-9][0-9]*)?$",
+    "target": "v0.1.0"
+  }
+}

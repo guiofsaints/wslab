@@ -127,6 +127,8 @@ Read [execution status](docs/execution/status.md) first. Then read the current t
 
 Use the procedures in [the skill catalog](docs/engineering/skill-catalog.md) by reading their Markdown files directly. No installed plugin or personal skill is required.
 
+**Repository workflow (mandatory):** before any branch, commit, merge, tag or release operation, read [CONTRIBUTING.md](CONTRIBUTING.md) and follow the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md) (wrapper: `.agents/skills/rdv2-repository-workflow/SKILL.md`; load it explicitly, do not rely on auto-discovery). Validate the branch name and the complete commit message before creating them, run `make check-conventions`, and never use `--no-verify`, disable hooks or rewrite published history ([ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md)).
+
 ## Boundaries
 
 - Work only in the existing `rdv2-lab` repository and, from P07, the exact generated study project ID. Never infer the target from the CLI's current project.

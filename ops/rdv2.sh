@@ -314,6 +314,8 @@ cmd_check() {
   step "tsc" pnpm typecheck
   step "web boundary" cmd_web_boundary
   step "generated outputs" cmd_check_generated
+  step "convention fixtures" cmd_test_conventions
+  step "repository conventions" cmd_check_conventions
   if ((${#failed[@]})); then
     printf 'check: FAILED steps: %s\n' "$(IFS=,; echo "${failed[*]}")" >&2
     return 1
@@ -342,6 +344,42 @@ cmd_web_boundary() {
     --exclude-dir=node_modules --exclude-dir=.next && die "NEXT_PUBLIC_* would bake environment values into the bundle" || true
   echo "web boundary: OK"
 }
+
+# ---------------------------------------------------------------------------
+# Repository conventions (ADR-0014, CONTRIBUTING.md). Read-only: no commit,
+# tag, release or remote setting is created or changed here.
+# ---------------------------------------------------------------------------
+CONVENTIONS="ops/conventions/conventions.mjs"
+
+# A vendored skill is usable only when its bytes match the pinned lock entry.
+check_skill_pins() {
+  local dir name want got
+  for dir in .agents/skills/*/; do
+    name="$(basename "$dir")"
+    want="$(jq -r --arg n "$name" '.skills[$n].computedHash // empty' skills-lock.json)"
+    [[ -n "$want" ]] || continue # repository-owned wrapper, not an upstream pin
+    got="$(sha256sum "$dir/SKILL.md" | cut -d' ' -f1)"
+    [[ "$got" == "$want" ]] || die "vendored skill $name does not match skills-lock.json ($got != $want)"
+    echo "skill $name: pinned content verified ($(jq -r --arg n "$name" '.skills[$n].source + "@" + .skills[$n].commit' skills-lock.json))"
+  done
+}
+
+cmd_check_conventions() {
+  check_skill_pins
+  node "$CONVENTIONS" check
+}
+
+cmd_test_conventions() { node --test "ops/conventions/conventions.test.mjs"; }
+
+cmd_check_release() {
+  [[ -n "${RELEASE_VERSION:-}" ]] || die "pass RELEASE_VERSION=vX.Y.Z or vX.Y.Z-rc.N"
+  local args=(release "$RELEASE_VERSION")
+  [[ -n "${RELEASE_DESCRIPTOR:-}" ]] && args+=(--descriptor "$RELEASE_DESCRIPTOR")
+  [[ "${PUBLICATION_READY:-}" == "1" ]] && args+=(--publication-ready)
+  node "$CONVENTIONS" "${args[@]}"
+}
+
+cmd_hooks() { ops/conventions/install-hooks.sh; }
 
 cmd_build() {
   ensure_private_dirs_build() { umask 077; mkdir -p "$BUILD_DIR"; chmod 0700 "$PRIVATE" "$BUILD_DIR" 2>/dev/null || true; }
@@ -461,6 +499,10 @@ main() {
   case "$cmd" in
     doctor|bootstrap|trust|generate|check|build|up|migrate|status|smoke|logs|down) "cmd_$cmd" "$@" ;;
     check-generated) cmd_check_generated ;;
+    check-conventions) cmd_check_conventions ;;
+    test-conventions) cmd_test_conventions ;;
+    check-release) cmd_check_release ;;
+    hooks) cmd_hooks ;;
     web-boundary) cmd_web_boundary ;;
     test-integration) cmd_test_integration "$@" ;;
     test-e2e) cmd_test_e2e "$@" ;;

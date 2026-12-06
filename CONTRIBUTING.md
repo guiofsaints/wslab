@@ -1,0 +1,87 @@
+# Contributing to RDV2 (`rdv2-lab`)
+
+This is the authoritative contributor policy for people and agents. The decision record is [ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md); the step-by-step procedure is the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md). Machine-readable rules live in [`config/repository-conventions.json`](config/repository-conventions.json) and are enforced by `make check-conventions`. Conventional Commits 1.0.0, Keep a Changelog 1.1.0 and SemVer 2.0.0 are the external standards; the required scope, `Refs:` trailer, branch format, double breaking marker and adoption rules are RDV2 choices.
+
+## Setup
+
+Follow the [README onboarding](README.md#onboarding-sequence) (`make doctor`, `make bootstrap`, ...). Then install the local feedback hooks once per clone:
+
+```bash
+make hooks   # repository-local commit-msg + pre-push hooks; keeps existing hooks; no global Git config
+```
+
+Hooks give early feedback only. The authoritative gate is `make check-conventions`, run by `make check` and by the `repository-conventions` CI workflow.
+
+## Branches
+
+`main` is the only permanent integration branch. Work branches:
+
+```text
+<type>/rdv2-ws-pNN[-child]-<short-kebab-case-description>
+```
+
+`type` is a commit type (below); the prompt ID is lowercase; `child` is one lowercase letter only when a child prompt exists; at most 100 characters; also valid for `git check-ref-format --branch`. Example: `feat/rdv2-ws-p02-identity-authorization`. No `develop`/`staging`/`production` branches, username-only branches, `p02/...`, `verification/...` or bot exemptions. Release candidates use tags, not branches. A branch name never grants cloud access or environment ownership.
+
+Validate before creating: `node ops/conventions/conventions.mjs branch <name>`.
+
+## Commits
+
+```text
+<type>(<scope>)[!]: <imperative English description>
+
+[body: why, and the material consequence]
+
+[BREAKING CHANGE: compatibility impact and migration guidance]
+Refs: RDV2-WS-PNN
+```
+
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Scopes: `repo`, `identity`, `authorization`, `contacts`, `api`, `web`, `contracts`, `database`, `platform`, `observability`, `security`, `docs`, `release`. Change the vocabulary only in `config/repository-conventions.json` together with the fixtures.
+- Header at most 100 characters, lower-case description, no trailing period.
+- `Refs:` names the real Guided Engineering prompt (`RDV2-WS-P02`, child `RDV2-WS-P02-A`). No invented issue numbers.
+- Breaking change: `!` in the header **and** a `BREAKING CHANGE:` footer.
+- Every commit qualifies, including merge, revert, release and bot commits. `WIP`, `fixup!` and `squash!` commits are not allowed; prepare coherent commits directly.
+- Keep each commit coherent: include its tests, docs and generated outputs; do not mix unrelated cleanup.
+- Never use `git commit --no-verify`, disable hooks or silence lint. Fix the message instead.
+
+Validate a complete message before committing:
+
+```bash
+node ops/conventions/conventions.mjs message .git/COMMIT_EDITMSG --branch "$(git branch --show-current)"
+# or: printf '%s' "$MSG" | pnpm exec commitlint
+```
+
+Published history is never amended, rebased or force-pushed to change subjects. Commits before the adoption baseline `304864c` are recorded historical deviations (ADR-0014), not compliant history.
+
+## Changes, contracts and ADRs
+
+- Contract first: change `contracts/http/openapi.yaml`, run `make generate`, then implement. Generated files (`*.gen.go`, `dbgen/`, `schema.gen.ts`) are never edited by hand; `make check-generated` fails on drift.
+- Architecture decisions that are introduced or materially changed get an ADR in `docs/architecture/adr/` with the next free number (`NNNN-kebab-case-title.md`). Published ADRs are never renumbered; amend them with dated sections.
+- Keep code, tests and documentation consistent in the same change ([AGENTS.md](AGENTS.md) rule 5).
+
+## Required commands
+
+| Before | Run |
+| --- | --- |
+| Every commit | the hook, or `conventions.mjs message` above |
+| Every push / PR | `make check` (includes `check-conventions` and `test-conventions`) |
+| Runtime changes | `make build`, `make up ENV=local-dev`, `make seed ENV=local-dev`, then the affected `make smoke`, `test-integration`, `test-entry`, `test-e2e` |
+| A release proposal | `make check-release RELEASE_VERSION=vX.Y.Z[-rc.N]` |
+
+Never bypass a mandatory check; a blocked check (for example `govulncheck` without access to vuln.go.dev) is reported as blocked, not skipped.
+
+## Pull requests and review
+
+Open a PR from a compliant work branch into `main`. The `repository-conventions` check must pass on the PR head. Integration is **rebase-only** with linear history; merge commits and squash merges are disabled because a PR-head check cannot validate a message edited later in the merge dialog. After rebasing, the push run checks the resulting range again. Reviewers check scope, tests, evidence and the relevance of the CHANGELOG entry.
+
+## CHANGELOG
+
+`CHANGELOG.md` follows Keep a Changelog 1.1.0 with `## [Unreleased]` first. A reviewed increment needs a substantive `Unreleased` entry when it contains `feat`, `fix` or `perf`, a breaking change, or changes `contracts/`, `database/migrations/`, `config/environments/`, `platform/`, `Makefile` or `ops/rdv2.sh`. Write notable outcomes and compatibility notes for readers, not a `git log` dump. Pure test/format/editorial increments state a no-entry rationale in the PR. Never add a released section, date or tag that does not exist.
+
+## Releases
+
+One coordinated product version (SemVer 2.0.0). Tags are immutable annotated `vX.Y.Z`, candidates `vX.Y.Z-rc.N` (N >= 1). Before the first release everything stays in `Unreleased`; `v0.1.0` is the target until the roadmap gates pass. Product version, local `releaseId`, source SHA/content digest, contract/config/schema versions, prompt revision and OCI digests are distinct identities. Build once from `main`, validate the immutable candidate in ephemeral staging, promote the same digests. Rollback restores a compatible descriptor; it does not rewind data or rewrite releases. Details: [release and recovery playbook](docs/engineering/playbooks/release-recovery.md). No release, tag, publication or promotion happens without the owner's release authority.
+
+## Evidence
+
+Store sanitized evidence under `artifacts/evidence/<version>/<prompt>/<environment>/`; keep credentials, tokens, keys and browser state in ignored `artifacts/private/`. Record commands, exit codes and the tested source identity. See the [evidence and handoff playbook](docs/engineering/playbooks/evidence-handoff.md).

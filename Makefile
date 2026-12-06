@@ -8,10 +8,12 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 ENV ?=
 export ENV
+# Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
+export BASE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY
 
 RUN := ./ops/rdv2.sh
 
-.PHONY: help doctor bootstrap trust generate check-generated check build up migrate status smoke test-integration test-entry test-e2e logs down
+.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check build up migrate status smoke test-integration test-entry test-e2e logs down
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
@@ -31,13 +33,25 @@ bootstrap: ## Install locked Go/pnpm deps, create local CA + leaf cert; with ENV
 trust: ## Explicitly install the project CA into this machine's OS/NSS trust stores (mkcert -install)
 	@$(RUN) trust
 
+hooks: ## Install repository-local commit-msg/pre-push feedback hooks (keeps existing hooks; no global config)
+	@$(RUN) hooks
+
 generate: ## Regenerate Go (oapi-codegen, sqlc) and TypeScript (openapi-typescript) outputs with pinned tools
 	@$(RUN) generate
 
 check-generated: ## Fail on changed, missing or unexpected generated outputs vs. two isolated regenerations
 	@$(RUN) check-generated
 
-check: ## Go fmt/vet/lint/tests/vuln, JS/TS format/lint/types, record validation, boundaries, generated drift
+check-conventions: ## [BRANCH_NAME= HEAD_REF= BASE_REF=] Branch, every commit after the adoption baseline, CHANGELOG, skill pins
+	@$(RUN) check-conventions
+
+test-conventions: ## Convention gate fixtures in isolated temporary repositories (never this checkout)
+	@$(RUN) test-conventions
+
+check-release: ## RELEASE_VERSION=vX.Y.Z[-rc.N] [RELEASE_DESCRIPTOR=f PUBLICATION_READY=1]: read-only release policy check
+	@$(RUN) check-release
+
+check: ## Go fmt/vet/lint/tests/vuln, JS/TS format/lint/types, records, boundaries, generated drift, conventions
 	@$(RUN) check
 
 build: ## Build api, web and entry runtime images from declared inputs (records source identity; no publication)

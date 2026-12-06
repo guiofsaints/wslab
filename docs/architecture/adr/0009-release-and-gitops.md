@@ -38,4 +38,6 @@ Add canaries or independent capability releases when workload and team boundarie
 
 Proposed deployment configuration (`rdv2.deployment/v1alpha1`, `config/deployment/proposed/`, status `proposed-not-executed`) supports `RollingUpdate` and `Recreate` for HTTP workloads, rejects unknown or incompatible parameters, requires an explicit interruption acknowledgement for `Recreate`, and forbids overriding the Temporal worker constraints or the KEDA-owned dispatcher scaling. Next obtains environment identity at runtime through same-origin API calls; no environment value is baked into the browser bundle.
 
+**Amendment A2 — RDV2-WS-P02 (2026-12-06):** product version, tag, changelog and merge conventions are decided in [ADR-0014](0014-repository-conventions-and-release-governance.md), which amends this ADR by reference. Build-once promotion, immutable digests, migration compatibility and GitOps ownership above are unchanged; the product SemVer never replaces `releaseId`, source or OCI digest identities.
+
 **Implemented locally:** descriptor/proposal validation and local build identity (`releaseId = local-<12 hex of the source content digest>`, local Docker image IDs labelled as such). **Not implemented:** CI publication, registry digests, Argo CD, rendering and controller behavior (P06-P08). Verified in [P01 evidence](../../execution/evidence-index.md).

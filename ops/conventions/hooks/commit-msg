@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# RDV2 commit-msg feedback hook (installed by `make hooks`). Fast local
+# feedback only: the authoritative gate is `make check-conventions` in CI.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+here="$(git rev-parse --git-path hooks)"
+# Chain to a hook that existed before installation.
+if [[ -x "$here/commit-msg.pre-rdv2" ]]; then "$here/commit-msg.pre-rdv2" "$@"; fi
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+args=(message "$1")
+[[ -n "$branch" ]] && args+=(--branch "$branch")
+exec node "$root/ops/conventions/conventions.mjs" "${args[@]}"

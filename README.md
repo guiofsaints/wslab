@@ -84,6 +84,7 @@ Add an operation by changing the contract first: edit `contracts/http/openapi.ya
 ## Documentation
 
 - [Roadmap](ROADMAP.md) and [agent instructions](AGENTS.md)
+- [Contributing](CONTRIBUTING.md) (branches, commits, CHANGELOG, releases; enforced by `make check-conventions`) and the [changelog](CHANGELOG.md)
 - [Local foundation guide](docs/engineering/local-foundation.md): stack, routes, trust, identity, telemetry, troubleshooting
 - [Architecture decisions](docs/architecture/adr/README.md), including [ADR-0013 environment lifecycle](docs/architecture/adr/0013-environment-identity-and-lifecycle.md)
 - [Execution status](docs/execution/status.md) and [evidence index](docs/execution/evidence-index.md)

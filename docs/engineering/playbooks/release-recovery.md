@@ -12,4 +12,19 @@
 6. To rehearse data recovery, quiesce the stated writers, make protected dumps, restore into the separate bounded target and verify data/schema.
 7. Remove the temporary restore target, resume the study, and retain sanitized evidence.
 
+**Versioning, tags and changelog ([ADR-0014](../../architecture/adr/0014-repository-conventions-and-release-governance.md), [CONTRIBUTING.md](../../../CONTRIBUTING.md#releases)):**
+
+| Concern | Policy |
+| --- | --- |
+| Product version | One coordinated RDV2 release under SemVer 2.0.0; no independent package releases. `v0.1.0` remains the target until the roadmap gates pass. |
+| Initial development | Changes accumulate in `## [Unreleased]`; a `feat` commit does not publish or change the target. After an initial `0.x` release: compatible fixes take a patch increment, new functionality or incompatible changes the next minor with migration notes (project policy). |
+| Stable API | From `1.0.0`, normal SemVer patch/minor/major rules. Breaking markers are mandatory before 1.0 too. |
+| Tags | Immutable annotated `vX.Y.Z`; candidates `vX.Y.Z-rc.N` from 1. Never move or reuse a published tag. Sign only with a real signing setup. |
+| Distinct identities | Product SemVer, local `releaseId`, source SHA/content digest, contract/config/schema versions, prompt revision and OCI digest stay separate; P01's `local-<content-digest-prefix>` build identity is kept. |
+| Candidate and promotion | Build once from an attributable `main` revision, validate the immutable candidate in ephemeral staging, promote the same digests; keep candidate provenance when assigning the stable reference. No rebuild to change environment or prerelease label. |
+| Preparation and publication | Freeze version/changelog text and source commit before building; assemble the final descriptor from observed digests after building; record descriptor/config commits separately from artifact source; the stable tag points to the accepted artifact-source commit. A later change to any of these needs a new candidate. Publish only after mandatory acceptance and owner release authority. |
+| Rollback | Restore a known compatible descriptor/digest; never rewind committed data, rewrite a release or delete a changelog entry. |
+
+Before step 2, run the read-only `make check-release RELEASE_VERSION=<version>`; with `RELEASE_DESCRIPTOR=<file> PUBLICATION_READY=1` it rejects templates and `pending` digests.
+
 Never treat code rollback as reversal of external effects, mix incompatible schema versions, let Argo prune the database accidentally, or overwrite the live database to prove a restore.

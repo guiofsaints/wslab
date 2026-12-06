@@ -29,6 +29,8 @@ Append one row after each meaningful gate or blocker. Do not overwrite history.
 | 2026-12-05T20:31-03:00 | RDV2-WS-P01-CLOSEOUT | verified | Complete `make check` on `4ade52374031c1f3c30112370f8c38935ef9ffc7` in GitHub Actions run 47582551395: exit 0, govulncheck "No vulnerabilities found", golangci-lint 0 issues, generation drift clean | [supplementary review](../../artifacts/evidence/v0.1.0/RDV2-WS-P01-CLOSEOUT/supplementary-review/github-actions-47582551395/README.md) | Documentation closure |
 | 2026-12-05T20:55-03:00 | RDV2-WS-P01 | verified | Owner review of `4ade523` applied: provenance correction for the unsourced ADR 0013-0016 / OpenAPI 3.1.2 references, ROADMAP and GCP profile current state, A02/A12/A13 updated; documents only, so the stack was not rerun | [evidence index](evidence-index.md) | Owner: create `main`, cleanup decision, P02 refinement |
 
+| 2026-12-05T21:20-03:00 | RDV2-WS-P02 T01 | in_progress | Base `304864c` (contains verified `4ade523`); branch `feat/rdv2-ws-p02-identity-authorization`; conventions gate implemented with fixtures; remote rulesets API answers 403 (GitHub plan), branch-protection API 403 for this integration | [prompt](../../prompts/RDV2-WS-P02.md) | T02 identity |
+
 ## Blockers
 
 - None for P01. Resolved 2026-12-05: the A02/A12 `govulncheck` sub-check, blocked in the agent sandbox (vuln.go.dev denied), passed in the complete `make check` of GitHub Actions run 47582551395 on `4ade523`. The agent sandbox still cannot reach vuln.go.dev, so later `make check` runs there need the same external route. The ADR 0013-0016 question is closed as a provenance correction (no source; see the [ADR register](../architecture/adr/README.md)); it is not an owner question.

@@ -12,7 +12,19 @@
 | [Capability, API and MCP](playbooks/capability-api-mcp.md) | Implementing the reference capability, web experience or tool interface | One authorized business operation shared by API and real MCP, with tenant/permission checks |
 | [Release and recovery](playbooks/release-recovery.md) | Publishing, promoting, reverting, backing up or restoring | Immutable release evidence and a demonstrated recovery path |
 | [Observability and FinOps](playbooks/observability-finops.md) | Instrumenting execution, configuring the study dashboards or measuring consumption | Correlated operational signals and durable, clearly labeled usage/cost records |
+| [Repository conventions](playbooks/repository-conventions.md) | Before any branch, commit, push, merge, tag or release operation | Compliant branch and commits validated by `make check-conventions`, CHANGELOG impact handled, no bypass ([CONTRIBUTING.md](../../CONTRIBUTING.md)) |
 | [Evidence and handoff](playbooks/evidence-handoff.md) | Closing a task, resuming work or handing over the environment | Acceptance-linked observations, current status and explicit limitations |
+
+## Repository skill wrappers and pinned skills
+
+Two agent-loadable skills live in the repository under `.agents/skills/`. Load them explicitly by path; do not assume an agent auto-discovers that folder.
+
+| Skill | Origin | Purpose |
+| --- | --- | --- |
+| [`rdv2-repository-workflow`](../../.agents/skills/rdv2-repository-workflow/SKILL.md) | Repository-owned wrapper | Points to CONTRIBUTING, ADR-0014, the repository-conventions playbook and the check commands |
+| [`committing-with-commitlint`](../../.agents/skills/committing-with-commitlint/SKILL.md) | Vendored from `conventional-changelog/commitlint@a6c7c59` (MIT), pinned in `skills-lock.json` | Message mechanics; RDV2 rules override its examples. `make check-conventions` verifies its bytes against the lock |
+
+Other `skills-lock.json` entries record the origin of external skills; a lock entry alone does not make a skill available. Read a skill only when its real content is present.
 
 ## Execution rules
 

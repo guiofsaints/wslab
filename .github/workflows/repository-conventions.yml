@@ -1,0 +1,65 @@
+# Validation-only repository-convention gate (ADR-0014, CONTRIBUTING.md).
+# Runs for every pushed branch and every pull request, for every actor and
+# path. Read-only token, no secrets, no cloud credentials, no deployment.
+# Untrusted values (branch names, messages) reach the checker only through
+# environment variables and argument vectors, never as shell source.
+name: repository-conventions
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-conventions-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-conventions:
+    name: repository-conventions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the real head commit with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR head, not refs/pull/N/merge; full history so the adoption
+          # baseline and the integration branch are present.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+
+      - name: Install pinned Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+          package-manager-cache: false
+
+      - name: Install locked JS dependencies
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9
+          pnpm install --frozen-lockfile
+
+      - name: Convention fixtures (isolated temporary repositories)
+        env:
+          GOTOOLCHAIN: local
+        run: node --test ops/conventions/conventions.test.mjs
+
+      - name: Validate the branch, every introduced commit and the CHANGELOG
+        env:
+          # Source branch of a PR, or the pushed branch; never HEAD or refs/pull/*.
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Trusted base: the PR's target-branch commit. Pushes derive the base
+          # from origin/main or the recorded adoption baseline inside the checker.
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: make check-conventions
