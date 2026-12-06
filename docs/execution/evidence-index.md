@@ -4,6 +4,8 @@ Evidence lives under `artifacts/evidence/v0.1.0/<prompt-id>/<environment-id>/` (
 
 ## RDV2-WS-P04 — Durable reference journey (local + GitHub Actions, 2026-12-06)
 
+> **Reopened 2026-12-06 (-03:00).** The owner review of PR #6 at `542af6c` found defects F01-F06 and gaps that this first run did not detect. The rows marked `reopened` below keep their historical evidence but are not verified for the corrected source; the corrective gates P04-C01..C12 are tracked in [RDV2-WS-P04-CORRECTIONS](../../prompts/RDV2-WS-P04-CORRECTIONS.md).
+
 Prompt revision 1.0 ([prompts/RDV2-WS-P04.md](../../prompts/RDV2-WS-P04.md)). Branch `feat/rdv2-ws-p04-durable-journey` from `main` `cfe26c7`. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P04/`. Report (pt-BR): [RELATORIO-P04.md](../../artifacts/evidence/v0.1.0/RDV2-WS-P04/RELATORIO-P04.md). Model mode: deterministic `mock` (`mock-followup@1`); no live inference. The effect is an internal follow-up record; no message leaves the system.
 
 | Identity | Value | Evidence |
@@ -26,28 +28,28 @@ Prompt revision 1.0 ([prompts/RDV2-WS-P04.md](../../prompts/RDV2-WS-P04.md)). Br
 | --- | --- | --- |
 | P04-A01 | verified | `repository/01-baseline-and-branch.log` (`origin/main` = merge-base = `cfe26c7`, P03 integrated); status corrected; ADR amendments 0004 A4, 0005 A4, 0006 A2, 0008 A2, 0010 A2, 0011 A2, 0013 A2; `repository/05-runtime-images.log`; `config/versions.lock.yaml` |
 | P04-A02 | verified | `make check-contracts` (contract `0.3.0`, MCP schemas and fixtures) in `repository/03-make-check-local-3381411.log`; `TestRealClientFollowupJourney` (canonical tool schemas, HTTP/MCP parity); P03 MCP profile unchanged (`TestRealClientJourney`, `TestProtocolAndEdge`) |
-| P04-A03 | verified | integration `TestRequestAtomicityAndIdempotency` (`*/10-integration.log`); MCP exact replay → same execution, one start command (`*/mcp/milestones.txt`) |
+| P04-A03 | reopened (F05); was verified | integration `TestRequestAtomicityAndIdempotency` (`*/10-integration.log`); MCP exact replay → same execution, one start command (`*/mcp/milestones.txt`) |
 | P04-A04 | verified | integration `TestOutboxLeaseFencingAndBudget` (foreign/expired-lease claim, attempt per claim, stale acknowledgments → lease lost, backoff, dead path, exhausted → `attempts_exhausted` without send); `*/13-diagnose.log` |
-| P04-A05 | verified | unit `TestStartDeliveryIdentityAndDeduplication` (accepted-before-ack, matching/mismatched identity, forged commands); `TestWorkflowRedeliveryAfterCompletion` |
-| P04-A06 | verified | `TestWorkflowRedeliveryAfterCompletion` (start + decision redelivered after completion: one run, one effect, no new events); unit test "terminal in PostgreSQL: no new start even if engine history is gone"; `TestDecisionSignalAfterCompletionIsDelivered` |
+| P04-A05 | reopened (F02, missing pre-ACK boundary); was verified | unit `TestStartDeliveryIdentityAndDeduplication` (accepted-before-ack, matching/mismatched identity, forged commands); `TestWorkflowRedeliveryAfterCompletion` |
+| P04-A06 | reopened (F06); was verified | `TestWorkflowRedeliveryAfterCompletion` (start + decision redelivered after completion: one run, one effect, no new events); unit test "terminal in PostgreSQL: no new start even if engine history is gone"; `TestDecisionSignalAfterCompletionIsDelivered` |
 | P04-A07 | verified | integration `TestPreparationProposalAndBudgets` (immutable proposal, deadline = publication + 300 s on the database clock); `TestWorkflowApprovalWaitRestart` (same proposal and deadline after replacement) |
-| P04-A08 | verified | `TestRealClientFollowupJourney` (MCP token decision → 401; no approval tool or scope); integration `TestDecisionAuthorityAtomicityAndConflicts`; e2e viewer test |
-| P04-A09 | verified | integration `TestDecisionAuthorityAtomicityAndConflicts`, `TestDecisionBindingIsPerExecution` |
+| P04-A08 | reopened (F03); was verified | `TestRealClientFollowupJourney` (MCP token decision → 401; no approval tool or scope); integration `TestDecisionAuthorityAtomicityAndConflicts`; e2e viewer test |
+| P04-A09 | reopened (schema divergence); was verified | integration `TestDecisionAuthorityAtomicityAndConflicts`, `TestDecisionBindingIsPerExecution` |
 | P04-A10 | verified | integration `TestDeadlineArbitration`; unit `TestNoDecisionExpiresAtTheDatabaseDeadline` |
-| P04-A11 | verified | e2e "request, immutable proposal, human approval and one follow-up" (`*/11-e2e.log`); `TestRealClientFollowupJourney` (MCP request → web approval → one follow-up); integration `TestEffectUniquenessAndCurrentAuthority` |
+| P04-A11 | reopened (F03); was verified | e2e "request, immutable proposal, human approval and one follow-up" (`*/11-e2e.log`); `TestRealClientFollowupJourney` (MCP request → web approval → one follow-up); integration `TestEffectUniquenessAndCurrentAuthority` |
 | P04-A12 | verified | e2e rejection test; `TestWorkflowAExpiryStart` + `TestWorkflowZRealExpiry` (real 300-second window, no accelerated clock: `expired`, zero effect, late approval refused). Accelerated: unit `TestNoDecisionExpiresAtTheDatabaseDeadline` |
 | P04-A13 | verified | `TestWorkflowApprovalWaitRestart` (worker killed while `awaiting_approval`, same run/proposal/deadline/budget, one effect) |
 | P04-A14 | verified | `TestWorkflowScheduledEngineRestart` (worker replacement and engine restart, no early effect, effect at the original due time); `TestFutureDueTimeIsNotEarly`; past due time → effect only after approval (`TestWorkflowApprovalWaitRestart`) |
-| P04-A15 | verified | `TestWorkflowDatabaseOutageReconcile` (outage outlasts recording retries → run failed, projection unreconciled, no effect; `make reconcile-execution` twice: `recorded_workflow_finalization_failed`, then `none`; same run and budget); integration `TestEffectUniquenessAndCurrentAuthority` (same follow-up ID after a lost acknowledgment) |
+| P04-A15 | reopened (F01, F02, missing effect boundary); was verified | `TestWorkflowDatabaseOutageReconcile` (outage outlasts recording retries → run failed, projection unreconciled, no effect; `make reconcile-execution` twice: `recorded_workflow_finalization_failed`, then `none`; same run and budget); integration `TestEffectUniquenessAndCurrentAuthority` (same follow-up ID after a lost acknowledgment) |
 | P04-A16 | verified | integration `TestEffectUniquenessAndCurrentAuthority`; unit `TestDelegatedReadCannotWidenRecordScope`, `TestEffectAuthorityNeverWidens`; P03 negatives (`TestPolicyParityAndConcealment`, `TestRevocationAndMissingAction`) |
 | P04-A17 | verified | integration `TestPreparationProposalAndBudgets` (reservation before invocation, no refund, reuse, stale completion fenced, 3/3/6 bounds) |
 | P04-A18 | verified | `TestWorkflowHistoryReplayAndSentinels` (real history replayed with the final code); unit `TestReplayRecordedHistory`, `TestPreparationFailureIsRecordedSafely`; `tests/architecture` rules (workflow-facing code reaches no database adapter or driver; I/O happens only in activities through the capability facade) |
-| P04-A19 | verified (local scope) | `TestWorkflowIsolation` on `local-p04-verify`: API → engine and engine database refused; worker → peer engine, engine database and application database by resolved address refused, with a positive control; unit `TestForgedInputNeverRunsActivities`; integration `TestForgedReferenceIsRefused`. Local Compose networks only; no shared-engine authorization is claimed |
-| P04-A20 | verified | `TestRealClientFollowupJourney` (real PKCE client, list/call of all three tools); e2e lost-response/double-click and tenant-change tests |
+| P04-A19 | reopened (F06); was verified (local scope) | `TestWorkflowIsolation` on `local-p04-verify`: API → engine and engine database refused; worker → peer engine, engine database and application database by resolved address refused, with a positive control; unit `TestForgedInputNeverRunsActivities`; integration `TestForgedReferenceIsRefused`. Local Compose networks only; no shared-engine authorization is claimed |
+| P04-A20 | reopened (F03-F05); was verified | `TestRealClientFollowupJourney` (real PKCE client, list/call of all three tools); e2e lost-response/double-click and tenant-change tests |
 | P04-A21 | verified | `TestWorkflowHistoryReplayAndSentinels` (9 needles, 0 found in decoded history, logs and traces); `*/15-redaction.log` (0 sensitive lines, 0 identity attribute keys, 0 web query strings); F02 reproduced and fixed (below) |
-| P04-A22 | verified | `local-p03-verify` upgrade; fresh `local-p04-verify`; seed reruns; smoke, entry, integration, MCP, e2e regressions; `*/14-down-preserves.log` |
-| P04-A23 | verified | hosted run above; `repository/02-evidence-self-test.log`, `repository/04-go-test-race.log` |
-| P04-A24 | verified | this section, status, ADR amendments, CHANGELOG `Unreleased`, report; cleanup inventory in the report |
+| P04-A22 | reopened (schema divergence, harness); was verified | `local-p03-verify` upgrade; fresh `local-p04-verify`; seed reruns; smoke, entry, integration, MCP, e2e regressions; `*/14-down-preserves.log` |
+| P04-A23 | reopened (harness); was verified | hosted run above; `repository/02-evidence-self-test.log`, `repository/04-go-test-race.log` |
+| P04-A24 | reopened (review); was verified | this section, status, ADR amendments, CHANGELOG `Unreleased`, report; cleanup inventory in the report |
 
 **Findings during P04**
 
