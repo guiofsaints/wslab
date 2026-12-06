@@ -286,11 +286,11 @@ func TestWorkflowDatabaseOutageReconcile(t *testing.T) {
 		return lines[len(lines)-1]
 	}
 	first := reconcile()
-	if !strings.Contains(first, `"action":"recorded_workflow_finalization_failed"`) {
+	if !strings.Contains(first, `"outcome":"recorded_workflow_finalization_failed"`) {
 		t.Fatalf("first reconciliation: %s", first)
 	}
 	second := reconcile()
-	if !strings.Contains(second, `"action":"none"`) {
+	if !strings.Contains(second, `"outcome":"terminal_unchanged"`) {
 		t.Fatalf("second reconciliation: %s", second)
 	}
 	if state(t, id) != "failed" || effects(t, id) != "0" || durable(t, id) != before || runsOf(t, wid) != 1 ||
