@@ -9,7 +9,7 @@ SHELL := /usr/bin/env bash
 ENV ?=
 export ENV
 # Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
-export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN
+export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN EXECUTION_ID
 
 RUN := ./ops/rdv2.sh
 
@@ -83,6 +83,12 @@ test-entry: ## ENV=<id>: entry header-policy check (built entry image + echo ups
 
 test-mcp: ## ENV=<id>: real MCP client journey (OAuth Code+PKCE in a real browser, discover, tools) and the MCP negative matrix
 	@$(RUN) test-mcp
+
+test-workflows: ## ENV=<id>: real workflow engine + application journey, restart/outage/expiry/redelivery and history checks (stops and restarts services of the selected environment)
+	@$(RUN) test-workflows
+
+reconcile-execution: ## ENV=<id> EXECUTION_ID=<uuid>: idempotent recovery of one closed run whose application projection was not finalized (no new run, effect or budget)
+	@$(RUN) reconcile-execution
 
 test-e2e: ## ENV=<id>: real browser against the production images with TLS verification enabled
 	@$(RUN) test-e2e

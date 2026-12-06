@@ -587,6 +587,27 @@ cmd_test_mcp() {
   RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="${RDV2_MCP_OUT:-$ENV_DIR/mcp}" \
     go test -count=1 -tags mcp ./tests/mcp/ -v "$@"
 }
+# Workflow suite (RDV2-WS-P04): the real-client harness of tests/mcp plus
+# the files tagged `workflows`, which kill/replace the worker, restart the
+# engine and stop the application database of the SELECTED environment.
+cmd_test_workflows() {
+  prepare_runtime
+  local out="${RDV2_MCP_OUT:-$ENV_DIR/workflows}"
+  mkdir -p "$out"
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
+    go test -count=1 -timeout 30m -tags 'mcp workflows' -run '^TestWorkflow' ./tests/mcp/ -v "$@"
+}
+
+# Scoped operator recovery of one execution through the worker's command
+# layer; refuses active, mismatched or unverifiable runs.
+cmd_reconcile_execution() {
+  prepare_runtime
+  [[ "${EXECUTION_ID:-}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || die "EXECUTION_ID=<uuid> is required"
+  compose run --rm --no-deps worker reconcile "$EXECUTION_ID"
+}
+
 cmd_test_e2e() {
   prepare_runtime
   mkdir -p "$ENV_DIR/e2e"
@@ -622,6 +643,8 @@ main() {
     web-boundary) cmd_web_boundary ;;
     test-integration) cmd_test_integration "$@" ;;
     test-e2e) cmd_test_e2e "$@" ;;
+    test-workflows) cmd_test_workflows "$@" ;;
+    reconcile-execution) cmd_reconcile_execution ;;
     test-entry) cmd_test_entry ;;
     compose) prepare_runtime; compose "$@" ;; # operator passthrough for the selected environment
     *) die "unknown command: $cmd (see make help)" ;;

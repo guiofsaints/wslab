@@ -101,9 +101,11 @@ type execOutcome struct {
 	Action      string `json:"action,omitempty"`
 }
 
-// engineState reports the engine's view of an execution's workflow.
-func engineState(ctx context.Context, r *runtime.Runtime, workflowID string) (string, error) {
-	d, err := r.Temporal.DescribeWorkflowExecution(ctx, workflowID, "")
+// engineState reports the engine's view of one recorded workflow run. A
+// described run whose identity differs from the recorded one is reported as
+// "mismatched".
+func engineState(ctx context.Context, r *runtime.Runtime, workflowID, runID string) (string, error) {
+	d, err := r.Temporal.DescribeWorkflowExecution(ctx, workflowID, runID)
 	var nf *serviceerror.NotFound
 	if errors.As(err, &nf) {
 		return "not_found", nil
@@ -111,7 +113,11 @@ func engineState(ctx context.Context, r *runtime.Runtime, workflowID string) (st
 	if err != nil {
 		return "", err
 	}
-	return enumspb.WorkflowExecutionStatus_name[int32(d.GetWorkflowExecutionInfo().GetStatus())], nil
+	info := d.GetWorkflowExecutionInfo()
+	if info.GetExecution().GetWorkflowId() != workflowID || info.GetExecution().GetRunId() != runID {
+		return "mismatched", nil
+	}
+	return enumspb.WorkflowExecutionStatus_name[int32(info.GetStatus())], nil
 }
 
 const running = "Running"
@@ -128,7 +134,7 @@ func diagnose(ctx context.Context, r *runtime.Runtime) error {
 		return err
 	}
 	for _, e := range execs {
-		s, err := engineState(ctx, r, e.WorkflowID)
+		s, err := engineState(ctx, r, e.WorkflowID, e.WorkflowRunID)
 		if err != nil {
 			return err
 		}
@@ -141,27 +147,31 @@ func diagnose(ctx context.Context, r *runtime.Runtime) error {
 	return json.NewEncoder(os.Stdout).Encode(rep)
 }
 
-// reconcile closes the projection of one open execution whose workflow is
-// no longer running: it records workflow_finalization_failed (never over a
-// terminal state). It never starts a run, creates an effect or resets a
-// budget, and running it again changes nothing.
+// reconcile closes the projection of one open execution whose recorded
+// workflow run is verifiably closed: it records workflow_finalization_failed
+// through the application's transition logic (never over a terminal state).
+// It never starts a run, creates an effect or resets a budget; a running,
+// mismatched or unverifiable run is refused; running it again changes
+// nothing.
 func reconcile(ctx context.Context, r *runtime.Runtime, executionID string) error {
 	execs, err := r.Capability.OpenExecutionsWithRun(ctx, 1000)
 	if err != nil {
 		return err
 	}
 	out := execOutcome{ExecutionID: executionID, State: "not_open", Engine: "unchecked", Action: "none"}
+	var refused error
 	for _, e := range execs {
 		if e.ExecutionID != executionID {
 			continue
 		}
-		s, err := engineState(ctx, r, e.WorkflowID)
+		s, err := engineState(ctx, r, e.WorkflowID, e.WorkflowRunID)
 		if err != nil {
 			return err
 		}
 		out.State, out.Engine = e.State, s
-		if s == running {
-			out.Action = "none_workflow_running"
+		if s == running || s == "mismatched" || s == "not_found" {
+			out.Action = "refused"
+			refused = fmt.Errorf("reconcile refused: recorded run is %s", s)
 			break
 		}
 		ref := customerservice.ExecutionRef{EnvironmentID: e.EnvironmentID, TenantID: e.TenantID, ExecutionID: e.ExecutionID,
@@ -172,5 +182,8 @@ func reconcile(ctx context.Context, r *runtime.Runtime, executionID string) erro
 		}
 		out.State, out.Action = res.State, "recorded_"+res.ErrorCode
 	}
-	return json.NewEncoder(os.Stdout).Encode(out)
+	if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+		return err
+	}
+	return refused
 }
