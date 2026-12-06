@@ -33,3 +33,17 @@ SELECT coalesce(shobj_description(d.oid, 'pg_database'), '')::text AS database_m
        )::bigint AS foreign_relations
 FROM pg_catalog.pg_database d
 WHERE d.datname = current_database();
+
+-- name: ActiveMemberships :many
+-- Current authority for one verified subject (RDV2-WS-P02), read on every
+-- protected invocation with the runtime principal. Suspended memberships and
+-- removed actions are absent from the result immediately.
+SELECT m.tenant_id::text AS tenant_id,
+       m.record_scope,
+       coalesce(array_agg(a.action ORDER BY a.action) FILTER (WHERE a.action IS NOT NULL), '{}')::text[] AS actions
+FROM rdv2_tenancy.memberships m
+LEFT JOIN rdv2_tenancy.membership_actions a
+       ON a.tenant_id = m.tenant_id AND a.subject_id = m.subject_id
+WHERE m.subject_id = $1 AND m.status = 'active'
+GROUP BY m.tenant_id, m.record_scope
+ORDER BY m.tenant_id;

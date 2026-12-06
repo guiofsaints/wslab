@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"regexp"
 	"slices"
@@ -107,10 +108,45 @@ type Planned struct {
 // Isolation lists per-environment scopes and secret references.
 type Isolation struct {
 	Database Database `yaml:"database"`
-	Identity Planned  `yaml:"identity"`
+	Identity Identity `yaml:"identity"`
 	Workflow Planned  `yaml:"workflow"`
 	Outbox   Planned  `yaml:"outbox"`
 }
+
+// Identity is the environment's Keycloak scope (ADR-0004 A1/A2). One realm
+// per environment holds every product tenant of that environment; realms are
+// never per tenant. The names follow fixed rules checked by Validate.
+type Identity struct {
+	Status string `yaml:"status"`
+	Value  string `yaml:"value,omitempty"`
+	// Realm is rdv2-<id>; BrowserClientID rdv2-web-<id>; APIAudience rdv2-api-<id>.
+	Realm           string `yaml:"realm,omitempty"`
+	BrowserClientID string `yaml:"browserClientId,omitempty"`
+	APIAudience     string `yaml:"apiAudience,omitempty"`
+	// Issuer is the canonical external issuer <entry>/auth/realms/<realm>.
+	Issuer string `yaml:"issuer,omitempty"`
+	// JWKSConnection is the trusted internal TLS address of the realm's keys;
+	// it never replaces the expected issuer.
+	JWKSConnection string `yaml:"jwksConnection,omitempty"`
+	// Database and DatabasePrincipal are Keycloak's own database and role on
+	// the environment's PostgreSQL server, separate from application data.
+	Database          string `yaml:"database,omitempty"`
+	DatabasePrincipal string `yaml:"databasePrincipal,omitempty"`
+}
+
+// Fixed identity storage names (schema rdv2.environment/v1, one PostgreSQL
+// server per environment).
+const (
+	IdentityDatabase  = "rdv2_identity"
+	IdentityPrincipal = "rdv2_keycloak"
+)
+
+// Identity URL paths derived from runtime.entry (P02 defaults).
+const (
+	LoginCallbackPath  = "/login/callback"
+	PostLogoutPath     = "/"
+	KeycloakPublicPath = "/auth"
+)
 
 // Database names the application database, principals and secret references.
 type Database struct {
@@ -366,13 +402,56 @@ func (r *Record) validateIsolation(add func(string, ...any)) {
 			add("isolation.database.secretRefs.%s must be a file: or secretmanager: reference", k)
 		}
 	}
-	for name, p := range map[string]Planned{"identity": r.Isolation.Identity, "workflow": r.Isolation.Workflow, "outbox": r.Isolation.Outbox} {
+	r.validateIdentity(add)
+	for name, p := range map[string]Planned{"workflow": r.Isolation.Workflow, "outbox": r.Isolation.Outbox} {
 		if p.Status != NotImplemented {
-			add("isolation.%s must be not_implemented in P01", name)
+			add("isolation.%s must be not_implemented until its prompt implements it", name)
 		}
 		if !strings.Contains(p.Value, r.ID) {
 			add("isolation.%s planned scope must include the environment id", name)
 		}
+	}
+}
+
+func (r *Record) validateIdentity(add func(string, ...any)) {
+	id := r.Isolation.Identity
+	switch id.Status {
+	case NotImplemented:
+		if !strings.Contains(id.Value, r.ID) {
+			add("isolation.identity planned scope must include the environment id")
+		}
+		if id.Realm != "" || id.BrowserClientID != "" || id.APIAudience != "" || id.Issuer != "" || id.JWKSConnection != "" || id.Database != "" || id.DatabasePrincipal != "" {
+			add("isolation.identity: concrete identity fields require status implemented")
+		}
+	case Implemented:
+		if r.Runtime.Target != "local" {
+			add("isolation.identity implemented is only supported for local runtimes until P07")
+		}
+		realm := "rdv2-" + r.ID
+		want := map[string][2]string{
+			"realm":             {id.Realm, realm},
+			"browserClientId":   {id.BrowserClientID, "rdv2-web-" + r.ID},
+			"apiAudience":       {id.APIAudience, "rdv2-api-" + r.ID},
+			"issuer":            {id.Issuer, r.Runtime.Entry + KeycloakPublicPath + "/realms/" + realm},
+			"database":          {id.Database, IdentityDatabase},
+			"databasePrincipal": {id.DatabasePrincipal, IdentityPrincipal},
+		}
+		for field, v := range want {
+			if v[0] != v[1] {
+				add("isolation.identity.%s must be %q", field, v[1])
+			}
+		}
+		u, err := url.Parse(id.JWKSConnection)
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" ||
+			u.Path != KeycloakPublicPath+"/realms/"+realm+"/protocol/openid-connect/certs" {
+			add("isolation.identity.jwksConnection must be an https URL ending in %s/realms/%s/protocol/openid-connect/certs", KeycloakPublicPath, realm)
+		}
+		if id.DatabasePrincipal == r.Isolation.Database.RuntimePrincipal || id.DatabasePrincipal == r.Isolation.Database.MigrationPrincipal ||
+			id.Database == r.Isolation.Database.Name {
+			add("isolation.identity database/principal must be separate from the application database")
+		}
+	default:
+		add("isolation.identity.status must be implemented or not_implemented")
 	}
 }
 

@@ -5,7 +5,7 @@ schemaVersion: rdv2.environment/v1
 status: materialized
 id: local-dev
 kind: local
-configVersion: "2026-12-05.1"
+configVersion: "2026-12-06.1"
 owner:
   # Immutable GitHub repository ID; survives renames, not transfers to a new repository.
   repositoryKey: github:1485075807
@@ -23,7 +23,7 @@ runtime:
   namespace:
     status: not_applicable
   entry: https://localhost:8443
-  routes: ["/", "/api/", "/health/", "/version", "/mcp (reserved)", "/auth/ (reserved)", "/.well-known/ (reserved)"]
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (reserved)", "/.well-known/ (reserved)"]
   resourceProfile: local-compose
   deploymentProfile: not_applicable-compose
 isolation:
@@ -35,8 +35,15 @@ isolation:
       runtimePassword: file:artifacts/private/environments/local-dev/secrets/app_runtime_password
       migrationPassword: file:artifacts/private/environments/local-dev/secrets/migrator_password
   identity:
-    status: not_implemented
+    status: implemented
     value: keycloak realm rdv2-local-dev (P02)
+    realm: rdv2-local-dev
+    browserClientId: rdv2-web-local-dev
+    apiAudience: rdv2-api-local-dev
+    issuer: https://localhost:8443/auth/realms/rdv2-local-dev
+    jwksConnection: https://entry:8443/auth/realms/rdv2-local-dev/protocol/openid-connect/certs
+    database: rdv2_identity
+    databasePrincipal: rdv2_keycloak
   workflow:
     status: not_implemented
     value: temporal namespace rdv2-local-dev (P04)

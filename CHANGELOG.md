@@ -12,8 +12,16 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - Production images for API, web and entry; trusted local TLS at `https://localhost:8443` with a project-local CA.
 - OpenTelemetry traces from the API and the Next runtime to a local collector with W3C trace propagation through the entry.
 - Validated environment records (`rdv2.environment/v1`), proposed deployment and release descriptors, and the `make` command contract.
+- Identity (RDV2-WS-P02): Keycloak 26.8.2 per environment with its own PostgreSQL database and role (`rdv2_identity` / `rdv2_keycloak`), realm `rdv2-<env>`, public browser client `rdv2-web-<env>` (Authorization Code + PKCE S256) and API audience `rdv2-api-<env>`, published through the TLS entry under `/auth/realms/` and `/auth/resources/` only.
+- `make seed ENV=<id> [SEED_FOREIGN=1]`: idempotent reconciliation of the realm, client, three synthetic users, tenant memberships and contacts; never recreates a realm, resets a password or reinstates a revoked grant.
+- Server-owned tenancy (`rdv2_tenancy`) with memberships, actions (`contacts:read`, `contacts:read-sensitive`) and record scope (`all`, `assigned`), decided from current PostgreSQL state on every request.
+- First reference capability `customer-service` with the shared `GetContact` facade and `GET /api/v1/contacts/{contactId}`; contract `0.2.0` adds `GET /api/v1/auth/config` (public) and `GET /api/v1/me`.
+- Browser sign-in with keycloak-js 26.2.5 (tokens in memory only), current subject, memberships and a contact read on the status page.
 - Repository conventions (RDV2-WS-P02): `CONTRIBUTING.md`, this changelog, ADR-0014, commitlint with the project rules, `make check-conventions`, `make test-conventions`, `make check-release`, `make hooks`, and a validation-only `repository-conventions` CI workflow.
 
 ### Security
 
+- Bearer access tokens are validated in Go (RS256 from the realm JWKS over verified TLS, exact issuer, API audience, expiry, token type and allowed client); missing or invalid tokens get `401` with a Bearer challenge, an unavailable key source `503`. Tokens from another environment realm are rejected.
+- Inaccessible and absent contacts share one `404 contact_not_found`; the email field is omitted without `contacts:read-sensitive`.
+- Keycloak's master realm, admin console and account console are not published through the entry.
 - The entry overwrites every forwarded trust header on all routes, including the Next.js catch-all (RDV2-WS-P01 closeout).

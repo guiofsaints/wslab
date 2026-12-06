@@ -23,10 +23,14 @@ services:
       RDV2_DB_NAME: ${RDV2_DB_NAME:?}
       RDV2_DB_MIGRATOR_USER: ${RDV2_DB_MIGRATOR_USER:?}
       RDV2_DB_RUNTIME_USER: ${RDV2_DB_RUNTIME_USER:?}
-    secrets: [postgres_superuser_password, migrator_password, app_runtime_password]
+      RDV2_IDENTITY_DB_NAME: ${RDV2_IDENTITY_DB_NAME:?}
+      RDV2_IDENTITY_DB_USER: ${RDV2_IDENTITY_DB_USER:?}
+    secrets: [postgres_superuser_password, migrator_password, app_runtime_password, keycloak_db_password]
     volumes:
       - pgdata:/var/lib/postgresql
       - ./platform/local/postgres/init-environment.sh:/docker-entrypoint-initdb.d/10-init-environment.sh:ro
+      # Run explicitly by `make up` on every start (fresh and retained storage).
+      - ./platform/local/postgres/provision-identity.sh:/usr/local/bin/rdv2-provision-identity.sh:ro
     healthcheck:
       # Only "accepting connections"; application readiness is checked by the API.
       test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
@@ -65,10 +69,16 @@ services:
       RDV2_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
       RDV2_HTTP_ADDR: ":8080"
       RDV2_IMAGE_ID: ${RDV2_API_IMAGE_ID:-}
+      # Public CA certificate only, for JWKS over the trusted entry (no key).
+      RDV2_IDENTITY_CA_FILE: /etc/rdv2/ca.pem
     secrets: [app_runtime_password]
     configs:
       - source: environment_record
         target: /etc/rdv2/environment.yaml
+    volumes:
+      - ${RDV2_CA_PUBLIC:?}:/etc/rdv2/ca.pem:ro
+    # The API does not wait for Keycloak or the entry: JWKS is fetched lazily
+    # with bounded timeouts, so there is no startup cycle (entry -> api).
     depends_on:
       postgres: { condition: service_started }
       otel-collector: { condition: service_started }
@@ -126,6 +136,49 @@ services:
     restart: unless-stopped
     labels: *labels
 
+  # Keycloak 26.8.2 with its own database/role on this environment's
+  # PostgreSQL server. Plain HTTP only on the private network behind the TLS
+  # entry; the canonical public URL is fixed (no request-derived issuer).
+  # Realm/client/users are reconciled by `make seed`, not at startup.
+  keycloak:
+    image: keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    entrypoint: ["/bin/bash", "-c"]
+    # Secrets are read from files at start; they never appear in the Compose
+    # model, argv or logs.
+    command:
+      - >-
+        export KC_DB_PASSWORD="$$(cat /run/secrets/keycloak_db_password)"
+        KC_BOOTSTRAP_ADMIN_CLIENT_SECRET="$$(cat /run/secrets/keycloak_bootstrap_secret)";
+        exec /opt/keycloak/bin/kc.sh start
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${RDV2_IDENTITY_DB_NAME}
+      KC_DB_USERNAME: ${RDV2_IDENTITY_DB_USER}
+      KC_HOSTNAME: https://localhost:8443/auth
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      # Temporary bootstrap service account used only by `make seed` over the
+      # private network (client credentials; never a user password grant).
+      KC_BOOTSTRAP_ADMIN_CLIENT_ID: rdv2-bootstrap
+      KC_LOG_LEVEL: info
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=50
+    secrets: [keycloak_db_password, keycloak_bootstrap_secret]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      # Management interface (port 9000, private); no curl in the image.
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+      start_period: 20s
+    mem_limit: 1536m
+    stop_grace_period: 20s
+    restart: unless-stopped
+    labels: *labels
+
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
     command: ["--config=/etc/otelcol/config.yaml"]
@@ -157,10 +210,23 @@ services:
       RDV2_TEST_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
       RDV2_TEST_RUNTIME_USER: ${RDV2_DB_RUNTIME_USER}
       RDV2_TEST_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
-    secrets: [postgres_superuser_password, migrator_password, app_runtime_password]
+      RDV2_TEST_IDENTITY_DB_USER: ${RDV2_IDENTITY_DB_USER}
+      RDV2_TEST_IDENTITY_DB_NAME: ${RDV2_IDENTITY_DB_NAME}
+      RDV2_TEST_APP_DB_NAME: ${RDV2_DB_NAME}
+      RDV2_TEST_IDENTITY_DB_PASSWORD_FILE: /run/secrets/keycloak_db_password
+      # Seed tool (`make seed`): Keycloak admin API over the private network.
+      RDV2_KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth
+      RDV2_KEYCLOAK_BOOTSTRAP_CLIENT_ID: rdv2-bootstrap
+      RDV2_KEYCLOAK_BOOTSTRAP_SECRET_FILE: /run/secrets/keycloak_bootstrap_secret
+      RDV2_FIXTURE_PASSWORD_DIR: /run/rdv2-fixture-passwords
+      RDV2_ENVIRONMENT_FILE: /src/config/environments/${RDV2_ENV_ID}.yaml
+      RDV2_TEST_CA_FILE: /etc/rdv2/ca.pem
+    secrets: [postgres_superuser_password, migrator_password, app_runtime_password, keycloak_db_password, keycloak_bootstrap_secret]
     volumes:
       - ./:/src:ro
       - ${RDV2_GOMODCACHE:?}:/gomodcache:ro
+      - ${RDV2_FIXTURE_PASSWORD_DIR:?}:/run/rdv2-fixture-passwords:ro
+      - ${RDV2_CA_PUBLIC}:/etc/rdv2/ca.pem:ro
     depends_on:
       postgres: { condition: service_healthy }
     profiles: [tools]
@@ -181,3 +247,7 @@ secrets:
     file: ${RDV2_SECRET_MIGRATOR_PASSWORD:?}
   app_runtime_password:
     file: ${RDV2_SECRET_RUNTIME_PASSWORD:?}
+  keycloak_db_password:
+    file: ${RDV2_SECRETS_DIR}/keycloak_db_password
+  keycloak_bootstrap_secret:
+    file: ${RDV2_SECRETS_DIR}/keycloak_bootstrap_secret

@@ -3,12 +3,15 @@
 // upstreams and answers every request with the method, path and request
 // headers it received, so a test can observe exactly what Nginx forwarded.
 // It runs only inside the task-owned `rdv2-entrytest` Compose project.
+// RDV2_ECHO_8080_NAME renames the :8080 upstream so a second instance can
+// stand in for Keycloak (same port, different host).
 package main
 
 import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -25,7 +28,11 @@ func main() {
 			})
 		})
 	}
-	for addr, name := range map[string]string{":8080": "api", ":3000": "web"} {
+	api := "api"
+	if v := os.Getenv("RDV2_ECHO_8080_NAME"); v != "" {
+		api = v
+	}
+	for addr, name := range map[string]string{":8080": api, ":3000": "web"} {
 		srv := &http.Server{Addr: addr, Handler: handler(name), ReadHeaderTimeout: 5 * time.Second}
 		go func() { log.Fatal(srv.ListenAndServe()) }()
 	}

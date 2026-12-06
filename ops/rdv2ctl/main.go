@@ -126,6 +126,12 @@ func runtimeEnv(args []string) error {
 		{"RDV2_SERVICE_NAMESPACE", r.Observability.ServiceNamespace},
 		{"RDV2_DEPLOYMENT_TIER", r.Observability.DeploymentTier},
 		{"RDV2_OTLP_ENDPOINT", r.Observability.OTLPEndpointRef},
+		{"RDV2_IDENTITY_REALM", r.Isolation.Identity.Realm},
+		{"RDV2_IDENTITY_CLIENT_ID", r.Isolation.Identity.BrowserClientID},
+		{"RDV2_IDENTITY_AUDIENCE", r.Isolation.Identity.APIAudience},
+		{"RDV2_IDENTITY_ISSUER", r.Isolation.Identity.Issuer},
+		{"RDV2_IDENTITY_DB_NAME", r.Isolation.Identity.Database},
+		{"RDV2_IDENTITY_DB_USER", r.Isolation.Identity.DatabasePrincipal},
 	}
 	for _, kv := range vars {
 		if kv[1] == "" {

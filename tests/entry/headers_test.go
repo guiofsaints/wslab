@@ -71,6 +71,11 @@ func TestTrustHeadersAreEdgeDerivedOnEveryLocation(t *testing.T) {
 		{"/api/contacts", "api"},
 		{"/mcp", "api"},
 		{"/auth/callback", "api"},
+		{"/auth/realms/rdv2-local-dev/protocol/openid-connect/certs", "keycloak"},
+		{"/auth/resources/abc/login/keycloak.v2/css/login.css", "keycloak"},
+		{"/auth/realms/master/protocol/openid-connect/token", "api"},
+		{"/auth/admin/master/console/", "api"},
+		{"/login/callback", "web"},
 		{"/.well-known/oauth-protected-resource", "api"},
 	}
 	for _, tc := range cases {

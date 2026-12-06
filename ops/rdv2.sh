@@ -59,11 +59,22 @@ ensure_private_dirs() {
 ensure_secrets() {
   ensure_private_dirs
   local name path
-  for name in postgres_superuser_password migrator_password app_runtime_password; do
+  for name in postgres_superuser_password migrator_password app_runtime_password keycloak_db_password keycloak_bootstrap_secret; do
     path="$ENV_DIR/secrets/$name"
     if [[ ! -s "$path" ]]; then
       (umask 022; openssl rand -hex 24 >"$path")
       log "generated local secret $name for $ENV_ID (not printed)"
+    fi
+    chmod 0644 "$path"
+  done
+  # Synthetic fixture-user passwords (RDV2-WS-P02): generated once, never
+  # rotated by a rerun, never printed. Read by `make seed` and the E2E login.
+  mkdir -p "$ENV_DIR/identity-fixtures"; chmod 0700 "$ENV_DIR/identity-fixtures"
+  for name in tenant-a-operator tenant-a-viewer tenant-b-operator foreign-operator; do
+    path="$ENV_DIR/identity-fixtures/$name"
+    if [[ ! -s "$path" ]]; then
+      (umask 022; openssl rand -hex 16 >"$path")
+      log "generated fixture password for $name in $ENV_ID (not printed)"
     fi
     chmod 0644 "$path"
   done
@@ -99,6 +110,9 @@ ensure_tls() {
   fi
   # Leaf key: see ensure_secrets for the permission rationale. Root key stays 0600.
   chmod 0644 "$leaf" "$key"
+  # The root certificate is public (no key material); containers running as
+  # non-root users (API JWKS client, tester) must be able to read it.
+  chmod 0644 "$CAROOT_DIR/rootCA.pem"
   chmod 0600 "$CAROOT_DIR/rootCA-key.pem"
 }
 
@@ -120,6 +134,8 @@ write_compose_env() {
     cat "$ENV_DIR/instance.env"
     printf 'RDV2_SECRETS_DIR=%s\n' "$ENV_DIR/secrets"
     printf 'RDV2_TLS_DIR=%s\n' "$TLS_DIR"
+    printf 'RDV2_CA_PUBLIC=%s\n' "$CAROOT_DIR/rootCA.pem"
+    printf 'RDV2_FIXTURE_PASSWORD_DIR=%s\n' "$ENV_DIR/identity-fixtures"
     printf 'RDV2_OTEL_DIR=%s\n' "$ENV_DIR/otel"
     printf 'RDV2_HOST_UID=%s\nRDV2_HOST_GID=%s\n' "$(id -u)" "$(id -g)"
     printf 'RDV2_GOMODCACHE=%s\n' "$(go env GOMODCACHE)"
@@ -225,11 +241,13 @@ GENERATED=(
   "apps/api/internal/httpgen|*.gen.go"
   "internal/platform/database/dbgen|*"
   "packages/api-client/src|*.gen.ts"
+  "capabilities/customer-service/adapters/postgres/sqlcgen|*"
 )
 
 generate_into() { # $1 = absolute output root ($ROOT for in-place)
   local out="$1"
-  mkdir -p "$out/apps/api/internal/httpgen" "$out/internal/platform/database/dbgen" "$out/packages/api-client/src"
+  mkdir -p "$out/apps/api/internal/httpgen" "$out/internal/platform/database/dbgen" "$out/packages/api-client/src" \
+    "$out/capabilities/customer-service/adapters/postgres/sqlcgen"
   # The config's `output:` wins over -o, so render a per-target copy.
   local ocfg; ocfg="$(mktemp -p "$ROOT" .gen-oapi-XXXXXX.yaml)"
   sed "s#^output: .*#output: ${out:-$ROOT}/apps/api/internal/httpgen/httpgen.gen.go#" \
@@ -238,7 +256,7 @@ generate_into() { # $1 = absolute output root ($ROOT for in-place)
   rm -f "$ocfg"
   local cfg; cfg="$(mktemp -p "$ROOT" .sqlc-XXXXXX.yaml)"
   local rel="${out#"$ROOT"}"; rel="${rel#/}"
-  sed "s#out: internal/platform/database/dbgen#out: ${rel:+$rel/}internal/platform/database/dbgen#" sqlc.yaml >"$cfg"
+  sed -E "s#^( +out: )#\1${rel:+$rel/}#" sqlc.yaml >"$cfg"
   docker run --rm -v "$ROOT:/src" -w /src -u "$(id -u):$(id -g)" "$SQLC_IMAGE" generate -f "/src/$(basename "$cfg")" >&2 ||
     { rm -f "$cfg"; return 1; }
   rm -f "$cfg"
@@ -323,7 +341,7 @@ cmd_check() {
   echo "check: OK"
 }
 check_gofmt() {
-  local out; out="$(gofmt -l apps internal ops database tests)"
+  local out; out="$(gofmt -l apps capabilities internal ops database tests)"
   [[ -z "$out" ]] || { echo "$out"; return 1; }
 }
 check_records() {
@@ -419,6 +437,13 @@ EOF
   echo "Local image IDs are not registry digests; nothing was published."
 }
 
+# Keycloak's own database/role on this environment's server: guarded and
+# idempotent, also for storage created before P02.
+provision_identity_storage() {
+  log "verifying/provisioning identity storage for $ENV_ID"
+  compose exec -T postgres sh /usr/local/bin/rdv2-provision-identity.sh
+}
+
 cmd_migrate() {
   prepare_runtime
   compose up -d --wait --wait-timeout 120 postgres
@@ -431,11 +456,26 @@ cmd_up() {
   check_port
   log "starting $ENV_ID (release $RDV2_RELEASE_ID)"
   compose up -d --wait --wait-timeout 120 postgres
+  provision_identity_storage
   compose up -d otel-collector
   compose --profile migrate run --rm --no-deps migrate
-  compose up -d --wait --wait-timeout 180 api web entry
+  # Keycloak starts with the application; realm/client/users are created by
+  # `make seed`, so nothing here waits for a realm that does not exist yet.
+  compose up -d --wait --wait-timeout 240 keycloak api web entry
   wait_edge_ready 90
   cmd_status_inner
+  echo "next: make seed ENV=$ENV_ID (realm, client, fixture users and memberships; idempotent)"
+}
+
+# Reconciles only owned synthetic fixtures: the environment realm, browser
+# client, three users and their memberships/contacts. Safe to rerun; never
+# recreates a realm, rotates a password or reinstates a revoked grant.
+cmd_seed() {
+  prepare_runtime
+  compose up -d --wait --wait-timeout 240 postgres keycloak
+  local args=()
+  [[ "${SEED_FOREIGN:-}" == 1 ]] && args+=(-foreign)
+  compose --profile tools run --rm --no-deps tester go run ./ops/rdv2seed "${args[@]}" "$@"
 }
 
 cmd_status_inner() {
@@ -478,6 +518,7 @@ cmd_test_e2e() {
   prepare_runtime
   mkdir -p "$ENV_DIR/e2e"
   RDV2_ENTRY_URL="$ENTRY_URL" RDV2_BUILD_ENV="$BUILD_DIR/build.env" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" \
   RDV2_E2E_SCREENSHOT="${RDV2_E2E_SCREENSHOT:-$ENV_DIR/e2e/status-page.png}" \
     pnpm --filter @rdv2/e2e test "$@"
 }
@@ -497,7 +538,7 @@ cmd_down() {
 main() {
   local cmd="${1:-}"; shift || true
   case "$cmd" in
-    doctor|bootstrap|trust|generate|check|build|up|migrate|status|smoke|logs|down) "cmd_$cmd" "$@" ;;
+    doctor|bootstrap|trust|generate|check|build|up|migrate|seed|status|smoke|logs|down) "cmd_$cmd" "$@" ;;
     check-generated) cmd_check_generated ;;
     check-conventions) cmd_check_conventions ;;
     test-conventions) cmd_test_conventions ;;

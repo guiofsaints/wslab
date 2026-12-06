@@ -15,6 +15,14 @@ type GooseDbVersion struct {
 	Tstamp    pgtype.Timestamp
 }
 
+type Rdv2CustomerServiceContact struct {
+	TenantID          pgtype.UUID
+	ContactID         pgtype.UUID
+	DisplayName       string
+	Email             string
+	AssignedSubjectID string
+}
+
 // Singleton, immutable ownership record. Written once by the serialized migration runner.
 type Rdv2FoundationEnvironmentOwnership struct {
 	Singleton            bool
@@ -24,4 +32,22 @@ type Rdv2FoundationEnvironmentOwnership struct {
 	CreatedByEvent       string
 	InitializedByRelease string
 	CreatedAt            pgtype.Timestamptz
+}
+
+type Rdv2TenancyMembership struct {
+	TenantID    pgtype.UUID
+	SubjectID   string
+	Status      string
+	RecordScope string
+}
+
+type Rdv2TenancyMembershipAction struct {
+	TenantID  pgtype.UUID
+	SubjectID string
+	Action    string
+}
+
+type Rdv2TenancyTenant struct {
+	TenantID    pgtype.UUID
+	DisplayName string
 }

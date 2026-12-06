@@ -34,6 +34,28 @@ services:
       timeout: 2s
       retries: 60
 
+  # Stands in for Keycloak (http://keycloak:8080) behind the /auth/realms/
+  # and /auth/resources/ locations.
+  keycloak-upstream:
+    <<: *go
+    command: ["go", "run", "./tests/entry/echoupstream"]
+    environment:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=mod
+      GOPROXY: "off"
+      GOMODCACHE: /gomodcache
+      GOCACHE: /tmp/gocache
+      CGO_ENABLED: "0"
+      RDV2_ECHO_8080_NAME: keycloak
+    networks:
+      default:
+        aliases: [keycloak]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+
   entry:
     image: rdv2-entry:${RDV2_RELEASE_ID:?}
     pull_policy: never
@@ -42,6 +64,7 @@ services:
       - ${RDV2_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
     depends_on:
       upstream: { condition: service_healthy }
+      keycloak-upstream: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/entry-health"]
       interval: 2s

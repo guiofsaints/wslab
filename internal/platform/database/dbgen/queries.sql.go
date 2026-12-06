@@ -11,6 +11,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const activeMemberships = `-- name: ActiveMemberships :many
+SELECT m.tenant_id::text AS tenant_id,
+       m.record_scope,
+       coalesce(array_agg(a.action ORDER BY a.action) FILTER (WHERE a.action IS NOT NULL), '{}')::text[] AS actions
+FROM rdv2_tenancy.memberships m
+LEFT JOIN rdv2_tenancy.membership_actions a
+       ON a.tenant_id = m.tenant_id AND a.subject_id = m.subject_id
+WHERE m.subject_id = $1 AND m.status = 'active'
+GROUP BY m.tenant_id, m.record_scope
+ORDER BY m.tenant_id
+`
+
+type ActiveMembershipsRow struct {
+	TenantID    string
+	RecordScope string
+	Actions     []string
+}
+
+// Current authority for one verified subject (RDV2-WS-P02), read on every
+// protected invocation with the runtime principal. Suspended memberships and
+// removed actions are absent from the result immediately.
+func (q *Queries) ActiveMemberships(ctx context.Context, subjectID string) ([]ActiveMembershipsRow, error) {
+	rows, err := q.db.Query(ctx, activeMemberships, subjectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ActiveMembershipsRow
+	for rows.Next() {
+		var i ActiveMembershipsRow
+		if err := rows.Scan(&i.TenantID, &i.RecordScope, &i.Actions); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getOwnership = `-- name: GetOwnership :one
 SELECT environment_id, environment_kind, repository_key, created_by_event, initialized_by_release, created_at
 FROM rdv2_foundation.environment_ownership

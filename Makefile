@@ -9,11 +9,11 @@ SHELL := /usr/bin/env bash
 ENV ?=
 export ENV
 # Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
-export BASE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY
+export BASE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN
 
 RUN := ./ops/rdv2.sh
 
-.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check build up migrate status smoke test-integration test-entry test-e2e logs down
+.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check build up migrate seed status smoke test-integration test-entry test-e2e logs down
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
@@ -62,6 +62,9 @@ up: ## ENV=<id>: start the selected stack, run the serialized migration, wait fo
 
 migrate: ## ENV=<id>: apply ordered migrations to the positively validated target (no automatic rollback)
 	@$(RUN) migrate
+
+seed: ## ENV=<id> [SEED_FOREIGN=1]: reconcile owned identity fixtures (realm, client, 3 users, memberships, contacts; SEED_FOREIGN=1 adds the A09 identity-only foreign realm); idempotent
+	@$(RUN) seed
 
 status: ## ENV=<id>: show services and non-sensitive environment/release/schema identity
 	@$(RUN) status

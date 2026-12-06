@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "rdv2.seed/v1",
+  "description": "Synthetic RDV2-WS-P02 identity, tenancy and contact fixtures. No real people or data. Passwords are never stored here: they are generated once per environment under artifacts/private/environments/<env>/identity-fixtures/.",
+  "tenants": [
+    { "id": "0a000000-0000-4000-8000-00000000000a", "displayName": "Synthetic Tenant A" },
+    { "id": "0b000000-0000-4000-8000-00000000000b", "displayName": "Synthetic Tenant B" }
+  ],
+  "users": [
+    {
+      "username": "tenant-a-operator",
+      "email": "tenant-a-operator@rdv2.test",
+      "firstName": "Tenant A",
+      "lastName": "Operator"
+    },
+    {
+      "username": "tenant-a-viewer",
+      "email": "tenant-a-viewer@rdv2.test",
+      "firstName": "Tenant A",
+      "lastName": "Viewer"
+    },
+    {
+      "username": "tenant-b-operator",
+      "email": "tenant-b-operator@rdv2.test",
+      "firstName": "Tenant B",
+      "lastName": "Operator"
+    }
+  ],
+  "memberships": [
+    {
+      "tenantId": "0a000000-0000-4000-8000-00000000000a",
+      "username": "tenant-a-operator",
+      "recordScope": "all",
+      "actions": ["contacts:read", "contacts:read-sensitive"]
+    },
+    {
+      "tenantId": "0a000000-0000-4000-8000-00000000000a",
+      "username": "tenant-a-viewer",
+      "recordScope": "assigned",
+      "actions": ["contacts:read"]
+    },
+    {
+      "tenantId": "0b000000-0000-4000-8000-00000000000b",
+      "username": "tenant-b-operator",
+      "recordScope": "all",
+      "actions": ["contacts:read", "contacts:read-sensitive"]
+    }
+  ],
+  "contacts": [
+    {
+      "tenantId": "0a000000-0000-4000-8000-00000000000a",
+      "id": "c0a00001-0000-4000-8000-000000000001",
+      "displayName": "Ada Assigned (synthetic)",
+      "email": "ada.assigned@tenant-a.rdv2.test",
+      "assignee": "tenant-a-viewer"
+    },
+    {
+      "tenantId": "0a000000-0000-4000-8000-00000000000a",
+      "id": "c0a00002-0000-4000-8000-000000000002",
+      "displayName": "Ulysses Unassigned (synthetic)",
+      "email": "ulysses.unassigned@tenant-a.rdv2.test",
+      "assignee": "tenant-a-operator"
+    },
+    {
+      "tenantId": "0b000000-0000-4000-8000-00000000000b",
+      "id": "c0b00001-0000-4000-8000-000000000001",
+      "displayName": "Bea Tenant B (synthetic)",
+      "email": "bea@tenant-b.rdv2.test",
+      "assignee": "tenant-b-operator"
+    }
+  ],
+  "foreign": {
+    "description": "A09 only: an identity-only realm standing in for a second environment. It has no tenancy or contact data.",
+    "environmentId": "local-foreign",
+    "users": [
+      {
+        "username": "foreign-operator",
+        "email": "foreign-operator@rdv2.test",
+        "firstName": "Foreign",
+        "lastName": "Operator"
+      }
+    ]
+  }
+}
