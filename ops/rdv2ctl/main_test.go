@@ -18,16 +18,16 @@ func TestSourceRefRecordsTheBuiltBranchOrDetached(t *testing.T) {
 		}
 	}
 	run("init", "-q", "-b", "fix/rdv2-ws-p02-a-closeout-corrections")
-	if got := sourceRef(); got != "refs/heads/fix/rdv2-ws-p02-a-closeout-corrections" {
-		t.Fatalf("unborn work branch: got %q", got)
+	if got, err := sourceRef(); err != nil || got != "refs/heads/fix/rdv2-ws-p02-a-closeout-corrections" {
+		t.Fatalf("unborn work branch: got %q, %v", got, err)
 	}
 	run("commit", "-q", "--allow-empty", "-m", "fixture")
 	run("branch", "main")
-	if got := sourceRef(); got != "refs/heads/fix/rdv2-ws-p02-a-closeout-corrections" {
-		t.Fatalf("work branch that main also contains: got %q", got)
+	if got, err := sourceRef(); err != nil || got != "refs/heads/fix/rdv2-ws-p02-a-closeout-corrections" {
+		t.Fatalf("work branch that main also contains: got %q, %v", got, err)
 	}
 	run("switch", "-q", "--detach", "HEAD")
-	if got := sourceRef(); got != "detached" {
-		t.Fatalf("detached checkout: got %q", got)
+	if got, err := sourceRef(); err != nil || got != "detached" {
+		t.Fatalf("detached checkout: got %q, %v", got, err)
 	}
 }

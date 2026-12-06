@@ -14,6 +14,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -151,7 +152,11 @@ func sourceID(args []string) error {
 	manifest := fs.String("manifest", "", "write the included-input manifest to this file")
 	_ = fs.Parse(args)
 
-	revision, state, ref := "", "unborn", sourceRef()
+	ref, err := sourceRef()
+	if err != nil {
+		return err
+	}
+	revision, state := "", "unborn"
 	if out, err := git("rev-parse", "--verify", "-q", "HEAD"); err == nil {
 		revision = strings.TrimSpace(out)
 		status, err := git("status", "--porcelain", "--untracked-files=all", "--", ".", ":(exclude)artifacts")
@@ -203,12 +208,22 @@ func sourceID(args []string) error {
 // HEAD names a commit but no branch, as in a CI checkout of an exact SHA.
 // It never infers a branch from the commit, so a build is not attributed to
 // main (or any other branch) merely because that branch contains the commit.
-func sourceRef() string {
-	if out, err := git("symbolic-ref", "-q", "HEAD"); err == nil {
-		return strings.TrimSpace(out)
+// A branch name outside safeRef is refused: Git accepts names with shell
+// syntax ($, `, quotes, ;) that RDV2 branches never use, and the ref is
+// written into labels, logs and build.env.
+func sourceRef() (string, error) {
+	out, err := git("symbolic-ref", "-q", "HEAD")
+	if err != nil {
+		return "detached", nil
 	}
-	return "detached"
+	ref := strings.TrimSpace(out)
+	if !safeRef.MatchString(ref) {
+		return "", fmt.Errorf("branch %q is not supported for builds: use only letters, digits and . _ / - (CONTRIBUTING.md)", strings.TrimPrefix(ref, "refs/heads/"))
+	}
+	return ref, nil
 }
+
+var safeRef = regexp.MustCompile(`^refs/heads/[A-Za-z0-9._/-]+$`)
 
 func git(args ...string) (string, error) {
 	cmd := exec.Command("git", args...)

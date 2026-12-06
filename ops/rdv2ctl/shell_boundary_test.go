@@ -1,0 +1,244 @@
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// dockerStub stands in for docker so that nothing is built or started. It
+// records every argument, lets `docker build` and the build's
+// `docker image inspect -f` succeed, and makes the image check of a later
+// command fail after recording what that command loaded from build.env.
+const dockerStub = `#!/bin/sh
+log="${RDV2_DOCKER_STUB_LOG:-/dev/null}"
+for a in "$@"; do printf 'arg %s\n' "$a"; done >>"$log"
+case "$1" in
+build) exit 0 ;;
+image)
+  if [ "$3" = "-f" ]; then echo "sha256:stub"; exit 0; fi
+  printf 'loaded RDV2_SOURCE_REF=%s\nloaded RDV2_SOURCE_REVISION=%s\nloaded RDV2_SOURCE_STATE=%s\n' \
+    "$RDV2_SOURCE_REF" "$RDV2_SOURCE_REVISION" "$RDV2_SOURCE_STATE" >>"$log"
+  exit 97 ;;
+esac
+exit 97
+`
+
+// The Git ref and the generated build.env are data at both shell boundaries
+// of `ops/rdv2.sh`: the build reads `rdv2ctl source-id` output, and later
+// commands load build.env. The test runs the real script and the real
+// rdv2ctl in a temporary copy of the tracked tree. Supported refs (a policy
+// branch, detached, unborn) must round-trip into the labels, build.env and
+// the loaded environment. Branch names that Git accepts but RDV2 forbids must
+// be refused, and hostile build.env content must stay data: a marker file
+// appears only if a value was executed.
+func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash not available")
+	}
+	repo := copyTrackedTree(t)
+	stub := t.TempDir()
+	if err := os.WriteFile(filepath.Join(stub, "docker"), []byte(dockerStub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false"}, args...)...)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q", "-b", "fix/rdv2-ws-p02-fixture")
+	git("add", "-A")
+	git("commit", "-q", "-m", "fixture")
+	stubLog := filepath.Join(stub, "calls.log")
+	script := func(env []string, args ...string) (string, error) {
+		if err := os.WriteFile(stubLog, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("bash", append([]string{"ops/rdv2.sh"}, args...)...)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(), "PATH="+stub+string(os.PathListSeparator)+os.Getenv("PATH"), "RDV2_DOCKER_STUB_LOG="+stubLog)
+		cmd.Env = append(cmd.Env, env...)
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	calls := func() string {
+		data, err := os.ReadFile(stubLog)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	executed := func(marker string) bool {
+		_, err := os.Stat(filepath.Join(repo, marker))
+		return err == nil
+	}
+	// `status` needs a CA to reach load_build; empty files are enough
+	// because the docker stub stops it at the image check.
+	if err := os.MkdirAll(filepath.Join(repo, "artifacts/private/ca"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"rootCA.pem", "rootCA-key.pem"} {
+		if err := os.WriteFile(filepath.Join(repo, "artifacts/private/ca", f), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	buildEnv := filepath.Join(repo, "artifacts/private/build/build.env")
+	status := func(t *testing.T) string {
+		t.Helper()
+		out, err := script([]string{"ENV=local-dev"}, "status")
+		if err == nil {
+			t.Fatalf("status succeeded against a docker stub:\n%s", out)
+		}
+		return out
+	}
+
+	// Supported refs round-trip from source-id through the labels and
+	// build.env into the environment of a later command.
+	for _, tc := range []struct{ name, setup, ref, revision, state string }{
+		{"branch", "", "refs/heads/fix/rdv2-ws-p02-fixture", "HEAD", "clean"},
+		{"detached", "detach", "detached", "HEAD", "clean"},
+		{"unborn", "orphan", "refs/heads/fix/rdv2-ws-p02-unborn", "", "unborn"},
+	} {
+		t.Run("round-trip/"+tc.name, func(t *testing.T) {
+			switch tc.setup {
+			case "detach":
+				git("switch", "-q", "--detach", "fix/rdv2-ws-p02-fixture")
+			case "orphan":
+				git("checkout", "-q", "--orphan", "fix/rdv2-ws-p02-unborn")
+			}
+			revision, label := tc.revision, "unborn"
+			if revision == "HEAD" {
+				revision = git("rev-parse", "HEAD")
+				label = revision
+			}
+			out, err := script(nil, "build")
+			if err != nil {
+				t.Fatalf("build on a supported ref failed: %v\n%s", err, out)
+			}
+			for _, want := range []string{"arg dev.rdv2.source.ref=" + tc.ref, "arg dev.rdv2.source.revision=" + label, "arg dev.rdv2.source.state=" + tc.state} {
+				if !strings.Contains(calls(), want+"\n") {
+					t.Errorf("image label %q missing; docker calls:\n%s", want, calls())
+				}
+			}
+			env, err := os.ReadFile(buildEnv)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range []string{"RDV2_SOURCE_REF=" + tc.ref, "RDV2_SOURCE_REVISION=" + revision, "RDV2_SOURCE_STATE=" + tc.state, "RDV2_SOURCE_CONTENT_DIGEST=sha256:"} {
+				if !strings.Contains(string(env), "\n"+want) {
+					t.Errorf("build.env lacks %q:\n%s", want, env)
+				}
+			}
+			status(t)
+			for _, want := range []string{"loaded RDV2_SOURCE_REF=" + tc.ref, "loaded RDV2_SOURCE_REVISION=" + revision, "loaded RDV2_SOURCE_STATE=" + tc.state} {
+				if !strings.Contains(calls(), want+"\n") {
+					t.Errorf("a later command did not load %q; docker calls:\n%s", want, calls())
+				}
+			}
+		})
+	}
+	git("switch", "-q", "fix/rdv2-ws-p02-fixture")
+
+	// First boundary: unsupported branch names are refused before any
+	// output reaches the shell.
+	for i, branch := range []string{"x$(touch${IFS}m1)", "x`touch${IFS}m2`", "x'$(touch${IFS}m3)'", "x;touch${IFS}m4"} {
+		marker := []string{"m1", "m2", "m3", "m4"}[i]
+		t.Run("source-id/"+marker, func(t *testing.T) {
+			git("switch", "-q", "-c", branch, "fix/rdv2-ws-p02-fixture")
+			out, err := script(nil, "build")
+			if executed(marker) {
+				t.Errorf("branch %q executed shell code at the source-id boundary (%s created)", branch, marker)
+			}
+			if err == nil {
+				t.Fatalf("build accepted the unsupported branch %q:\n%s", branch, out)
+			}
+			if !strings.Contains(out, "not supported for builds") {
+				t.Errorf("build of %q failed without the source-ref diagnostic:\n%s", branch, out)
+			}
+			if strings.Contains(calls(), "arg build\n") {
+				t.Errorf("build of %q reached docker build", branch)
+			}
+		})
+	}
+
+	// Second boundary: hostile build.env content is read literally, and only
+	// the build keys enter the environment.
+	load := func(t *testing.T, content string) string {
+		t.Helper()
+		if err := os.WriteFile(buildEnv, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return status(t)
+	}
+	for i, value := range []string{"refs/heads/x$(touch${IFS}m5)", "refs/heads/x`touch${IFS}m6`", "refs/heads/x;touch${IFS}m7"} {
+		marker := []string{"m5", "m6", "m7"}[i]
+		t.Run("build.env/"+marker, func(t *testing.T) {
+			out := load(t, "RDV2_RELEASE_ID=local-fixture\nRDV2_SOURCE_REF="+value+"\n")
+			if executed(marker) {
+				t.Errorf("build.env value %q executed shell code when loaded (%s created)", value, marker)
+			}
+			if !strings.Contains(out, "image rdv2-api:local-fixture missing") {
+				t.Errorf("value %q was not read up to the image check:\n%s", value, out)
+			}
+			if !strings.Contains(calls(), "loaded RDV2_SOURCE_REF="+value+"\n") {
+				t.Errorf("value %q was not loaded literally; docker calls:\n%s", value, calls())
+			}
+		})
+	}
+	for _, key := range []string{"BASH_ENV", "PATH", "RDV2_RELEASE_ID RDV2_SOURCE_REVISION"} {
+		t.Run("build.env/unknown-key/"+strings.ReplaceAll(key, " ", "_"), func(t *testing.T) {
+			out := load(t, "RDV2_RELEASE_ID=local-fixture\n"+key+"=/nonexistent\n")
+			if !strings.Contains(out, "unexpected key") {
+				t.Errorf("build.env key %q was not rejected:\n%s", key, out)
+			}
+			if strings.Contains(calls(), "arg image\n") {
+				t.Errorf("build.env key %q was accepted up to the image check", key)
+			}
+		})
+	}
+}
+
+// copyTrackedTree copies the working-tree content of the tracked files
+// (without the evidence archive) into a temporary directory.
+func copyTrackedTree(t *testing.T) string {
+	t.Helper()
+	top, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		t.Skip("not inside a Git checkout")
+	}
+	root := strings.TrimSpace(string(top))
+	list, err := exec.Command("git", "-C", root, "ls-files", "-z", "--", ".", ":(exclude)artifacts").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := t.TempDir()
+	for _, f := range strings.Split(string(list), "\x00") {
+		if f == "" {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(root, f))
+		if os.IsNotExist(err) {
+			continue // deleted in the working tree
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		st, err := os.Stat(filepath.Join(root, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(dst, filepath.Dir(f)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dst, f), data, st.Mode().Perm()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dst
+}

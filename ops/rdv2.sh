@@ -26,6 +26,23 @@ log() { printf '\033[1m==>\033[0m %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 ctl() { go run ./ops/rdv2ctl "$@"; }
+
+# Reads KEY=VALUE lines from stdin as data: a key must equal one of the
+# listed names, and its value is assigned literally, never evaluated or
+# expanded. Used for `rdv2ctl source-id` output and for build.env, which
+# carry Git-derived text.
+read_assignments() { # read_assignments <label> <key>... <input
+  local label="$1" line key allowed known
+  shift
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    key="${line%%=*}" known=""
+    if [[ "$line" == *=* ]]; then
+      for allowed in "$@"; do [[ "$key" == "$allowed" ]] && known=1; done
+    fi
+    [[ -n "$known" ]] || die "$label: unexpected key '$(printf '%.40s' "${key//[^A-Za-z0-9_]/?}")'"
+    printf -v "$key" '%s' "${line#*=}"
+  done
+}
 mkcert() { CAROOT="$CAROOT_DIR" go run "$MKCERT_MODULE" "$@"; }
 
 # ---------------------------------------------------------------------------
@@ -118,8 +135,11 @@ ensure_tls() {
 
 load_build() {
   [[ -s "$BUILD_DIR/build.env" ]] || die "no local build found: run make build"
-  # shellcheck disable=SC1091
-  set -a; source "$BUILD_DIR/build.env"; set +a
+  local keys=(RDV2_RELEASE_ID RDV2_SOURCE_REVISION RDV2_SOURCE_REF RDV2_SOURCE_STATE RDV2_SOURCE_CONTENT_DIGEST
+    RDV2_SOURCE_FILE_COUNT RDV2_API_IMAGE_ID RDV2_WEB_IMAGE_ID RDV2_ENTRY_IMAGE_ID RDV2_BUILT_AT)
+  read_assignments "$BUILD_DIR/build.env" "${keys[@]}" <"$BUILD_DIR/build.env"
+  export "${keys[@]}"
+  [[ -n "${RDV2_RELEASE_ID:-}" ]] || die "$BUILD_DIR/build.env has no RDV2_RELEASE_ID: run make build"
   local img
   for img in rdv2-api rdv2-web rdv2-entry; do
     docker image inspect "$img:$RDV2_RELEASE_ID" >/dev/null 2>&1 || die "image $img:$RDV2_RELEASE_ID missing: run make build"
@@ -408,8 +428,9 @@ cmd_hooks() { ops/conventions/install-hooks.sh; }
 cmd_build() {
   ensure_private_dirs_build() { umask 077; mkdir -p "$BUILD_DIR"; chmod 0700 "$PRIVATE" "$BUILD_DIR" 2>/dev/null || true; }
   ensure_private_dirs_build
-  local ids; ids="$(ctl source-id -manifest "$BUILD_DIR/source-manifest.txt")"
-  eval "$ids"
+  local ids SOURCE_REVISION SOURCE_REF SOURCE_STATE SOURCE_CONTENT_DIGEST SOURCE_FILE_COUNT
+  ids="$(ctl source-id -manifest "$BUILD_DIR/source-manifest.txt")"
+  read_assignments "rdv2ctl source-id" SOURCE_REVISION SOURCE_REF SOURCE_STATE SOURCE_CONTENT_DIGEST SOURCE_FILE_COUNT <<<"$ids"
   local release="local-${SOURCE_CONTENT_DIGEST#sha256:}"; release="${release:0:18}"
   local secret_args=()
   if [[ -n "${RDV2_BUILD_EXTRA_CA:-}" ]]; then

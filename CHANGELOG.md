@@ -31,6 +31,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - CHANGELOG gate (RDV2-WS-P02-A): pushes are checked against the push's previous SHA and pull requests against their target-branch base, so a later `main` push with a `feat`/`fix` but no new entry fails; the workflow and pre-push hook pass these trusted inputs and inconsistent inputs are rejected.
 - Build provenance (RDV2-WS-P02-A): local environment records no longer claim `refs/heads/main`; they declare `source.ref: from-build`, and `make build` records the ref actually built (`refs/heads/<branch>` or `detached`) in `build.env` and the `dev.rdv2.source.ref` image label.
 - Status page (RDV2-WS-P02-A): editing or submitting the contact identifier before the profile loads no longer discards the profile; the tenant selector appears for several memberships, and reads wait for the profile.
+- Build source ref (RDV2-WS-P02 closeout): `make build` treats the Git ref as data. A branch name outside letters, digits and `. _ / -` is refused before it reaches the shell, and the build identity and `build.env` are read as allowlisted literal assignments instead of being evaluated or sourced, so a crafted branch name or `build.env` value can no longer run shell code or add environment variables. Supported branches, detached and unborn checkouts are recorded as before.
 
 ### Security
 
