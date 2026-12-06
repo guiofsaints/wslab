@@ -67,7 +67,7 @@ func TestReconcileGuards(t *testing.T) {
 		t.Errorf("terminal: %+v %v", o, err)
 	}
 	// Unbound terminal success, no engine history: unchanged as well.
-	w, e, rc = recoveryFixture(t, customerservice.StateSucceeded, "", "delivered")
+	_, e, rc = recoveryFixture(t, customerservice.StateSucceeded, "", "delivered")
 	e.descErr = errors.New("engine must not be called")
 	if o, err := rc.Reconcile(ctx, testExec); err != nil || o.Outcome != "terminal_unchanged" {
 		t.Errorf("unbound terminal: %+v %v", o, err)
