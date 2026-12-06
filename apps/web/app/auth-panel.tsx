@@ -4,11 +4,10 @@ import type { ContactView, Me } from "@rdv2/api-client";
 import { Badge } from "@rdv2/ui/badge";
 import { Button } from "@rdv2/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@rdv2/ui/card";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SessionEndedError,
-  advanceGeneration,
-  currentGeneration,
+  currentEpoch,
   login,
   logout,
   protectedApi,
@@ -52,11 +51,11 @@ export function AuthPanel() {
       <CardHeader className="flex-row items-center justify-between">
         <CardTitle>Identity and contacts</CardTitle>
         {session.status === "authenticated" ? (
-          <Button variant="outline" size="sm" onClick={logout} data-testid="logout">
+          <Button variant="outline" size="sm" onClick={() => void logout()} data-testid="logout">
             Sign out
           </Button>
         ) : session.status === "anonymous" ? (
-          <Button size="sm" onClick={login} data-testid="login">
+          <Button size="sm" onClick={() => void login()} data-testid="login">
             Sign in
           </Button>
         ) : null}
@@ -90,32 +89,49 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
   const [tenant, setTenant] = useState<string>("");
   const [contactId, setContactId] = useState(DEFAULT_CONTACT);
   const [result, setResult] = useState<Result>({ kind: "none" });
+  // Contact reads have their own sequence: a newer read, a tenant change, an
+  // edit or unmounting invalidates an older response. Profile loading is not
+  // affected by any of them; only the end of the session (which unmounts
+  // this component, keyed by subject) or a new epoch discards it.
+  const contactSeq = useRef(0);
 
   useEffect(() => {
-    const gen = currentGeneration();
+    const epoch = currentEpoch();
+    let active = true;
     protectedApi
       .GET("/api/v1/me", { cache: "no-store" })
       .then(({ data, response }) => {
-        if (gen !== currentGeneration()) return;
-        if (response.status === 401) return rejectedByApi(gen);
+        if (!active || epoch !== currentEpoch()) return;
+        if (response.status === 401) return rejectedByApi(epoch);
         if (!data) return setMeError("Your profile could not be loaded.");
         setMe(data);
         setTenant(data.selectedTenantId ?? "");
       })
       .catch((e: unknown) => {
-        if (gen !== currentGeneration() || e instanceof SessionEndedError) return;
+        if (!active || epoch !== currentEpoch() || e instanceof SessionEndedError) return;
         setMeError("Your profile could not be loaded.");
       });
+    return () => {
+      active = false;
+      contactSeq.current += 1; // unmounting drops any contact response too
+    };
   }, []);
 
   const selectTenant = useCallback((t: string) => {
-    advanceGeneration(); // a late contact response for the old tenant is dropped
+    contactSeq.current += 1; // a late contact response for the old tenant is dropped
     setTenant(t);
     setResult({ kind: "none" });
   }, []);
 
+  // Reads wait for the profile (memberships decide the tenant selector); a
+  // failed profile load does not block them, the Go API still decides.
+  const profilePending = me === null && meError === null;
+
   const read = useCallback(async () => {
-    const gen = advanceGeneration();
+    if (profilePending) return;
+    const seq = ++contactSeq.current;
+    const epoch = currentEpoch();
+    const current = () => seq === contactSeq.current && epoch === currentEpoch();
     setResult({ kind: "loading" });
     try {
       const { data, error, response } = await protectedApi.GET("/api/v1/contacts/{contactId}", {
@@ -125,9 +141,9 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
         },
         cache: "no-store",
       });
-      if (gen !== currentGeneration()) return;
+      if (!current()) return;
       if (response.status === 401) {
-        rejectedByApi(gen);
+        rejectedByApi(epoch);
         return;
       }
       if (data) setResult({ kind: "contact", contact: data });
@@ -137,10 +153,10 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
           message: problemMessage(error && "code" in error ? error.code : undefined),
         });
     } catch (e) {
-      if (gen !== currentGeneration() || e instanceof SessionEndedError) return;
+      if (!current() || e instanceof SessionEndedError) return;
       setResult({ kind: "error", message: "The request could not be completed." });
     }
-  }, [contactId, tenant]);
+  }, [contactId, tenant, profilePending]);
 
   const selected = me?.memberships.find((m) => m.tenantId === tenant);
 
@@ -201,7 +217,7 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
             list="fixture-contacts"
             value={contactId}
             onChange={(e) => {
-              advanceGeneration();
+              contactSeq.current += 1;
               setContactId(e.target.value);
               setResult({ kind: "none" });
             }}
@@ -217,11 +233,16 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
           <Button
             type="submit"
             size="sm"
-            disabled={result.kind === "loading"}
+            disabled={profilePending || result.kind === "loading"}
             data-testid="read-contact"
           >
             Read contact
           </Button>
+          {profilePending && (
+            <span className="ml-3 text-sm" data-testid="profile-pending">
+              Loading your memberships…
+            </span>
+          )}
         </div>
         <div aria-live="polite" data-testid="contact-result">
           {result.kind === "loading" && <p>Loading…</p>}

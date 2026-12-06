@@ -118,7 +118,7 @@ restart_persistence() {
   dc up -d --wait --wait-timeout 180 keycloak api entry || return 1
   out="$(make seed 2>&1 | grep -vE '^ ?Container')" || { echo "$out"; return 1; }
   echo "$out"
-  grep -q 'database: 0 rows created, 6 existing rows verified' <<<"$out" || { echo "FAIL: fixtures not retained"; bad=1; }
+  grep -q 'database: 0 rows created, 8 existing rows verified' <<<"$out" || { echo "FAIL: fixtures not retained"; bad=1; }
   grep -qE 'created (realm|user|client)' <<<"$out" && { echo "FAIL: identity objects recreated"; bad=1; }
   dc exec -T postgres psql -U postgres -d rdv2_app -Atc \
     "select environment_id, created_by_event, initialized_by_release, created_at from rdv2_foundation.environment_ownership; select version_id from goose_db_version where version_id > 0 order by id;"

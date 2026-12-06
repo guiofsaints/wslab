@@ -23,6 +23,12 @@
       "email": "tenant-b-operator@rdv2.test",
       "firstName": "Tenant B",
       "lastName": "Operator"
+    },
+    {
+      "username": "multi-tenant-operator",
+      "email": "multi-tenant-operator@rdv2.test",
+      "firstName": "Multi Tenant",
+      "lastName": "Operator"
     }
   ],
   "memberships": [
@@ -41,6 +47,18 @@
     {
       "tenantId": "0b000000-0000-4000-8000-00000000000b",
       "username": "tenant-b-operator",
+      "recordScope": "all",
+      "actions": ["contacts:read", "contacts:read-sensitive"]
+    },
+    {
+      "tenantId": "0a000000-0000-4000-8000-00000000000a",
+      "username": "multi-tenant-operator",
+      "recordScope": "all",
+      "actions": ["contacts:read"]
+    },
+    {
+      "tenantId": "0b000000-0000-4000-8000-00000000000b",
+      "username": "multi-tenant-operator",
       "recordScope": "all",
       "actions": ["contacts:read", "contacts:read-sensitive"]
     }

@@ -13,11 +13,17 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - OpenTelemetry traces from the API and the Next runtime to a local collector with W3C trace propagation through the entry.
 - Validated environment records (`rdv2.environment/v1`), proposed deployment and release descriptors, and the `make` command contract.
 - Identity (RDV2-WS-P02): Keycloak 26.8.2 per environment with its own PostgreSQL database and role (`rdv2_identity` / `rdv2_keycloak`), realm `rdv2-<env>`, public browser client `rdv2-web-<env>` (Authorization Code + PKCE S256) and API audience `rdv2-api-<env>`, published through the TLS entry under `/auth/realms/` and `/auth/resources/` only.
-- `make seed ENV=<id> [SEED_FOREIGN=1]`: idempotent reconciliation of the realm, client, three synthetic users, tenant memberships and contacts; never recreates a realm, resets a password or reinstates a revoked grant.
+- `make seed ENV=<id> [SEED_FOREIGN=1]`: idempotent reconciliation of the realm, client, four synthetic users (one with memberships in both tenants, added by RDV2-WS-P02-A), tenant memberships and contacts; never recreates a realm, resets a password or reinstates a revoked grant.
 - Server-owned tenancy (`rdv2_tenancy`) with memberships, actions (`contacts:read`, `contacts:read-sensitive`) and record scope (`all`, `assigned`), decided from current PostgreSQL state on every request.
 - First reference capability `customer-service` with the shared `GetContact` facade and `GET /api/v1/contacts/{contactId}`; contract `0.2.0` adds `GET /api/v1/auth/config` (public) and `GET /api/v1/me`.
 - Browser sign-in with keycloak-js 26.2.5 (tokens in memory only), current subject, memberships and a contact read on the status page.
 - Repository conventions (RDV2-WS-P02): `CONTRIBUTING.md`, this changelog, ADR-0014, commitlint with the project rules, `make check-conventions`, `make test-conventions`, `make check-release`, `make hooks`, and a validation-only `repository-conventions` CI workflow.
+
+### Fixed
+
+- Browser sign-out (RDV2-WS-P02-A): the RP-initiated logout is sent as a POST, so the ID token hint is never part of a URL that the entry, browser history or proxies can log; the local session ends before the remote request, and the temporary logout form and its values are removed when the page survives.
+- Browser session lifecycle (RDV2-WS-P02-A): a token refresh or initialization that completes after sign-out or session end can no longer leave tokens in the retired keycloak-js adapter or affect a newer session.
+- Status page (RDV2-WS-P02-A): editing or submitting the contact identifier before the profile loads no longer discards the profile; the tenant selector appears for several memberships, and reads wait for the profile.
 
 ### Security
 

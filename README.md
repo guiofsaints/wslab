@@ -42,7 +42,7 @@ make trust                           # explicit: adds the project CA to this mac
 make check                           # formatting, lint, tests, vuln scan, records, boundaries, generated drift
 make build                           # api/web/entry images; records source identity (nothing published)
 make up ENV=local-dev                # postgres -> identity storage -> serialized migration -> keycloak/api/web/entry -> trusted readiness
-make seed ENV=local-dev SEED_FOREIGN=1  # realm, client, 3 users, memberships, contacts; + foreign realm for test-e2e (idempotent)
+make seed ENV=local-dev SEED_FOREIGN=1  # realm, client, 4 users, memberships, contacts; + foreign realm for test-e2e (idempotent)
 make status ENV=local-dev
 make smoke ENV=local-dev             # TLS-verified edge checks and negative routes
 make test-integration ENV=local-dev  # migrations, readiness, tenant policy, pool reuse, identity DB isolation

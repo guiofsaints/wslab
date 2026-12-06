@@ -70,7 +70,7 @@ ensure_secrets() {
   # Synthetic fixture-user passwords (RDV2-WS-P02): generated once, never
   # rotated by a rerun, never printed. Read by `make seed` and the E2E login.
   mkdir -p "$ENV_DIR/identity-fixtures"; chmod 0700 "$ENV_DIR/identity-fixtures"
-  for name in tenant-a-operator tenant-a-viewer tenant-b-operator foreign-operator; do
+  for name in tenant-a-operator tenant-a-viewer tenant-b-operator multi-tenant-operator foreign-operator; do
     path="$ENV_DIR/identity-fixtures/$name"
     if [[ ! -s "$path" ]]; then
       (umask 022; openssl rand -hex 16 >"$path")
@@ -330,6 +330,7 @@ cmd_check() {
   step "prettier" pnpm format:check
   step "eslint" pnpm lint
   step "tsc" pnpm typecheck
+  step "web unit tests" pnpm --filter @rdv2/web test
   step "web boundary" cmd_web_boundary
   step "generated outputs" cmd_check_generated
   step "convention fixtures" cmd_test_conventions
@@ -468,7 +469,7 @@ cmd_up() {
 }
 
 # Reconciles only owned synthetic fixtures: the environment realm, browser
-# client, three users and their memberships/contacts. Safe to rerun; never
+# client, four users and their memberships/contacts. Safe to rerun; never
 # recreates a realm, rotates a password or reinstates a revoked grant.
 cmd_seed() {
   prepare_runtime

@@ -6,12 +6,16 @@
 // localStorage between the redirect and the callback and deletes them when
 // the callback is processed.
 //
-// Every asynchronous completion is fenced by `generation`: logout, failed
-// authentication and context changes advance it, so a late initialization,
-// refresh, /me or contact response cannot restore a token, an identity or
-// cleared data.
-import Keycloak from "keycloak-js";
+// Each adapter instance has an explicit lifetime (./lifecycle.ts): logout,
+// a failed refresh and a rejected token retire it at once, its callbacks are
+// neutralized and its tokens are removed, also when a late initialization or
+// refresh installs them again after the retirement. Profile and contact
+// requests are sequenced by the components that issue them.
+import Keycloak, { type KeycloakInitOptions } from "keycloak-js";
 import { createApiClient, createAuthenticatedApiClient, type AuthConfig } from "@rdv2/api-client";
+import { AuthLifecycle, SessionEndedError } from "./lifecycle";
+
+export { SessionEndedError };
 
 export const CALLBACK_PATH = "/login/callback";
 
@@ -24,8 +28,7 @@ export type SessionState =
 type Listener = () => void;
 
 let state: SessionState = { status: "initializing" };
-let generation = 0;
-let kc: Keycloak | null = null;
+const lifecycle = new AuthLifecycle<Keycloak>();
 let initPromise: Promise<void> | null = null;
 const listeners = new Set<Listener>();
 
@@ -48,15 +51,9 @@ export function getServerState(): SessionState {
   return initialState;
 }
 
-/** Current authentication/context generation (see module comment). */
-export function currentGeneration() {
-  return generation;
-}
-
-/** Invalidates in-flight work after a context change (tenant switch). */
-export function advanceGeneration() {
-  generation += 1;
-  return generation;
+/** Authentication epoch: changes whenever the session is replaced or ends. */
+export function currentEpoch() {
+  return lifecycle.epoch;
 }
 
 const publicApi = createApiClient();
@@ -83,8 +80,31 @@ function callbackUrl() {
   return window.location.origin + CALLBACK_PATH;
 }
 
-function subjectOf(k: Keycloak) {
-  return k.tokenParsed?.sub ?? "";
+function initOptions(): KeycloakInitOptions {
+  return {
+    flow: "standard",
+    pkceMethod: "S256",
+    responseMode: "fragment",
+    checkLoginIframe: false,
+    useNonce: true,
+    redirectUri: callbackUrl(),
+    logoutMethod: "POST",
+    enableLogging: false,
+  };
+}
+
+/** Creates and activates an adapter whose callbacks act only while it is current. */
+function activateAdapter(config: AuthConfig) {
+  const k = new Keycloak({ url: config.serverUrl, realm: config.realm, clientId: config.clientId });
+  const epoch = lifecycle.activate(k);
+  // A failed background refresh or a remote session end clears everything.
+  k.onAuthRefreshError = () => {
+    if (lifecycle.isCurrent(k, epoch)) endSession(config, "Your session expired. Sign in again.");
+  };
+  k.onAuthLogout = () => {
+    if (lifecycle.isCurrent(k, epoch)) endSession(config, "You were signed out.");
+  };
+  return { k, epoch };
 }
 
 /**
@@ -94,49 +114,31 @@ function subjectOf(k: Keycloak) {
  */
 export function initSession(): Promise<void> {
   if (initPromise) return initPromise;
-  const gen = generation;
   initPromise = (async () => {
     let config: AuthConfig;
     try {
       config = await loadConfig();
     } catch (e) {
-      if (gen === generation) setState({ status: "unavailable", message: (e as Error).message });
+      setState({ status: "unavailable", message: (e as Error).message });
       return;
     }
-    const k = new Keycloak({
-      url: config.serverUrl,
-      realm: config.realm,
-      clientId: config.clientId,
-    });
-    // A failed background refresh or remote session end clears everything.
-    k.onAuthRefreshError = () => endSession(config, "Your session expired. Sign in again.");
-    k.onAuthLogout = () => endSession(config, "You were signed out.");
+    const { k, epoch } = activateAdapter(config);
     try {
-      const authenticated = await k.init({
-        flow: "standard",
-        pkceMethod: "S256",
-        responseMode: "fragment",
-        checkLoginIframe: false,
-        useNonce: true,
-        redirectUri: callbackUrl(),
-        enableLogging: false,
-      });
-      if (gen !== generation) {
-        // Logged out while initializing: never install the late result.
-        void k.clearToken();
+      const authenticated = await k.init(initOptions());
+      if (!lifecycle.isCurrent(k, epoch)) {
+        // Retired while initializing: never install the late result.
+        await lifecycle.scrub(k);
         return;
       }
-      kc = k;
-      if (authenticated && k.token && subjectOf(k)) {
-        setState({ status: "authenticated", config, subject: subjectOf(k) });
+      if (authenticated && k.token && k.tokenParsed?.sub) {
+        setState({ status: "authenticated", config, subject: k.tokenParsed.sub });
       } else {
         setState({ status: "anonymous", config });
       }
     } catch {
       // Callback error or failed code exchange. The adapter's error object
       // can carry protocol detail; show a fixed safe message only.
-      if (gen !== generation) return;
-      kc = k;
+      if (!lifecycle.isCurrent(k, epoch)) return void (await lifecycle.scrub(k));
       setState({
         status: "anonymous",
         config,
@@ -148,68 +150,86 @@ export function initSession(): Promise<void> {
 }
 
 function endSession(config: AuthConfig, notice: string) {
-  generation += 1;
-  if (kc) {
-    kc.onAuthLogout = undefined;
-    void kc.clearToken().catch(() => undefined);
-  }
+  lifecycle.retire();
   setState({ status: "anonymous", config, notice });
 }
 
-export function login() {
-  if (!kc) return;
-  void kc.login({ redirectUri: callbackUrl() });
+export async function login() {
+  if (state.status !== "anonymous") return;
+  const { config } = state;
+  let k = lifecycle.adapter;
+  if (!k) {
+    // The previous adapter was retired (logout or session end); a fresh one
+    // starts the next sign-in. Initialization outside the callback route
+    // only prepares endpoints.
+    k = activateAdapter(config).k;
+    await k.init(initOptions());
+  }
+  await k.login({ redirectUri: callbackUrl() });
+}
+
+/** The temporary logout form keycloak-js adds for a POST logout, if any. */
+function logoutForms(endpoint: string, before: Set<Element>) {
+  return [...document.querySelectorAll("form")].filter(
+    (f) =>
+      !before.has(f) &&
+      f.method === "post" &&
+      f.getAttribute("action") === endpoint &&
+      f.querySelector('input[name="id_token_hint"]'),
+  );
 }
 
 /**
- * Clears local tokens and identity first, then asks Keycloak to end the SSO
- * session and return to the exact post-logout location. Local state is
- * cleared even if the remote logout fails. Already issued access tokens stay
+ * Ends the local session first (identity, data and new protected calls),
+ * then asks Keycloak to end the SSO session with an RP-initiated logout sent
+ * as a POST: the ID token hint travels in the form body, never in a URL that
+ * proxies or browsers could log. The adapter keeps its tokens only until it
+ * has prepared and submitted that request; they are removed afterwards and
+ * on failure. A resolved adapter promise means the request was submitted,
+ * not that Keycloak ended the session. Already issued access tokens stay
  * valid until they expire (no revocation in P02).
  */
-export function logout() {
+export async function logout() {
   const current = state;
-  if (current.status !== "authenticated" || !kc) return;
-  generation += 1;
-  const k = kc;
-  k.onAuthLogout = undefined;
+  if (current.status !== "authenticated") return;
+  const k = lifecycle.retire({ keepTokens: true });
   setState({ status: "anonymous", config: current.config, notice: "Signed out." });
-  // Built before clearing so it carries id_token_hint.
-  const url = k.createLogoutUrl({ redirectUri: window.location.origin + "/" });
-  void k.clearToken().catch(() => undefined);
-  window.location.assign(url);
+  if (!k) return;
+  const endpoint = k.createLogoutUrl({ logoutMethod: "POST" });
+  const before = new Set<Element>(document.querySelectorAll("form"));
+  try {
+    await k.logout({ logoutMethod: "POST", redirectUri: window.location.origin + "/" });
+  } catch {
+    // Local state is already cleared; nothing protocol-specific is shown.
+  } finally {
+    // The browser captured the form data at submission. If the page survives
+    // (for example a 204 answer), neither the form nor its field values may
+    // stay behind; the values are erased too because the browser can keep a
+    // detached form alive while it finishes the navigation.
+    for (const form of logoutForms(endpoint, before)) {
+      for (const input of form.querySelectorAll("input")) input.removeAttribute("value");
+      form.remove();
+    }
+    await lifecycle.scrub(k);
+  }
 }
 
 /**
- * Returns a usable access token for the current generation, refreshing it
+ * Returns a usable access token for the current session, refreshing it
  * through the adapter when it expires within 30 seconds. keycloak-js queues
  * concurrent refreshes, so parallel calls share one refresh request.
  */
 export async function accessToken(): Promise<string> {
-  const gen = generation;
-  const k = kc;
-  if (!k || state.status !== "authenticated") throw new SessionEndedError();
-  try {
-    await k.updateToken(30);
-  } catch {
-    if (gen === generation && state.status === "authenticated") {
-      endSession(state.config, "Your session expired. Sign in again.");
-    }
-    throw new SessionEndedError();
-  }
-  if (gen !== generation || !k.token) throw new SessionEndedError();
-  return k.token;
-}
-
-export class SessionEndedError extends Error {
-  constructor() {
-    super("session ended");
-  }
+  if (state.status !== "authenticated") throw new SessionEndedError();
+  const { config } = state;
+  return lifecycle.accessToken(30, () =>
+    endSession(config, "Your session expired. Sign in again."),
+  );
 }
 
 /** Reacts to a 401 from the API: end the session, never retry in a loop. */
-export function rejectedByApi(gen: number) {
-  if (gen === generation && state.status === "authenticated") {
+export function rejectedByApi(epoch: number) {
+  if (epoch === lifecycle.epoch && state.status === "authenticated") {
     endSession(state.config, "Your session is no longer valid. Sign in again.");
   }
 }

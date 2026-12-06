@@ -93,13 +93,13 @@ Per-environment private material lives under `artifacts/private/environments/<id
 `make up ENV=<id>` provisions the environment's Keycloak database and role (idempotent; also on storage created by P01), migrates the application database and starts Keycloak, API, web and entry. It does not create the realm. Then:
 
 ```bash
-make seed ENV=local-dev                 # realm rdv2-local-dev, client, audience mapper, 3 users, memberships, contacts
+make seed ENV=local-dev                 # realm rdv2-local-dev, client, audience mapper, 4 users, memberships, contacts
 make seed ENV=local-dev SEED_FOREIGN=1  # additionally the identity-only realm rdv2-local-foreign (P02-A09 test)
 ```
 
 `make seed` is safe to rerun: it creates only what is missing, verifies existing objects and reports an incompatible state instead of rewriting it. It never recreates a realm, resets a password, or reinstates a membership or action that was changed on purpose.
 
-**Fixture passwords** are generated once by `make up` into `artifacts/private/environments/<env>/identity-fixtures/<username>` (owner-only 0700 directory; files 0644 so the read-only container mount can read them, as for the other local secrets; ignored by Git). Read them locally when you sign in; never paste them into chats, issues or evidence. Users: `tenant-a-operator` (reads every tenant A contact with email), `tenant-a-viewer` (only its assigned contact, without email), `tenant-b-operator` (tenant B only).
+**Fixture passwords** are generated once by `make up` into `artifacts/private/environments/<env>/identity-fixtures/<username>` (owner-only 0700 directory; files 0644 so the read-only container mount can read them, as for the other local secrets; ignored by Git). Read them locally when you sign in; never paste them into chats, issues or evidence. Users: `tenant-a-operator` (reads every tenant A contact with email), `tenant-a-viewer` (only its assigned contact, without email), `tenant-b-operator` (tenant B only), `multi-tenant-operator` (memberships in both tenants: choose the tenant in the selector; reads email only in tenant B).
 
 **Demonstration:** open <https://localhost:8443>, choose *Sign in*, log in as `tenant-a-operator`, keep the suggested contact identifier and choose *Read contact* (name and email). Sign out, log in as `tenant-a-viewer`: the same contact shows no email, and `c0a00002-0000-4000-8000-000000000002` or `c0b00001-0000-4000-8000-000000000001` return "Contact not found or not available to you." As `tenant-b-operator`, tenant A contacts return the same message. Tokens live only in the page's memory: a reload signs you out locally and *Sign in* returns through the Keycloak SSO session.
 

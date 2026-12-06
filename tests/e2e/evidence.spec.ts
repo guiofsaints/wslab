@@ -1,6 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { CONTACT_A_VIEWER, CONTACT_B, readContact, signIn } from "./fixtures";
+import {
+  CONTACT_A_VIEWER,
+  CONTACT_B,
+  captureTokens,
+  oidcPath,
+  readContact,
+  signIn,
+  tokenMarker,
+} from "./fixtures";
 
 // Scenarios driven by ops/evidence/p02-evidence.sh. They need inputs from
 // the harness (controlled trace IDs, permission to stop services of the
@@ -28,17 +36,53 @@ test("telemetry: allowed and denied reads carry controlled trace context", async
   expect(await withTrace(traceDenied!, CONTACT_B)).toBe(404);
 });
 
+const compose = (...args: string[]) =>
+  execFileSync("bash", ["ops/rdv2.sh", "compose", ...args], {
+    cwd: "../..",
+    stdio: "pipe",
+    timeout: 200_000,
+  });
+
+test("logout during an identity outage: the entry's logs never receive the hint", async ({
+  page,
+}) => {
+  test.skip(process.env.RDV2_E2E_OUTAGE !== "1", "run through ops/evidence/p02-evidence.sh");
+  test.setTimeout(240_000);
+  const tokens = captureTokens(page);
+  await signIn(page, "tenant-a-operator");
+  const since = new Date(Date.now() - 1_000).toISOString();
+  try {
+    compose("stop", "keycloak");
+    const [req] = await Promise.all([
+      page.waitForRequest((r) => new URL(r.url()).pathname === oidcPath("logout")),
+      page.getByTestId("logout").click(),
+    ]);
+    const res = await req.response();
+    expect(req.method()).toBe("POST");
+    expect(new URL(req.url()).search === "", "logout URL carries a query").toBe(true);
+    // The real entry could not reach Keycloak (unresolvable or timed out).
+    expect([502, 504]).toContain(res?.status());
+    // Access and error logs of the real entry proxy, scanned in memory; only
+    // counts are reported.
+    const entryLog = compose("logs", "--no-color", "--since", since, "entry").toString();
+    const all = await tokens.all();
+    expect(all.length).toBeGreaterThan(0);
+    expect(entryLog.includes(oidcPath("logout")), "logout request reached the entry").toBe(true);
+    expect(/eyJ[A-Za-z0-9_-]{10,}\.eyJ/.test(entryLog), "JWT-shaped text in entry logs").toBe(
+      false,
+    );
+    expect(all.filter((t) => entryLog.includes(tokenMarker(t))).length).toBe(0);
+    expect(entryLog.includes("id_token_hint"), "hint parameter in entry logs").toBe(false);
+  } finally {
+    compose("up", "-d", "--wait", "--wait-timeout", "180", "keycloak");
+  }
+});
+
 test("identity outage: cached keys keep working; a cold cache fails closed with 503 and recovers", async ({
   page,
 }) => {
   test.skip(process.env.RDV2_E2E_OUTAGE !== "1", "run through ops/evidence/p02-evidence.sh");
   test.setTimeout(240_000);
-  const compose = (...args: string[]) =>
-    execFileSync("bash", ["ops/rdv2.sh", "compose", ...args], {
-      cwd: "../..",
-      stdio: "pipe",
-      timeout: 200_000,
-    });
   await signIn(page, "tenant-a-operator");
   expect((await readContact(page, CONTACT_A_VIEWER)).status).toBe(200); // keys now cached
   try {
