@@ -1,0 +1,638 @@
+package application
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+	"unicode/utf8"
+
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+
+	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+)
+
+// Journey configures the durable follow-up journey (RDV2-WS-P04). Every
+// value comes from trusted configuration, never from a request.
+type Journey struct {
+	Store ports.Followups
+	// EnvironmentID is the selected environment; it is part of every row,
+	// command identity and workflow reference.
+	EnvironmentID string
+	// ApproverClientID is the registered browser client allowed to decide.
+	ApproverClientID string
+	// Agent pins: definition ref, prompt version, provider and workflow.
+	AgentDefinition, PromptVersion, Provider, WorkflowVersion string
+	// Model is the provider used by the preparation step (mode mock).
+	Model maestro.ModelProvider
+}
+
+// FollowupRequest is the application input of RequestFollowup.
+type FollowupRequest struct {
+	ContactID   string
+	Instruction string
+	DueAt       string
+	RequestID   string
+}
+
+// FollowupDecision is the application input of DecideFollowup.
+type FollowupDecision struct {
+	ExecutionID      string
+	ProposalRevision int
+	Decision         string
+	RequestID        string
+}
+
+// ExecutionAccepted is the result of an accepted or replayed command.
+type ExecutionAccepted struct {
+	ExecutionID string
+	State       string
+	StatusURL   string
+}
+
+// ProposalView, DecisionView and ExecutionView are bounded projections.
+type ProposalView struct {
+	Revision                     int
+	Content, ContentHash         string
+	CreatedAt, ApprovalExpiresAt time.Time
+}
+
+// DecisionView is the accepted decision.
+type DecisionView struct {
+	Decision  string
+	Revision  int
+	DecidedAt time.Time
+}
+
+// ExecutionView is the authorized execution projection.
+type ExecutionView struct {
+	ExecutionID, EnvironmentID, ContactID, State, ErrorCode string
+	DueAt, CreatedAt                                        time.Time
+	Proposal                                                *ProposalView
+	Decision                                                *DecisionView
+	AllowedActions                                          []string
+	FollowupID                                              string
+	AgentDefinition, ModelMode, Provider, WorkflowVersion   string
+	TraceID                                                 string
+}
+
+// Errors of the journey (aliases of the domain sentinels).
+var (
+	ErrInvalidInput        = domain.ErrInvalidFollowup
+	ErrExecutionNotFound   = domain.ErrExecutionNotFound
+	ErrIdempotencyConflict = domain.ErrIdempotencyConflict
+	ErrDecisionConflict    = domain.ErrDecisionConflict
+	ErrRevisionConflict    = domain.ErrRevisionConflict
+	ErrApprovalExpired     = domain.ErrApprovalExpired
+	ErrNotAwaitingDecision = domain.ErrNotAwaitingDecision
+	ErrDueAtOutOfRange     = domain.ErrDueAtOutOfRange
+	ErrApprovalClient      = domain.ErrApprovalClient
+	ErrJourneyUnavailable  = errors.New("follow-up journey not configured")
+)
+
+// StartPayload is the bounded workflow.start outbox payload (version 1).
+type StartPayload struct {
+	Version         int                `json:"version"`
+	Ref             ports.ExecutionRef `json:"ref"`
+	WorkflowID      string             `json:"workflowId"`
+	AgentDefinition string             `json:"agentDefinition"`
+	WorkflowVersion string             `json:"workflowVersion"`
+	TraceID         string             `json:"traceId,omitempty"`
+}
+
+// DecisionPayload is the bounded workflow.decision outbox payload. It is a
+// notification reference only: the resolver reads the decision from the
+// database, so the payload can never grant approval.
+type DecisionPayload struct {
+	Version    int                `json:"version"`
+	Ref        ports.ExecutionRef `json:"ref"`
+	WorkflowID string             `json:"workflowId"`
+	RunID      string             `json:"runId,omitempty"`
+	DecisionID string             `json:"decisionId"`
+	CommandID  string             `json:"commandId"`
+	Revision   int                `json:"proposalRevision"`
+}
+
+// WorkflowID derives the stable workflow identity rdv2:<env>:followup:<execution>.
+func WorkflowID(env, executionID string) string { return "rdv2:" + env + ":followup:" + executionID }
+
+// StatusURL is the same-origin status resource of an execution.
+func StatusURL(executionID string) string { return "/api/v1/executions/" + executionID }
+
+func newID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:])
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+func traceID(ctx context.Context) string {
+	if sc := trace.SpanContextFromContext(ctx); sc.TraceID().IsValid() {
+		return sc.TraceID().String()
+	}
+	return ""
+}
+
+func (s Service) journey() (Journey, error) {
+	if s.Journey == nil || s.Journey.Store == nil {
+		return Journey{}, ErrJourneyUnavailable
+	}
+	return *s.Journey, nil
+}
+
+// resolveFor resolves current authority and requires every action, before
+// any record-specific lookup.
+func (s Service) resolveFor(ctx context.Context, ac authz.AuthContext, actions ...string) (authz.Membership, error) {
+	m, err := s.Authority.Resolve(ctx, ac)
+	switch {
+	case errors.Is(err, authz.ErrTenantSelectionRequired):
+		return m, ErrTenantSelectionRequired
+	case errors.Is(err, authz.ErrNoTenant):
+		return m, ErrActionForbidden
+	case err != nil:
+		return m, err
+	}
+	for _, a := range actions {
+		if !m.Has(a) {
+			return m, ErrActionForbidden
+		}
+	}
+	return m, nil
+}
+
+// contactVisible applies the contact record policy for the membership.
+func (s Service) contactVisible(ctx context.Context, m authz.Membership, subject, contactID string) (bool, error) {
+	c, found, err := s.Contacts.GetContact(ctx, m.TenantID, contactID, domain.AssigneeFilter(m, subject))
+	if err != nil {
+		return false, err
+	}
+	return found && domain.Visible(m, subject, c), nil
+}
+
+func span(ctx context.Context, name string) (context.Context, func(*error)) {
+	ctx, sp := tracer.Start(ctx, "customer_service."+name)
+	return ctx, func(err *error) {
+		sp.SetAttributes(attribute.String("rdv2.authz.outcome", journeyOutcome(*err)))
+		if journeyOutcome(*err) == "error" {
+			sp.SetStatus(codes.Error, "dependency error")
+		}
+		sp.End()
+	}
+}
+
+// RequestFollowup authorizes and durably accepts one follow-up request.
+func (s Service) RequestFollowup(ctx context.Context, ac authz.AuthContext, in FollowupRequest) (out ExecutionAccepted, err error) {
+	ctx, end := span(ctx, "RequestFollowup")
+	defer end(&err)
+	j, err := s.journey()
+	if err != nil {
+		return out, err
+	}
+	if !domain.ValidUUID(in.ContactID) || !domain.ValidUUID(in.RequestID) || !domain.ValidInstruction(in.Instruction) {
+		return out, ErrInvalidInput
+	}
+	due, err := domain.ParseDueAt(in.DueAt)
+	if err != nil {
+		return out, ErrInvalidInput
+	}
+	m, err := s.resolveFor(ctx, ac, authz.ActionFollowupsRequest, authz.ActionContactsRead)
+	if err != nil {
+		return out, err
+	}
+	ok, err := s.contactVisible(ctx, m, ac.Subject(), in.ContactID)
+	if err != nil {
+		return out, err
+	}
+	if !ok {
+		return out, ErrContactNotFound
+	}
+	execID := newID()
+	hash := domain.RequestHash(j.EnvironmentID, m.TenantID, ac.Subject(), in.ContactID, due, in.Instruction)
+	ref := ports.ExecutionRef{EnvironmentID: j.EnvironmentID, TenantID: m.TenantID, ExecutionID: execID, SubjectID: ac.Subject(), RequestHash: hash}
+	wf := WorkflowID(j.EnvironmentID, execID)
+	tid := traceID(ctx)
+	payload, _ := json.Marshal(StartPayload{Version: 1, Ref: ref, WorkflowID: wf, AgentDefinition: j.AgentDefinition,
+		WorkflowVersion: j.WorkflowVersion, TraceID: tid})
+	acc, err := j.Store.AcceptRequest(ctx, ports.NewExecution{
+		ExecutionID: execID, RequestID: in.RequestID, EnvironmentID: j.EnvironmentID, TenantID: m.TenantID,
+		SubjectID: ac.Subject(), ClientID: ac.ClientID(), ContactID: in.ContactID, Instruction: in.Instruction, DueAt: due,
+		RequestHash: hash, Delegation: domain.Delegation{Actions: slices.Clone(m.Actions), RecordScope: m.RecordScope},
+		AgentDefinition: j.AgentDefinition, Provider: j.Provider, WorkflowVersion: j.WorkflowVersion, WorkflowID: wf,
+		TraceID: tid, StartPayload: payload,
+	})
+	if err != nil {
+		return out, err
+	}
+	return ExecutionAccepted{ExecutionID: acc.ExecutionID, State: acc.State, StatusURL: StatusURL(acc.ExecutionID)}, nil
+}
+
+// GetExecution returns the authorized execution projection from PostgreSQL.
+func (s Service) GetExecution(ctx context.Context, ac authz.AuthContext, executionID string) (out ExecutionView, err error) {
+	ctx, end := span(ctx, "GetExecution")
+	defer end(&err)
+	j, err := s.journey()
+	if err != nil {
+		return out, err
+	}
+	if !domain.ValidUUID(executionID) {
+		return out, ErrInvalidInput
+	}
+	m, err := s.resolveFor(ctx, ac, authz.ActionExecutionsRead)
+	if err != nil {
+		return out, err
+	}
+	e, err := j.Store.Load(ctx, j.EnvironmentID, m.TenantID, executionID)
+	if err != nil {
+		return out, err
+	}
+	ok, err := s.contactVisible(ctx, m, ac.Subject(), e.ContactID)
+	if err != nil {
+		return out, err
+	}
+	if !ok {
+		return out, ErrExecutionNotFound
+	}
+	return view(e, m, ac, j), nil
+}
+
+func view(e ports.Execution, m authz.Membership, ac authz.AuthContext, j Journey) ExecutionView {
+	v := ExecutionView{ExecutionID: e.ExecutionID, EnvironmentID: e.EnvironmentID, ContactID: e.ContactID, State: e.State,
+		ErrorCode: e.ErrorCode, DueAt: e.DueAt, CreatedAt: e.CreatedAt, FollowupID: e.FollowupID, AllowedActions: []string{},
+		AgentDefinition: e.AgentDefinition, ModelMode: e.ModelMode, Provider: e.Provider, WorkflowVersion: e.WorkflowVersion,
+		TraceID: e.TraceID}
+	if p := e.Proposal; p != nil {
+		v.Proposal = &ProposalView{Revision: p.Revision, Content: p.Content, ContentHash: p.ContentHash, CreatedAt: p.CreatedAt,
+			ApprovalExpiresAt: p.ApprovalExpiresAt}
+		if e.State == domain.StateAwaitingApproval && e.Decision == nil && e.Now.Before(p.ApprovalExpiresAt) &&
+			m.Has(authz.ActionFollowupsApprove) && ac.ClientID() == j.ApproverClientID {
+			v.AllowedActions = []string{domain.DecisionApprove, domain.DecisionReject}
+		}
+	}
+	if d := e.Decision; d != nil {
+		v.Decision = &DecisionView{Decision: d.Outcome, Revision: d.Revision, DecidedAt: d.AcceptedAt}
+	}
+	return v
+}
+
+// DecideFollowup records the human decision on the exact proposal revision.
+func (s Service) DecideFollowup(ctx context.Context, ac authz.AuthContext, in FollowupDecision) (out ExecutionAccepted, err error) {
+	ctx, end := span(ctx, "DecideFollowup")
+	defer end(&err)
+	j, err := s.journey()
+	if err != nil {
+		return out, err
+	}
+	if !domain.ValidUUID(in.ExecutionID) || !domain.ValidUUID(in.RequestID) || in.ProposalRevision < 1 ||
+		(in.Decision != domain.DecisionApprove && in.Decision != domain.DecisionReject) {
+		return out, ErrInvalidInput
+	}
+	m, err := s.resolveFor(ctx, ac, authz.ActionFollowupsApprove)
+	if err != nil {
+		return out, err
+	}
+	// Only a live user of the registered browser client may decide: the
+	// product agent, the MCP client or a service credential never can.
+	if j.ApproverClientID == "" || ac.ClientID() != j.ApproverClientID {
+		return out, ErrApprovalClient
+	}
+	e, err := j.Store.Load(ctx, j.EnvironmentID, m.TenantID, in.ExecutionID)
+	if err != nil {
+		return out, err
+	}
+	ok, err := s.contactVisible(ctx, m, ac.Subject(), e.ContactID)
+	if err != nil {
+		return out, err
+	}
+	if !ok {
+		return out, ErrExecutionNotFound
+	}
+	ref := ports.ExecutionRef{EnvironmentID: e.EnvironmentID, TenantID: e.TenantID, ExecutionID: e.ExecutionID,
+		SubjectID: e.SubjectID, RequestHash: e.RequestHash}
+	decisionID := newID()
+	acc, err := j.Store.Decide(ctx, ports.NewDecision{
+		DecisionID: decisionID, RequestID: in.RequestID, EnvironmentID: j.EnvironmentID, TenantID: m.TenantID,
+		ExecutionID: in.ExecutionID, SubjectID: ac.Subject(), ClientID: ac.ClientID(), Revision: in.ProposalRevision,
+		Decision: in.Decision, RequestHash: domain.DecisionHash(j.EnvironmentID, m.TenantID, ac.Subject(), in.ExecutionID, in.ProposalRevision, in.Decision),
+		DecisionPayload: func(workflowID, runID string) []byte {
+			b, _ := json.Marshal(DecisionPayload{Version: 1, Ref: ref, WorkflowID: workflowID, RunID: runID,
+				DecisionID: decisionID, CommandID: in.RequestID, Revision: in.ProposalRevision})
+			return b
+		},
+	})
+	if err != nil {
+		return out, err
+	}
+	return ExecutionAccepted{ExecutionID: acc.ExecutionID, State: acc.State, StatusURL: StatusURL(acc.ExecutionID)}, nil
+}
+
+func journeyOutcome(err error) string {
+	switch {
+	case err == nil:
+		return "allowed"
+	case errors.Is(err, ErrExecutionNotFound), errors.Is(err, ErrContactNotFound):
+		return "not_found"
+	case errors.Is(err, ErrActionForbidden), errors.Is(err, ErrApprovalClient):
+		return "action_forbidden"
+	case errors.Is(err, ErrTenantSelectionRequired):
+		return "tenant_selection_required"
+	case errors.Is(err, ErrInvalidInput), errors.Is(err, ErrDueAtOutOfRange):
+		return "invalid_input"
+	case errors.Is(err, ErrIdempotencyConflict), errors.Is(err, ErrDecisionConflict), errors.Is(err, ErrRevisionConflict),
+		errors.Is(err, ErrApprovalExpired), errors.Is(err, ErrNotAwaitingDecision):
+		return "conflict"
+	default:
+		return "error"
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Worker-facing operations. They accept a validated execution reference,
+// load the persisted delegation and never trust workflow input for authority.
+// ---------------------------------------------------------------------------
+
+// Step outcomes returned to the workflow.
+const (
+	OutcomePending  = "pending"
+	OutcomeApproved = "approved"
+)
+
+// StepResult is the bounded result of a worker operation.
+type StepResult struct {
+	State      string    `json:"state"`
+	Outcome    string    `json:"outcome,omitempty"`
+	ErrorCode  string    `json:"errorCode,omitempty"`
+	Revision   int       `json:"revision,omitempty"`
+	ExpiresAt  time.Time `json:"expiresAt,omitzero"`
+	DueAt      time.Time `json:"dueAt,omitzero"`
+	FollowupID string    `json:"followupId,omitempty"`
+}
+
+// ErrNonRetryable marks worker errors that retries cannot fix.
+var ErrNonRetryable = errors.New("non-retryable")
+
+func nonRetryable(err error) error { return fmt.Errorf("%w: %w", ErrNonRetryable, err) }
+
+func classify(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, domain.ErrReferenceMismatch), errors.Is(err, domain.ErrExecutionNotFound),
+		errors.Is(err, domain.ErrNotAwaitingDecision):
+		return nonRetryable(err)
+	}
+	return err
+}
+
+func (j Journey) checkRef(ref ports.ExecutionRef) error {
+	if ref.EnvironmentID != j.EnvironmentID || !domain.ValidUUID(ref.ExecutionID) || !domain.ValidUUID(ref.TenantID) ||
+		ref.SubjectID == "" || ref.RequestHash == "" {
+		return nonRetryable(domain.ErrReferenceMismatch)
+	}
+	return nil
+}
+
+// LoadExecution validates the reference and returns the current state.
+func (s Service) LoadExecution(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
+	j, err := s.journey()
+	if err != nil {
+		return StepResult{}, err
+	}
+	if err := j.checkRef(ref); err != nil {
+		return StepResult{}, err
+	}
+	e, err := j.Store.LoadRef(ctx, ref)
+	if err != nil {
+		return StepResult{}, classify(err)
+	}
+	if e.AgentDefinition != j.AgentDefinition || e.WorkflowVersion != j.WorkflowVersion {
+		// No hot reload: this worker does not serve another pinned version.
+		return StepResult{}, nonRetryable(domain.ErrReferenceMismatch)
+	}
+	r := StepResult{State: e.State, ErrorCode: e.ErrorCode, DueAt: e.DueAt, FollowupID: e.FollowupID}
+	if e.Proposal != nil {
+		r.Revision, r.ExpiresAt = e.Proposal.Revision, e.Proposal.ApprovalExpiresAt
+	}
+	return r, nil
+}
+
+// delegatedAuth reconstructs the trusted context of the execution from its
+// persisted delegation, intersected with the agent's tool allowlist.
+func delegatedAuth(e ports.Execution) authz.AuthContext {
+	var bound []string
+	for _, a := range domain.AgentTools {
+		if slices.Contains(e.Delegation.Actions, a) {
+			bound = append(bound, a)
+		}
+	}
+	return authz.NewAuthContext(e.SubjectID, e.ClientID, e.TenantID, bound)
+}
+
+// PrepareProposal runs the fixed, bounded preparation path: one authorized
+// contact read and one deterministic model call, each reserved durably
+// before invocation, then the immutable proposal publication.
+func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
+	j, err := s.journey()
+	if err != nil {
+		return StepResult{}, err
+	}
+	if err := j.checkRef(ref); err != nil {
+		return StepResult{}, err
+	}
+	e, err := j.Store.StartPreparation(ctx, ref)
+	if err != nil {
+		return StepResult{}, classify(err)
+	}
+	if done, r := preparedOrTerminal(e); done {
+		return r, nil
+	}
+	// Step 1: registered tool (contact read), result reused when present.
+	facts := map[string]string{}
+	if a, err := j.Store.SucceededAttempt(ctx, ref, "tool"); err != nil {
+		return StepResult{}, err
+	} else if a != nil {
+		if err := json.Unmarshal(a.Result, &facts); err != nil {
+			return StepResult{}, err
+		}
+	} else {
+		att, err := j.Store.ReserveAttempt(ctx, ref, "tool", newID(), 0)
+		if err != nil {
+			return s.afterReserve(ctx, j, ref, err)
+		}
+		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
+		v, terr := s.GetContact(callCtx, delegatedAuth(e), e.ContactID)
+		cancel()
+		if terr != nil {
+			_ = j.Store.CompleteAttempt(ctx, ref, att, false, journeyOutcome(terr), nil, 0)
+			if errors.Is(terr, ErrContactNotFound) || errors.Is(terr, ErrActionForbidden) {
+				return s.failWith(ctx, j, ref, domain.ErrorAuthorityRevoked)
+			}
+			return StepResult{}, terr
+		}
+		facts = map[string]string{"contact.displayName": v.DisplayName}
+		b, _ := json.Marshal(facts)
+		if err := j.Store.CompleteAttempt(ctx, ref, att, true, "ok", b, 0); err != nil {
+			return StepResult{}, err
+		}
+	}
+	// Step 2: deterministic model call, result reused when present.
+	var winner ports.Attempt
+	var content string
+	if a, err := j.Store.SucceededAttempt(ctx, ref, "model"); err != nil {
+		return StepResult{}, err
+	} else if a != nil {
+		var res struct {
+			Text string `json:"text"`
+		}
+		if err := json.Unmarshal(a.Result, &res); err != nil {
+			return StepResult{}, err
+		}
+		winner, content = *a, res.Text
+	} else {
+		att, err := j.Store.ReserveAttempt(ctx, ref, "model", newID(), domain.MaxOutputTokens)
+		if err != nil {
+			return s.afterReserve(ctx, j, ref, err)
+		}
+		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
+		res, merr := j.Model.Generate(callCtx, maestro.ModelInput{PromptVersion: j.PromptVersion, Instruction: e.Instruction,
+			Context: facts, MaxOutputTokens: domain.MaxOutputTokens})
+		cancel()
+		if merr == nil && !validProposal(res.Text) {
+			merr = maestro.ErrInvalidOutput
+		}
+		if merr != nil {
+			_ = j.Store.CompleteAttempt(ctx, ref, att, false, "model_error", nil, 0)
+			return StepResult{}, merr
+		}
+		b, _ := json.Marshal(map[string]string{"text": res.Text, "provider": res.Provider, "requestId": res.RequestID})
+		if err := j.Store.CompleteAttempt(ctx, ref, att, true, "ok", b, res.Units); err != nil {
+			return StepResult{}, err
+		}
+		winner, content = att, res.Text
+	}
+	p, err := j.Store.PublishProposal(ctx, ref, winner, content)
+	if errors.Is(err, domain.ErrPreparationExhausted) {
+		return s.LoadExecution(ctx, ref)
+	}
+	if err != nil {
+		return StepResult{}, classify(err)
+	}
+	return StepResult{State: domain.StateAwaitingApproval, Revision: p.Revision, ExpiresAt: p.ApprovalExpiresAt, DueAt: e.DueAt}, nil
+}
+
+func preparedOrTerminal(e ports.Execution) (bool, StepResult) {
+	r := StepResult{State: e.State, ErrorCode: e.ErrorCode, DueAt: e.DueAt, FollowupID: e.FollowupID}
+	if e.Proposal != nil {
+		r.Revision, r.ExpiresAt = e.Proposal.Revision, e.Proposal.ApprovalExpiresAt
+		return true, r
+	}
+	return domain.Terminal(e.State), r
+}
+
+func validProposal(s string) bool {
+	n := utf8.RuneCountInString(s)
+	return utf8.ValidString(s) && n >= 1 && n <= domain.MaxProposalRunes
+}
+
+func (s Service) afterReserve(ctx context.Context, j Journey, ref ports.ExecutionRef, err error) (StepResult, error) {
+	if errors.Is(err, domain.ErrPreparationExhausted) || errors.Is(err, domain.ErrStaleAttempt) {
+		// The bound was enforced durably; report the persisted outcome.
+		return s.LoadExecution(ctx, ref)
+	}
+	return StepResult{}, classify(err)
+}
+
+func (s Service) failWith(ctx context.Context, j Journey, ref ports.ExecutionRef, code string) (StepResult, error) {
+	if _, err := j.Store.RecordFailure(ctx, ref, code, "system"); err != nil {
+		return StepResult{}, err
+	}
+	return s.LoadExecution(ctx, ref)
+}
+
+// ResolveDecisionOrExpire runs the authoritative resolver (both the signal
+// and the timer path call it).
+func (s Service) ResolveDecisionOrExpire(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
+	j, err := s.journey()
+	if err != nil {
+		return StepResult{}, err
+	}
+	if err := j.checkRef(ref); err != nil {
+		return StepResult{}, err
+	}
+	r, err := j.Store.ResolveDecisionOrExpire(ctx, ref)
+	if err != nil {
+		return StepResult{}, classify(err)
+	}
+	return StepResult{State: r.State, Outcome: r.Outcome, ExpiresAt: r.ExpiresAt, DueAt: r.DueAt}, nil
+}
+
+// CompleteFollowup rechecks the due time and current authority and commits
+// or retrieves the one internal follow-up.
+func (s Service) CompleteFollowup(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
+	j, err := s.journey()
+	if err != nil {
+		return StepResult{}, err
+	}
+	if err := j.checkRef(ref); err != nil {
+		return StepResult{}, err
+	}
+	c, err := j.Store.CompleteFollowup(ctx, ref, newID(), func(f ports.EffectFacts) bool {
+		return f.InitiatorOK && f.ApproverOK && f.AgentDefinition == j.AgentDefinition &&
+			domain.EffectAllowed(f.Initiator, f.Ceiling, f.InitiatorSubject, f.ContactAssignee) &&
+			domain.ApprovalStillValid(f.Approver, f.ApproverSubject, f.ContactAssignee)
+	})
+	if err != nil {
+		return StepResult{}, classify(err)
+	}
+	return StepResult{State: c.State, Outcome: c.Outcome, ErrorCode: c.ErrorCode, FollowupID: c.FollowupID, DueAt: c.DueAt}, nil
+}
+
+// RecordFailure establishes a guarded safe failure (never over success).
+func (s Service) RecordFailure(ctx context.Context, ref ports.ExecutionRef, code string) (StepResult, error) {
+	j, err := s.journey()
+	if err != nil {
+		return StepResult{}, err
+	}
+	if err := j.checkRef(ref); err != nil {
+		return StepResult{}, err
+	}
+	if !slices.Contains(domain.FailureCodes, code) {
+		return StepResult{}, nonRetryable(fmt.Errorf("unknown failure code"))
+	}
+	if _, err := j.Store.RecordFailure(ctx, ref, code, "system"); err != nil {
+		return StepResult{}, classify(err)
+	}
+	return s.LoadExecution(ctx, ref)
+}
+
+// RecordWorkflowRun binds the started engine run to the execution once.
+func (s Service) RecordWorkflowRun(ctx context.Context, ref ports.ExecutionRef, workflowID, runID string) error {
+	j, err := s.journey()
+	if err != nil {
+		return err
+	}
+	if err := j.checkRef(ref); err != nil {
+		return err
+	}
+	if workflowID != WorkflowID(j.EnvironmentID, ref.ExecutionID) {
+		return nonRetryable(domain.ErrReferenceMismatch)
+	}
+	return classify(j.Store.RecordWorkflowRun(ctx, ref, workflowID, runID))
+}
+
+// OpenExecutionsWithRun lists nonterminal executions bound to an engine run.
+func (s Service) OpenExecutionsWithRun(ctx context.Context, limit int) ([]ports.Execution, error) {
+	j, err := s.journey()
+	if err != nil {
+		return nil, err
+	}
+	return j.Store.NonterminalWithRun(ctx, j.EnvironmentID, limit)
+}

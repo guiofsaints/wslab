@@ -15,6 +15,10 @@ import (
 const (
 	ActionContactsRead          = "contacts:read"
 	ActionContactsReadSensitive = "contacts:read-sensitive"
+	// RDV2-WS-P04 follow-up journey.
+	ActionFollowupsRequest = "followups:request"
+	ActionExecutionsRead   = "executions:read"
+	ActionFollowupsApprove = "followups:approve"
 )
 
 // Record scopes.
@@ -52,6 +56,14 @@ func NewAuthContext(subject, clientID, tenantSelector string, upperBound []strin
 
 // Subject returns the verified subject.
 func (a AuthContext) Subject() string { return a.subject }
+
+// ClientID returns the verified client (token azp) the context was built
+// for. Capabilities use it to require a registered client for an operation
+// (the P04 human decision accepts only the environment's browser client).
+func (a AuthContext) ClientID() string { return a.clientID }
+
+// UpperBound returns a copy of the caller's action upper bound.
+func (a AuthContext) UpperBound() []string { return slices.Clone(a.upperBound) }
 
 // Membership is one current, active tenant membership with the actions it
 // grants after intersecting with the caller's upper bound.

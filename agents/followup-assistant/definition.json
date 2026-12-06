@@ -1,0 +1,20 @@
+{
+  "id": "followup-assistant",
+  "version": 1,
+  "description": "RDV2-WS-P04 bounded follow-up assistant: reads the request's own authorized contact (non-sensitive fields) and proposes one synthetic internal follow-up. It cannot approve, change tenant, contact, due time, budgets or tools.",
+  "promptVersion": "followup-prompt@1",
+  "modelMode": "mock",
+  "provider": "mock-followup@1",
+  "workflow": "FollowupWorkflow@1",
+  "allowedTools": ["contacts.read"],
+  "limits": {
+    "maxInstructionCodePoints": 4000,
+    "maxModelAttempts": 3,
+    "maxToolAttempts": 3,
+    "maxSteps": 6,
+    "maxOutputTokensPerCall": 512,
+    "modelCallTimeoutSeconds": 30,
+    "preparationDeadlineSeconds": 90,
+    "approvalDeadlineSeconds": 300
+  }
+}

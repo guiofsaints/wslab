@@ -34,6 +34,9 @@ type ContactView = domain.View
 type Service struct {
 	Authority ports.Authority
 	Contacts  ports.Contacts
+	// Journey enables the RDV2-WS-P04 follow-up operations; nil keeps the
+	// P02/P03 contact-only service.
+	Journey *Journey
 }
 
 var (
