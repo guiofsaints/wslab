@@ -21,4 +21,6 @@ make check-conventions                                                 # branch 
 make check-release RELEASE_VERSION=vX.Y.Z[-rc.N]                       # read-only release policy
 ```
 
+Integration into `main` needs owner authorization and stays linear. A fast-forward push of the reviewed, checked PR head keeps its SHAs; GitHub's "Rebase and merge" creates new SHAs whose checks and evidence must be bound again. Follow playbook step 7 (ancestry and target-head checks first, never force, never around active protection).
+
 Never use `git commit --no-verify`, disable hooks, amend/rebase/force-push published history, or narrow the checked range.

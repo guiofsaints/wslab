@@ -17,7 +17,7 @@
 | [ADR-0011](0011-bounded-maestro-and-trust.md) | Bound live Vertex execution and preserve independent human approval and trust checks. |
 | [ADR-0012](0012-iac-lifecycle-and-portability.md) | Assign resource ownership, guard lifecycle operations, and defer portability claims until tested. |
 | [ADR-0013](0013-environment-identity-and-lifecycle.md) | Permanent main plus ephemeral preview/staging, stable environment IDs, a validated non-secret environment record and positive database ownership. |
-| [ADR-0014](0014-repository-conventions-and-release-governance.md) | Conventional Commits with required scope and `Refs:` trailer, `<type>/rdv2-ws-pNN-...` branches, Keep a Changelog, one coordinated SemVer product version, rebase-only integration, enforced by commitlint, `make check-conventions` and CI (RDV2-WS-P02). |
+| [ADR-0014](0014-repository-conventions-and-release-governance.md) | Conventional Commits with required scope and `Refs:` trailer, `<type>/rdv2-ws-pNN-...` branches, Keep a Changelog, one coordinated SemVer product version, linear integration without merge or squash commits (A2: fast-forward keeps SHAs, GitHub rebase merge creates new ones), enforced by commitlint, `make check-conventions` and CI (RDV2-WS-P02). |
 
 ### P01 amendments (A1, 2026-12-05)
 

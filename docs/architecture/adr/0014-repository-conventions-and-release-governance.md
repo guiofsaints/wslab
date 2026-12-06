@@ -48,7 +48,7 @@ An increment needs a substantive `## [Unreleased]` change when it contains a `fe
 
 ### Merge policy
 
-Rebase-only integration with linear history: a PR-head check cannot validate a message edited later in a merge or squash dialog, so those modes stay disabled until a policy with enforceable final-message verification exists. Rebasing preserves each validated message and trailer; the resulting pushed range is checked again by the push run, and its new SHAs are recorded. This never authorizes rebasing already integrated history.
+Rebase-only integration with linear history: a PR-head check cannot validate a message edited later in a merge or squash dialog, so those modes stay disabled until a policy with enforceable final-message verification exists. Rebasing preserves each validated message and trailer; the resulting pushed range is checked again by the push run, and its new SHAs are recorded. This never authorizes rebasing already integrated history. Amendment A2 clarifies that the requirement is linear, compliant, reviewed and validated history, and how a fast-forward and GitHub's "Rebase and merge" each bind evidence.
 
 ### Version, tag and changelog policy (amends ADR-0009 by reference)
 
@@ -99,3 +99,16 @@ The accepted decision above, its adoption baseline `304864c` and its historical 
 
 **Verification:** `make test-conventions` (new fixtures for the three prepared-release states, extra or undeclared sections, the version-precedence matrix, consecutive `main` pushes, first pushes, rebased work branches, pull-request bases and inconsistent inputs, next to the existing ones), `make check-conventions` and the CI run on the corrected branch; see the [evidence index](../../execution/evidence-index.md#rdv2-ws-p02-a-local-2026-12-06).
 
+## Amendment A2 — RDV2-WS-P02 post-verification closeout (2026-12-06): linear integration and evidence identity
+
+**Context.** The merge policy above says "rebase-only". P02 reached `main` on 2026-12-06 through PR #1 (head `471170f`) and PR #2 (head `183a825`) by pushing each reviewed, checked PR head to `main` as a fast-forward without force; GitHub then reported each PR as merged. That route keeps history linear and was not the GitHub "Rebase and merge" button. The two routes bind evidence differently: GitHub's rebase merge always updates the committer information and creates new commit SHAs ([GitHub: pull request merges](https://docs.github.com/en/pull-requests/reference/pull-request-merges)), so a check recorded on the PR head does not name the commits that land on `main`.
+
+**Clarification (amends the merge policy; the decision is unchanged).**
+
+1. **What is required.** `main` has linear, merge-free history; every commit after the adoption baseline passes the checker; the scope was reviewed; and the required validations passed on the exact SHAs that land on `main`. "Rebase-only" names the repository merge settings that keep merge commits and squash merges disabled; it does not require the rebase button.
+2. **Fast-forward to a reviewed and tested descendant** keeps the SHAs, messages and evidence identical and is the preferred route when it is available. Before pushing, the integrator fetches and verifies that `origin/main` is still the expected head and is an ancestor of the PR head (`git merge-base --is-ancestor origin/main <head>`), and that the `repository-conventions` check passed on that exact PR-head SHA; then pushes `git push origin <head-sha>:refs/heads/main`. Never force. If `main` moved, the fast-forward is not available: use item 3, or bring the work up to date as CONTRIBUTING describes and validate it again.
+3. **GitHub "Rebase and merge"** is allowed and creates new SHAs. Checks and evidence are then bound to the new identities: record the new SHAs, confirm the `main` push check on them, and rerun or explicitly mark as not run any validation that the PR head had; PR-head evidence is never attributed to the rewritten commits.
+4. **Never use a fast-forward to evade active protection.** When server-side protection is active, integration follows the protected path; a direct push that skips a required check, review or PR path is not allowed even when it is a fast-forward.
+5. **While server-side enforcement is deferred** (P02 acceptance A03, owner decision 2026-12-06), the integrating person manually verifies the green `repository-conventions` check on the PR head and on the resulting `main` push, and records both run IDs. This is a manual verification, not server enforcement.
+
+**Verification:** documentation change; the integration events it describes are recorded in the [evidence index](../../execution/evidence-index.md) (PR #1 runs 47631348094 and 47631528809; PR #2 runs 47631855015 and 47632004868).
