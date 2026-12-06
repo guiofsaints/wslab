@@ -148,6 +148,31 @@ test("compliant messages pass", () => {
   ok(lint("revert(api): undo the contact read\n\nThis reverts commit 0123456." + REFS));
 });
 
+test("a missing commitlint install fails with the install command, not a TypeError", () => {
+  // A copy of the checker whose root has no node_modules, as in a fresh clone or worktree.
+  const root = tmp();
+  for (const f of [
+    "ops/conventions/conventions.mjs",
+    "commitlint.config.mjs",
+    "config/repository-conventions.json",
+  ]) {
+    mkdirSync(dirname(join(root, f)), { recursive: true });
+    copyFileSync(join(ROOT, f), join(root, f));
+  }
+  const msg = join(tmp(), "MSG");
+  writeFileSync(msg, "chore(repo): enforce contribution and release conventions" + REFS);
+  const r = spawnSync(
+    process.execPath,
+    [join(root, "ops/conventions/conventions.mjs"), "message", msg],
+    { encoding: "utf8" },
+  );
+  const out = r.stdout + r.stderr;
+  assert.notEqual(r.status, 0, out);
+  assert.match(out, /commitlint is not installed/);
+  assert.match(out, /make bootstrap/);
+  assert.doesNotMatch(out, /TypeError/);
+});
+
 test("invalid type, scope, trailer and header fail", () => {
   rejects(lint("feature(api): add x" + REFS), /type-enum/);
   rejects(lint("feat: add x" + REFS), /scope-empty/);

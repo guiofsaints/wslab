@@ -32,6 +32,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - Build provenance (RDV2-WS-P02-A): local environment records no longer claim `refs/heads/main`; they declare `source.ref: from-build`, and `make build` records the ref actually built (`refs/heads/<branch>` or `detached`) in `build.env` and the `dev.rdv2.source.ref` image label.
 - Status page (RDV2-WS-P02-A): editing or submitting the contact identifier before the profile loads no longer discards the profile; the tenant selector appears for several memberships, and reads wait for the profile.
 - Build source ref (RDV2-WS-P02 closeout): `make build` treats the Git ref as data. A branch name outside letters, digits and `. _ / -` is refused before it reaches the shell, and the build identity and `build.env` are read as allowlisted literal assignments instead of being evaluated or sourced, so a crafted branch name or `build.env` value can no longer run shell code or add environment variables. Supported branches, detached and unborn checkouts are recorded as before.
+- Commit checks (RDV2-WS-P02 closeout): when commitlint is not installed (for example in a fresh clone or worktree), the commit hook and `make check-conventions` now stop with "commitlint is not installed" and the install command (`make bootstrap`) instead of an internal TypeError; nothing is installed automatically.
 
 ### Security
 

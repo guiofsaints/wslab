@@ -84,6 +84,13 @@ export function lintMessage(message, label) {
     input: message,
     encoding: "utf8",
   });
+  if (r.error) {
+    const what =
+      r.error.code === "ENOENT" ? "commitlint is not installed" : "commitlint could not run";
+    fail(
+      `${what} (${r.error.code ?? r.error.message} at ${COMMITLINT}); run make bootstrap (pnpm install --frozen-lockfile), then retry`,
+    );
+  }
   if (r.status !== 0) fail(`${label} violates the commit policy:\n${(r.stdout + r.stderr).trim()}`);
 }
 
