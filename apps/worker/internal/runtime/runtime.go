@@ -244,3 +244,28 @@ func (r *Runtime) Close() {
 	}
 	r.closers = nil
 }
+
+// TestBarrier returns the hook of a test-only crash boundary
+// (RDV2-WS-P04-CORRECTIONS T05), or nil. It is active only when the process
+// was started with RDV2_TEST_BARRIER="<point>:<execution-id>" for this
+// point and the environment record is local; then, when the boundary is
+// reached for that execution, it logs the confirmation and blocks the
+// process until a test interrupts it. Nothing public can set it.
+func (r *Runtime) TestBarrier(point string) func(ctx context.Context, executionID string) {
+	v := os.Getenv("RDV2_TEST_BARRIER")
+	if v == "" || len(v) <= len(point)+1 || v[:len(point)+1] != point+":" {
+		return nil
+	}
+	if r.Env.Kind != environment.KindLocal {
+		r.Logger.Warn("test barrier ignored outside local environments", "point", point)
+		return nil
+	}
+	target := v[len(point)+1:]
+	return func(ctx context.Context, executionID string) {
+		if executionID != target {
+			return
+		}
+		r.Logger.WarnContext(ctx, "test barrier reached", "point", point, "execution_id", executionID)
+		select {} // held until the test kills the process
+	}
+}

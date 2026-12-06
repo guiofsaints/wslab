@@ -13,6 +13,10 @@ import (
 // carry no driver, SQL or payload text into workflow history.
 type Activities struct {
 	Worker customerservice.Worker
+	// EffectCommitted, when set, runs after the effect, success and audit
+	// transaction committed and before the activity result reaches the
+	// engine (test barrier of local environments only; nil otherwise).
+	EffectCommitted func(ctx context.Context, executionID string)
 }
 
 func historyErr(err error) error {
@@ -54,6 +58,9 @@ func (a *Activities) ResolveDecisionOrExpire(ctx context.Context, ref customerse
 // CompleteFollowup commits or returns the one effect.
 func (a *Activities) CompleteFollowup(ctx context.Context, ref customerservice.ExecutionRef) (customerservice.StepResult, error) {
 	r, err := a.Worker.CompleteFollowup(ctx, ref)
+	if err == nil && r.State == customerservice.StateSucceeded && a.EffectCommitted != nil {
+		a.EffectCommitted(ctx, ref.ExecutionID)
+	}
 	return r, historyErr(err)
 }
 

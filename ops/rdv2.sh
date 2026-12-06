@@ -543,6 +543,17 @@ cmd_status_inner() {
     "${RDV2_SOURCE_REVISION:-<unborn>}" "$RDV2_SOURCE_STATE"
   curl -sS --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/version" | jq .
   curl -sS --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/health/ready" | jq -c .
+  # Durable-journey discrepancies (RDV2-WS-P04): the worker's bounded,
+  # read-only diagnostic, summarized; only when its database and engine run.
+  local running
+  running="$(compose ps --status running --services)"
+  if grep -qx postgres <<<"$running" && grep -qx temporal <<<"$running"; then
+    compose run --rm --no-deps -T worker diagnose | jq -c '{journey: {outboxOpen, outboxDead, limit, truncated,
+      open: (.executions | length), findings: (reduce .executions[] as $e ({}; .[$e.finding] += 1)),
+      actions: [.executions[] | select(.action) | {executionId, finding, action}]}}'
+  else
+    echo '{"journey":"not checked: postgres or temporal is not running"}'
+  fi
 }
 
 cmd_status() { prepare_runtime; cmd_status_inner; }

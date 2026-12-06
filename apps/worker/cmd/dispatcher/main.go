@@ -39,7 +39,7 @@ func run(ctx context.Context) error {
 	}
 	defer r.Close()
 	d := temporaladapter.Deliverer{Engine: r.Temporal, Worker: r.Capability, EnvironmentID: r.Env.ID,
-		TaskQueue: r.Env.Isolation.Workflow.TaskQueue}
+		TaskQueue: r.Env.Isolation.Workflow.TaskQueue, StartAccepted: r.TestBarrier("dispatcher.start.accepted")}
 	disp := outbox.Dispatcher{
 		Store:   outbox.Store{Pool: r.Pool, EnvironmentID: r.Env.ID, Profile: outbox.DefaultProfile},
 		Deliver: d, OnDead: d.OnDead, Logger: r.Logger, Owner: outbox.NewOwner(),

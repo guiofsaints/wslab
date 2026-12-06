@@ -802,23 +802,52 @@ func (f Followups) RecordWorkflowRun(ctx context.Context, ref ports.ExecutionRef
 	})
 }
 
-// NonterminalWithRun lists nonterminal executions bound to an engine run
-// (operator diagnostics; bounded).
-func (f Followups) NonterminalWithRun(ctx context.Context, env string, limit int) ([]ports.Execution, error) {
-	rows, err := f.Pool.Query(ctx, `SELECT `+execColumns+` FROM `+schema+`.executions e
+// recoveryColumns adds the delivery status of the start command.
+const recoveryColumns = execColumns + `, coalesce((SELECT o.status FROM integration.outbox o
+	WHERE o.execution_id = e.execution_id AND o.kind = 'workflow.start'), '')`
+
+func scanRecovery(row pgx.Row) (ports.Recovery, error) {
+	var r execRow
+	var out ports.Recovery
+	e := &r.Execution
+	err := row.Scan(&e.ExecutionID, &e.EnvironmentID, &e.TenantID, &e.ContactID, &e.SubjectID, &e.ClientID,
+		&e.Delegation.Actions, &e.Delegation.RecordScope, &e.Instruction, &e.DueAt, &e.RequestHash, &e.AgentDefinition, &e.Provider, &e.ModelMode,
+		&e.WorkflowVersion, &e.WorkflowID, &e.WorkflowRunID, &e.TraceID, &e.State, &r.version,
+		&e.ErrorCode, &e.PreparationDeadline, &e.ModelAttempts, &e.ToolAttempts, &e.Steps, &e.CreatedAt, &out.StartCommand)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, domain.ErrExecutionNotFound
+	}
+	out.Execution = r.Execution
+	return out, err
+}
+
+// FindForRecovery loads one execution of the environment by its exact ID,
+// in any state and with or without a run binding (operator recovery).
+func (f Followups) FindForRecovery(ctx context.Context, env, executionID string) (ports.Recovery, error) {
+	if !domain.ValidUUID(executionID) {
+		return ports.Recovery{}, domain.ErrExecutionNotFound
+	}
+	return scanRecovery(f.Pool.QueryRow(ctx, `SELECT `+recoveryColumns+` FROM `+schema+`.executions e
+		WHERE e.execution_id = $1 AND e.environment_id = $2`, executionID, env))
+}
+
+// OpenExecutions lists up to limit nonterminal executions of the environment,
+// bound to an engine run or not, oldest first (operator diagnostics).
+func (f Followups) OpenExecutions(ctx context.Context, env string, limit int) ([]ports.Recovery, error) {
+	rows, err := f.Pool.Query(ctx, `SELECT `+recoveryColumns+` FROM `+schema+`.executions e
 		WHERE e.environment_id = $1 AND e.state IN ('requested', 'running', 'awaiting_approval', 'scheduled')
-		  AND e.workflow_run_id IS NOT NULL ORDER BY e.created_at LIMIT $2`, env, limit)
+		ORDER BY e.created_at, e.execution_id LIMIT $2`, env, limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []ports.Execution
+	var out []ports.Recovery
 	for rows.Next() {
-		r, err := scanExec(rows)
+		r, err := scanRecovery(rows)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, r.Execution)
+		out = append(out, r)
 	}
 	return out, rows.Err()
 }

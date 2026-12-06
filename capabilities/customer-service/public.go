@@ -45,6 +45,8 @@ type (
 	StepResult = application.StepResult
 	// Execution is the persisted execution (operator diagnostics).
 	Execution = ports.Execution
+	// Recovery is an execution with its start command's delivery status.
+	Recovery = ports.Recovery
 	// Journey configures the follow-up operations.
 	Journey = application.Journey
 	// StartPayload and DecisionPayload are the outbox payloads (version 1).
@@ -61,7 +63,8 @@ type Worker interface {
 	CompleteFollowup(ctx context.Context, ref ExecutionRef) (StepResult, error)
 	RecordFailure(ctx context.Context, ref ExecutionRef, code string) (StepResult, error)
 	RecordWorkflowRun(ctx context.Context, ref ExecutionRef, workflowID, runID string) error
-	OpenExecutionsWithRun(ctx context.Context, limit int) ([]Execution, error)
+	ExecutionForRecovery(ctx context.Context, executionID string) (Recovery, error)
+	OpenExecutions(ctx context.Context, limit int) ([]Recovery, error)
 }
 
 // Step outcomes and states shared with the workflow adapter.

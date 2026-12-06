@@ -76,7 +76,7 @@ func state(t *testing.T, id string) string {
 }
 
 func workflowID(t *testing.T, id string) (string, string) {
-	v := strings.Split(q(t, "SELECT workflow_id || ' ' || coalesce(workflow_run_id, '') FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id), " ")
+	v := strings.Split(q(t, "SELECT workflow_id || '|' || coalesce(workflow_run_id, '') FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id), "|")
 	return v[0], v[1]
 }
 

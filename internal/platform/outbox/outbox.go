@@ -57,6 +57,11 @@ type Command struct {
 // ErrLeaseLost reports an acknowledgment from a stale or expired lease.
 var ErrLeaseLost = errors.New("outbox lease lost")
 
+// ErrSettled is returned by an OnDead handler that verified the command
+// already took effect (for example a workflow start the engine accepted
+// while its acknowledgment was lost): Dead records it delivered, not dead.
+var ErrSettled = errors.New("outbox command already took effect")
+
 // Permanent marks a delivery failure that retries cannot fix (for example a
 // payload that does not match the environment): the command becomes dead.
 type Permanent struct{ Err error }
@@ -166,10 +171,11 @@ func (s Store) Failed(ctx context.Context, c Command, code string, permanent boo
 }
 
 // Dead makes the command dead after record (the safe business outcome) has
-// succeeded, while this owner holds the row: the lease is checked and the row
-// locked first, so no other dispatcher can reclaim, send or acknowledge it
-// while record runs, and a lost lease means record never runs. If record
-// fails, nothing changes and the command is retried after the lease expires.
+// succeeded, or delivered when record returns ErrSettled, while this owner
+// holds the row: the lease is checked and the row locked first, so no other
+// dispatcher can reclaim, send or acknowledge it while record runs, and a
+// lost lease means record never runs. If record fails otherwise, nothing
+// changes and the command is retried after the lease expires.
 func (s Store) Dead(ctx context.Context, c Command, code string, record func(context.Context) error) error {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
@@ -187,12 +193,14 @@ func (s Store) Dead(ctx context.Context, c Command, code string, record func(con
 	rctx, cancel := context.WithTimeout(ctx, s.Profile.RPCTimeout)
 	err = record(rctx)
 	cancel()
-	if err != nil {
+	settled := errors.Is(err, ErrSettled)
+	if err != nil && !settled {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE integration.outbox SET status = 'dead', lease_owner = NULL, lease_until = NULL,
+	if _, err := tx.Exec(ctx, `UPDATE integration.outbox SET status = CASE WHEN $6 THEN 'delivered' ELSE 'dead' END,
+		delivered_at = CASE WHEN $6 THEN clock_timestamp() END, lease_owner = NULL, lease_until = NULL,
 		last_error_code = $5 WHERE id = $1 AND environment_id = $2 AND lease_owner = $3::uuid AND lease_generation = $4`,
-		c.ID, s.EnvironmentID, c.Owner, c.Generation, code); err != nil {
+		c.ID, s.EnvironmentID, c.Owner, c.Generation, code, settled); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -313,8 +321,17 @@ func (d Dispatcher) process(ctx context.Context, c Command) {
 // business outcome (OnDead) and the dead status under the held row.
 func (d Dispatcher) fail(ctx context.Context, log *slog.Logger, c Command, code string, permanent bool) {
 	if (permanent || c.Attempts >= d.Store.Profile.MaxAttempts) && d.OnDead != nil {
-		if err := d.Store.Dead(ctx, c, code, func(ctx context.Context) error { return d.OnDead(ctx, c) }); err != nil {
+		settled := false
+		if err := d.Store.Dead(ctx, c, code, func(ctx context.Context) error {
+			err := d.OnDead(ctx, c)
+			settled = errors.Is(err, ErrSettled)
+			return err
+		}); err != nil {
 			log.WarnContext(ctx, "outbox dead handling failed; retried after lease expiry", "error_kind", errorKind(err))
+			return
+		}
+		if settled {
+			log.InfoContext(ctx, "outbox delivered", "settled", true, "code", code)
 			return
 		}
 		log.WarnContext(ctx, "outbox delivery failed", "dead", true, "code", code)

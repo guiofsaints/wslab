@@ -629,11 +629,22 @@ func (s Service) RecordWorkflowRun(ctx context.Context, ref ports.ExecutionRef, 
 	return classify(j.Store.RecordWorkflowRun(ctx, ref, workflowID, runID))
 }
 
-// OpenExecutionsWithRun lists nonterminal executions bound to an engine run.
-func (s Service) OpenExecutionsWithRun(ctx context.Context, limit int) ([]ports.Execution, error) {
+// ExecutionForRecovery loads one execution of this environment by its exact
+// ID, in any state (operator recovery and start delivery).
+func (s Service) ExecutionForRecovery(ctx context.Context, executionID string) (ports.Recovery, error) {
+	j, err := s.journey()
+	if err != nil {
+		return ports.Recovery{}, err
+	}
+	return j.Store.FindForRecovery(ctx, j.EnvironmentID, executionID)
+}
+
+// OpenExecutions lists up to limit nonterminal executions of this
+// environment, bound to an engine run or not.
+func (s Service) OpenExecutions(ctx context.Context, limit int) ([]ports.Recovery, error) {
 	j, err := s.journey()
 	if err != nil {
 		return nil, err
 	}
-	return j.Store.NonterminalWithRun(ctx, j.EnvironmentID, limit)
+	return j.Store.OpenExecutions(ctx, j.EnvironmentID, limit)
 }

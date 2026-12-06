@@ -161,5 +161,15 @@ type Followups interface {
 
 	// Delivery-facing operations (dispatcher).
 	RecordWorkflowRun(ctx context.Context, ref ExecutionRef, workflowID, runID string) error
-	NonterminalWithRun(ctx context.Context, env string, limit int) ([]Execution, error)
+
+	// Operator recovery and diagnostics (exact lookup; bounded listing).
+	FindForRecovery(ctx context.Context, env, executionID string) (Recovery, error)
+	OpenExecutions(ctx context.Context, env string, limit int) ([]Recovery, error)
+}
+
+// Recovery is an execution with the delivery status of its workflow.start
+// command: pending, inflight, delivered, dead, or empty when there is none.
+type Recovery struct {
+	Execution
+	StartCommand string
 }
