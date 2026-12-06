@@ -81,7 +81,9 @@ func newJourney(t *testing.T) journeyFx {
 	return journeyFx{pg: pg, db: db, pool: pool, admin: admin, svc: svc}
 }
 
-func web(subject string) authz.AuthContext { return authz.NewAuthContext(subject, itWeb, "", journeyBound) }
+func web(subject string) authz.AuthContext {
+	return authz.NewAuthContext(subject, itWeb, "", journeyBound)
+}
 func mcpCaller(subject string) authz.AuthContext {
 	return authz.NewAuthContext(subject, itMCP, "", journeyBound)
 }

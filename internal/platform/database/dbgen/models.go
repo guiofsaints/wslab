@@ -15,12 +15,152 @@ type GooseDbVersion struct {
 	Tstamp    pgtype.Timestamp
 }
 
+type IntegrationOutbox struct {
+	ID              pgtype.UUID
+	EnvironmentID   string
+	TenantID        pgtype.UUID
+	ExecutionID     pgtype.UUID
+	Kind            string
+	DedupKey        string
+	PayloadVersion  int32
+	Payload         []byte
+	Status          string
+	Attempts        int32
+	LeaseOwner      pgtype.UUID
+	LeaseGeneration int64
+	LeaseUntil      pgtype.Timestamptz
+	AvailableAt     pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	DeliveredAt     pgtype.Timestamptz
+	LastErrorCode   pgtype.Text
+}
+
+type Rdv2CustomerServiceAttempt struct {
+	EnvironmentID        string
+	TenantID             pgtype.UUID
+	ExecutionID          pgtype.UUID
+	Kind                 string
+	Ordinal              int32
+	Step                 int32
+	OwnerToken           pgtype.UUID
+	State                string
+	ReservedOutputTokens int32
+	ReservedAt           pgtype.Timestamptz
+	Deadline             pgtype.Timestamptz
+	CompletedAt          pgtype.Timestamptz
+	OutcomeCode          pgtype.Text
+	Result               []byte
+	SyntheticUnits       pgtype.Int4
+}
+
+type Rdv2CustomerServiceCommand struct {
+	EnvironmentID string
+	TenantID      pgtype.UUID
+	Operation     string
+	RequestID     pgtype.UUID
+	SubjectID     string
+	HashVersion   int32
+	RequestHash   string
+	ExecutionID   pgtype.UUID
+	DecisionID    pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+}
+
 type Rdv2CustomerServiceContact struct {
 	TenantID          pgtype.UUID
 	ContactID         pgtype.UUID
 	DisplayName       string
 	Email             string
 	AssignedSubjectID string
+}
+
+type Rdv2CustomerServiceDecision struct {
+	DecisionID       pgtype.UUID
+	EnvironmentID    string
+	TenantID         pgtype.UUID
+	ExecutionID      pgtype.UUID
+	ProposalRevision int32
+	Outcome          string
+	SubjectID        string
+	ClientID         string
+	RequestHash      string
+	AcceptedAt       pgtype.Timestamptz
+}
+
+type Rdv2CustomerServiceExecution struct {
+	ExecutionID          pgtype.UUID
+	EnvironmentID        string
+	TenantID             pgtype.UUID
+	ContactID            pgtype.UUID
+	SubjectID            string
+	ClientID             string
+	DelegatedActions     []string
+	DelegatedRecordScope string
+	Instruction          string
+	DueAt                pgtype.Timestamptz
+	RequestHash          string
+	HashVersion          int32
+	AgentDefinition      string
+	Provider             string
+	ModelMode            string
+	WorkflowVersion      string
+	WorkflowID           string
+	WorkflowRunID        pgtype.Text
+	TraceID              pgtype.Text
+	State                string
+	StateVersion         int32
+	ErrorCode            pgtype.Text
+	PreparationStartedAt pgtype.Timestamptz
+	PreparationDeadline  pgtype.Timestamptz
+	ModelAttempts        int32
+	ToolAttempts         int32
+	Steps                int32
+	OutputTokensReserved int32
+	CreatedAt            pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+}
+
+type Rdv2CustomerServiceExecutionEvent struct {
+	EventID          pgtype.UUID
+	EnvironmentID    string
+	TenantID         pgtype.UUID
+	ExecutionID      pgtype.UUID
+	Sequence         int32
+	ActorKind        string
+	ActorSubject     pgtype.Text
+	ClientID         pgtype.Text
+	Action           string
+	FromState        pgtype.Text
+	ToState          pgtype.Text
+	ProposalRevision pgtype.Int4
+	OutcomeCode      pgtype.Text
+	OccurredAt       pgtype.Timestamptz
+}
+
+type Rdv2CustomerServiceFollowup struct {
+	FollowupID       pgtype.UUID
+	EnvironmentID    string
+	TenantID         pgtype.UUID
+	ExecutionID      pgtype.UUID
+	ContactID        pgtype.UUID
+	ProposalRevision int32
+	ContentHash      string
+	DecisionID       pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+}
+
+type Rdv2CustomerServiceProposal struct {
+	EnvironmentID     string
+	TenantID          pgtype.UUID
+	ExecutionID       pgtype.UUID
+	Revision          int32
+	Content           string
+	ContentHash       string
+	AgentDefinition   string
+	Provider          string
+	ModelAttempt      int32
+	CreatedAt         pgtype.Timestamptz
+	ApprovalExpiresAt pgtype.Timestamptz
 }
 
 // Singleton, immutable ownership record. Written once by the serialized migration runner.
@@ -45,6 +185,13 @@ type Rdv2TenancyMembershipAction struct {
 	TenantID  pgtype.UUID
 	SubjectID string
 	Action    string
+}
+
+type Rdv2TenancySeedGrantSet struct {
+	TenantID  pgtype.UUID
+	SubjectID string
+	GrantSet  string
+	AppliedAt pgtype.Timestamptz
 }
 
 type Rdv2TenancyTenant struct {

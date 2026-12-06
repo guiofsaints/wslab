@@ -121,14 +121,14 @@ func TestContractChecksRejectViolations(t *testing.T) {
 		"nullable email": {"contacts_get.output.schema.json", `"email": {
       "type": "string",`, `"email": {
       "type": ["string", "null"],`, "no nullable/null types"},
-		"extra output field":  {"contacts_get.output.schema.json", `"displayName": { "type": "string" },`, `"displayName": { "type": "string" }, "tenantId": { "type": "string" },`, "differ from ContactView"},
-		"draft-07 dialect":    {"contacts_get.output.schema.json", `https://json-schema.org/draft/2020-12/schema`, `http://json-schema.org/draft-07/schema#`, "$schema must be"},
-		"unmapped error code": {"profile.json", `"internal_error": "Internal error",`, `"internal_error": "Internal error", "sql_error": "relation missing",`, "differ from tool-error.schema.json enum"},
+		"extra output field":       {"contacts_get.output.schema.json", `"displayName": { "type": "string" },`, `"displayName": { "type": "string" }, "tenantId": { "type": "string" },`, "differ from ContactView"},
+		"draft-07 dialect":         {"contacts_get.output.schema.json", `https://json-schema.org/draft/2020-12/schema`, `http://json-schema.org/draft-07/schema#`, "$schema must be"},
+		"unmapped error code":      {"profile.json", `"internal_error": "Internal error",`, `"internal_error": "Internal error", "sql_error": "relation missing",`, "differ from tool-error.schema.json enum"},
 		"request marked read-only": {"profile.json", `"readOnlyHint": false`, `"readOnlyHint": true`, "followups_request annotations"},
-		"approve action over MCP": {"profile.json", `"action": "followups:request"`, `"action": "followups:approve"`, "followups_request action"},
-		"due time without offset": {"followups_request.input.schema.json", `(Z|[+-][0-9]{2}:[0-9]{2})$"`, `(Z|[+-][0-9]{2}:[0-9]{2})?$"`, "dueAt: pattern"},
-		"instruction readable": {"executions_get.output.schema.json", `"workflowVersion": {`, `"instruction": { "type": "string" }, "workflowVersion": {`, "differ from ExecutionView"},
-		"live model mode": {"executions_get.output.schema.json", `"mock"`, `"mock", "live"`, "enum"},
+		"approve action over MCP":  {"profile.json", `"action": "followups:request"`, `"action": "followups:approve"`, "followups_request action"},
+		"due time without offset":  {"followups_request.input.schema.json", `(Z|[+-][0-9]{2}:[0-9]{2})$"`, `(Z|[+-][0-9]{2}:[0-9]{2})?$"`, "dueAt: pattern"},
+		"instruction readable":     {"executions_get.output.schema.json", `"workflowVersion": {`, `"instruction": { "type": "string" }, "workflowVersion": {`, "differ from ExecutionView"},
+		"live model mode":          {"executions_get.output.schema.json", `"mock"`, `"mock", "live"`, "enum"},
 		"wrong request fixture": {"followups_request.fixtures.json", `"dueAt": "2026-12-06T12:00:00.1234567Z",
         "requestId": "0f000000-0000-4000-8000-000000000001"
       },

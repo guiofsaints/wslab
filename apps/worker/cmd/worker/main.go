@@ -105,7 +105,7 @@ type execOutcome struct {
 // described run whose identity differs from the recorded one is reported as
 // "mismatched".
 func engineState(ctx context.Context, r *runtime.Runtime, workflowID, runID string) (string, error) {
-	d, err := r.Temporal.DescribeWorkflowExecution(ctx, workflowID, runID)
+	d, err := r.Temporal.DescribeWorkflow(ctx, workflowID, runID)
 	var nf *serviceerror.NotFound
 	if errors.As(err, &nf) {
 		return "not_found", nil
@@ -113,7 +113,7 @@ func engineState(ctx context.Context, r *runtime.Runtime, workflowID, runID stri
 	if err != nil {
 		return "", err
 	}
-	info := d.GetWorkflowExecutionInfo()
+	info := d.RawResponse.GetWorkflowExecutionInfo()
 	if info.GetExecution().GetWorkflowId() != workflowID || info.GetExecution().GetRunId() != runID {
 		return "mismatched", nil
 	}
