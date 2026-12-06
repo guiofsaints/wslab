@@ -158,7 +158,8 @@ workflow_boundary() {
 mcp_suite() {
   local dir; dir="$(cd "$OUT" && pwd)/mcp"
   mkdir -p "$dir"
-  RDV2_MCP_OUT="$dir" make test-mcp
+  # RDV2_MCP_OUTAGE=1 keeps the P03 identity-outage regression in the procedure.
+  RDV2_MCP_OUT="$dir" RDV2_MCP_OUTAGE=1 make test-mcp
 }
 
 workflows_suite() {
