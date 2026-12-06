@@ -1,0 +1,13 @@
+### 2026-12-05T22:29:04-03:00 $ make check-conventions (HEAD 629dd90ec4a41b81dd19db06a00e38f438c5ba0a)
+skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+check-conventions: branch feat/rdv2-ws-p02-identity-authorization OK; 5 commit(s) after adoption baseline 304864cefbc0 validated:
+  ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+  ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+  7d4228d4eec732bdb98c954295bdccbb7313122a
+  290a7337574ef3d1e879225b903aad0fb4419149
+  629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+check-conventions: CHANGELOG entry present for 304864cefbc0..629dd90ec4a4 (4 trigger(s))
+exit=0
+### intended documentation commit message
+message: OK
+exit=0

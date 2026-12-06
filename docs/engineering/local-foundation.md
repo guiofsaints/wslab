@@ -31,12 +31,17 @@ All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.
 
 Exact (`=`) and prefix (`^~`) locations make routing independent of block order.
 
-| Path | Upstream | P01 behavior |
+| Path | Upstream | Behavior (P02) |
 | --- | --- | --- |
 | `/health/live`, `/health/ready`, `/version` | API | Contract operations, `GET` only, `Cache-Control: no-store` |
-| `/api`, `/api/…`, `/health/…` | API | `404` problem `not_found` (no business endpoints yet) |
-| `/mcp`, `/mcp/…`, `/auth`, `/auth/…`, `/.well-known/…` | API | `404` problem `reserved_route_not_implemented` until P02/P03 |
-| everything else (including `/mcpx`) | Next | Status page, static assets, `robots.txt` (`Disallow: /`) |
+| `/api/v1/auth/config` | API | Public runtime identity configuration |
+| `/api/v1/me`, `/api/v1/contacts/{contactId}` | API | Bearer access token required (`401` challenge, `503` if keys unavailable) |
+| other `/api`, `/api/…`, `/health/…` | API | `404` problem `not_found` |
+| `/auth/realms/…`, `/auth/resources/…` | Keycloak | Discovery, JWKS, login, token and logout endpoints of the environment realm; login-page resources |
+| `/auth/realms/master/…`, `/auth/admin/…`, `/auth`, other `/auth/…` | API | `404` problem `reserved_route_not_implemented` (administration is never published) |
+| `/mcp`, `/mcp/…`, `/.well-known/…` | API | `404` problem `reserved_route_not_implemented` until P03 |
+| `/login/callback` | Next | keycloak-js callback page |
+| everything else (including `/mcpx`) | Next | Status page with sign-in and contact read, static assets, `robots.txt` (`Disallow: /`) |
 
 Unsupported methods on API operations return `405` with `Allow: GET`. Every API error is `application/problem+json` (RFC 9457) with a stable `code`.
 
@@ -82,6 +87,25 @@ Per-environment private material lives under `artifacts/private/environments/<id
 **Build identity.** `make build` computes a content digest over the source inputs (excluding `.git/` and `artifacts/`), so uncommitted code is identified truthfully: `releaseId = local-<first 12 hex of the digest>`, plus `sourceRevision` (HEAD or absent when unborn) and `sourceState` (`clean`, `dirty`, `unborn`). The values are compiled into the Go binaries and passed to Next at runtime. `artifacts/private/build/build.env` records them with the local Docker image IDs, which are not registry digests.
 
 **Runtime identity.** `/version` returns environment, release, source, configuration and contract identity plus `schemaVersion`, the schema version the running build expects. `/health/ready` reports the observed schema version after a real query. The web page reads both through the generated client; no environment value is compiled into the browser bundle.
+
+## Identity and the reference contact read (P02)
+
+`make up ENV=<id>` provisions the environment's Keycloak database and role (idempotent; also on storage created by P01), migrates the application database and starts Keycloak, API, web and entry. It does not create the realm. Then:
+
+```bash
+make seed ENV=local-dev                 # realm rdv2-local-dev, client, audience mapper, 3 users, memberships, contacts
+make seed ENV=local-dev SEED_FOREIGN=1  # additionally the identity-only realm rdv2-local-foreign (P02-A09 test)
+```
+
+`make seed` is safe to rerun: it creates only what is missing, verifies existing objects and reports an incompatible state instead of rewriting it. It never recreates a realm, resets a password, or reinstates a membership or action that was changed on purpose.
+
+**Fixture passwords** are generated once by `make up` into `artifacts/private/environments/<env>/identity-fixtures/<username>` (owner-only 0700 directory; files 0644 so the read-only container mount can read them, as for the other local secrets; ignored by Git). Read them locally when you sign in; never paste them into chats, issues or evidence. Users: `tenant-a-operator` (reads every tenant A contact with email), `tenant-a-viewer` (only its assigned contact, without email), `tenant-b-operator` (tenant B only).
+
+**Demonstration:** open <https://localhost:8443>, choose *Sign in*, log in as `tenant-a-operator`, keep the suggested contact identifier and choose *Read contact* (name and email). Sign out, log in as `tenant-a-viewer`: the same contact shows no email, and `c0a00002-0000-4000-8000-000000000002` or `c0b00001-0000-4000-8000-000000000001` return "Contact not found or not available to you." As `tenant-b-operator`, tenant A contacts return the same message. Tokens live only in the page's memory: a reload signs you out locally and *Sign in* returns through the Keycloak SSO session.
+
+**Telemetry lookup:** API spans `GET /api/v1/contacts/{contactId}`, `customer_service.GetContact` (`rdv2.authz.outcome` = `allowed`, `not_found`, `action_forbidden`, `tenant_selection_required`, …) and `db.customer_service.get_contact` carry the environment and release resource attributes; `rdv2.auth.outcome` records `authenticated`, `missing`, `invalid` or `unavailable`. No subject, tenant, email or token is exported. Example: `jq -c '.resourceSpans[].scopeSpans[].spans[] | select(.name=="customer_service.GetContact") | .attributes' artifacts/private/environments/local-dev/otel/traces.jsonl`.
+
+**Acceptance procedure:** `ops/evidence/p02-evidence.sh <env-id>` (see the [evidence index](../execution/evidence-index.md)).
 
 ## Database ownership, migrations and readiness
 

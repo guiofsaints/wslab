@@ -1,0 +1,110 @@
+### 2026-12-05T22:23:41-03:00 $ make check (HEAD 629dd90ec4a41b81dd19db06a00e38f438c5ba0a)
+==> Go formatting
+==> go vet
+==> golangci-lint
+0 issues.
+==> go test (unit, contract, architecture)
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/api	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/migrate	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/internal/config	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	0.120s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.035s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.009s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/database/migrations	0.010s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/authz	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/deployment	0.026s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/environment	0.010s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/identity	1.432s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/readiness	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/release	0.004s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/ops/rdv2seed	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/tests/architecture	0.090s
+?   	github.com/guiofsaints/rdv2-lab/tests/entry/echoupstream	[no test files]
+==> govulncheck
+go: golang.org/x/vuln@v1.10.0 requires go >= 1.26.0; switching to go1.26.11
+govulncheck: fetching vulnerabilities: Get "https://vuln.go.dev/index/modules.json.gz": Forbidden (agent proxy: no rule or network setting allows this host)
+exit status 1
+==> records and proposals
+==> prettier
+
+> rdv2-lab@ format:check /home/user/rdv2-lab
+> prettier --check "**/*.{ts,tsx,mjs,css,json}"
+
+Checking formatting...
+All matched files use Prettier code style!
+==> eslint
+
+> rdv2-lab@ lint /home/user/rdv2-lab
+> pnpm -r --if-present lint
+
+Scope: 4 of 5 workspace projects
+apps/web lint$ eslint .
+apps/web lint: Done
+==> tsc
+
+> rdv2-lab@ typecheck /home/user/rdv2-lab
+> pnpm -r --if-present typecheck
+
+Scope: 4 of 5 workspace projects
+packages/api-client typecheck$ tsc --noEmit -p .
+packages/ui typecheck$ tsc --noEmit -p .
+tests/e2e typecheck$ tsc --noEmit -p .
+packages/api-client typecheck: Done
+packages/ui typecheck: Done
+tests/e2e typecheck: Done
+apps/web typecheck$ tsc --noEmit -p .
+apps/web typecheck: Done
+==> web boundary
+web boundary: OK
+==> generated outputs
+check-generated: 8 declared outputs match two isolated regenerations
+==> convention fixtures
+✔ valid branch names pass (165.607751ms)
+✔ invalid branch names fail (475.586746ms)
+✔ compliant messages pass (837.795732ms)
+✔ invalid type, scope, trailer and header fail (2663.863663ms)
+✔ malformed breaking markers fail (655.30433ms)
+✔ merge, revert, version-only and fixup messages are not ignored (2343.36405ms)
+✔ message mode also validates the intended branch (349.410337ms)
+✔ every introduced commit is validated; one invalid commit between valid ones fails (1079.877492ms)
+✔ hook bypass (--no-verify) is still rejected by the authoritative checker (377.238943ms)
+✔ merge commits fail even with a compliant message (693.805857ms)
+✔ detached CI head uses the given source branch, never HEAD (560.467914ms)
+✔ empty, truncated, unrelated and narrowed ranges fail (338.778995ms)
+✔ frozen historical exception passes only at its exact SHA (96.710497ms)
+✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (1910.783741ms)
+✔ contract path changes require an entry; docs-only changes do not (959.135864ms)
+✔ an invented released section without its tag fails (338.739983ms)
+✔ release version policy (396.471377ms)
+✔ a pending template is valid but never publication-ready (225.932061ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14553.248533
+==> repository conventions
+skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+check-conventions: branch feat/rdv2-ws-p02-identity-authorization OK; 5 commit(s) after adoption baseline 304864cefbc0 validated:
+  ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+  ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+  7d4228d4eec732bdb98c954295bdccbb7313122a
+  290a7337574ef3d1e879225b903aad0fb4419149
+  629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+check-conventions: CHANGELOG entry present for 304864cefbc0..629dd90ec4a4 (4 trigger(s))
+check: FAILED steps: govulncheck
+make: *** [Makefile:55: check] Error 1
+exit=2

@@ -23,6 +23,8 @@ The foundation includes Go ports and adapters, a pnpm/Next.js web workspace, lan
 
 **Update 2026-12-05 (P01 closeout):** RDV2-WS-P01 is `verified` after the corrective review RDV2-WS-P01-CLOSEOUT; P01 is not refined again from scratch. Next step: the owner creates `main` from the final verified P01 head and makes it the default branch, then requests refinement of RDV2-WS-P02. P02 has not started.
 
+**Update 2026-12-05 (-03:00), RDV2-WS-P02:** identity, authorization and the first reference capability are `implemented` locally with evidence for every product criterion (fresh and retained storage); P02 is not `verified` until the `govulncheck` sub-check passes on an unrestricted network and remote enforcement of the conventions is activated or accepted as a recorded gap. `main` still does not exist. P03 has not started. See [status](docs/execution/status.md).
+
 ## 2. Guided Engineering agreement
 
 For this project, Guided Engineering is an evidence-driven delivery process with explicit context, decisions, bounded prompts, implementation, verification, and review. It is a project working convention, not a claim of compliance with an external certification or methodology.

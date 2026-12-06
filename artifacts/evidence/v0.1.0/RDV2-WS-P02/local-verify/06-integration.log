@@ -1,0 +1,46 @@
+### 2026-12-05T22:21:08-0300 $ make test-integration
+ Container rdv2-local-verify-postgres-1 Running 
+ Container rdv2-local-verify-postgres-1 Waiting 
+ Container rdv2-local-verify-postgres-1 Healthy 
+ Container rdv2-local-verify-tester-run-df6b91d52cc9 Creating 
+ Container rdv2-local-verify-tester-run-df6b91d52cc9 Created 
+=== RUN   TestContactPolicyAgainstPostgres
+    authorization_test.go:121: fixture matrix verified on rdv2_it_c211a9851222
+--- PASS: TestContactPolicyAgainstPostgres (0.18s)
+=== RUN   TestPolicyChangeAppliesToSameToken
+--- PASS: TestPolicyChangeAppliesToSameToken (0.11s)
+=== RUN   TestSingleConnectionPoolReuse
+--- PASS: TestSingleConnectionPoolReuse (0.11s)
+=== RUN   TestRuntimePrincipalIsReadOnlyForTheSlice
+--- PASS: TestRuntimePrincipalIsReadOnlyForTheSlice (0.09s)
+=== RUN   TestIdentityDatabaseIsolation
+--- PASS: TestIdentityDatabaseIsolation (0.01s)
+=== RUN   TestFreshInitializationThenNoopRerun
+    migration_test.go:95: fresh applied=[1 2] version=2; rerun applied=[]
+--- PASS: TestFreshInitializationThenNoopRerun (0.10s)
+=== RUN   TestOverlappingMigratorsSerializeOnLock
+    migration_test.go:151: runner 0: applied=[] lock_waited=3.214s
+    migration_test.go:151: runner 1: applied=[] lock_waited=1.607s
+    migration_test.go:151: runner 2: applied=[1 2] lock_waited=1ms
+    migration_test.go:151: runner 3: applied=[] lock_waited=4.82s
+    migration_test.go:163: contention observed: 3 of 4 runners waited >= 1.5s; total 6.34s; migration applied once
+--- PASS: TestOverlappingMigratorsSerializeOnLock (6.39s)
+=== RUN   TestLockAcquisitionIsBounded
+--- PASS: TestLockAcquisitionIsBounded (1.06s)
+=== RUN   TestForeignEnvironmentRejectedBeforeMutation
+--- PASS: TestForeignEnvironmentRejectedBeforeMutation (0.20s)
+=== RUN   TestPreexistingDatabaseIsNotAdopted
+--- PASS: TestPreexistingDatabaseIsNotAdopted (0.15s)
+=== RUN   TestReadinessReflectsSchemaAndOwnership
+    readiness_test.go:39: absent schema: ready=false reason="schema_absent" observed=0 expected=2
+    readiness_test.go:44: migrated and owned: ready=true reason="" observed=2 expected=2
+    readiness_test.go:45: foreign environment: ready=false reason="ownership_mismatch" observed=2 expected=2
+    readiness_test.go:46: build expects newer schema: ready=false reason="schema_incompatible" observed=2 expected=3
+    readiness_test.go:54: ownership missing: ready=false reason="ownership_missing" observed=0 expected=2
+    readiness_test.go:59: recovered: ready=true reason="" observed=2 expected=2
+--- PASS: TestReadinessReflectsSchemaAndOwnership (0.13s)
+=== RUN   TestReadinessBoundedWhenDatabaseUnavailable
+--- PASS: TestReadinessBoundedWhenDatabaseUnavailable (0.00s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/integration	8.530s
+### exit=0

@@ -1,0 +1,22 @@
+### 2026-12-05T22:20:35-0300 $ seed_twice
+--- seed run 1
+keycloak: created realm rdv2-local-verify
+keycloak: created client rdv2-web-local-verify in rdv2-local-verify
+keycloak: disabled self-service client account-console in rdv2-local-verify
+keycloak: disabled self-service client account in rdv2-local-verify
+keycloak: created user tenant-a-operator in rdv2-local-verify
+keycloak: created user tenant-a-viewer in rdv2-local-verify
+keycloak: created user tenant-b-operator in rdv2-local-verify
+keycloak: realm rdv2-local-verify, client rdv2-web-local-verify (audience rdv2-api-local-verify), 3 users ready
+keycloak: created realm rdv2-local-foreign
+keycloak: created client rdv2-web-local-foreign in rdv2-local-foreign
+keycloak: disabled self-service client account-console in rdv2-local-foreign
+keycloak: disabled self-service client account in rdv2-local-foreign
+keycloak: created user foreign-operator in rdv2-local-foreign
+keycloak: foreign identity-only realm rdv2-local-foreign, client rdv2-web-local-foreign (audience rdv2-api-local-foreign) ready
+database: 8 rows created, 0 existing rows verified
+--- seed run 2
+keycloak: realm rdv2-local-verify, client rdv2-web-local-verify (audience rdv2-api-local-verify), 3 users ready
+keycloak: foreign identity-only realm rdv2-local-foreign, client rdv2-web-local-foreign (audience rdv2-api-local-foreign) ready
+database: 0 rows created, 6 existing rows verified
+### exit=0

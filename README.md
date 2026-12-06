@@ -6,7 +6,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 | --- | --- |
 | Repository | <https://github.com/guiofsaints/rdv2-lab> (immutable key `github:1485075807`) |
 | Go module | `github.com/guiofsaints/rdv2-lab` |
-| Current increment | `RDV2-WS-P01` — executable local foundation and environment contract, `verified` 2026-12-05; RDV2-WS-P02 not started ([prompt](prompts/RDV2-WS-P01.md), [status](docs/execution/status.md), [evidence](docs/execution/evidence-index.md)) |
+| Current increment | `RDV2-WS-P02` — identity, authorization and the first reference capability, `implemented` locally 2026-12-06, not yet `verified` (remote enforcement and the `govulncheck` sub-check are pending; see [status](docs/execution/status.md)). `RDV2-WS-P01` `verified` 2026-12-05 ([P02 prompt](prompts/RDV2-WS-P02.md), [P01 prompt](prompts/RDV2-WS-P01.md), [evidence](docs/execution/evidence-index.md)) |
 | Runtime | Local Docker Compose only. No GCP, registry, deployment or model inference exists yet. |
 | Entry | `https://localhost:8443` (one selected environment at a time) |
 
@@ -18,6 +18,13 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 - Production images for API (distroless), web (Next standalone) and entry (Nginx), trusted local TLS with a project-local CA.
 - OpenTelemetry traces from the API and the Next runtime to a local collector fixture, with W3C `traceparent` propagation through Nginx.
 - A validated environment record (`config/environments/`), proposed deployment and release descriptors, and a discoverable `make` command contract.
+
+## What P02 adds
+
+- Keycloak 26.8.2 per environment with its own PostgreSQL database, realm `rdv2-<env>`, browser client `rdv2-web-<env>` (Authorization Code + PKCE S256) and API audience `rdv2-api-<env>`, published only under `/auth/realms/` and `/auth/resources/`.
+- Go bearer-token validation and server-owned tenancy (memberships, actions, record scope) read from PostgreSQL on every request.
+- The first reference capability, `capabilities/customer-service`, with one shared `GetContact` operation behind `GET /api/v1/contacts/{contactId}`, plus `GET /api/v1/me` and the public `GET /api/v1/auth/config` (contract 0.2.0).
+- Browser sign-in with keycloak-js (tokens in memory only) and a contact read on the status page; `make seed` for the synthetic identities and data.
 
 ## Prerequisites
 
@@ -34,15 +41,16 @@ make bootstrap ENV=local-dev         # locked deps, project CA + leaf cert, loca
 make trust                           # explicit: adds the project CA to this machine's trust stores
 make check                           # formatting, lint, tests, vuln scan, records, boundaries, generated drift
 make build                           # api/web/entry images; records source identity (nothing published)
-make up ENV=local-dev                # postgres -> serialized migration -> api/web/entry -> trusted readiness
+make up ENV=local-dev                # postgres -> identity storage -> serialized migration -> keycloak/api/web/entry -> trusted readiness
+make seed ENV=local-dev SEED_FOREIGN=1  # realm, client, 3 users, memberships, contacts; + foreign realm for test-e2e (idempotent)
 make status ENV=local-dev
 make smoke ENV=local-dev             # TLS-verified edge checks and negative routes
-make test-integration ENV=local-dev  # migration lock, ownership and readiness on synthetic databases
+make test-integration ENV=local-dev  # migrations, readiness, tenant policy, pool reuse, identity DB isolation
 make test-entry ENV=local-dev        # entry trust-header policy against an echo upstream
-make test-e2e ENV=local-dev          # Chrome against the production images, TLS verification on
+make test-e2e ENV=local-dev          # Chrome: status page, real Keycloak login, contact reads, logout/refresh, foreign realm
 ```
 
-Then open <https://localhost:8443>. The page shows readiness and the identity returned by `/version`.
+Then open <https://localhost:8443>. The page shows readiness and the identity returned by `/version`; *Sign in* uses the real Keycloak login. Fixture passwords are in `artifacts/private/environments/local-dev/identity-fixtures/` (never commit or share them). See the [demonstration](docs/engineering/local-foundation.md#identity-and-the-reference-contact-read-p02).
 
 ```bash
 curl --cacert artifacts/private/ca/rootCA.pem https://localhost:8443/version

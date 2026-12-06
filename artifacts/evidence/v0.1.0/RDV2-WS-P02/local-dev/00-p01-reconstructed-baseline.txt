@@ -1,0 +1,20 @@
+# Reconstructed P01 storage: images built from 304864c (worktree /home/user/rdv2-p01-baseline), make up ENV=local-dev
+/tmp/p01-recon/up.log:[1m==>[0m starting local-dev (release local-ee6e8249024b)
+/tmp/p01-recon/up.log:{"time":"2026-12-06T00:26:35.469262108Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-ee6e8249024b","waited_ms":0}
+/tmp/p01-recon/up.log:{"time":"2026-12-06T00:26:35.495196131Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-ee6e8249024b","applied":[1],"version":1,"expected":1,"ownership_initialized":true,"lock_waited_ms":0}
+/tmp/p01-recon/up.log:[1m==>[0m edge readiness: 200 (TLS verified)
+/tmp/p01-recon/up.log:  "releaseId": "local-ee6e8249024b",
+/tmp/p01-recon/build.log:[1m==>[0m building release local-ee6e8249024b (source clean 304864cefbc0a9138ed7a353f62e09048b1359ef, 182 inputs)
+ environment_id | environment_kind |  repository_key   |                   created_by_event                   | initialized_by_release |          created_at           
+----------------+------------------+-------------------+------------------------------------------------------+------------------------+-------------------------------
+ local-dev      | local            | github:1485075807 | local-bootstrap-fa8c0e72-a8ba-4d7e-89d3-20c2e0236e33 | local-ee6e8249024b     | 2026-12-06 00:26:35.493428+00
+(1 row)
+
+ version_id | is_applied 
+------------+------------
+          0 | t
+          1 | t
+(2 rows)
+
+DRIVER    VOLUME NAME
+local     rdv2-local-dev_pgdata

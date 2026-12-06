@@ -1,0 +1,35 @@
+### 2026-12-05T22:22:37-0300 $ restart_persistence
+ Container rdv2-local-verify-keycloak-1 Restarting 
+ Container rdv2-local-verify-api-1 Restarting 
+ Container rdv2-local-verify-api-1 Started 
+ Container rdv2-local-verify-keycloak-1 Started 
+ Container rdv2-local-verify-api-1 Running 
+ Container rdv2-local-verify-web-1 Running 
+ Container rdv2-local-verify-entry-1 Running 
+ Container rdv2-local-verify-keycloak-1 Running 
+ Container rdv2-local-verify-otel-collector-1 Running 
+ Container rdv2-local-verify-postgres-1 Running 
+ Container rdv2-local-verify-web-1 Waiting 
+ Container rdv2-local-verify-postgres-1 Waiting 
+ Container rdv2-local-verify-api-1 Waiting 
+ Container rdv2-local-verify-postgres-1 Healthy 
+ Container rdv2-local-verify-web-1 Healthy 
+ Container rdv2-local-verify-api-1 Healthy 
+ Container rdv2-local-verify-keycloak-1 Waiting 
+ Container rdv2-local-verify-otel-collector-1 Waiting 
+ Container rdv2-local-verify-postgres-1 Waiting 
+ Container rdv2-local-verify-api-1 Waiting 
+ Container rdv2-local-verify-web-1 Waiting 
+ Container rdv2-local-verify-entry-1 Waiting 
+ Container rdv2-local-verify-web-1 Healthy 
+ Container rdv2-local-verify-api-1 Healthy 
+ Container rdv2-local-verify-postgres-1 Healthy 
+ Container rdv2-local-verify-otel-collector-1 Healthy 
+ Container rdv2-local-verify-entry-1 Healthy 
+ Container rdv2-local-verify-keycloak-1 Healthy 
+keycloak: realm rdv2-local-verify, client rdv2-web-local-verify (audience rdv2-api-local-verify), 3 users ready
+database: 0 rows created, 6 existing rows verified
+local-verify|local-bootstrap-74cc8910-01ad-4c1c-929c-82895ce19c20|local-99be1dfe1b71|2026-12-06 01:20:19.062607+00
+1
+2
+### exit=0

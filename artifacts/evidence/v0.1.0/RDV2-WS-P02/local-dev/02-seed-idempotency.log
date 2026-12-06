@@ -1,0 +1,10 @@
+### 2026-12-05T22:17:31-0300 $ seed_twice
+--- seed run 1
+keycloak: realm rdv2-local-dev, client rdv2-web-local-dev (audience rdv2-api-local-dev), 3 users ready
+keycloak: foreign identity-only realm rdv2-local-foreign, client rdv2-web-local-foreign (audience rdv2-api-local-foreign) ready
+database: 0 rows created, 6 existing rows verified
+--- seed run 2
+keycloak: realm rdv2-local-dev, client rdv2-web-local-dev (audience rdv2-api-local-dev), 3 users ready
+keycloak: foreign identity-only realm rdv2-local-foreign, client rdv2-web-local-foreign (audience rdv2-api-local-foreign) ready
+database: 0 rows created, 6 existing rows verified
+### exit=0

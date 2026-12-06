@@ -1,0 +1,25 @@
+### 2026-12-05T22:18:59-0300 $ e2e
+
+> @rdv2/e2e@0.1.0 test /home/user/rdv2-lab/tests/e2e
+> playwright test
+
+
+Running 14 tests using 1 worker
+
+  ✓   1 auth.spec.ts:21:1 › operator: Code+PKCE S256 login, /me and sensitive contact read; tokens only in memory (1.7s)
+  ✓   2 auth.spec.ts:74:1 › viewer: assigned record without the email property; other records give one safe 404 (936ms)
+  ✓   3 auth.spec.ts:102:1 › tenant B operator: reads its own contact, never tenant A's (673ms)
+  ✓   4 auth.spec.ts:113:1 › reload drops the in-memory session; sign-in again uses Keycloak SSO without a password (829ms)
+  ✓   5 auth.spec.ts:126:1 › logout clears identity and data, ends the SSO session at Keycloak (890ms)
+  ✓   6 auth.spec.ts:138:1 › late contact response after logout cannot restore data, even if remote logout fails (1.2s)
+  ✓   7 auth.spec.ts:164:1 › refresh success: an expiring access token is refreshed before the API call (659ms)
+  ✓   8 auth.spec.ts:184:1 › refresh failure ends the session safely without a 401 loop (660ms)
+  ✓   9 auth.spec.ts:208:1 › callback errors and forged state show a safe message and clean the URL (305ms)
+  ✓  10 evidence.spec.ts:12:1 › telemetry: allowed and denied reads carry controlled trace context (696ms)
+  ✓  11 evidence.spec.ts:31:1 › identity outage: cached keys keep working; a cold cache fails closed with 503 and recovers (14.8s)
+  ✓  12 foreign-realm.spec.ts:15:1 › token from a foreign environment realm is valid there and rejected here (1.5s)
+  ✓  13 status.spec.ts:25:1 › status page shows environment and release identity over trusted HTTPS (384ms)
+  ✓  14 status.spec.ts:108:1 › browser enforces certificate validation (negative control) (73ms)
+
+  14 passed (26.1s)
+### exit=0

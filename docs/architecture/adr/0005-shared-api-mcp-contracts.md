@@ -50,3 +50,18 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 - Success bodies are `application/json`; dynamic operational responses carry `Cache-Control: no-store`; objects other than the open `Problem` set `additionalProperties: false`.
 - Generation: oapi-codegen v2.9.0 (models, chi server, strict server, embedded spec) and openapi-typescript 7.13.0 + openapi-fetch 0.17.0. Requests are validated at runtime by kin-openapi middleware. `make check-generated` compares declared outputs with two isolated regenerations and detects modified, extra and missing files; a test checks that the embedded spec equals the canonical file.
 - Reserved routes `/mcp`, `/mcp/…`, `/auth`, `/auth/…` and `/.well-known/…` are routed by exact/prefix rules to the Go API before Next and return a `404` `reserved_route_not_implemented` problem until P02/P03 implement them; they never return Next HTML. `/mcpx` is not reserved. No MCP behavior is implemented or claimed. Verified in [P01 evidence](../../execution/evidence-index.md).
+
+## Amendment A2 — RDV2-WS-P02 (2026-12-06)
+
+**Contract 0.2.0 (implemented and locally verified):** `GET /api/v1/auth/config` (public, `security: []`, closed schema of six non-secret fields), `GET /api/v1/me` and `GET /api/v1/contacts/{contactId}` (bearer). There is no global security default; the HTTP adapter derives its authentication boundary from each operation's declared security, and authentication runs before request validation.
+
+**Error semantics decided for P02** (previously underspecified):
+
+- `401` `unauthenticated` without bearer credentials, `401` `invalid_token` with `WWW-Authenticate: Bearer realm="rdv2-<env>", error="invalid_token"` for any presented but invalid token (including a token from another environment realm); tokens in query strings or cookies are ignored.
+- `503` `identity_unavailable` only when the trusted key source cannot be reached for an unknown key; no data is returned. A known cached key keeps working (bounded staleness).
+- `400` `tenant_selection_required` when several active memberships exist and `X-Rdv2-Tenant` is absent; the first row is never chosen. `X-Rdv2-Tenant` is a selector, never authority.
+- `403` `action_forbidden` when the selected membership lacks `contacts:read`, before any record lookup; `403` `tenant_forbidden` on `/me` for a selector outside the caller's memberships.
+- `404` `contact_not_found`, one byte-identical representation for a missing contact, a foreign-tenant contact, an unassigned record, no membership and an unauthorized selector (content non-disclosure, not constant time).
+- `email` is present only with `contacts:read-sensitive`; otherwise the property is omitted (never `null` or masked). Every response carries `Cache-Control: no-store`.
+
+**Shared capability:** HTTP calls `capabilities/customer-service` through its public facade; the same `GetContact(ctx, AuthContext, contactID)` enforces current membership, action, record scope and field policy for every future adapter. MCP remains P03; no MCP method is stubbed.

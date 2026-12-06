@@ -6,6 +6,8 @@ Keycloak authenticates product users and registered application clients. GCP IAM
 
 Use one Keycloak realm, `rdv2`, for the study. Do not create a realm or infrastructure stack per tenant. Store product tenant membership and resource policy in the application database.
 
+> **Implemented locally by RDV2-WS-P02 (2026-12-06), superseding the single `rdv2` realm for local environments:** one Keycloak per *environment* (not per tenant) with realm `rdv2-<env>`, browser client `rdv2-web-<env>`, API audience `rdv2-api-<env>` and issuer `https://localhost:8443/auth/realms/rdv2-<env>`; its storage is a separate `rdv2_identity` database owned by `rdv2_keycloak`. Product tenancy lives in `rdv2_tenancy` (memberships, actions, record scope) in the application database. The tables below keep the original study values for reference; the per-environment values and the decided error semantics are in [ADR-0004 A2](adr/0004-local-tls-and-identity.md) and [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md). `rdv2-mcp-cli` and MCP metadata remain P03; cloud values remain P07/P08.
+
 ## Exact URL and TLS contract
 
 | Value | Study configuration |
@@ -56,6 +58,8 @@ Seed three synthetic identities controlled by the same owner:
 Use `assigned_subject_id` or an equally explicit field for the example record policy. Store membership status and allowed actions on the server. A tenant selector chooses among validated memberships; it does not grant access. The viewer must not receive execution details containing information beyond its permissions.
 
 Required tests include wrong signature, expired token, wrong issuer, wrong audience, missing action, unassigned record, hidden sensitive field, foreign tenant, and tenant-context reuse across pooled database connections.
+
+P02 status (local): the three identities above exist as `tenant-a-operator` (`all`, `contacts:read` + `contacts:read-sensitive`), `tenant-a-viewer` (`assigned`, `contacts:read`) and `tenant-b-operator`, bound to their real Keycloak subject IDs by `make seed`; only the contact-read actions exist so far (follow-up, execution and approval actions arrive with P04/P05). The listed token and isolation tests are implemented in `internal/platform/identity`, `capabilities/customer-service/application`, `apps/api/internal/httpapi`, `tests/integration` and `tests/e2e`; see the [evidence index](../execution/evidence-index.md).
 
 ## Durable delegation
 

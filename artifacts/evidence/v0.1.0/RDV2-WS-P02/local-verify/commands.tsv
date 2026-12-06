@@ -1,0 +1,13 @@
+step	command	exit_code	duration_s
+00-identity	bash -c git rev-parse HEAD; git status --porcelain | wc -l | sed 's/^/dirty files: /'; cat artifacts/private/build/build.env	0	0
+01-up	make up	0	20
+02-seed-idempotency	seed_twice	0	33
+03-discovery-jwks	discovery	0	0
+04-auth-config	auth_config	0	0
+05-auth-boundary	boundary	0	0
+06-integration	make test-integration	0	25
+07-entry-headers	make test-entry	0	31
+08-e2e	e2e	0	26
+09-telemetry	telemetry	0	7
+10-restart-persistence	restart_persistence	0	23
+11-redaction	redaction	0	1

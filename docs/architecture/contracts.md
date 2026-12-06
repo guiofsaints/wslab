@@ -92,6 +92,8 @@ Persist `approval_expires_at` with that revision. Decision acceptance and expiry
 
 ## HTTP surface
 
+> **Implemented (contract 0.2.0, RDV2-WS-P02):** `GET /api/v1/auth/config` (public runtime identity configuration), `GET /api/v1/me` and `GET /api/v1/contacts/{contactId}`, plus the P01 operational endpoints. The other rows remain planned for P04/P05. The decided `401`/`503`/`400`/`403`/`404` semantics, the `tenant_selection_required` rule and field omission are recorded in [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md); the canonical definition is [`contracts/http/openapi.yaml`](../../contracts/http/openapi.yaml).
+
 All business endpoints require an access token for the API resource and a validated tenant selection. The optional `X-Rdv2-Tenant` header selects a membership; it never grants membership.
 
 | Method and path | Behavior |
