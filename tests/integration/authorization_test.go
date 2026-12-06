@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 
 	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/rdv2-lab/database/migrations"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest"
@@ -35,11 +37,18 @@ var bound = []string{authz.ActionContactsRead, authz.ActionContactsReadSensitive
 // authzFixture migrates a fresh owned database, loads synthetic tenancy and
 // contacts as the migrator, and returns a runtime pool limited to maxConns.
 func authzFixture(t *testing.T, maxConns int32) (pgtest.Env, string, *pgxpool.Pool, customerservice.Service) {
+	return authzFixtureOn(t, maxConns, migrations.FS)
+}
+
+// authzFixtureOn is authzFixture on the given migration set.
+func authzFixtureOn(t *testing.T, maxConns int32, set fs.FS) (pgtest.Env, string, *pgxpool.Pool, customerservice.Service) {
 	t.Helper()
 	pg := pgtest.Load(t)
 	ctx := context.Background()
 	db := pg.CreateDatabase(t, database.MarkerPrefix+envA.EnvironmentID)
-	if _, err := database.Migrate(ctx, migrateCfg(pg, db, envA)); err != nil {
+	cfg := migrateCfg(pg, db, envA)
+	cfg.Migrations = set
+	if _, err := database.Migrate(ctx, cfg); err != nil {
 		t.Fatal(err)
 	}
 	mig, err := database.NewPool(ctx, pg.MigratorConn(db))

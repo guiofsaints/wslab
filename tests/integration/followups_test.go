@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"sync"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/rdv2-lab/database/migrations"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
@@ -49,7 +51,13 @@ type journeyFx struct {
 
 func newJourney(t *testing.T) journeyFx {
 	t.Helper()
-	pg, db, pool, _ := authzFixture(t, 8)
+	return newJourneyOn(t, migrations.FS)
+}
+
+// newJourneyOn is newJourney on the given migration set.
+func newJourneyOn(t *testing.T, set fs.FS) journeyFx {
+	t.Helper()
+	pg, db, pool, _ := authzFixtureOn(t, 8, set)
 	ctx := context.Background()
 	admin, err := database.NewPool(ctx, pg.MigratorConn(db))
 	if err != nil {
