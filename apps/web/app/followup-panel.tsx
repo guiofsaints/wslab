@@ -61,8 +61,9 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
   // The due time is fixed with the identity, so the resend is the same request.
   const intent = useRef<{ draft: string; requestId: string; dueAt: string } | null>(null);
   const decisionId = useRef<{ key: string; id: string } | null>(null);
-  // Any newer request or open, unmount or session change drops older
-  // request responses; polling has its own lifecycle (see below).
+  // Any newer request, decision or open, unmount or session change drops
+  // older request and decision responses; polling has its own lifecycle
+  // (see below).
   const seq = useRef(0);
   const headers = tenant ? { "X-Rdv2-Tenant": tenant } : {};
 
@@ -173,7 +174,10 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
       if (!view?.proposal) return;
       const key = `${view.executionId}:${view.proposal.revision}:${decision}`;
       if (decisionId.current?.key !== key) decisionId.current = { key, id: crypto.randomUUID() };
+      // A newer request or open of another execution drops this response.
+      const mine = ++seq.current;
       const epoch = currentEpoch();
+      const current = () => mine === seq.current && epoch === currentEpoch();
       setBusy(true);
       setError(null);
       try {
@@ -189,13 +193,14 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
             cache: "no-store",
           },
         );
-        if (epoch !== currentEpoch()) return;
+        if (!current()) return;
         if (response.status === 401) return rejectedByApi(epoch);
         if (!response.ok) setError(message(codeOf(error)));
       } catch (e) {
-        if (!(e instanceof SessionEndedError)) setError("The request could not be completed.");
+        if (current() && !(e instanceof SessionEndedError))
+          setError("The request could not be completed.");
       } finally {
-        setBusy(false);
+        if (current()) setBusy(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

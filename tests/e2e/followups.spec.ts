@@ -205,13 +205,18 @@ test.describe("P04 follow-up journey", () => {
         await route.fulfill({ response: r }).catch(() => undefined);
       },
     );
-    expect((await request(page)).status()).toBe(202);
+    const resp = await request(page);
+    expect(resp.status()).toBe(202);
+    const { executionId } = (await resp.json()) as { executionId: string };
     await expect.poll(() => held).toBe(true);
     await page.getByTestId("logout").click();
     await expect(page.getByTestId("auth-anonymous")).toBeVisible();
+    // The held status read completes after logout; nothing of the previous
+    // session's execution may reach the page.
     release();
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("execution-id")).toHaveCount(0);
     await expect(page.getByTestId("proposal-content")).toHaveCount(0);
+    expect(await page.content()).not.toContain(executionId);
   });
 });
