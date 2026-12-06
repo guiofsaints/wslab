@@ -43,3 +43,7 @@ Change limits only with quality, cost and latency evidence.
 ## Amendment A1 — RDV2-WS-P01 (2026-12-05)
 
 Consequence noted in P01: adding environments must not multiply the study-wide live-model limit of one; the environment record carries model mode `none`/`not_executed` and the proposed worker constraints cannot be overridden. No inference was executed in P01.
+
+## Amendment A2 — RDV2-WS-P04 (2026-12-06): durable budgets with a deterministic provider
+
+The `followup-assistant@1` definition (`agents/followup-assistant/`) runs a fixed path: one authorized contact read, then one call to the deterministic provider `mock-followup@1` (mode `mock`; no live inference). Budgets are durable per execution: at most 3 model attempts, 3 tool attempts and 6 steps, reserved in PostgreSQL before each invocation, never refunded when the outcome is unknown, fenced by owner token and attempt deadline, and reused when a result was persisted. The first 90-second preparation deadline is fixed at the first start and never shifts. The tool read is bounded by the delegation recorded at acceptance (actions and record scope). Model output cannot grant authority: the published proposal is immutable and only a human decision through the web client authorizes the effect.

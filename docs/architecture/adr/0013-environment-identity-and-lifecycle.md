@@ -89,3 +89,8 @@ P01: `go test ./internal/platform/environment/...` (valid examples, 13 invalid f
 
 **Verification.** `go test ./internal/platform/environment/` (new invalid fixture `main-from-build-ref.yaml`), `go test ./ops/rdv2ctl/` (work-branch, work-branch-also-on-`main` and detached checkouts), and the smoke check `TestBuildRecordsItsSourceRef` (record, `build.env` and image labels agree).
 
+## Amendment A2 — RDV2-WS-P04 (2026-12-06): workflow scope realized locally
+
+The planned `isolation.workflow` and `isolation.outbox` values are now `implemented` for every local record (config version `2026-12-06.3`): namespace `rdv2-<env>`, task queue `rdv2-<env>-followups-v1`, frontend `temporal:7233`, retention 72 hours. The parser rejects a namespace or queue that does not derive from the environment ID, a local record that is not `implemented`, and a model block other than `mock` / `deterministic` / `mock-followup@1` when the workflow is implemented. `rdv2ctl runtime-env` exports the workflow scope to the runtime.
+
+Each local environment owns its engine database volume (`<project>_temporaldata`), roles (`temporal_schema`, `temporal_runtime`), databases marked `rdv2:workflow-environment=<env>` and private networks. Provisioning refuses a database marked for another environment and a runtime role that holds `CREATE`. The local isolation evidence proves the selected Docker network and application boundary only: it is not resistance to the Docker administrator and not shared-engine authorization, which stays a P07/P08 decision.
