@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -56,6 +57,10 @@ type Principal struct {
 	Subject  string
 	ClientID string
 	Expiry   time.Time
+	// Scopes are the OAuth scopes of the validated token's space-delimited
+	// scope claim, parsed only after the signature and claims are valid. They
+	// bound what a client may request; they never grant business permission.
+	Scopes []string
 }
 
 // Verifier validates bearer access tokens. It performs no network request
@@ -125,8 +130,9 @@ func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastRe
 // names the authenticated client.
 type accessClaims struct {
 	jwt.RegisteredClaims
-	Type string `json:"typ"`
-	AZP  string `json:"azp"`
+	Type  string `json:"typ"`
+	AZP   string `json:"azp"`
+	Scope string `json:"scope"`
 }
 
 // Verify validates a raw bearer token: RS256 signature from the configured
@@ -156,5 +162,5 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Principal, error) {
 	case !slices.Contains(v.cfg.ClientIDs, claims.AZP):
 		return Principal{}, fmt.Errorf("%w: client not allowed for this environment", ErrInvalidToken)
 	}
-	return Principal{Subject: claims.Subject, ClientID: claims.AZP, Expiry: claims.ExpiresAt.Time}, nil
+	return Principal{Subject: claims.Subject, ClientID: claims.AZP, Expiry: claims.ExpiresAt.Time, Scopes: strings.Fields(claims.Scope)}, nil
 }

@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -248,5 +249,30 @@ func TestCachedKeySurvivesBriefOutageButNotForever(t *testing.T) {
 	c.advance(2 * time.Hour) // beyond maxStale
 	if _, err := v.Verify(context.Background(), sign(t, s, claimsAt(c.t))); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("beyond max staleness: want ErrUnavailable, got %v", err)
+	}
+}
+
+// RDV2-WS-P03: the scope claim is parsed only from a validated token, and a
+// scope never substitutes for the audience or client checks.
+func TestVerifyParsesScopesOnlyFromValidTokens(t *testing.T) {
+	s := newSigner(t, "k1")
+	c := &clock{t: time.Now()}
+	v := newVerifier(t, newJWKS(t, s), c)
+	base := with(claimsAt(c.t), "scope", "openid  contacts:read\tprofile")
+	p, err := v.Verify(context.Background(), sign(t, s, base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"openid", "contacts:read", "profile"}; !slices.Equal(p.Scopes, want) {
+		t.Fatalf("scopes %q, want %q", p.Scopes, want)
+	}
+	if p, err := v.Verify(context.Background(), sign(t, s, claimsAt(c.t))); err != nil || len(p.Scopes) != 0 {
+		t.Fatalf("token without scope claim: %+v %v", p, err)
+	}
+	if _, err := v.Verify(context.Background(), sign(t, s, with(base, "aud", "https://localhost:8443/mcp"))); !errors.Is(err, ErrInvalidToken) {
+		t.Fatalf("scopes must not rescue a wrong audience: %v", err)
+	}
+	if _, err := v.Verify(context.Background(), sign(t, s, with(base, "scope", 42))); !errors.Is(err, ErrInvalidToken) {
+		t.Fatalf("non-string scope claim: %v", err)
 	}
 }

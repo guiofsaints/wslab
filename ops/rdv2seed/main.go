@@ -10,8 +10,15 @@
 // only when absent (a suspended or edited membership is never reinstated),
 // and a changed identity binding is reported as an incompatible state.
 //
+// RDV2-WS-P03 adds, in the same realm, the public pre-registered MCP client
+// rdv2-mcp-cli-<env> (Authorization Code + PKCE S256, exact loopback
+// redirect, no secret, no other grant, no offline access), its dedicated MCP
+// audience mapper, and the two business client scopes, attached to that
+// client only as optional scopes. The browser client is not touched.
+//
 // `-foreign` additionally provisions the identity-only realm of a second
-// environment (P02-A09). It has no tenancy or contact data.
+// environment (P02-A09), with its own browser and MCP clients. It has no
+// tenancy or contact data.
 //
 // Nothing secret is printed: no passwords, tokens or admin credentials.
 package main
@@ -122,6 +129,9 @@ func run(ctx context.Context, fixturePath string, foreign bool) error {
 	if err := kc.disableAccountConsole(ctx, id.Realm); err != nil {
 		return err
 	}
+	if err := kc.ensureMCPClient(ctx, id.Realm, id.MCPClientID, id.MCPResource, id.MCPRedirectURI); err != nil {
+		return err
+	}
 	subjects := map[string]string{}
 	for _, u := range fx.Users {
 		sub, err := kc.ensureUser(ctx, id.Realm, u, pwDir)
@@ -145,6 +155,11 @@ func run(ctx context.Context, fixturePath string, foreign bool) error {
 			return err
 		}
 		if err := kc.disableAccountConsole(ctx, realm); err != nil {
+			return err
+		}
+		// Same canonical MCP resource URL, different issuer, keys and client:
+		// the selected environment must still refuse these tokens.
+		if err := kc.ensureMCPClient(ctx, realm, "rdv2-mcp-cli-"+fe, id.MCPResource, id.MCPRedirectURI); err != nil {
 			return err
 		}
 		for _, u := range fx.Foreign.Users {
@@ -350,6 +365,213 @@ func (a *admin) ensureClient(ctx context.Context, realm, clientID, audience, ori
 		}
 	}
 	return fmt.Errorf("incompatible state: client %s exists without the %s mapper", clientID, audienceMapper)
+}
+
+// Business OAuth scopes of the MCP client (RDV2-WS-P03). They bound what the
+// client may request; database memberships still decide every permission.
+var mcpScopes = []string{"contacts:read", "contacts:read-sensitive"}
+
+const mcpAudienceMapper = "rdv2-mcp-audience"
+
+// ensureScope creates or verifies a realm client scope that is emitted in
+// the access token's scope claim and is never a realm default.
+func (a *admin) ensureScope(ctx context.Context, realm, name string) (string, error) {
+	path := "/realms/" + url.PathEscape(realm) + "/client-scopes"
+	want := map[string]any{
+		"name":     name,
+		"protocol": "openid-connect",
+		"attributes": map[string]any{
+			"include.in.token.scope":    "true",
+			"display.on.consent.screen": "false",
+		},
+	}
+	find := func() (map[string]any, error) {
+		var all []map[string]any
+		if s, _, err := a.do(ctx, http.MethodGet, path, nil, &all); err != nil || s != http.StatusOK {
+			return nil, fmt.Errorf("list client scopes: status %d %v", s, err)
+		}
+		for _, cs := range all {
+			if cs["name"] == name {
+				return cs, nil
+			}
+		}
+		return nil, nil
+	}
+	got, err := find()
+	if err != nil {
+		return "", err
+	}
+	if got == nil {
+		create := maps(want)
+		create["description"] = "RDV2 MCP business scope (bounds the client; grants no permission)"
+		if s, _, err := a.do(ctx, http.MethodPost, path, create, nil); err != nil || s != http.StatusCreated {
+			return "", fmt.Errorf("create client scope %s: status %d %v", name, s, err)
+		}
+		fmt.Printf("keycloak: created client scope %s in %s\n", name, realm)
+		if got, err = find(); err != nil || got == nil {
+			return "", fmt.Errorf("client scope %s not readable after creation", name)
+		}
+	} else if err := compare("client scope "+name, got, want); err != nil {
+		return "", err
+	}
+	// Never a realm default: browser and other clients must not gain it.
+	for _, kind := range []string{"default-default-client-scopes", "default-optional-client-scopes"} {
+		var defaults []map[string]any
+		if s, _, err := a.do(ctx, http.MethodGet, "/realms/"+url.PathEscape(realm)+"/"+kind, nil, &defaults); err != nil || s != http.StatusOK {
+			return "", fmt.Errorf("list %s: status %d %v", kind, s, err)
+		}
+		for _, d := range defaults {
+			if d["name"] == name {
+				return "", fmt.Errorf("incompatible state: client scope %s is a realm %s entry", name, kind)
+			}
+		}
+	}
+	id, _ := got["id"].(string)
+	return id, nil
+}
+
+// ensureMCPClient creates or verifies the public MCP client: Authorization
+// Code with enforced PKCE S256, the exact loopback redirect, no secret, no
+// implicit/password/service-account/device/CIBA grant, no web origins, the
+// dedicated MCP audience mapper, the business scopes as optional scopes and
+// no offline_access. An existing client is verified, never rewritten.
+func (a *admin) ensureMCPClient(ctx context.Context, realm, clientID, resource, redirect string) error {
+	scopeIDs := map[string]string{}
+	for _, name := range mcpScopes {
+		id, err := a.ensureScope(ctx, realm, name)
+		if err != nil {
+			return err
+		}
+		scopeIDs[name] = id
+	}
+	want := map[string]any{
+		"clientId":                  clientID,
+		"enabled":                   true,
+		"protocol":                  "openid-connect",
+		"publicClient":              true,
+		"bearerOnly":                false,
+		"consentRequired":           false,
+		"standardFlowEnabled":       true,
+		"implicitFlowEnabled":       false,
+		"directAccessGrantsEnabled": false,
+		"serviceAccountsEnabled":    false,
+		"redirectUris":              []any{redirect},
+		"webOrigins":                []any{},
+		"attributes": map[string]any{
+			"pkce.code.challenge.method":                "S256",
+			"oauth2.device.authorization.grant.enabled": "false",
+			"oidc.ciba.grant.enabled":                   "false",
+			"standard.token.exchange.enabled":           "false",
+		},
+	}
+	mapper := map[string]any{
+		"name":           mcpAudienceMapper,
+		"protocol":       "openid-connect",
+		"protocolMapper": "oidc-audience-mapper",
+		"config": map[string]any{
+			"included.custom.audience":  resource,
+			"access.token.claim":        "true",
+			"id.token.claim":            "false",
+			"introspection.token.claim": "true",
+		},
+	}
+	path := "/realms/" + url.PathEscape(realm) + "/clients"
+	var found []map[string]any
+	if s, _, err := a.do(ctx, http.MethodGet, path+"?clientId="+url.QueryEscape(clientID), nil, &found); err != nil || s != http.StatusOK {
+		return fmt.Errorf("list clients: status %d %v", s, err)
+	}
+	created := false
+	if len(found) == 0 {
+		create := maps(want)
+		create["protocolMappers"] = []any{mapper}
+		if s, _, err := a.do(ctx, http.MethodPost, path, create, nil); err != nil || s != http.StatusCreated {
+			return fmt.Errorf("create client %s: status %d %v", clientID, s, err)
+		}
+		fmt.Printf("keycloak: created MCP client %s in %s\n", clientID, realm)
+		created = true
+		if s, _, err := a.do(ctx, http.MethodGet, path+"?clientId="+url.QueryEscape(clientID), nil, &found); err != nil || s != http.StatusOK || len(found) != 1 {
+			return fmt.Errorf("read back client %s: status %d %v", clientID, s, err)
+		}
+	}
+	got := found[0]
+	if err := compare("client "+clientID, got, want); err != nil {
+		return err
+	}
+	if _, has := got["secret"]; has && got["publicClient"] != true {
+		return fmt.Errorf("incompatible state: client %s has a secret", clientID)
+	}
+	var mm map[string]any
+	mappers, _ := got["protocolMappers"].([]any)
+	for _, m := range mappers {
+		if x, _ := m.(map[string]any); x["name"] == mcpAudienceMapper {
+			mm = x
+		}
+	}
+	if mm == nil {
+		return fmt.Errorf("incompatible state: client %s exists without the %s mapper", clientID, mcpAudienceMapper)
+	}
+	if err := compare("client "+clientID+" audience mapper", mm, mapper); err != nil {
+		return err
+	}
+	uuid, _ := got["id"].(string)
+	cpath := path + "/" + url.PathEscape(uuid)
+	list := func(kind string) (map[string]string, error) {
+		var scopes []map[string]any
+		if s, _, err := a.do(ctx, http.MethodGet, cpath+"/"+kind, nil, &scopes); err != nil || s != http.StatusOK {
+			return nil, fmt.Errorf("list %s of %s: status %d %v", kind, clientID, s, err)
+		}
+		out := map[string]string{}
+		for _, sc := range scopes {
+			n, _ := sc["name"].(string)
+			id, _ := sc["id"].(string)
+			out[n] = id
+		}
+		return out, nil
+	}
+	optional, err := list("optional-client-scopes")
+	if err != nil {
+		return err
+	}
+	if created {
+		// New client only: attach the business scopes as optional scopes and
+		// detach Keycloak's default offline_access optional scope.
+		for _, name := range mcpScopes {
+			if _, ok := optional[name]; !ok {
+				if s, _, err := a.do(ctx, http.MethodPut, cpath+"/optional-client-scopes/"+url.PathEscape(scopeIDs[name]), nil, nil); err != nil || s != http.StatusNoContent {
+					return fmt.Errorf("attach optional scope %s to %s: status %d %v", name, clientID, s, err)
+				}
+			}
+		}
+		if id, ok := optional["offline_access"]; ok {
+			if s, _, err := a.do(ctx, http.MethodDelete, cpath+"/optional-client-scopes/"+url.PathEscape(id), nil, nil); err != nil || s != http.StatusNoContent {
+				return fmt.Errorf("detach offline_access from %s: status %d %v", clientID, s, err)
+			}
+		}
+		if optional, err = list("optional-client-scopes"); err != nil {
+			return err
+		}
+	}
+	defaults, err := list("default-client-scopes")
+	if err != nil {
+		return err
+	}
+	for _, name := range mcpScopes {
+		if _, ok := optional[name]; !ok {
+			return fmt.Errorf("incompatible state: client %s lacks optional scope %s", clientID, name)
+		}
+		if _, ok := defaults[name]; ok {
+			return fmt.Errorf("incompatible state: %s is a default scope of %s (must be optional)", name, clientID)
+		}
+	}
+	_, offOpt := optional["offline_access"]
+	_, offDef := defaults["offline_access"]
+	if offOpt || offDef {
+		return fmt.Errorf("incompatible state: client %s allows offline_access", clientID)
+	}
+	// Redacted, non-secret read-back for evidence.
+	fmt.Printf("keycloak: MCP client %s in %s verified: public=true pkce=S256 redirect=%s standardFlow=true implicit=false password=false serviceAccount=false device=false ciba=false audience=%s optionalScopes=%v offlineAccess=false\n",
+		clientID, realm, redirect, resource, mcpScopes)
+	return nil
 }
 
 // disableAccountConsole turns off Keycloak's self-service account clients:

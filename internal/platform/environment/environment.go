@@ -11,6 +11,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -136,6 +137,15 @@ type Identity struct {
 	// the environment's PostgreSQL server, separate from application data.
 	Database          string `yaml:"database,omitempty"`
 	DatabasePrincipal string `yaml:"databasePrincipal,omitempty"`
+	// MCPClientID is the environment's pre-registered public MCP client
+	// rdv2-mcp-cli-<id> (RDV2-WS-P03).
+	MCPClientID string `yaml:"mcpClientId,omitempty"`
+	// MCPResource is the canonical MCP endpoint <entry>/mcp: the OAuth
+	// resource identifier and the audience MCP tokens must carry.
+	MCPResource string `yaml:"mcpResource,omitempty"`
+	// MCPRedirectURI is the exact loopback callback registered for the MCP
+	// client: http://127.0.0.1:<port>/oauth/callback (RFC 8252).
+	MCPRedirectURI string `yaml:"mcpRedirectUri,omitempty"`
 }
 
 // Fixed identity storage names (schema rdv2.environment/v1, one PostgreSQL
@@ -150,6 +160,10 @@ const (
 	LoginCallbackPath  = "/login/callback"
 	PostLogoutPath     = "/"
 	KeycloakPublicPath = "/auth"
+	// MCPPath is the MCP endpoint path (RDV2-WS-P03); MCPCallbackPath the
+	// path of the MCP client's loopback redirect.
+	MCPPath         = "/mcp"
+	MCPCallbackPath = "/oauth/callback"
 )
 
 // Database names the application database, principals and secret references.
@@ -428,7 +442,8 @@ func (r *Record) validateIdentity(add func(string, ...any)) {
 		if !strings.Contains(id.Value, r.ID) {
 			add("isolation.identity planned scope must include the environment id")
 		}
-		if id.Realm != "" || id.BrowserClientID != "" || id.APIAudience != "" || id.Issuer != "" || id.JWKSConnection != "" || id.Database != "" || id.DatabasePrincipal != "" {
+		if id.Realm != "" || id.BrowserClientID != "" || id.APIAudience != "" || id.Issuer != "" || id.JWKSConnection != "" || id.Database != "" || id.DatabasePrincipal != "" ||
+			id.MCPClientID != "" || id.MCPResource != "" || id.MCPRedirectURI != "" {
 			add("isolation.identity: concrete identity fields require status implemented")
 		}
 	case Implemented:
@@ -443,6 +458,8 @@ func (r *Record) validateIdentity(add func(string, ...any)) {
 			"issuer":            {id.Issuer, r.Runtime.Entry + KeycloakPublicPath + "/realms/" + realm},
 			"database":          {id.Database, IdentityDatabase},
 			"databasePrincipal": {id.DatabasePrincipal, IdentityPrincipal},
+			"mcpClientId":       {id.MCPClientID, "rdv2-mcp-cli-" + r.ID},
+			"mcpResource":       {id.MCPResource, r.Runtime.Entry + MCPPath},
 		}
 		for field, v := range want {
 			if v[0] != v[1] {
@@ -454,6 +471,9 @@ func (r *Record) validateIdentity(add func(string, ...any)) {
 			u.Path != KeycloakPublicPath+"/realms/"+realm+"/protocol/openid-connect/certs" {
 			add("isolation.identity.jwksConnection must be an https URL ending in %s/realms/%s/protocol/openid-connect/certs", KeycloakPublicPath, realm)
 		}
+		if !validLoopbackRedirect(id.MCPRedirectURI) {
+			add("isolation.identity.mcpRedirectUri must be http://127.0.0.1:<port>%s (exact loopback callback)", MCPCallbackPath)
+		}
 		if id.DatabasePrincipal == r.Isolation.Database.RuntimePrincipal || id.DatabasePrincipal == r.Isolation.Database.MigrationPrincipal ||
 			id.Database == r.Isolation.Database.Name {
 			add("isolation.identity database/principal must be separate from the application database")
@@ -461,6 +481,18 @@ func (r *Record) validateIdentity(add func(string, ...any)) {
 	default:
 		add("isolation.identity.status must be implemented or not_implemented")
 	}
+}
+
+// validLoopbackRedirect accepts only the exact IPv4 loopback callback with an
+// explicit unprivileged port: no other host, scheme, path, query or fragment.
+func validLoopbackRedirect(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.Path != MCPCallbackPath ||
+		u.RawQuery != "" || u.Fragment != "" || u.User != nil || u.String() != raw {
+		return false
+	}
+	port, err := strconv.Atoi(u.Port())
+	return err == nil && port >= 1024 && port <= 65535
 }
 
 func (r *Record) validateLifecycle(add func(string, ...any)) {
