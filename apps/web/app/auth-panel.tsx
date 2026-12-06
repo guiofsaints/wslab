@@ -14,6 +14,7 @@ import {
   rejectedByApi,
 } from "./auth/session";
 import { useSession } from "./auth/use-session";
+import { FollowupPanel } from "./followup-panel";
 
 // Synthetic fixture identifiers (database/seeds/p02-fixtures.json), offered
 // as shortcuts only; any identifier can be typed. Go decides visibility.
@@ -261,6 +262,8 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
           )}
         </div>
       </form>
+      {/* Keyed by tenant: a tenant change drops every pending or private response. */}
+      {me && <FollowupPanel key={tenant} tenant={tenant} contactId={contactId} />}
     </>
   );
 }

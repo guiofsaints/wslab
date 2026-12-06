@@ -229,7 +229,8 @@ test("F03 multi-membership: the tenant selector becomes usable after an early ed
   expect(inB.status).toBe(200);
   expect(typeof inB.body.email).toBe("string");
   await select.selectOption(TENANT_A);
-  await expect(page.getByTestId("actions")).toHaveText("contacts:read");
+  // Badges render without separators; the P04 grant set adds executions:read.
+  await expect(page.getByTestId("actions")).toHaveText("contacts:readexecutions:read");
   const inA = await readContact(page, CONTACT_A_VIEWER);
   expect(inA.status).toBe(200);
   expect(Object.keys(inA.body).sort()).toEqual(["contactId", "displayName"]);

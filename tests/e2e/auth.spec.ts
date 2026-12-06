@@ -76,7 +76,8 @@ test("viewer: assigned record without the email property; other records give one
 }) => {
   const errors = watchConsole(page);
   await signIn(page, "tenant-a-viewer");
-  await expect(page.getByTestId("actions")).toHaveText("contacts:read");
+  // Badges render without separators; the P04 grant set adds executions:read.
+  await expect(page.getByTestId("actions")).toHaveText("contacts:readexecutions:read");
 
   const ok = await readContact(page, CONTACT_A_VIEWER);
   expect(ok.status).toBe(200);

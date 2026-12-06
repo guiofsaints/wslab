@@ -10,6 +10,9 @@ export type Problem = components["schemas"]["Problem"];
 export type AuthConfig = components["schemas"]["AuthConfig"];
 export type Me = components["schemas"]["Me"];
 export type ContactView = components["schemas"]["ContactView"];
+export type ExecutionAccepted = components["schemas"]["ExecutionAccepted"];
+export type ExecutionView = components["schemas"]["ExecutionView"];
+export type Decision = components["schemas"]["Decision"];
 
 /**
  * Creates a same-origin client. The browser calls the Go API through the TLS

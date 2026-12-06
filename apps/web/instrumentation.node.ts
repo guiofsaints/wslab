@@ -6,6 +6,7 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { BatchSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from "@opentelemetry/semantic-conventions";
+import { redactingExporter } from "./app/telemetry/redact";
 
 // Runtime-only identity: supplied by the environment at start, never baked
 // into the image or the browser bundle. Telemetry stays disabled (for example
@@ -30,7 +31,11 @@ if (endpoint && env.RDV2_ENV_ID && env.RDV2_RELEASE_ID) {
     resource,
     spanProcessors: [
       new BatchSpanProcessor({
-        exporter: new OTLPTraceExporter({ url: `${endpoint}/v1/traces`, timeoutMillis: 3000 }),
+        // Query strings and fragments are removed from span names and URL
+        // attributes before export (RDV2-WS-P03 F02).
+        exporter: redactingExporter(
+          new OTLPTraceExporter({ url: `${endpoint}/v1/traces`, timeoutMillis: 3000 }),
+        ),
         scheduledDelayMillis: 1000,
         exportTimeoutMillis: 3000,
         maxQueueSize: 2048,
