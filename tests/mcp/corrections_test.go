@@ -193,8 +193,8 @@ func TestWorkflowCReconcileRefusesActiveRuns(t *testing.T) {
 			t.Errorf("%s: diagnose must list the active run without an action: %+v", phase, d)
 		}
 		out, err := reconcileExec(t, id)
-		if err == nil {
-			t.Errorf("%s: reconcile accepted an active run: %s", phase, out)
+		if err == nil || !strings.Contains(out, `"outcome":"active_run"`) {
+			t.Errorf("%s: reconcile did not refuse the active run: %v %s", phase, err, out)
 		}
 		if after := business(t, id); after != before {
 			t.Fatalf("%s: refused reconcile changed the execution:\n before %s\n after  %s", phase, before, after)
@@ -241,6 +241,9 @@ func TestWorkflowCUnboundStartAfterOutage(t *testing.T) {
 	awaitSQL(t, 60*time.Second, "delivered", "SELECT status FROM integration.outbox WHERE execution_id = '%s' AND kind = 'workflow.start'", id)
 	wid, bound := workflowID(t, id)
 	run := onlyRun(t, wid)
+	if bound != run {
+		t.Fatalf("delivered start without its run binding: binding %q, run %s", bound, run)
+	}
 	before := business(t, id)
 	milestone(t, "P04-C04 start delivered while the worker is paused: run %s accepted, recorded binding %q, start %s", run, bound, startCommand(t, id))
 	compose(t, "stop", "postgres")
@@ -256,7 +259,7 @@ func TestWorkflowCUnboundStartAfterOutage(t *testing.T) {
 		t.Fatal("the outage changed the projection")
 	}
 	d := diagnoseFor(t, id)
-	if d == nil || d.Action != "reconcile" {
+	if d == nil || d.Finding != "closed_run" || d.Action != "reconcile" {
 		t.Fatalf("diagnose does not expose the closed run of the delivered start: %+v", d)
 	}
 	first, err := reconcileExec(t, id)
@@ -332,28 +335,44 @@ func TestWorkflowCLegacyUnboundRepair(t *testing.T) {
 }
 
 // P04-C09 (A05): the dispatcher is interrupted after Temporal accepted the
-// real start and before the outbox acknowledgment committed. A replacement
-// reclaims the command after the lease, verifies the same run and
-// acknowledges it; the journey completes once.
+// real start and before the run binding and outbox acknowledgment
+// committed. The worker stays paused until the replacement has finished, so
+// the binding can only come from the replacement: it reclaims the command
+// after the lease, gets AlreadyStarted, verifies the same run, binds it and
+// acknowledges it; the journey then completes once.
 func TestWorkflowCDispatcherCrashAfterAcceptedStart(t *testing.T) {
 	s := load(t)
 	tok := s.apiToken(t)
 	compose(t, "stop", "dispatcher")
 	t.Cleanup(func() { compose(t, "up", "-d", "--wait", "--wait-timeout", "120", "--no-deps", "dispatcher") })
+	compose(t, "pause", "worker")
+	paused := true
+	t.Cleanup(func() {
+		if paused {
+			compose(t, "unpause", "worker")
+		}
+	})
 	id := s.requestHTTP(t, tok, dueIn(0))
 	b := startBarrier(t, "dispatcher", "dispatcher.start.accepted", id)
 	confirmation := b.await(t, 60*time.Second)
-	wid, _ := workflowID(t, id)
+	wid, atBarrier := workflowID(t, id)
 	run := onlyRun(t, wid)
 	cmdBefore := startCommand(t, id)
 	killed := b.kill(t)
-	milestone(t, "P04-C09 barrier confirmed (%s); dispatcher container %s killed; engine run %s; start command %s",
-		strings.TrimSpace(confirmation), killed, run, cmdBefore)
-	if !strings.HasPrefix(cmdBefore, "inflight:") {
-		t.Fatalf("acknowledgment committed before the interruption: %s", cmdBefore)
+	milestone(t, "P04-C09 barrier confirmed (%s); dispatcher container %s killed; engine run %s; recorded binding %q; start command %s",
+		strings.TrimSpace(confirmation), killed, run, atBarrier, cmdBefore)
+	if !strings.HasPrefix(cmdBefore, "inflight:") || atBarrier != "" {
+		t.Fatalf("binding or acknowledgment committed before the interruption: binding %q, start %s", atBarrier, cmdBefore)
 	}
 	compose(t, "up", "-d", "--wait", "--wait-timeout", "120", "--no-deps", "dispatcher")
 	awaitSQL(t, 90*time.Second, "delivered", "SELECT status FROM integration.outbox WHERE execution_id = '%s' AND kind = 'workflow.start'", id)
+	_, rebound := workflowID(t, id)
+	if rebound != run || onlyRun(t, wid) != run {
+		t.Fatalf("replacement acknowledged without binding the accepted run: binding %q, run %s", rebound, run)
+	}
+	milestone(t, "P04-C09 replacement (worker still paused) verified the already-started run and bound it before acknowledging: binding %s, start %s", rebound, startCommand(t, id))
+	compose(t, "unpause", "worker")
+	paused = false
 	s.awaitState(t, tok, id, 60*time.Second, "awaiting_approval")
 	if r := s.decide(t, tok, id, 1, "approve"); r.status != http.StatusAccepted && r.status != http.StatusOK {
 		t.Fatalf("decision: %d", r.status)

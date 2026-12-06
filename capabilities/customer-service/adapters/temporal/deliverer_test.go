@@ -270,6 +270,13 @@ func TestStartDeliveryIdentityAndDeduplication(t *testing.T) {
 	if err := d.OnDead(context.Background(), startCommand(t, nil)); !errors.Is(err, outbox.ErrSettled) || w.run != "run-2" || len(w.failed) != 0 {
 		t.Fatalf("accepted dead start: %v run=%q failed=%v", err, w.run, w.failed)
 	}
+	// The visibility store has not caught up: the engine's record of the
+	// workflow ID still proves the accepted run.
+	w.run, e.listed = "", []string{}
+	if err := d.OnDead(context.Background(), startCommand(t, nil)); !errors.Is(err, outbox.ErrSettled) || w.run != "run-2" || len(w.failed) != 0 {
+		t.Fatalf("accepted dead start before visibility: %v run=%q failed=%v", err, w.run, w.failed)
+	}
+	e.listed = nil
 	// Engine evidence unavailable: retried later, nothing recorded.
 	w.run, e.descErr = "", serviceerror.NewUnavailable("engine down")
 	if err := d.OnDead(context.Background(), startCommand(t, nil)); err == nil || len(w.failed) != 0 {

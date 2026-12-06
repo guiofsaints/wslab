@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -52,6 +53,16 @@ type Runtime struct {
 // this environment at the expected schema version and the namespace must
 // exist before anything polls or claims work.
 func Start(ctx context.Context, component string) (*Runtime, error) {
+	return start(ctx, component, os.Stdout)
+}
+
+// StartCommand composes a one-shot command whose standard output is a
+// machine-readable report: its logs go to standard error.
+func StartCommand(ctx context.Context, component string) (*Runtime, error) {
+	return start(ctx, component, os.Stderr)
+}
+
+func start(ctx context.Context, component string, logs io.Writer) (*Runtime, error) {
 	path := os.Getenv("RDV2_ENVIRONMENT_FILE")
 	if path == "" {
 		return nil, errors.New("RDV2_ENVIRONMENT_FILE is required")
@@ -89,7 +100,7 @@ func Start(ctx context.Context, component string) (*Runtime, error) {
 		defer cancel()
 		_ = tel.Shutdown(sctx)
 	})
-	r.Logger = telemetry.NewLogger(os.Stdout, slog.LevelInfo, "service.name", "rdv2-"+component, "service.instance.id", tel.InstanceID,
+	r.Logger = telemetry.NewLogger(logs, slog.LevelInfo, "service.name", "rdv2-"+component, "service.instance.id", tel.InstanceID,
 		"rdv2.environment.id", env.ID, "rdv2.release.id", build.ReleaseID)
 	slog.SetDefault(r.Logger)
 	telemetry.ReportErrorsTo(r.Logger)

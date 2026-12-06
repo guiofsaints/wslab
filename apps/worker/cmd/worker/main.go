@@ -52,7 +52,7 @@ func main() {
 }
 
 func withRuntime(ctx context.Context, component string, f func(context.Context, *runtime.Runtime) error) error {
-	r, err := runtime.Start(ctx, component)
+	r, err := runtime.StartCommand(ctx, component)
 	if err != nil {
 		return err
 	}

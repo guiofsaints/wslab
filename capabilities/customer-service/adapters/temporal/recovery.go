@@ -66,24 +66,41 @@ func verifyRun(ctx context.Context, eng Engine, taskQueue, workflowID, requestHa
 	return Run{RunID: runID, Status: info.GetStatus()}, nil
 }
 
-// discoverRun finds the only run of the execution's deterministic workflow
-// ID through the environment namespace's visibility store and verifies it.
-// It never trusts "the latest run": none, several or a foreign run is
-// refused.
+// discoverRun finds the run of the execution's deterministic workflow ID
+// and verifies it. Existence comes from the engine's own record of the
+// workflow ID (describe without a run ID), which is consistent with an
+// accepted start, unlike the eventually consistent visibility store; the
+// visibility store is consulted only to refuse a second run. No run,
+// several runs or a foreign run is refused.
 func discoverRun(ctx context.Context, eng Engine, taskQueue string, e customerservice.Execution) (Run, error) {
+	desc, err := eng.DescribeWorkflowExecution(ctx, e.WorkflowID, "")
+	var nf *serviceerror.NotFound
+	if errors.As(err, &nf) {
+		return Run{}, ErrNoRun
+	}
+	if err != nil {
+		return Run{}, err
+	}
+	runID := desc.GetWorkflowExecutionInfo().GetExecution().GetRunId()
 	resp, err := eng.ListWorkflow(ctx, &workflowservice.ListWorkflowExecutionsRequest{
 		PageSize: 2, Query: fmt.Sprintf("WorkflowId = '%s'", e.WorkflowID)})
 	if err != nil {
 		return Run{}, err
 	}
-	runs := resp.GetExecutions()
-	switch {
-	case len(runs) == 0:
-		return Run{}, ErrNoRun
-	case len(runs) > 1 || len(resp.GetNextPageToken()) > 0:
+	for _, r := range resp.GetExecutions() {
+		if r.GetExecution().GetRunId() != runID {
+			return Run{}, ErrAmbiguousRun
+		}
+	}
+	if len(resp.GetNextPageToken()) > 0 {
 		return Run{}, ErrAmbiguousRun
 	}
-	return verifyRun(ctx, eng, taskQueue, e.WorkflowID, e.RequestHash, runs[0].GetExecution().GetRunId())
+	return verifyRun(ctx, eng, taskQueue, e.WorkflowID, e.RequestHash, runID)
+}
+
+// Running reports the one open status that is a healthy active run.
+func Running(s enumspb.WorkflowExecutionStatus) bool {
+	return s == enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING
 }
 
 // engineText is the output form of a verification result.
@@ -168,7 +185,8 @@ func (rc Recovery) inspect(ctx context.Context, x customerservice.Recovery, bind
 // (its history may be gone). An absent target, a queued start, an active
 // run and missing, ambiguous or mismatched evidence are refused (ErrRefused)
 // and change nothing, except that a verified run of an unbound execution is
-// bound. It never starts a run, creates an effect or resets a budget.
+// bound. A run that is open but not running (paused, unspecified,
+// continued-as-new or unknown) is refused as unexpected_status. It never starts a run, creates an effect or resets a budget.
 func (rc Recovery) Reconcile(ctx context.Context, executionID string) (Outcome, error) {
 	x, err := rc.Worker.ExecutionForRecovery(ctx, executionID)
 	if errors.Is(err, customerservice.ErrExecutionNotFound) {
@@ -191,8 +209,11 @@ func (rc Recovery) Reconcile(ctx context.Context, executionID string) (Outcome, 
 	case err != nil:
 		o.Outcome = "unverifiable"
 		return o, fmt.Errorf("%w: %s", ErrRefused, o.Engine)
-	case !Closed(run.Status):
+	case Running(run.Status):
 		o.Outcome = "active_run"
+		return o, fmt.Errorf("%w: run is %s", ErrRefused, o.Engine)
+	case !Closed(run.Status):
+		o.Outcome = "unexpected_status"
 		return o, fmt.Errorf("%w: run is %s", ErrRefused, o.Engine)
 	}
 	res, err := rc.Worker.RecordFailure(ctx, refOf(x.Execution), customerservice.ErrorFinalizationFailed)
@@ -224,7 +245,8 @@ type Report struct {
 // Diagnose lists up to limit open executions with their engine evidence and
 // the finding reconcile would act on; it changes nothing. Its action is
 // "reconcile" exactly when Reconcile would record the failure, and "inspect"
-// when the evidence is missing, ambiguous or mismatched.
+// when the evidence is missing, ambiguous or mismatched or the run is open
+// but not running (paused, unspecified, continued-as-new or unknown).
 func (rc Recovery) Diagnose(ctx context.Context, limit int) (Report, error) {
 	rep := Report{Limit: limit, Executions: []Outcome{}}
 	xs, err := rc.Worker.OpenExecutions(ctx, limit+1)
@@ -243,10 +265,12 @@ func (rc Recovery) Diagnose(ctx context.Context, limit int) (Report, error) {
 		switch {
 		case err != nil:
 			o.Finding, o.Action = "unverifiable", "inspect"
-		case !Closed(run.Status) && o.Binding == "":
+		case Running(run.Status) && o.Binding == "":
 			o.Finding = "active_run"
-		case !Closed(run.Status):
+		case Running(run.Status):
 			o.Finding = "unbound_active_run"
+		case !Closed(run.Status):
+			o.Finding, o.Action = "unexpected_status", "inspect"
 		case o.Binding == "":
 			o.Finding, o.Action = "closed_run", "reconcile"
 		default:

@@ -79,13 +79,17 @@ func TestReconcileGuards(t *testing.T) {
 		refused("queued "+st, w, rc, "start_queued", 0)
 	}
 
-	// Bound run that is not closed, or whose status is not recognized.
+	// Bound run that is running, or open with another or unknown status.
 	for _, st := range []enumspb.WorkflowExecutionStatus{enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING, enumspb.WORKFLOW_EXECUTION_STATUS_PAUSED,
 		enumspb.WORKFLOW_EXECUTION_STATUS_UNSPECIFIED, enumspb.WORKFLOW_EXECUTION_STATUS_CONTINUED_AS_NEW, enumspb.WorkflowExecutionStatus(42)} {
+		want := "unexpected_status"
+		if st == enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING {
+			want = "active_run"
+		}
 		for _, state := range []string{customerservice.StateAwaiting, customerservice.StateScheduled} {
 			w, e, rc = recoveryFixture(t, state, "run-1", "delivered")
 			e.desc, e.runID = describe(t, WorkflowType, queue, "sha256:test", st), "run-1"
-			refused(st.String()+" "+state, w, rc, "active_run", 0)
+			refused(st.String()+" "+state, w, rc, want, 0)
 		}
 	}
 
@@ -111,12 +115,21 @@ func TestReconcileGuards(t *testing.T) {
 	// Unbound delivered start: no run, several runs, foreign run.
 	w, _, rc = recoveryFixture(t, customerservice.StateRequested, "", "delivered")
 	refused("no run", w, rc, "unverifiable", 0)
-	w, e, rc = recoveryFixture(t, customerservice.StateRequested, "", "delivered")
-	e.desc, e.runID, e.listed = describe(t, WorkflowType, queue, "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_FAILED), "run-1", []string{"run-1", "run-0"}
-	refused("ambiguous", w, rc, "unverifiable", 0)
+	for name, listed := range map[string][]string{"second run listed": {"run-1", "run-0"}, "other run listed": {"run-0"}} {
+		w, e, rc = recoveryFixture(t, customerservice.StateRequested, "", "delivered")
+		e.desc, e.runID, e.listed = describe(t, WorkflowType, queue, "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_FAILED), "run-1", listed
+		refused("ambiguous: "+name, w, rc, "unverifiable", 0)
+	}
 	w, e, rc = recoveryFixture(t, customerservice.StateRequested, "", "delivered")
 	e.desc, e.runID = describe(t, WorkflowType, queue, "sha256:other", enumspb.WORKFLOW_EXECUTION_STATUS_FAILED), "run-1"
 	refused("foreign unbound run", w, rc, "unverifiable", 0)
+	// Visibility not caught up yet: the engine's own record of the workflow
+	// ID still finds and verifies the run.
+	w, e, rc = recoveryFixture(t, customerservice.StateRequested, "", "delivered")
+	e.desc, e.runID, e.listed = describe(t, WorkflowType, queue, "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_FAILED), "run-1", []string{}
+	if o, err := rc.Reconcile(ctx, testExec); err != nil || o.Binding != "recorded" || w.run != "run-1" || len(w.failed) != 1 {
+		t.Errorf("visibility lag: %+v %v", o, err)
+	}
 	// Unbound with a verified active run: bound, still refused.
 	w, e, rc = recoveryFixture(t, customerservice.StateRequested, "", "delivered")
 	e.desc, e.runID = describe(t, WorkflowType, queue, "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING), "run-1"
@@ -170,6 +183,12 @@ func TestDiagnoseIsBoundedAndConsistent(t *testing.T) {
 	rep, _ = rc.Diagnose(context.Background(), 10)
 	if rep.Truncated || rep.Executions[2].Finding != "unbound_active_run" || rep.Executions[2].Action != "" {
 		t.Fatalf("unbound active: %+v", rep)
+	}
+	e.desc = describe(t, WorkflowType, queue, "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_PAUSED)
+	rep, _ = rc.Diagnose(context.Background(), 10)
+	if rep.Executions[0].Finding != "unexpected_status" || rep.Executions[0].Action != "inspect" ||
+		rep.Executions[2].Finding != "unexpected_status" || rep.Executions[2].Action != "inspect" {
+		t.Fatalf("paused: %+v", rep.Executions)
 	}
 	e.desc = describe(t, WorkflowType, queue, "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_FAILED)
 	rep, _ = rc.Diagnose(context.Background(), 10)
