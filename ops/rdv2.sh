@@ -76,7 +76,8 @@ ensure_private_dirs() {
 ensure_secrets() {
   ensure_private_dirs
   local name path
-  for name in postgres_superuser_password migrator_password app_runtime_password keycloak_db_password keycloak_bootstrap_secret; do
+  for name in postgres_superuser_password migrator_password app_runtime_password keycloak_db_password keycloak_bootstrap_secret \
+    temporal_superuser_password temporal_schema_password temporal_runtime_password; do
     path="$ENV_DIR/secrets/$name"
     if [[ ! -s "$path" ]]; then
       (umask 022; openssl rand -hex 24 >"$path")
@@ -136,12 +137,12 @@ ensure_tls() {
 load_build() {
   [[ -s "$BUILD_DIR/build.env" ]] || die "no local build found: run make build"
   local keys=(RDV2_RELEASE_ID RDV2_SOURCE_REVISION RDV2_SOURCE_REF RDV2_SOURCE_STATE RDV2_SOURCE_CONTENT_DIGEST
-    RDV2_SOURCE_FILE_COUNT RDV2_API_IMAGE_ID RDV2_WEB_IMAGE_ID RDV2_ENTRY_IMAGE_ID RDV2_BUILT_AT)
+    RDV2_SOURCE_FILE_COUNT RDV2_API_IMAGE_ID RDV2_WEB_IMAGE_ID RDV2_ENTRY_IMAGE_ID RDV2_WORKER_IMAGE_ID RDV2_BUILT_AT)
   read_assignments "$BUILD_DIR/build.env" "${keys[@]}" <"$BUILD_DIR/build.env"
   export "${keys[@]}"
   [[ -n "${RDV2_RELEASE_ID:-}" ]] || die "$BUILD_DIR/build.env has no RDV2_RELEASE_ID: run make build"
   local img
-  for img in rdv2-api rdv2-web rdv2-entry; do
+  for img in rdv2-api rdv2-web rdv2-entry rdv2-worker; do
     docker image inspect "$img:$RDV2_RELEASE_ID" >/dev/null 2>&1 || die "image $img:$RDV2_RELEASE_ID missing: run make build"
   done
 }
@@ -150,7 +151,7 @@ write_compose_env() {
   COMPOSE_ENV="$ENV_DIR/compose.env"
   {
     printf '%s\n' "$RUNTIME_ENV"
-    grep -E '^RDV2_(RELEASE_ID|SOURCE_REVISION|API_IMAGE_ID)=' "$BUILD_DIR/build.env"
+    grep -E '^RDV2_(RELEASE_ID|SOURCE_REVISION|API_IMAGE_ID|WORKER_IMAGE_ID)=' "$BUILD_DIR/build.env"
     cat "$ENV_DIR/instance.env"
     printf 'RDV2_SECRETS_DIR=%s\n' "$ENV_DIR/secrets"
     printf 'RDV2_TLS_DIR=%s\n' "$TLS_DIR"
@@ -453,10 +454,15 @@ cmd_build() {
     --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST" . >/dev/null
   docker build -q -f apps/web/Dockerfile -t "rdv2-web:$release" "${labels[@]}" "${secret_args[@]}" . >/dev/null
   docker build -q -f platform/entry/Dockerfile -t "rdv2-entry:$release" "${labels[@]}" . >/dev/null
-  local api_id web_id entry_id
+  # Worker and dispatcher (RDV2-WS-P04): same source identity and release.
+  docker build -q -f apps/worker/Dockerfile -t "rdv2-worker:$release" "${labels[@]}" "${secret_args[@]}" \
+    --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \
+    --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST" . >/dev/null
+  local api_id web_id entry_id worker_id
   api_id="$(docker image inspect -f '{{.Id}}' "rdv2-api:$release")"
   web_id="$(docker image inspect -f '{{.Id}}' "rdv2-web:$release")"
   entry_id="$(docker image inspect -f '{{.Id}}' "rdv2-entry:$release")"
+  worker_id="$(docker image inspect -f '{{.Id}}' "rdv2-worker:$release")"
   cat >"$BUILD_DIR/build.env" <<EOF
 RDV2_RELEASE_ID=$release
 RDV2_SOURCE_REVISION=$SOURCE_REVISION
@@ -467,6 +473,7 @@ RDV2_SOURCE_FILE_COUNT=$SOURCE_FILE_COUNT
 RDV2_API_IMAGE_ID=$api_id
 RDV2_WEB_IMAGE_ID=$web_id
 RDV2_ENTRY_IMAGE_ID=$entry_id
+RDV2_WORKER_IMAGE_ID=$worker_id
 RDV2_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
   cat "$BUILD_DIR/build.env"
@@ -478,6 +485,20 @@ EOF
 provision_identity_storage() {
   log "verifying/provisioning identity storage for $ENV_ID"
   compose exec -T postgres sh /usr/local/bin/rdv2-provision-identity.sh
+}
+
+# Environment-owned workflow engine (RDV2-WS-P04): private persistence,
+# guarded role/database provisioning, pinned schema job, engine, namespace
+# job, then the worker and dispatcher (which verify database ownership and
+# the namespace before polling or claiming).
+workflow_up() {
+  log "starting the workflow engine of $ENV_ID"
+  compose up -d --wait --wait-timeout 120 temporal-postgres
+  compose exec -T temporal-postgres sh /usr/local/bin/rdv2-provision-workflow.sh
+  compose --profile workflow-setup run --rm --no-deps temporal-schema
+  compose up -d --wait --wait-timeout 180 temporal
+  compose --profile workflow-setup run --rm --no-deps temporal-namespace
+  compose up -d --wait --wait-timeout 180 worker dispatcher
 }
 
 cmd_migrate() {
@@ -499,6 +520,7 @@ cmd_up() {
   # `make seed`, so nothing here waits for a realm that does not exist yet.
   compose up -d --wait --wait-timeout 240 keycloak api web entry
   wait_edge_ready 90
+  workflow_up
   cmd_status_inner
   echo "next: make seed ENV=$ENV_ID (realm, client, fixture users and memberships; idempotent)"
 }

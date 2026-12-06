@@ -309,6 +309,27 @@ CREATE TABLE integration.outbox (
     CHECK ((status = 'delivered') = (delivered_at IS NOT NULL))
 );
 CREATE INDEX outbox_due_idx ON integration.outbox (environment_id, available_at) WHERE status IN ('pending', 'inflight');
+-- +goose StatementBegin
+CREATE FUNCTION integration.guard_outbox_update() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF OLD.status IN ('delivered', 'dead') THEN
+        RAISE EXCEPTION 'rdv2: a delivered or dead outbox command is final' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF (NEW.id, NEW.environment_id, NEW.tenant_id, NEW.execution_id, NEW.kind, NEW.dedup_key, NEW.payload_version,
+        NEW.payload, NEW.created_at)
+       IS DISTINCT FROM
+       (OLD.id, OLD.environment_id, OLD.tenant_id, OLD.execution_id, OLD.kind, OLD.dedup_key, OLD.payload_version,
+        OLD.payload, OLD.created_at)
+       OR NEW.attempts < OLD.attempts OR NEW.lease_generation < OLD.lease_generation THEN
+        RAISE EXCEPTION 'rdv2: outbox identity is immutable and counters are monotonic' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+-- +goose StatementEnd
+CREATE TRIGGER outbox_guard BEFORE UPDATE ON integration.outbox
+    FOR EACH ROW EXECUTE FUNCTION integration.guard_outbox_update();
 CREATE TRIGGER outbox_no_delete BEFORE DELETE ON integration.outbox
     FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
 

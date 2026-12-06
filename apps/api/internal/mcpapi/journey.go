@@ -4,11 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi"
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
 	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
 	"github.com/guiofsaints/rdv2-lab/contracts"
 )
@@ -19,6 +18,70 @@ type followupsRequestInput struct {
 	Instruction string `json:"instruction"`
 	DueAt       string `json:"dueAt"`
 	RequestID   string `json:"requestId"`
+}
+
+// executionAccepted is the typed view of followups_request.output.schema.json.
+type executionAccepted struct {
+	ExecutionID string `json:"executionId"`
+	State       string `json:"state"`
+	StatusURL   string `json:"statusUrl"`
+}
+
+// executionView and its parts are the typed view of
+// executions_get.output.schema.json (OpenAPI ExecutionView). Optional
+// members are omitted, never null.
+type executionView struct {
+	ExecutionID     string        `json:"executionId"`
+	EnvironmentID   string        `json:"environmentId"`
+	ContactID       string        `json:"contactId"`
+	State           string        `json:"state"`
+	ErrorCode       string        `json:"errorCode,omitempty"`
+	DueAt           time.Time     `json:"dueAt"`
+	CreatedAt       time.Time     `json:"createdAt"`
+	Proposal        *proposalView `json:"proposal,omitempty"`
+	Decision        *decisionView `json:"decision,omitempty"`
+	AllowedActions  []string      `json:"allowedActions"`
+	FollowupID      string        `json:"followupId,omitempty"`
+	Agent           agentInfo     `json:"agent"`
+	WorkflowVersion string        `json:"workflowVersion"`
+	TraceID         string        `json:"traceId,omitempty"`
+}
+
+type proposalView struct {
+	Revision          int       `json:"revision"`
+	Content           string    `json:"content"`
+	ContentHash       string    `json:"contentHash"`
+	CreatedAt         time.Time `json:"createdAt"`
+	ApprovalExpiresAt time.Time `json:"approvalExpiresAt"`
+}
+
+type decisionView struct {
+	Decision         string    `json:"decision"`
+	ProposalRevision int       `json:"proposalRevision"`
+	DecidedAt        time.Time `json:"decidedAt"`
+}
+
+type agentInfo struct {
+	Definition string `json:"definition"`
+	ModelMode  string `json:"modelMode"`
+	Provider   string `json:"provider"`
+}
+
+// viewOf maps the capability projection. MCP never offers a decision:
+// approval belongs to the registered browser client.
+func viewOf(v customerservice.ExecutionView) executionView {
+	out := executionView{ExecutionID: v.ExecutionID, EnvironmentID: v.EnvironmentID, ContactID: v.ContactID, State: v.State,
+		ErrorCode: v.ErrorCode, DueAt: v.DueAt.UTC(), CreatedAt: v.CreatedAt.UTC(), AllowedActions: []string{}, FollowupID: v.FollowupID,
+		Agent:           agentInfo{Definition: v.AgentDefinition, ModelMode: v.ModelMode, Provider: v.Provider},
+		WorkflowVersion: v.WorkflowVersion, TraceID: v.TraceID}
+	if p := v.Proposal; p != nil {
+		out.Proposal = &proposalView{Revision: p.Revision, Content: p.Content, ContentHash: p.ContentHash,
+			CreatedAt: p.CreatedAt.UTC(), ApprovalExpiresAt: p.ApprovalExpiresAt.UTC()}
+	}
+	if d := v.Decision; d != nil {
+		out.Decision = &decisionView{Decision: d.Decision, ProposalRevision: d.Revision, DecidedAt: d.DecidedAt.UTC()}
+	}
+	return out
 }
 
 // executionsGetInput is the typed view of executions_get.input.schema.json.
@@ -83,33 +146,31 @@ func (a *Adapter) journeyErr(ctx context.Context, op string, err error) toolErro
 	return a.toolErr("service_unavailable")
 }
 
-func (a *Adapter) followupsRequest(ctx context.Context, _ *mcp.CallToolRequest, in followupsRequestInput) (*mcp.CallToolResult, httpgen.ExecutionAccepted, error) {
+func (a *Adapter) followupsRequest(ctx context.Context, _ *mcp.CallToolRequest, in followupsRequestInput) (*mcp.CallToolResult, executionAccepted, error) {
 	inv, ok := invocationFrom(ctx)
 	if !ok {
-		return nil, httpgen.ExecutionAccepted{}, a.toolErr("internal_error")
+		return nil, executionAccepted{}, a.toolErr("internal_error")
 	}
 	r, err := a.deps.Contacts.RequestFollowup(ctx, inv.ac, customerservice.FollowupRequest{
 		ContactID: in.ContactID, Instruction: in.Instruction, DueAt: in.DueAt, RequestID: in.RequestID})
 	if err != nil {
-		return nil, httpgen.ExecutionAccepted{}, a.journeyErr(ctx, "mcp.followups_request", err)
+		return nil, executionAccepted{}, a.journeyErr(ctx, "mcp.followups_request", err)
 	}
-	return nil, httpgen.ExecutionAccepted{ExecutionId: r.ExecutionID, State: httpgen.ExecutionState(r.State), StatusUrl: r.StatusURL}, nil
+	return nil, executionAccepted{ExecutionID: r.ExecutionID, State: r.State, StatusURL: r.StatusURL}, nil
 }
 
-func (a *Adapter) executionsGet(ctx context.Context, _ *mcp.CallToolRequest, in executionsGetInput) (*mcp.CallToolResult, httpgen.ExecutionView, error) {
+func (a *Adapter) executionsGet(ctx context.Context, _ *mcp.CallToolRequest, in executionsGetInput) (*mcp.CallToolResult, executionView, error) {
 	inv, ok := invocationFrom(ctx)
 	if !ok {
-		return nil, httpgen.ExecutionView{}, a.toolErr("internal_error")
+		return nil, executionView{}, a.toolErr("internal_error")
 	}
 	v, err := a.deps.Contacts.GetExecution(ctx, inv.ac, in.ExecutionID)
 	if err != nil {
-		return nil, httpgen.ExecutionView{}, a.journeyErr(ctx, "mcp.executions_get", err)
+		return nil, executionView{}, a.journeyErr(ctx, "mcp.executions_get", err)
 	}
-	out := httpapi.ExecutionViewOf(v)
-	// MCP never offers a decision: approval belongs to the browser client.
-	out.AllowedActions = []httpgen.Decision{}
+	out := viewOf(v)
 	if b, _ := json.Marshal(out); len(b) > a.profile.Limits.MaxResultBytes {
-		return nil, httpgen.ExecutionView{}, a.toolErr("internal_error")
+		return nil, executionView{}, a.toolErr("internal_error")
 	}
 	return nil, out, nil
 }

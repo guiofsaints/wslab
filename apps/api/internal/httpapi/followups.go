@@ -104,7 +104,7 @@ func (s *Server) GetExecution(ctx context.Context, req httpgen.GetExecutionReque
 	}
 	v, err := s.Identity.Contacts.GetExecution(ctx, ac, req.ExecutionId)
 	if err == nil {
-		return httpgen.GetExecution200JSONResponse{Body: ExecutionViewOf(v)}, nil
+		return httpgen.GetExecution200JSONResponse{Body: executionViewOf(v)}, nil
 	}
 	p, known := commandProblem(err)
 	if !known {
@@ -154,9 +154,8 @@ func (s *Server) DecideFollowup(ctx context.Context, req httpgen.DecideFollowupR
 	return nil, err
 }
 
-// ExecutionViewOf maps the capability projection to the contract type. It
-// is shared with the MCP adapter so both surfaces return the same shape.
-func ExecutionViewOf(v customerservice.ExecutionView) httpgen.ExecutionView {
+// executionViewOf maps the capability projection to the contract type.
+func executionViewOf(v customerservice.ExecutionView) httpgen.ExecutionView {
 	out := httpgen.ExecutionView{
 		ExecutionId: v.ExecutionID, EnvironmentId: v.EnvironmentID, ContactId: v.ContactID,
 		State: httpgen.ExecutionState(v.State), DueAt: v.DueAt.UTC(), CreatedAt: v.CreatedAt.UTC(),

@@ -68,6 +68,8 @@ type Worker interface {
 const (
 	OutcomePending   = application.OutcomePending
 	OutcomeApproved  = application.OutcomeApproved
+	StateRequested   = domain.StateRequested
+	StateRunning     = domain.StateRunning
 	StateSucceeded   = domain.StateSucceeded
 	StateRejected    = domain.StateRejected
 	StateExpired     = domain.StateExpired

@@ -134,6 +134,26 @@ func TestDependencyRules(t *testing.T) {
 			inModule(prefix("capabilities/customer-service/application", "capabilities/customer-service/domain")),
 		},
 		{
+			"the Temporal SDK is confined to the workflow adapter, the worker/dispatcher commands and tests (RDV2-WS-P04)",
+			not(prefix("capabilities/customer-service/adapters/temporal", "apps/worker", "tests")),
+			prefix("go.temporal.io"),
+		},
+		{
+			"the API and web-facing adapters never reach the workflow engine or its adapter",
+			prefix("apps/api"),
+			func(imp string) bool {
+				return prefix("go.temporal.io")(imp) || inModule(prefix("capabilities/customer-service/adapters/temporal", "apps/worker"))(imp)
+			},
+		},
+		{
+			"workflow-facing code never reaches the database adapter or driver directly (activities call the capability facade)",
+			prefix("capabilities/customer-service/adapters/temporal"),
+			func(imp string) bool {
+				return inModule(prefix("capabilities/customer-service/adapters/postgres", "internal/platform/database"))(imp) ||
+					prefix("github.com/jackc/pgx/v5", "net/http", "database/sql")(imp)
+			},
+		},
+		{
 			"the shared authorization context is pure",
 			prefix("internal/platform/authz"),
 			func(imp string) bool { return strings.Contains(imp, ".") },

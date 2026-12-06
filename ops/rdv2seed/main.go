@@ -59,6 +59,18 @@ type fixtures struct {
 		RecordScope string   `json:"recordScope"`
 		Actions     []string `json:"actions"`
 	} `json:"memberships"`
+	// GrantSets are additive action sets applied once per membership and
+	// recorded in rdv2_tenancy.seed_grant_sets (RDV2-WS-P04): they reach
+	// memberships created by an earlier seed without rewriting them, and a
+	// set already applied (then possibly edited on purpose) is not reapplied.
+	GrantSets []struct {
+		Name   string `json:"name"`
+		Grants []struct {
+			TenantID string   `json:"tenantId"`
+			Username string   `json:"username"`
+			Actions  []string `json:"actions"`
+		} `json:"grants"`
+	} `json:"grantSets"`
 	Contacts []struct {
 		TenantID    string `json:"tenantId"`
 		ID          string `json:"id"`
@@ -369,7 +381,12 @@ func (a *admin) ensureClient(ctx context.Context, realm, clientID, audience, ori
 
 // Business OAuth scopes of the MCP client (RDV2-WS-P03). They bound what the
 // client may request; database memberships still decide every permission.
-var mcpScopes = []string{"contacts:read", "contacts:read-sensitive"}
+var mcpScopes = []string{"contacts:read", "contacts:read-sensitive", "followups:request", "executions:read"}
+
+// additiveMCPScopes (RDV2-WS-P04) are attached as optional scopes to an MCP
+// client created by an earlier seed; every other client property is still
+// verified, never rewritten. followups:approve is never an MCP scope.
+var additiveMCPScopes = []string{"followups:request", "executions:read"}
 
 const mcpAudienceMapper = "rdv2-mcp-audience"
 
@@ -549,6 +566,23 @@ func (a *admin) ensureMCPClient(ctx context.Context, realm, clientID, resource, 
 		}
 		if optional, err = list("optional-client-scopes"); err != nil {
 			return err
+		}
+	}
+	if !created {
+		added := false
+		for _, name := range additiveMCPScopes {
+			if _, ok := optional[name]; !ok {
+				if s, _, err := a.do(ctx, http.MethodPut, cpath+"/optional-client-scopes/"+url.PathEscape(scopeIDs[name]), nil, nil); err != nil || s != http.StatusNoContent {
+					return fmt.Errorf("attach optional scope %s to %s: status %d %v", name, clientID, s, err)
+				}
+				fmt.Printf("keycloak: attached optional scope %s to existing MCP client %s\n", name, clientID)
+				added = true
+			}
+		}
+		if added {
+			if optional, err = list("optional-client-scopes"); err != nil {
+				return err
+			}
 		}
 	}
 	defaults, err := list("default-client-scopes")
@@ -740,10 +774,46 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 		}
 		want := slices.Clone(m.Actions)
 		slices.Sort(want)
-		if status != "active" || scope != m.RecordScope || !slices.Equal(acts, want) {
+		// After a grant set the membership also holds its additive actions.
+		withGrants := slices.Clone(m.Actions)
+		for _, gs := range fx.GrantSets {
+			for _, g := range gs.Grants {
+				if g.TenantID == m.TenantID && g.Username == m.Username {
+					withGrants = append(withGrants, g.Actions...)
+				}
+			}
+		}
+		slices.Sort(withGrants)
+		withGrants = slices.Compact(withGrants)
+		if status != "active" || scope != m.RecordScope || (!slices.Equal(acts, want) && !slices.Equal(acts, withGrants)) {
 			fmt.Printf("warning: membership %s/%s differs from the fixture (status=%s scope=%s actions=%v); kept as is\n", m.TenantID, m.Username, status, scope, acts)
 		}
 		verified++
+	}
+	for _, gs := range fx.GrantSets {
+		for _, g := range gs.Grants {
+			sub := subjects[g.Username]
+			if sub == "" {
+				return fmt.Errorf("grant set %s for unknown user %s", gs.Name, g.Username)
+			}
+			tag, err := tx.Exec(ctx, `INSERT INTO rdv2_tenancy.seed_grant_sets (tenant_id, subject_id, grant_set)
+				VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, g.TenantID, sub, gs.Name)
+			if err != nil {
+				return fmt.Errorf("grant set %s %s/%s: %w", gs.Name, g.TenantID, g.Username, sanitize(err))
+			}
+			if tag.RowsAffected() == 0 {
+				verified++
+				continue
+			}
+			for _, act := range g.Actions {
+				if _, err := tx.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions (tenant_id, subject_id, action)
+					VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, g.TenantID, sub, act); err != nil {
+					return fmt.Errorf("grant set %s action %s: %w", gs.Name, act, sanitize(err))
+				}
+			}
+			fmt.Printf("database: grant set %s applied to %s/%s: %v\n", gs.Name, g.TenantID, g.Username, g.Actions)
+			created++
+		}
 	}
 	for _, c := range fx.Contacts {
 		sub := subjects[c.Assignee]

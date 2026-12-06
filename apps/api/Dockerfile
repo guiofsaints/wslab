@@ -12,6 +12,8 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     go mod download && go mod verify
 COPY apps/api apps/api
+# Pinned agent definition read by the follow-up journey (RDV2-WS-P04).
+COPY agents agents
 COPY internal internal
 COPY capabilities capabilities
 COPY database database

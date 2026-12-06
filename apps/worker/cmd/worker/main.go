@@ -1,0 +1,176 @@
+// Command worker is the trusted Temporal worker of one environment
+// (RDV2-WS-P04). It polls only the environment's namespace and versioned
+// task queue, after verifying database ownership and schema version.
+//
+// Subcommands:
+//
+//	worker                        run the worker
+//	worker healthcheck            container healthcheck (loopback only)
+//	worker diagnose               outbox backlog and open executions vs engine state
+//	worker reconcile <execution>  scoped, idempotent projection reconciliation
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	enumspb "go.temporal.io/api/enums/v1"
+	"go.temporal.io/api/serviceerror"
+	"go.temporal.io/sdk/worker"
+
+	"github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime"
+	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/outbox"
+)
+
+func main() {
+	args := os.Args[1:]
+	if len(args) == 1 && args[0] == "healthcheck" {
+		os.Exit(runtime.Healthcheck())
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+	var err error
+	switch {
+	case len(args) == 0:
+		err = run(ctx)
+	case len(args) == 1 && args[0] == "diagnose":
+		err = withRuntime(ctx, "worker-diagnose", diagnose)
+	case len(args) == 2 && args[0] == "reconcile":
+		err = withRuntime(ctx, "worker-reconcile", func(ctx context.Context, r *runtime.Runtime) error { return reconcile(ctx, r, args[1]) })
+	default:
+		err = errors.New("usage: worker [healthcheck | diagnose | reconcile <execution-id>]")
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "worker:", err)
+		os.Exit(1)
+	}
+}
+
+func withRuntime(ctx context.Context, component string, f func(context.Context, *runtime.Runtime) error) error {
+	r, err := runtime.Start(ctx, component)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	return f(ctx, r)
+}
+
+func run(ctx context.Context) error {
+	r, err := runtime.Start(ctx, "worker")
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	queue := r.Env.Isolation.Workflow.TaskQueue
+	w := worker.New(r.Temporal, queue, worker.Options{
+		MaxConcurrentActivityExecutionSize:     8,
+		MaxConcurrentWorkflowTaskExecutionSize: 8,
+		WorkerStopTimeout:                      10 * time.Second,
+	})
+	temporaladapter.Register(w, &temporaladapter.Activities{Worker: r.Capability})
+	if err := w.Start(); err != nil {
+		return err
+	}
+	defer w.Stop()
+	r.SetReady(true)
+	r.Logger.InfoContext(ctx, "worker started", "namespace", r.Env.Isolation.Workflow.Namespace, "task_queue", queue,
+		"workflow_type", temporaladapter.WorkflowType)
+	r.ServeHealth(ctx)
+	return nil
+}
+
+type report struct {
+	EnvironmentID string        `json:"environmentId"`
+	OutboxOpen    int           `json:"outboxOpen"`
+	OutboxDead    int           `json:"outboxDead"`
+	Executions    []execOutcome `json:"executions"`
+}
+
+type execOutcome struct {
+	ExecutionID string `json:"executionId"`
+	State       string `json:"state"`
+	Engine      string `json:"engine"`
+	Action      string `json:"action,omitempty"`
+}
+
+// engineState reports the engine's view of an execution's workflow.
+func engineState(ctx context.Context, r *runtime.Runtime, workflowID string) (string, error) {
+	d, err := r.Temporal.DescribeWorkflowExecution(ctx, workflowID, "")
+	var nf *serviceerror.NotFound
+	if errors.As(err, &nf) {
+		return "not_found", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return enumspb.WorkflowExecutionStatus_name[int32(d.GetWorkflowExecutionInfo().GetStatus())], nil
+}
+
+const running = "Running"
+
+// diagnose lists discrepancies without changing anything.
+func diagnose(ctx context.Context, r *runtime.Runtime) error {
+	open, dead, err := outbox.Store{Pool: r.Pool, EnvironmentID: r.Env.ID}.Backlog(ctx)
+	if err != nil {
+		return err
+	}
+	rep := report{EnvironmentID: r.Env.ID, OutboxOpen: open, OutboxDead: dead, Executions: []execOutcome{}}
+	execs, err := r.Capability.OpenExecutionsWithRun(ctx, 200)
+	if err != nil {
+		return err
+	}
+	for _, e := range execs {
+		s, err := engineState(ctx, r, e.WorkflowID)
+		if err != nil {
+			return err
+		}
+		o := execOutcome{ExecutionID: e.ExecutionID, State: e.State, Engine: s}
+		if s != running {
+			o.Action = "reconcile"
+		}
+		rep.Executions = append(rep.Executions, o)
+	}
+	return json.NewEncoder(os.Stdout).Encode(rep)
+}
+
+// reconcile closes the projection of one open execution whose workflow is
+// no longer running: it records workflow_finalization_failed (never over a
+// terminal state). It never starts a run, creates an effect or resets a
+// budget, and running it again changes nothing.
+func reconcile(ctx context.Context, r *runtime.Runtime, executionID string) error {
+	execs, err := r.Capability.OpenExecutionsWithRun(ctx, 1000)
+	if err != nil {
+		return err
+	}
+	out := execOutcome{ExecutionID: executionID, State: "not_open", Engine: "unchecked", Action: "none"}
+	for _, e := range execs {
+		if e.ExecutionID != executionID {
+			continue
+		}
+		s, err := engineState(ctx, r, e.WorkflowID)
+		if err != nil {
+			return err
+		}
+		out.State, out.Engine = e.State, s
+		if s == running {
+			out.Action = "none_workflow_running"
+			break
+		}
+		ref := customerservice.ExecutionRef{EnvironmentID: e.EnvironmentID, TenantID: e.TenantID, ExecutionID: e.ExecutionID,
+			SubjectID: e.SubjectID, RequestHash: e.RequestHash}
+		res, err := r.Capability.RecordFailure(ctx, ref, customerservice.ErrorFinalizationFailed)
+		if err != nil {
+			return err
+		}
+		out.State, out.Action = res.State, "recorded_"+res.ErrorCode
+	}
+	return json.NewEncoder(os.Stdout).Encode(out)
+}

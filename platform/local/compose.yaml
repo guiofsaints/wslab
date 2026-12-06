@@ -5,6 +5,12 @@
 # project-scoped; there are no global container or volume names.
 #
 # Only the TLS entry publishes a port, on loopback: 127.0.0.1:8443.
+#
+# RDV2-WS-P04 adds the environment-owned workflow engine on two internal
+# networks: `workflow` (engine frontend, worker, dispatcher and the scoped
+# setup/test tooling) and `workflow-db` (engine and its own PostgreSQL). The
+# API, web, entry and Keycloak are not attached to either, so they cannot
+# reach the engine; no engine port is published.
 name: ${COMPOSE_PROJECT_NAME:?select an environment through make}
 
 x-env-identity: &env-identity
@@ -190,6 +196,157 @@ services:
     restart: unless-stopped
     labels: *labels
 
+  # Temporal persistence and visibility (PostgreSQL 16, inside Temporal's
+  # documented test range; ADR-0008 A2). Reachable only on workflow-db.
+  temporal-postgres:
+    image: postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/temporal_superuser_password
+      RDV2_ENV_ID: ${RDV2_ENV_ID:?}
+    secrets: [temporal_superuser_password, temporal_schema_password, temporal_runtime_password]
+    volumes:
+      - temporaldata:/var/lib/postgresql/data
+      # Run explicitly by `make up` on every start (fresh and retained storage).
+      - ./platform/local/temporal/provision.sh:/usr/local/bin/rdv2-provision-workflow.sh:ro
+    networks: [workflow-db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 20s
+    labels: *labels
+
+  # Pinned schema job (schema role only); reruns are no-ops.
+  temporal-schema:
+    image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+    entrypoint: ["sh", "/usr/local/bin/rdv2-workflow-schema.sh"]
+    secrets: [temporal_schema_password]
+    volumes:
+      - ./platform/local/temporal/schema.sh:/usr/local/bin/rdv2-workflow-schema.sh:ro
+    networks: [workflow-db]
+    depends_on:
+      temporal-postgres: { condition: service_healthy }
+    restart: "no"
+    labels: *labels
+    profiles: [workflow-setup]
+
+  # The engine (frontend, history, matching, internal worker), runtime role
+  # only. Plaintext gRPC on the internal network; see ADR-0008 A2 for the
+  # local boundary and its limits.
+  temporal:
+    image: temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        export POSTGRES_PWD="$$(cat /run/secrets/temporal_runtime_password)";
+        exec /etc/temporal/entrypoint.sh
+    environment:
+      DB: postgres12_pgx
+      DB_PORT: "5432"
+      POSTGRES_SEEDS: temporal-postgres
+      POSTGRES_USER: temporal_runtime
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+      BIND_ON_IP: 0.0.0.0
+      NUM_HISTORY_SHARDS: "4"
+      LOG_LEVEL: warn
+    secrets: [temporal_runtime_password]
+    volumes:
+      - ./platform/local/temporal/dynamicconfig.yaml:/etc/temporal/config/dynamicconfig/docker.yaml:ro
+    networks: [workflow, workflow-db]
+    depends_on:
+      temporal-postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "7233"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+    stop_grace_period: 20s
+    restart: unless-stopped
+    labels: *labels
+
+  # Creates and verifies the environment namespace and retention.
+  temporal-namespace:
+    image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+    entrypoint: ["sh", "/usr/local/bin/rdv2-workflow-namespace.sh"]
+    environment:
+      TEMPORAL_ADDRESS: ${RDV2_WORKFLOW_FRONTEND:?}
+      RDV2_WORKFLOW_NAMESPACE: ${RDV2_WORKFLOW_NAMESPACE:?}
+      RDV2_WORKFLOW_RETENTION: ${RDV2_WORKFLOW_RETENTION:?}
+    volumes:
+      - ./platform/local/temporal/namespace.sh:/usr/local/bin/rdv2-workflow-namespace.sh:ro
+    networks: [workflow]
+    restart: "no"
+    labels: *labels
+    profiles: [workflow-setup]
+
+  worker:
+    image: rdv2-worker:${RDV2_RELEASE_ID}
+    pull_policy: never
+    environment:
+      <<: *env-identity
+      RDV2_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+    secrets: [app_runtime_password]
+    configs:
+      - source: environment_record
+        target: /etc/rdv2/environment.yaml
+    networks: [default, workflow]
+    depends_on:
+      postgres: { condition: service_healthy }
+      temporal: { condition: service_healthy }
+      otel-collector: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/worker", "healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+      start_period: 5s
+    stop_grace_period: 20s
+    restart: unless-stopped
+    labels: *labels
+
+  dispatcher:
+    image: rdv2-worker:${RDV2_RELEASE_ID}
+    pull_policy: never
+    entrypoint: ["/usr/local/bin/dispatcher"]
+    environment:
+      <<: *env-identity
+      RDV2_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+    secrets: [app_runtime_password]
+    configs:
+      - source: environment_record
+        target: /etc/rdv2/environment.yaml
+    networks: [default, workflow]
+    depends_on:
+      postgres: { condition: service_healthy }
+      temporal: { condition: service_healthy }
+      otel-collector: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/dispatcher", "healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+      start_period: 5s
+    stop_grace_period: 20s
+    restart: unless-stopped
+    labels: *labels
+
+  # Scoped workflow test tooling (history export, isolation probes); no
+  # published ports, attached only to this environment's workflow network.
+  temporal-cli:
+    image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+    entrypoint: ["temporal"]
+    environment:
+      TEMPORAL_ADDRESS: ${RDV2_WORKFLOW_FRONTEND}
+      TEMPORAL_NAMESPACE: ${RDV2_WORKFLOW_NAMESPACE}
+    networks: [workflow]
+    labels: *labels
+    profiles: [tools]
+
   # Diagnostics/test runner on the private network (no published ports).
   # Uses the host's Go module cache read-only; never downloads at test time.
   tester:
@@ -235,6 +392,20 @@ volumes:
   pgdata:
     labels:
       dev.rdv2.environment.id: ${RDV2_ENV_ID}
+  temporaldata:
+    labels:
+      dev.rdv2.environment.id: ${RDV2_ENV_ID}
+
+networks:
+  default: {}
+  workflow:
+    internal: true
+    labels:
+      dev.rdv2.environment.id: ${RDV2_ENV_ID}
+  workflow-db:
+    internal: true
+    labels:
+      dev.rdv2.environment.id: ${RDV2_ENV_ID}
 
 configs:
   environment_record:
@@ -251,3 +422,9 @@ secrets:
     file: ${RDV2_SECRETS_DIR}/keycloak_db_password
   keycloak_bootstrap_secret:
     file: ${RDV2_SECRETS_DIR}/keycloak_bootstrap_secret
+  temporal_superuser_password:
+    file: ${RDV2_SECRETS_DIR}/temporal_superuser_password
+  temporal_schema_password:
+    file: ${RDV2_SECRETS_DIR}/temporal_schema_password
+  temporal_runtime_password:
+    file: ${RDV2_SECRETS_DIR}/temporal_runtime_password

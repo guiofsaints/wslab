@@ -2,8 +2,14 @@
   "schemaVersion": "rdv2.seed/v1",
   "description": "Synthetic RDV2-WS-P02 identity, tenancy and contact fixtures. No real people or data. Passwords are never stored here: they are generated once per environment under artifacts/private/environments/<env>/identity-fixtures/.",
   "tenants": [
-    { "id": "0a000000-0000-4000-8000-00000000000a", "displayName": "Synthetic Tenant A" },
-    { "id": "0b000000-0000-4000-8000-00000000000b", "displayName": "Synthetic Tenant B" }
+    {
+      "id": "0a000000-0000-4000-8000-00000000000a",
+      "displayName": "Synthetic Tenant A"
+    },
+    {
+      "id": "0b000000-0000-4000-8000-00000000000b",
+      "displayName": "Synthetic Tenant B"
+    }
   ],
   "users": [
     {
@@ -61,6 +67,39 @@
       "username": "multi-tenant-operator",
       "recordScope": "all",
       "actions": ["contacts:read", "contacts:read-sensitive"]
+    }
+  ],
+  "grantSets": [
+    {
+      "name": "p04-journey",
+      "description": "RDV2-WS-P04 durable follow-up journey actions, added once per membership (also to memberships created by earlier seeds).",
+      "grants": [
+        {
+          "tenantId": "0a000000-0000-4000-8000-00000000000a",
+          "username": "tenant-a-operator",
+          "actions": ["followups:request", "executions:read", "followups:approve"]
+        },
+        {
+          "tenantId": "0b000000-0000-4000-8000-00000000000b",
+          "username": "tenant-b-operator",
+          "actions": ["followups:request", "executions:read", "followups:approve"]
+        },
+        {
+          "tenantId": "0a000000-0000-4000-8000-00000000000a",
+          "username": "tenant-a-viewer",
+          "actions": ["executions:read"]
+        },
+        {
+          "tenantId": "0a000000-0000-4000-8000-00000000000a",
+          "username": "multi-tenant-operator",
+          "actions": ["executions:read"]
+        },
+        {
+          "tenantId": "0b000000-0000-4000-8000-00000000000b",
+          "username": "multi-tenant-operator",
+          "actions": ["followups:request", "executions:read", "followups:approve"]
+        }
+      ]
     }
   ],
   "contacts": [

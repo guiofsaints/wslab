@@ -114,9 +114,30 @@ type Planned struct {
 type Isolation struct {
 	Database Database `yaml:"database"`
 	Identity Identity `yaml:"identity"`
-	Workflow Planned  `yaml:"workflow"`
+	Workflow Workflow `yaml:"workflow"`
 	Outbox   Planned  `yaml:"outbox"`
 }
+
+// Workflow is the environment's Temporal scope (RDV2-WS-P04, ADR-0008 A2):
+// one namespace and one versioned task queue per environment on a private
+// frontend; names follow fixed rules checked by Validate.
+type Workflow struct {
+	Status string `yaml:"status"`
+	Value  string `yaml:"value,omitempty"`
+	// Namespace is rdv2-<id>; TaskQueue rdv2-<id>-followups-v1.
+	Namespace string `yaml:"namespace,omitempty"`
+	TaskQueue string `yaml:"taskQueue,omitempty"`
+	// Frontend is the private host:port of the Temporal frontend service.
+	Frontend string `yaml:"frontend,omitempty"`
+	// RetentionHours is the namespace's closed-workflow retention.
+	RetentionHours int `yaml:"retentionHours,omitempty"`
+}
+
+// Workflow naming and retention rules (RDV2-WS-P04).
+const (
+	WorkflowRetentionHours = 72
+	FollowupsQueueSuffix   = "-followups-v1"
+)
 
 // Identity is the environment's Keycloak scope (ADR-0004 A1/A2). One realm
 // per environment holds every product tenant of that environment; realms are
@@ -203,10 +224,12 @@ type Observability struct {
 	OTLPEndpointRef  string `yaml:"otlpEndpointRef"`
 }
 
-// Model records model mode; P01 performs no inference.
+// Model records the model mode. RDV2-WS-P04 runs only the deterministic
+// mock provider locally; no live inference is configured anywhere.
 type Model struct {
-	Mode   string `yaml:"mode"`
-	Status string `yaml:"status"`
+	Mode     string `yaml:"mode"`
+	Status   string `yaml:"status"`
+	Provider string `yaml:"provider,omitempty"`
 }
 
 // Load reads and validates a record file.
@@ -292,8 +315,13 @@ func (r *Record) Validate() error {
 	r.validateIsolation(add)
 	r.validateLifecycle(add)
 	r.validateObservability(add)
-	if r.Model.Mode != "none" || r.Model.Status != "not_executed" {
-		add("model must be mode none / status not_executed until a model prompt enables it")
+	switch {
+	case r.Isolation.Workflow.Status == Implemented:
+		if r.Model.Mode != "mock" || r.Model.Status != "deterministic" || r.Model.Provider != "mock-followup@1" {
+			add("model must be mode mock / status deterministic / provider mock-followup@1 with the workflow (no live inference)")
+		}
+	case r.Model.Mode != "none" || r.Model.Status != "not_executed" || r.Model.Provider != "":
+		add("model must be mode none / status not_executed without an implemented workflow")
 	}
 	return errors.Join(errs...)
 }
@@ -425,15 +453,48 @@ func (r *Record) validateIsolation(add func(string, ...any)) {
 		}
 	}
 	r.validateIdentity(add)
-	for name, p := range map[string]Planned{"workflow": r.Isolation.Workflow, "outbox": r.Isolation.Outbox} {
-		if p.Status != NotImplemented {
-			add("isolation.%s must be not_implemented until its prompt implements it", name)
+	r.validateWorkflow(add)
+}
+
+// validateWorkflow: local materialized environments run the P04 workflow
+// scope; planned (cloud/template) records keep it not_implemented until a
+// cloud prompt provides it. The outbox status always follows the workflow.
+func (r *Record) validateWorkflow(add func(string, ...any)) {
+	w, o := r.Isolation.Workflow, r.Isolation.Outbox
+	if !strings.Contains(w.Value, r.ID) || !strings.Contains(o.Value, r.ID) {
+		add("isolation.workflow and isolation.outbox values must include the environment id")
+	}
+	if o.Status != w.Status {
+		add("isolation.outbox.status must equal isolation.workflow.status")
+	}
+	local := r.Kind == KindLocal && r.Status == StatusMaterialized
+	switch w.Status {
+	case Implemented:
+		if !local {
+			add("isolation.workflow is implemented only for materialized local environments")
 		}
-		if !strings.Contains(p.Value, r.ID) {
-			add("isolation.%s planned scope must include the environment id", name)
+		if w.Namespace != "rdv2-"+r.ID || w.TaskQueue != "rdv2-"+r.ID+FollowupsQueueSuffix {
+			add("isolation.workflow namespace/taskQueue must be rdv2-%[1]s / rdv2-%[1]s%[2]s", r.ID, FollowupsQueueSuffix)
 		}
+		if !frontendRegexp.MatchString(w.Frontend) {
+			add("isolation.workflow.frontend must be a private host:port")
+		}
+		if w.RetentionHours != WorkflowRetentionHours {
+			add("isolation.workflow.retentionHours must be %d", WorkflowRetentionHours)
+		}
+	case NotImplemented:
+		if local {
+			add("isolation.workflow must be implemented for a materialized local environment (RDV2-WS-P04)")
+		}
+		if w.Namespace != "" || w.TaskQueue != "" || w.Frontend != "" || w.RetentionHours != 0 {
+			add("isolation.workflow names are set only when implemented")
+		}
+	default:
+		add("isolation.workflow.status must be implemented or not_implemented")
 	}
 }
+
+var frontendRegexp = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}:[0-9]{2,5}$`)
 
 func (r *Record) validateIdentity(add func(string, ...any)) {
 	id := r.Isolation.Identity

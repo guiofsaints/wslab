@@ -133,6 +133,11 @@ func runtimeEnv(args []string) error {
 		{"RDV2_IDENTITY_ISSUER", r.Isolation.Identity.Issuer},
 		{"RDV2_IDENTITY_DB_NAME", r.Isolation.Identity.Database},
 		{"RDV2_IDENTITY_DB_USER", r.Isolation.Identity.DatabasePrincipal},
+		{"RDV2_WORKFLOW_NAMESPACE", r.Isolation.Workflow.Namespace},
+		{"RDV2_WORKFLOW_TASK_QUEUE", r.Isolation.Workflow.TaskQueue},
+		{"RDV2_WORKFLOW_FRONTEND", r.Isolation.Workflow.Frontend},
+		{"RDV2_WORKFLOW_RETENTION", fmt.Sprintf("%dh", r.Isolation.Workflow.RetentionHours)},
+		{"RDV2_MODEL_PROVIDER", r.Model.Provider},
 	}
 	for _, kv := range vars {
 		if kv[1] == "" {
