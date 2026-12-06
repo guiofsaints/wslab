@@ -198,11 +198,12 @@ func TestReservedAndUnknownAPIRoutes(t *testing.T) {
 		"/api/":           "not_found",
 		"/api/contacts":   "not_found",
 		"/health/unknown": "not_found",
-		"/mcp":            "reserved_route_not_implemented",
-		"/mcp/":           "reserved_route_not_implemented",
-		"/mcp/tools":      "reserved_route_not_implemented",
-		"/auth":           "reserved_route_not_implemented",
-		"/auth/callback":  "reserved_route_not_implemented",
+		// /mcp itself is the MCP endpoint since RDV2-WS-P03 (see
+		// TestMCPEndpointAndDiscovery); everything below it stays reserved.
+		"/mcp/":          "reserved_route_not_implemented",
+		"/mcp/tools":     "reserved_route_not_implemented",
+		"/auth":          "reserved_route_not_implemented",
+		"/auth/callback": "reserved_route_not_implemented",
 		// Keycloak administration and the master realm are never published.
 		"/auth/admin/": "reserved_route_not_implemented",
 		"/auth/realms/master/.well-known/openid-configuration": "reserved_route_not_implemented",
@@ -215,6 +216,55 @@ func TestReservedAndUnknownAPIRoutes(t *testing.T) {
 		}
 		assertProblem(t, resp, body, code)
 	}
+}
+
+// TestMCPEndpointAndDiscovery checks the public MCP surface without a token:
+// the challenge names the protected-resource metadata, which names the
+// selected environment's issuer, whose RFC 8414 alias is served verbatim.
+func TestMCPEndpointAndDiscovery(t *testing.T) {
+	s := load(t)
+	id := s.record.Isolation.Identity
+	resp, body := s.do(t, http.MethodPost, "/mcp", http.Header{"Content-Type": {"application/json"}, "Accept": {"application/json, text/event-stream"}})
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("/mcp without token: %d %s", resp.StatusCode, body)
+	}
+	assertProblem(t, resp, body, "unauthenticated")
+	prm := s.entry + "/.well-known/oauth-protected-resource/mcp"
+	if c := resp.Header.Get("WWW-Authenticate"); !strings.Contains(c, `resource_metadata="`+prm+`"`) || !strings.Contains(c, `scope="contacts:read"`) {
+		t.Fatalf("challenge %q", c)
+	}
+	resp, body = s.do(t, http.MethodGet, "/.well-known/oauth-protected-resource/mcp", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("PRM: %d %s", resp.StatusCode, body)
+	}
+	var m struct {
+		Resource string   `json:"resource"`
+		AS       []string `json:"authorization_servers"`
+		Scopes   []string `json:"scopes_supported"`
+		Bearer   []string `json:"bearer_methods_supported"`
+	}
+	if err := json.Unmarshal(body, &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.Resource != id.MCPResource || len(m.AS) != 1 || m.AS[0] != id.Issuer || strings.Join(m.Bearer, ",") != "header" {
+		t.Fatalf("PRM %s", body)
+	}
+	alias := "/.well-known/oauth-authorization-server" + strings.TrimPrefix(id.Issuer, s.entry)
+	resp, body = s.do(t, http.MethodGet, alias, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("AS alias: %d %s", resp.StatusCode, body)
+	}
+	var as map[string]any
+	if err := json.Unmarshal(body, &as); err != nil || as["issuer"] != id.Issuer {
+		t.Fatalf("AS alias issuer %v (%v)", as["issuer"], err)
+	}
+	// Only the selected realm is aliased; the foreign and master realms are not.
+	for _, other := range []string{"/.well-known/oauth-authorization-server/auth/realms/master", "/.well-known/oauth-authorization-server/auth/realms/rdv2-local-foreign"} {
+		if r, _ := s.do(t, http.MethodGet, other, nil); r.StatusCode != http.StatusNotFound {
+			t.Fatalf("%s: %d", other, r.StatusCode)
+		}
+	}
+	t.Logf("mcp: challenge ok, PRM resource=%s issuer=%s, AS alias issuer matches", m.Resource, m.AS[0])
 }
 
 func TestWebRoutes(t *testing.T) {

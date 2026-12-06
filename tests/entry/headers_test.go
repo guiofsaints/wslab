@@ -70,6 +70,10 @@ func TestTrustHeadersAreEdgeDerivedOnEveryLocation(t *testing.T) {
 		{"/health/ready", "api"},
 		{"/api/contacts", "api"},
 		{"/mcp", "api"},
+		{"/mcp/", "api"},
+		{"/.well-known/oauth-protected-resource/mcp", "api"},
+		{"/.well-known/oauth-authorization-server/auth/realms/rdv2-local-dev", "api"},
+		{"/.well-known/openid-configuration/auth/realms/rdv2-local-dev", "api"},
 		{"/auth/callback", "api"},
 		{"/auth/realms/rdv2-local-dev/protocol/openid-connect/certs", "keycloak"},
 		{"/auth/resources/abc/login/keycloak.v2/css/login.css", "keycloak"},
@@ -127,4 +131,61 @@ func TestTrustHeadersAreEdgeDerivedOnEveryLocation(t *testing.T) {
 		t.Logf("%-40s -> %s  xff=%s proto=%s fhost=%s forwarded=%q traceparent=ok",
 			tc.path, e.Upstream, h.Get("X-Forwarded-For"), h.Get("X-Forwarded-Proto"), h.Get("X-Forwarded-Host"), h.Values("Forwarded"))
 	}
+}
+
+// TestMCPRequestHeadersReachAPIUnchanged checks that the entry forwards the
+// MCP request as the API must see it: POST body, Authorization, the MCP
+// protocol/method headers, the tenant selector and Origin pass through
+// unchanged (the API, not the edge, decides on them), while edge-derived
+// headers are still overwritten.
+func TestMCPRequestHeadersReachAPIUnchanged(t *testing.T) {
+	c := client(t)
+	entry := os.Getenv("RDV2_ENTRY_HOST")
+	if entry == "" {
+		entry = "entry"
+	}
+	req, _ := http.NewRequest(http.MethodPost, "https://"+entry+":8443/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"server/discover"}`))
+	req.Host = "localhost"
+	pass := map[string]string{
+		"Authorization":        "Bearer synthetic-not-a-token",
+		"Mcp-Protocol-Version": "2026-07-28",
+		"Mcp-Method":           "server/discover",
+		"X-Rdv2-Tenant":        "0a000000-0000-4000-8000-00000000000a",
+		"Origin":               "https://localhost:8443",
+		"Content-Type":         "application/json",
+		"Accept":               "application/json, text/event-stream",
+	}
+	for k, v := range pass {
+		req.Header.Set(k, v)
+	}
+	req.Header.Set("X-Forwarded-Host", "evil.example")
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close() // fully read above
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e struct {
+		echo
+		Method string `json:"method"`
+	}
+	if err := json.Unmarshal(body, &e); err != nil || resp.StatusCode != 200 {
+		t.Fatalf("%d %s", resp.StatusCode, body)
+	}
+	h := http.Header(e.Headers)
+	if e.Upstream != "api" || e.Method != http.MethodPost || e.Path != "/mcp" {
+		t.Fatalf("routed to %s %s %s", e.Upstream, e.Method, e.Path)
+	}
+	for k, v := range pass {
+		if got := h.Values(k); len(got) != 1 || got[0] != v {
+			t.Errorf("%s changed or duplicated (%d values)", k, len(got))
+		}
+	}
+	if got := h.Get("X-Forwarded-Host"); got != "localhost" {
+		t.Errorf("X-Forwarded-Host = %q", got)
+	}
+	t.Logf("POST /mcp -> api: Authorization, Mcp-Protocol-Version, Mcp-Method, X-Rdv2-Tenant, Origin forwarded unchanged; X-Forwarded-Host edge-derived")
 }
