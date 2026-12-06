@@ -56,7 +56,7 @@ func usage() {
   validate-release FILE...   validate release descriptors
   env-id -repository-key K -ref R   derive a preview environment ID
   runtime-env FILE           print non-secret Compose variables for a runnable record
-  source-id [-manifest F]    print source revision/state/content digest`)
+  source-id [-manifest F]    print source revision/ref/state/content digest`)
 	os.Exit(2)
 }
 
@@ -151,7 +151,7 @@ func sourceID(args []string) error {
 	manifest := fs.String("manifest", "", "write the included-input manifest to this file")
 	_ = fs.Parse(args)
 
-	revision, state := "", "unborn"
+	revision, state, ref := "", "unborn", sourceRef()
 	if out, err := git("rev-parse", "--verify", "-q", "HEAD"); err == nil {
 		revision = strings.TrimSpace(out)
 		status, err := git("status", "--porcelain", "--untracked-files=all", "--", ".", ":(exclude)artifacts")
@@ -194,8 +194,20 @@ func sourceID(args []string) error {
 			return err
 		}
 	}
-	fmt.Printf("SOURCE_REVISION=%s\nSOURCE_STATE=%s\nSOURCE_CONTENT_DIGEST=%s\nSOURCE_FILE_COUNT=%d\n", revision, state, digest, len(files))
+	fmt.Printf("SOURCE_REVISION=%s\nSOURCE_REF=%s\nSOURCE_STATE=%s\nSOURCE_CONTENT_DIGEST=%s\nSOURCE_FILE_COUNT=%d\n", revision, ref, state, digest, len(files))
 	return nil
+}
+
+// sourceRef reports the ref the build is made from: the checked-out branch
+// as refs/heads/<name> (also before its first commit), or "detached" when
+// HEAD names a commit but no branch, as in a CI checkout of an exact SHA.
+// It never infers a branch from the commit, so a build is not attributed to
+// main (or any other branch) merely because that branch contains the commit.
+func sourceRef() string {
+	if out, err := git("symbolic-ref", "-q", "HEAD"); err == nil {
+		return strings.TrimSpace(out)
+	}
+	return "detached"
 }
 
 func git(args ...string) (string, error) {

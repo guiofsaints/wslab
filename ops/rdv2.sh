@@ -412,8 +412,9 @@ cmd_build() {
     secret_args=(--secret "id=extra_ca,src=$RDV2_BUILD_EXTRA_CA")
   fi
   local labels=(--label "dev.rdv2.release.id=$release" --label "dev.rdv2.source.revision=${SOURCE_REVISION:-unborn}"
+    --label "dev.rdv2.source.ref=$SOURCE_REF"
     --label "dev.rdv2.source.state=$SOURCE_STATE" --label "dev.rdv2.source.content-digest=$SOURCE_CONTENT_DIGEST")
-  log "building release $release (source $SOURCE_STATE ${SOURCE_REVISION:-<unborn>}, $SOURCE_FILE_COUNT inputs)"
+  log "building release $release (source $SOURCE_REF $SOURCE_STATE ${SOURCE_REVISION:-<unborn>}, $SOURCE_FILE_COUNT inputs)"
   docker build -q -f apps/api/Dockerfile -t "rdv2-api:$release" "${labels[@]}" "${secret_args[@]}" \
     --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \
     --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST" . >/dev/null
@@ -426,6 +427,7 @@ cmd_build() {
   cat >"$BUILD_DIR/build.env" <<EOF
 RDV2_RELEASE_ID=$release
 RDV2_SOURCE_REVISION=$SOURCE_REVISION
+RDV2_SOURCE_REF=$SOURCE_REF
 RDV2_SOURCE_STATE=$SOURCE_STATE
 RDV2_SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST
 RDV2_SOURCE_FILE_COUNT=$SOURCE_FILE_COUNT
@@ -481,6 +483,9 @@ cmd_seed() {
 
 cmd_status_inner() {
   compose ps
+  # Build provenance (local records select the profile; the build records its source).
+  printf 'build: release %s from %s at %s (%s)\n' "$RDV2_RELEASE_ID" "${RDV2_SOURCE_REF:-<not recorded>}" \
+    "${RDV2_SOURCE_REVISION:-<unborn>}" "$RDV2_SOURCE_STATE"
   curl -sS --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/version" | jq .
   curl -sS --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/health/ready" | jq -c .
 }

@@ -11,7 +11,9 @@ owner:
   repositoryKey: github:1485075807
   repository: github.com/guiofsaints/rdv2-lab
 source:
-  ref: refs/heads/main
+  # Selected profile, not artifact origin: the ref and commit actually built
+  # are recorded by `make build` (build.env, image labels).
+  ref: from-build
   revision: from-build
 release:
   releaseId: from-build

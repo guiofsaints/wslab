@@ -48,7 +48,8 @@ const (
 // Pending marks a reference that is intentionally unresolved in a template.
 const Pending = "pending"
 
-// FromBuild marks a local source revision taken from the build identity.
+// FromBuild marks a local source ref or revision taken from the build
+// identity (build.env and the image labels), not from the record.
 const FromBuild = "from-build"
 
 // Record is the environment record. Field names are the YAML wire names.
@@ -76,6 +77,9 @@ type Owner struct {
 }
 
 // Source identifies what the environment runs. Ref is stable; Revision changes.
+// A local record is a profile selected with ENV=<id> and can run a build of
+// any branch, so it uses from-build for both: the ref actually built
+// (refs/heads/<name>, or detached) and its commit are recorded by the build.
 type Source struct {
 	Ref      string `yaml:"ref"`
 	Revision string `yaml:"revision"`
@@ -260,7 +264,11 @@ func (r *Record) Validate() error {
 	if r.Owner.Repository == "" {
 		add("owner.repository is required")
 	}
-	if !refPattern.MatchString(r.Source.Ref) || strings.Contains(r.Source.Ref, "..") {
+	switch {
+	case r.Source.Ref == FromBuild && r.Kind == KindLocal:
+	case r.Source.Ref == FromBuild:
+		add("source.ref from-build is accepted only for local records")
+	case !refPattern.MatchString(r.Source.Ref) || strings.Contains(r.Source.Ref, ".."):
 		add("source.ref %q is not an accepted ref", r.Source.Ref)
 	}
 	r.validateRevision(add)

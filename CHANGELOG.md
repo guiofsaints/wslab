@@ -25,6 +25,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - Browser session lifecycle (RDV2-WS-P02-A): a token refresh or initialization that completes after sign-out or session end can no longer leave tokens in the retired keycloak-js adapter or affect a newer session.
 - Release checks (RDV2-WS-P02-A): a prepared stable release (declared in `release.prepared` with its frozen section) now passes `make check-conventions` and `make check-release` before its tag exists, while undeclared untagged sections and tag reuse still fail; versions follow SemVer precedence including the release-candidate number (`rc.9` < `rc.10` < stable).
 - CHANGELOG gate (RDV2-WS-P02-A): pushes are checked against the push's previous SHA and pull requests against their target-branch base, so a later `main` push with a `feat`/`fix` but no new entry fails; the workflow and pre-push hook pass these trusted inputs and inconsistent inputs are rejected.
+- Build provenance (RDV2-WS-P02-A): local environment records no longer claim `refs/heads/main`; they declare `source.ref: from-build`, and `make build` records the ref actually built (`refs/heads/<branch>` or `detached`) in `build.env` and the `dev.rdv2.source.ref` image label.
 - Status page (RDV2-WS-P02-A): editing or submitting the contact identifier before the profile loads no longer discards the profile; the tenant selector appears for several memberships, and reads wait for the profile.
 
 ### Security

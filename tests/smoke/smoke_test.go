@@ -249,6 +249,32 @@ func TestWebRoutes(t *testing.T) {
 	}
 }
 
+// TestBuildRecordsItsSourceRef checks build provenance: local records select
+// a profile (source.ref from-build), and the build records the ref it was
+// made from, refs/heads/<branch> or detached, identically in build.env and
+// on every runtime image.
+func TestBuildRecordsItsSourceRef(t *testing.T) {
+	s := load(t)
+	if s.record.Source.Ref != "from-build" {
+		t.Fatalf("local record source.ref = %q, want from-build", s.record.Source.Ref)
+	}
+	ref := s.build["RDV2_SOURCE_REF"]
+	if ref != "detached" && !regexp.MustCompile(`^refs/heads/[A-Za-z0-9._/-]{1,200}$`).MatchString(ref) {
+		t.Fatalf("RDV2_SOURCE_REF = %q, want refs/heads/<branch> or detached", ref)
+	}
+	for _, img := range []string{"rdv2-api", "rdv2-web", "rdv2-entry"} {
+		out, err := exec.Command("docker", "image", "inspect", "-f", `{{index .Config.Labels "dev.rdv2.source.ref"}}`,
+			img+":"+s.build["RDV2_RELEASE_ID"]).Output()
+		if err != nil {
+			t.Fatalf("%s: %v", img, err)
+		}
+		if got := strings.TrimSpace(string(out)); got != ref {
+			t.Fatalf("%s label dev.rdv2.source.ref = %q, build.env says %q", img, got, ref)
+		}
+	}
+	t.Logf("build %s: %s at %s (%s)", s.build["RDV2_RELEASE_ID"], ref, s.build["RDV2_SOURCE_REVISION"], s.build["RDV2_SOURCE_STATE"])
+}
+
 func TestOnlyLoopbackEntryIsPublished(t *testing.T) {
 	s := load(t)
 	if s.project == "" {

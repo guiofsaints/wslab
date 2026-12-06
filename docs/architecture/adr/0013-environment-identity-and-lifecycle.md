@@ -80,3 +80,12 @@ P01: `go test ./internal/platform/environment/...` (valid examples, 13 invalid f
 - [Kubernetes multi-tenancy](https://kubernetes.io/docs/concepts/security/multi-tenancy/)
 - [Temporal namespaces](https://docs.temporal.io/namespaces)
 - [PostgreSQL advisory locks](https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS)
+
+## Amendment A1 — RDV2-WS-P02-A (2026-12-06): local source provenance
+
+**Finding.** The materialized local records declared `source.ref: refs/heads/main` although a local record is a profile selected with `ENV=<id>` and runs whatever `make build` produced. The original P02 runtime evidence (release `local-99be1dfe1b71`, source `629dd90`) was built from the P02 work branch, which `main` did not contain; the build recorded no ref at all. Creating `main` later did not make the label true. This is a provenance error only; issuer/audience separation and database ownership were unaffected.
+
+**Correction.** Local records (`kind: local`) declare `source.ref: from-build` like `source.revision`: the record selects the environment profile and states that artifact origin comes from the build. `make build` records the ref actually built next to the commit, as `RDV2_SOURCE_REF` in `artifacts/private/build/build.env` and the `dev.rdv2.source.ref` label on every image: `refs/heads/<branch>` for a branch checkout or `detached` for an exact-commit checkout (for example CI); it is never inferred from the commit. `make status` prints it. The source revision remains the authoritative identity, with the content digest for `dirty` sources. `from-build` is rejected for any other kind: `main`, `preview` and `staging` records keep their real refs (`refs/heads/main` for `main` and staging candidates). Environment IDs, tenancy, databases and ownership are unchanged.
+
+**Verification.** `go test ./internal/platform/environment/` (new invalid fixture `main-from-build-ref.yaml`), `go test ./ops/rdv2ctl/` (work-branch, work-branch-also-on-`main` and detached checkouts), and the smoke check `TestBuildRecordsItsSourceRef` (record, `build.env` and image labels agree).
+
