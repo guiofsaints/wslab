@@ -71,8 +71,10 @@ func run(ctx context.Context) error {
 	defer r.Close()
 	queue := r.Env.Isolation.Workflow.TaskQueue
 	w := worker.New(r.Temporal, queue, worker.Options{
-		MaxConcurrentActivityExecutionSize:     8,
-		MaxConcurrentWorkflowTaskExecutionSize: 8,
+		// P04 local profile: one worker process, one activity at a time;
+		// durable claims and finite retries still bound every activity.
+		MaxConcurrentActivityExecutionSize:     1,
+		MaxConcurrentWorkflowTaskExecutionSize: 2,
 		WorkerStopTimeout:                      10 * time.Second,
 	})
 	temporaladapter.Register(w, &temporaladapter.Activities{Worker: r.Capability})

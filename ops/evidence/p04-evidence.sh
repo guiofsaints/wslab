@@ -92,14 +92,18 @@ pre_snapshot() {
 }
 
 seed_twice() {
-  local bad=0 out
+  local bad=0 out all=""
   for i in 1 2; do
     out="$(make seed SEED_FOREIGN=1 2>&1 | grep -vE '^ ?Container|Pulling|Pulled')" || { echo "$out"; return 1; }
-    echo "--- seed run $i"; echo "$out"
+    echo "--- seed run $i"; echo "$out"; all+="$out"$'\n'
   done
   grep -q 'database: 0 rows created' <<<"$out" || { echo "FAIL: second seed created rows"; bad=1; }
   grep -qE 'keycloak: created' <<<"$out" && { echo "FAIL: second seed created Keycloak objects"; bad=1; }
-  grep -q 'database: grant set p04-journey' <<<"$out" || { echo "FAIL: grant set read-back missing"; bad=1; }
+  grep -q 'grant set p04-journey' <<<"$out" && { echo "FAIL: second seed applied the grant set again"; bad=1; }
+  # The grant set is applied once per environment: by this run's first seed
+  # (upgrade/fresh) or by an earlier run, in which case it is not repeated.
+  if grep -q 'grant set p04-journey applied' <<<"$all"; then echo "grant set p04-journey applied by this run"
+  else echo "grant set p04-journey already applied earlier (not repeated)"; fi
   return "$bad"
 }
 

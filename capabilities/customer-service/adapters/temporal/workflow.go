@@ -1,5 +1,5 @@
 // Package temporal is the customer-service workflow adapter (RDV2-WS-P04,
-// ADR-0008 A2): the deterministic FollowupWorkflow, its activities (thin
+// ADR-0006 A2): the deterministic FollowupWorkflow, its activities (thin
 // calls into the capability's Worker facade) and the outbox deliverer that
 // starts and signals workflows.
 //

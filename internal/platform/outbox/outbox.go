@@ -1,5 +1,5 @@
 // Package outbox delivers the transactional outbox (integration.outbox) of
-// one environment with leased, fenced claims (RDV2-WS-P04, ADR-0008 A2).
+// one environment with leased, fenced claims (RDV2-WS-P04, ADR-0006 A2).
 //
 // PostgreSQL owns the command, its attempts and its terminal status. A
 // dispatcher claims due rows with FOR UPDATE SKIP LOCKED, receives a lease

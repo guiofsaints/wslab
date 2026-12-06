@@ -118,7 +118,7 @@ type Isolation struct {
 	Outbox   Planned  `yaml:"outbox"`
 }
 
-// Workflow is the environment's Temporal scope (RDV2-WS-P04, ADR-0008 A2):
+// Workflow is the environment's Temporal scope (RDV2-WS-P04, ADR-0006 A2):
 // one namespace and one versioned task queue per environment on a private
 // frontend; names follow fixed rules checked by Validate.
 type Workflow struct {
