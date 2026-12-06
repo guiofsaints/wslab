@@ -305,7 +305,7 @@ down_preserves() {
   [[ -n "$id" ]] || { echo "FAIL: no succeeded execution"; return 1; }
   ids() { # ids <table> <column> [where]: SQL list of quoted IDs ('' when none)
     dc exec -T postgres psql -U postgres -d rdv2_app -v ON_ERROR_STOP=1 -XAtc \
-      "select coalesce(string_agg(quote_literal($2::text), ',' order by $2), ) from $1 ${3:-}" | tr -d '\r'
+      "select coalesce(string_agg(quote_literal($2::text), ',' order by $2), '''''') from $1 ${3:-}" | tr -d '\r'
   }
   terminal="$(ids rdv2_customer_service.executions execution_id "where state in ('succeeded', 'rejected', 'expired', 'failed')")"
   executions="$(ids rdv2_customer_service.executions execution_id)"
