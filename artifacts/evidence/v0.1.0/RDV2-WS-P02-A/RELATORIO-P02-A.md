@@ -168,3 +168,13 @@ O artifact hospedado `P02-A-make-check-1b6d40c` expira em 14 dias. O log do job 
 1. Decidir sobre a limpeza da seção 7.
 2. Quando quiser, pedir o refinamento do P03. Ele não foi iniciado.
 3. Mais tarde, com o plano Pro, ativar `repository-conventions` como check obrigatório em `main`, com histórico linear e bloqueio de force push e de exclusão.
+
+## Adendo de 2026-12-06 (fechamento pós-verificação do P02)
+
+As observações acima ficam como estavam, com as datas de quando foram feitas. Este adendo registra o que veio depois e corrige duas formulações.
+
+- **Evento posterior.** O PR #2 (documentação e evidência da integração, head `183a825`) passou no check (run 47631855015) e foi integrado em 2026-12-06 às 06:14:02 (America/Sao_Paulo) por fast-forward `471170f..183a825`. O check do push em `main` passou (run 47632004868). Quando este relatório foi escrito, `main` estava em `471170f`. O `make check` completo continua valendo só para `1b6d40c`; ele não rodou em `183a825`, que só acrescenta documentação e evidência.
+- **IDs de imagem (correção da seção 3, "Avisos e observações", item 1).** Leia assim: builds da mesma fonte registrada tiveram IDs locais diferentes, e a causa não foi estabelecida. Revisão e digest de conteúdo iguais identificam as entradas do build. Eles não provam que as imagens são idênticas byte a byte. A frase sobre o image store do containerd e sobre a identidade "valer" pela revisão e pelo digest não tinha evidência.
+- **Correções de RC (G01/G02).** Elas validam a ordem das versões e a preparação da release. Não demonstram a promoção de uma RC para a versão estável com os mesmos artefatos. Esse requisito ficou registrado no plano (T07) para o P07/P08.
+- **Limpeza.** O inventário da seção 7 foi refeito pelo fechamento pós-verificação, com a lista exata e o estado de cada item; veja o relatório desse fechamento.
+

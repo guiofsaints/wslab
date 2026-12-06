@@ -58,7 +58,7 @@ The [roadmap](../../ROADMAP.md#3-eight-step-prompt-roadmap) now sequences delive
 | Prompt | Covers from this plan | State |
 | --- | --- | --- |
 | RDV2-WS-P01 | T00 (local version lock only: `config/versions.lock.yaml`), T01 partially (existing repository `rdv2-lab` instead of a new `rdv2`; Go module, pnpm workspace, command contract, OpenAPI operational contract, generation and drift checks, Compose, Dockerfiles, Nginx entry, package-boundary tests), T03-L partially (project CA, trusted TLS, local Compose stack), plus the environment/lifecycle contract of [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycle.md) and initial OTel | Verified 2026-12-05 (after RDV2-WS-P01-CLOSEOUT); local acceptance in the [evidence index](../execution/evidence-index.md) |
-| RDV2-WS-P02 | T03-L identity part (Keycloak per environment, trusted JWKS), T04 partially (customer-service capability with `GetContact` only, contract 0.2.0, browser login, tenant/action/record/field policy), repository conventions (ADR-0014) | Implemented 2026-12-06; not `verified` until `govulncheck` passes externally and remote enforcement is activated or accepted as a recorded gap ([evidence](../execution/evidence-index.md)) |
+| RDV2-WS-P02 | T03-L identity part (Keycloak per environment, trusted JWKS), T04 partially (customer-service capability with `GetContact` only, contract 0.2.0, browser login, tenant/action/record/field policy), repository conventions (ADR-0014) | Verified 2026-12-06: complete `make check` passed externally on `1b6d40c` (run 47629333594) and server-side enforcement of the conventions was deferred by the owner as a recorded gap; integrated into `main` the same day ([evidence](../execution/evidence-index.md)) |
 | P03-P05 | MCP adapter (P03), durable workflow/outbox and remaining T04/T05 operations (P04), T06 locally (P05) | planned |
 | P06 | Local acceptance, ephemeral lifecycle, restore rehearsal | planned |
 | P07-P08 | T00 cloud inputs/cost, T02, T03-G, T07-T10 | planned |
@@ -206,6 +206,7 @@ Differences recorded by P01: T01's MCP contracts, capability skeleton, worker/di
 - [ ] Implement Go and pnpm CI checks for contracts, generated-code drift, targeted tests, type/import rules, secret scanning and image build. Record Next and Nginx sidecar digests separately. Keep privileged publication out of untrusted PR execution.
 - [ ] Configure and test scoped GitHub OIDC federation using actual supported repository claims. Do not print the raw token.
 - [ ] Publish images by digest, write a release descriptor and commit desired-state changes without creating a build/promotion loop.
+- [ ] Prove release-candidate-to-stable promotion of identical artifacts: the stable version resolves to the same registry manifest digests that its `-rc.N` candidate was validated with, without a rebuild (see the [release playbook](../engineering/playbooks/release-recovery.md) and ROADMAP P08). The RDV2-WS-P02-A release checks validate version order and release preparation only; they are not this evidence. (Acceptance requirement recorded 2026-12-06, RDV2-WS-P02 post-verification closeout.)
 - [ ] Observe Argo sync and actual running image digests. Run authenticated smoke on the release.
 - [ ] Record REL-01. If a real access gate blocks CI, retain local deployment evidence but leave this gate blocked.
 
