@@ -43,7 +43,7 @@ All rows below start `planned`. A row becomes `verified` only when [the evidence
 | LIFE-01 | Safe post-study destruction is ready | Exact-ID/number ownership guards, dry-run inventory, export instructions, no unrelated target deletion | T10 |
 | DOC-01 | Complete truthful handoff | Updated ADRs, source/version record, evidence, repeatable onboarding/capability extension, access, residual risks and next tasks; pt-BR report | T10 |
 
-Local contributions are recorded per prompt and do not change a row above to `verified`: RDV2-WS-P03 (MCP-01, WS-02 locally) and RDV2-WS-P04 (RUN-01..03, SEC-03 and the local part of AI-02 with the deterministic `mock` model; mapping in the P04 prompt §12.2 and the [evidence index](../execution/evidence-index.md)). RUN-02 asks for a remote timer; the P04 timer and the real 300-second expiry ran on a local engine only. SCL-01 (KEDA) and live AI-01 are not covered.
+Local contributions are recorded per prompt and do not change a row above to `verified`: RDV2-WS-P03 (MCP-01, WS-02 locally) and RDV2-WS-P04 (RUN-01..03, SEC-03 and the local part of AI-02 with the deterministic `mock` model; mapping in the P04 prompt §12.2 and the [evidence index](../execution/evidence-index.md)). RUN-02 asks for a remote timer; the P04 timer and the real 300-second expiry ran on a local engine only. The PR #6 review reopened P04 (RDV2-WS-P04-CORRECTIONS): the correction gates P04-C01..C12 (prompt §5) supplement P04-A01..A24, and P04 is not `verified` until they and the affected parent criteria pass (results in the evidence index). SCL-01 (KEDA) and live AI-01 are not covered.
 
 ## Conditional or follow-on checks
 
