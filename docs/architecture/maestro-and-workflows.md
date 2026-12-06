@@ -99,6 +99,18 @@ Do not hot-reload the agent definition during an execution. Record its version a
 
 Test duplicate start before and after workflow completion, duplicate decision, conflicting decision, stale proposal revision, decision accepted before deadline but delivered afterward, worker restart during approval, real timer continuation, and a permission revoked before final execution. Also crash/retry during a model call and verify that reservations, total call limits and the preparation deadline do not reset. Temporal time-skipping tests complement, but do not replace, the remote restart demonstration.
 
+## Implemented in RDV2-WS-P04 (local, `mock` only)
+
+The sequence above is implemented locally with these differences and limits. Evidence: [P04 evidence](../execution/evidence-index.md).
+
+- **Provider.** Only `mock` exists: `internal/platform/maestro.Deterministic` (`mock-followup@1`) derives the proposal from a hash of the instruction and the contact's display name; it never calls a network. `vertex` remains P05+. The agent definition `agents/followup-assistant/` (`followup-assistant@1`, prompt version, provider, workflow `FollowupWorkflow@1`) is captured per execution at acceptance.
+- **Dispatcher.** A long-running `dispatcher` container per environment (no KEDA yet) polls every second and claims with leases; see [ADR-0006 A2](adr/0006-durable-workflow-and-outbox.md).
+- **Worker.** One `worker` container, one concurrent activity, two workflow tasks. Database activities: 15-second start-to-close, 5 attempts; preparation: 75 seconds, 3 attempts, inside the fixed 90-second deadline; invalid references are non-retryable.
+- **Workflow.** `RecordWorkflowRun` → `LoadExecution` → loop on the database state: prepare, await (resolver first, then the decision signal or the approval timer, at least one second), complete (durable timer until `dueAt` when still future). The signal only wakes the workflow; the resolver decides. If the safe failure cannot be recorded, the workflow fails with `ProjectionReconciliationRequired`; `make reconcile-execution` closes the projection once the recorded run is verifiably closed.
+- **Budgets.** Attempts are reserved in `rdv2_customer_service.attempts` before invocation with owner token and deadline; an unknown outcome stays spent; persisted results are reused. Model token/cost reservation is not implemented (the mock reports no usage).
+- **Effect.** One `rdv2_customer_service.followups` row per execution, bound to the approved revision and decision, created only after current authority (initiator and approver) is re-read and intersected with the recorded ceiling.
+- **Replay.** A real history recorded from the local engine is replayed in the unit suite (`capabilities/customer-service/adapters/temporal/testdata/`); SDK test-suite tests cover the faster race matrix.
+
 ## Sources
 
 - [Small self-hosted Temporal deployment](https://docs.temporal.io/self-hosted-guide/small-deployment)

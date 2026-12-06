@@ -28,8 +28,9 @@ The following are paths to create. This handoff currently contains specification
 | `apps/web/` | Next.js App Router, React/TypeScript UI and standalone Node image |
 | `apps/api/` | Go composition root, HTTP/MCP inbound adapters and health endpoints |
 | `apps/api/internal/httpgen/` | Generated OpenAPI Go wire DTOs and strict chi handler contracts |
-| `apps/worker/` | Go composition root, Temporal workflow registration and activity wiring |
-| `apps/dispatcher/` | Go outbox lease/delivery loop and process health |
+| `apps/worker/` | Go composition roots (RDV2-WS-P04): `cmd/worker` (Temporal workflow registration, activity wiring, `diagnose`, `reconcile`) and `cmd/dispatcher` (outbox lease/delivery loop); one image, process health on 127.0.0.1 |
+| `capabilities/customer-service/adapters/temporal/` | Workflow, activities and start/signal deliverer; the only production package importing the Temporal SDK besides `apps/worker` |
+| `internal/platform/outbox/` | Environment-scoped leased/fenced outbox store and dispatcher loop |
 | `capabilities/customer-service/public.go` | Approved public application interface/facade and exposed application types |
 | `capabilities/customer-service/domain/` | Pure domain rules and values |
 | `capabilities/customer-service/application/` | Use cases, application commands/results and policy orchestration |
@@ -55,7 +56,7 @@ The following are paths to create. This handoff currently contains specification
 | `ops/` | Bootstrap, access, build/deploy, verification, recovery and teardown scripts |
 | `tests/integration/` | Go integration tests for authorization, SQL, outbox and durable execution |
 | `tests/e2e/` | Browser acceptance journeys (Playwright), including the login helper the MCP suite drives |
-| `tests/mcp/` | Real MCP-client acceptance journey and negative matrix (Go, official SDK client, tag `mcp`; RDV2-WS-P03) |
+| `tests/mcp/` | Real MCP-client acceptance journey and negative matrix (Go, official SDK client, tag `mcp`; RDV2-WS-P03); with tag `workflows`, the P04 workflow suite (`make test-workflows`) |
 | `docs/`, `prompts/` | Technical documentation and implementation prompts in English |
 | `artifacts/evidence/` | Sanitized results; owner-facing narrative reports in pt-BR |
 | `artifacts/private/` | Ignored credentials, state and private exports |

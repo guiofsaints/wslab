@@ -10,8 +10,8 @@ The full requirements and sources are in [business context](../product/business-
 | --- | --- | --- | --- |
 | BUS-001 Domains | WS-01 | T04, T06, T08 | One follow-up; other domain journeys deferred. |
 | BUS-002 Conversation | WS-01 | T06, T08 | Request/approval UI; complete conversational experience deferred. |
-| BUS-003 Autonomy | AI-02, SEC-03 | T05 | Bounded agent plus mandatory human approval; configurable policies deferred. |
-| BUS-004 Orchestration | RUN-01, RUN-02, RUN-03 | T05, T08 | One durable journey; general orchestration deferred. |
+| BUS-003 Autonomy | AI-02, SEC-03 | T05 | Bounded agent plus mandatory human approval; configurable policies deferred. Local contribution RDV2-WS-P04 (P04-A08, A16..A18): web-only approval authority, durable attempt budgets and deadlines with the deterministic `mock` model; live AI-01/AI-02 remains open. |
+| BUS-004 Orchestration | RUN-01, RUN-02, RUN-03 | T05, T08 | One durable journey; general orchestration deferred. Local contribution RDV2-WS-P04 (WS-A05, RUN-01..03, SEC-03): Temporal-backed follow-up journey with outbox, approval wait, expiry, scheduled effect and crash/restart recovery, acceptance P04-A01..A24 in the [evidence index](../execution/evidence-index.md); remote RUN evidence and KEDA (SCL-01) remain P06-P08. |
 | BUS-005 Coexistence | WS-02, CON-01 | T04, T08 | Contracts only; CON-01 and live CRM connectors deferred. |
 | BUS-006 API/MCP | WS-02, MCP-01 | T04, T08 | One capability and verified client profile; broader catalog deferred. Local contribution RDV2-WS-P03 (WS-A02/A03/A04): `contacts_get` over a real authenticated MCP client profile, acceptance P03-A01..A16 in the [evidence index](../execution/evidence-index.md); remote MCP-01 evidence remains P06-P08. |
 | BUS-007 Personalization | AI-01, AI-02 | T05, T08 | Versioned agent definition; configurable builders/custom objects deferred. |

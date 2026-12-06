@@ -9,8 +9,11 @@
 # names artifacts/evidence/v0.1.0/RDV2-WS-P02/<env>/<step>.log or
 # .../repository/<file>. RDV2-WS-P03 (2026-12-06) added the official MCP Go
 # SDK and jsonschema-go; `check` for those names
-# artifacts/evidence/v0.1.0/RDV2-WS-P03/<env>/<step>.log. Components owned by
-# later prompts (Temporal, GenAI SDK, OpenTofu, GKE, Argo CD, KEDA, ESO, LGTM) are deliberately absent
+# artifacts/evidence/v0.1.0/RDV2-WS-P03/<env>/<step>.log. RDV2-WS-P04
+# (2026-12-06) added the Temporal server, admin-tools, Go SDK/API and the
+# engine's PostgreSQL 16; `check` for those names
+# artifacts/evidence/v0.1.0/RDV2-WS-P04/<env>/<step>.log. Components owned by
+# later prompts (GenAI SDK, OpenTofu, GKE, Argo CD, KEDA, ESO, LGTM) are deliberately absent
 # until those prompts pin them.
 schemaVersion: rdv2.versions/v1
 selected: "2026-12-06"
@@ -33,6 +36,8 @@ go_modules:
   - {name: github.com/MicahParks/jwkset, role: "JWK parsing for the bounded lazy JWKS cache (P02)", version: v0.12.0, url: "https://github.com/MicahParks/jwkset", check: 08-e2e}
   - {name: github.com/modelcontextprotocol/go-sdk (mcp, auth, oauthex), role: "MCP server (API adapter) and the real test client; protocol 2026-07-28, stateless Streamable HTTP, server/discover; OAuth Code+PKCE client handler (P03)", version: v1.9.0, url: "https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0", check: 09-mcp-client-and-matrix}
   - {name: github.com/google/jsonschema-go, role: "JSON Schema 2020-12 for the MCP tool schemas and contract checks (P03; same version the MCP SDK requires)", version: v0.4.3, url: "https://github.com/google/jsonschema-go", check: 09-mcp-client-and-matrix}
+  - {name: go.temporal.io/sdk, role: "Temporal Go SDK: client (dispatcher, worker, reconcile), worker, workflow/activity APIs, test suite and replayer (P04)", version: v1.52.0, url: "https://github.com/temporalio/sdk-go/releases/tag/v1.52.0", check: 12-workflows}
+  - {name: go.temporal.io/api, role: "Temporal API types (workflow description, service errors) required by the SDK (P04)", version: v1.64.3, url: "https://github.com/temporalio/api-go", check: 12-workflows}
   - {name: go.yaml.in/yaml/v3, role: strict record parsing, version: v3.0.6, url: "https://github.com/yaml/go-yaml", check: 03-check}
 web_packages:
   - {name: next, role: App Router web (standalone output), version: "16.5.0", url: "https://nextjs.org/docs/app/guides/self-hosting", check: 10-e2e-ready}
@@ -55,7 +60,10 @@ images:
   - {name: distroless static, role: API runtime base (nonroot), ref: "gcr.io/distroless/static-debian13:nonroot", digest: "sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5", check: 05-up}
   - {name: node, role: web build and runtime base, ref: "node:24.23.0-alpine3.23", digest: "sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35", check: 04-build}
   - {name: nginx-unprivileged, role: TLS entry, ref: "nginxinc/nginx-unprivileged:1.30.3-alpine3.23", digest: "sha256:b3f2436575bd5be7386518084d842dac414ab4962712afa31e99e0942a56e3b2", check: 08-smoke}
-  - {name: postgres, role: "local database (application and Keycloak databases, separate roles)", ref: "postgres:18.7-alpine3.23", digest: "sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5", check: 06-integration, note: "Keycloak 26.8 lists PostgreSQL 18.x as supported (checked P02); Temporal support re-checked in P04"}
+  - {name: postgres, role: "local database (application and Keycloak databases, separate roles)", ref: "postgres:18.7-alpine3.23", digest: "sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5", check: 06-integration, note: "Keycloak 26.8 lists PostgreSQL 18.x as supported (checked P02); Temporal's documented test range ends at PostgreSQL 16, so P04 gives the engine its own PostgreSQL 16.16 instead"}
+  - {name: postgres (engine), role: "per-environment Temporal persistence and visibility databases (P04)", ref: "postgres:16.16-alpine3.23", digest: "sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06", url: "https://docs.temporal.io/self-hosted-guide/visibility", check: 05-workflow-boundary}
+  - {name: temporal server, role: "per-environment workflow engine (frontend, history, matching, internal worker) (P04)", ref: "temporalio/server:1.32.2", digest: "sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670", url: "https://github.com/temporalio/temporal/releases/tag/v1.32.2", check: 12-workflows}
+  - {name: temporal admin-tools, role: "matching temporal-sql-tool schema job, namespace job and the scoped CLI for tests (P04)", ref: "temporalio/admin-tools:1.32.2", digest: "sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754", url: "https://github.com/temporalio/temporal/releases/tag/v1.32.2", check: 05-workflow-boundary}
   - {name: keycloak, role: "per-environment identity provider, persistent PostgreSQL storage, path /auth (P02)", ref: "keycloak/keycloak:26.8.2", digest: "sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3", url: "https://www.keycloak.org/server/hostname", check: 03-discovery-jwks}
   - {name: opentelemetry-collector-contrib, role: "local OTLP receiver fixture (debug + file exporters)", ref: "otel/opentelemetry-collector-contrib:0.166.0", digest: "sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f", check: 11-otel-propagation}
   - {name: sqlc, role: SQL code generator, ref: "sqlc/sqlc:1.31.1", digest: "sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537", check: 03-check}

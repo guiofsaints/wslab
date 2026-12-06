@@ -19,4 +19,11 @@
 - Identity: a new action needs a matching business scope only if MCP clients should be able to receive it; add it to the MCP client allowlist and the seed's optional scopes deliberately. Scopes never grant permission; memberships do.
 - Tests: adapter tests with fakes in `mcpapi`, then the live journey/negatives in `tests/mcp` (`make test-mcp ENV=<id>`), including HTTP parity and concealment for the new operation.
 
+**Durable command reference (RDV2-WS-P04):** `followups_request` / `POST /api/v1/followups`. Follow it when an operation must survive restarts or wait for a human:
+
+- Record the business row, the command identity (`requestId` + canonical request hash) and an `integration.outbox` row in one transaction; return `202` with the status resource. Replay with the same content returns the same resource; different content is `409`.
+- Keep the workflow in `adapters/temporal`: activities call the capability's worker facade, history holds references only, and deadlines/decisions are arbitrated by the database, never by the workflow clock alone.
+- Human approval stays a web-client action with its own grant; never add an MCP tool or scope for it.
+- Tests: transactions and races in `tests/integration`, workflow logic with the SDK test suite, live behavior in `tests/mcp` (`make test-mcp`) and `make test-workflows`.
+
 Do not expose raw table access, duplicate business logic in transport handlers, add a microservice solely for a new folder, or make approval available to the product agent.

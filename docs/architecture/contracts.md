@@ -173,6 +173,10 @@ The signal is a notification to load and validate the recorded decision, not pro
 
 The capability/runtime layer also exports an internal `ResolveDecisionOrExpire(ctx, executionID)` operation for the workflow activity. It atomically returns the accepted decision or establishes expiry according to the persisted deadline; it is not a public unauthenticated API.
 
+### Implemented in RDV2-WS-P04
+
+Contract `0.3.0` (`contracts/http/openapi.yaml`) adds `POST /api/v1/followups`, `GET /api/v1/executions/{executionId}` and `POST /api/v1/executions/{executionId}/decision`; the MCP profile (`contracts/mcp/profile.json`) adds `followups_request` and `executions_get`, each bound to one action, with canonical schemas and fixtures. Outbox rows are `workflow.start` (dedup `start:<execution>`) and `workflow.decision` (dedup `decision:<decision>`), payload version 1, at most 2,048 bytes, carrying only the execution reference (environment, tenant, execution, subject, request hash) and workflow identity. The workflow contract is `FollowupWorkflow@1` with signal `followup.decision.v1`; history carries references and step results only. See [ADR-0005 A4](adr/0005-shared-api-mcp-contracts.md) and [ADR-0006 A2](adr/0006-durable-workflow-and-outbox.md).
+
 ## Audit and usage contracts
 
 Audit records include tenant, actor, delegated agent/client, action, resource reference, execution, decision/proposal revision, timestamp, and outcome. Usage records include a stable event key, execution, provider/model, input/output units, attempt number, rate-table version, currency, estimated cost, provider request ID when available, and reconciliation status.

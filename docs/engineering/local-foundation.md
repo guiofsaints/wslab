@@ -128,6 +128,19 @@ make seed ENV=local-dev SEED_FOREIGN=1  # additionally the identity-only realm r
 
 Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export timeout and bounded retry, propagate W3C `traceparent`, report export failures as structured warnings and flush on SIGTERM within a bounded time. The API's loopback container healthcheck is excluded from tracing and access logs. Go logs are JSON with `trace_id`/`span_id`. No request bodies, headers, query strings, credentials or tenant data are recorded; the collector also deletes HTTP header attributes. Metric labels with branch/request/tenant IDs are not used.
 
+## Durable follow-up journey (P04)
+
+`make up` also starts the environment's workflow engine: its own PostgreSQL 16.16 (`temporal-postgres`), guarded role/database provisioning, the pinned schema job, the Temporal server (`temporal`, no published port), the namespace job (`rdv2-<env>`, 72-hour retention) and then `worker` and `dispatcher`. The engine, worker and dispatcher are on the internal `workflow` network; the API, web and entry are not. `make seed` applies the `p04-journey` grant set once.
+
+Demonstration (deterministic `mock` provider; the effect is an internal follow-up row, nothing is sent):
+
+1. Sign in at `https://localhost:8443` as `tenant-a-operator`, keep the fixture contact, set "Due in minutes" and press **Request follow-up**.
+2. The panel polls the execution: `requested` → `awaiting_approval` with the immutable proposal and its approval deadline (publication + 300 s).
+3. **Approve** (or **Reject**). Approved executions become `scheduled` and then `succeeded` at the due time with a follow-up ID; without a decision the execution ends `expired` after 300 s.
+4. Over MCP, a client with `followups:request executions:read` calls `followups_request` and polls `executions_get`; the decision is still made in the web.
+
+Inspection: `make logs ENV=<id> SERVICE=worker` (or `dispatcher`, `temporal`), `./ops/rdv2.sh compose run --rm --no-deps worker diagnose` (outbox backlog and open executions vs engine state), `./ops/rdv2.sh compose --profile tools run --rm --no-deps temporal-cli workflow describe -w rdv2:<env>:followup:<execution-id>`. Recovery of a closed run whose projection was not finalized: `make reconcile-execution ENV=<id> EXECUTION_ID=<uuid>` (refuses running, mismatched or unknown runs; idempotent).
+
 ## Checks
 
 | Command | What it proves |
@@ -138,8 +151,10 @@ Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export time
 | `make test-integration` | Migration lock contention, bounded lock wait, ownership rejection, readiness reasons; databases named `rdv2_it_<random>` are created and dropped by the tests |
 | `make test-entry` | The built entry image in front of an echo upstream (separate Compose project `rdv2-entrytest`, no published port): forged `Forwarded`/`X-Forwarded-*`/`X-Real-IP` are replaced or removed and `traceparent` passes on every location |
 | `make test-e2e` | Chrome (Playwright channel `chrome`) loads the page with certificate verification on; a negative control proves a name outside the SANs is rejected |
+| `make test-mcp` | Real MCP client journeys (P03 profile) including the P04 follow-up journey through the live engine |
+| `make test-workflows` | P04 workflow suite against the selected environment: worker replacement, engine restart, database outage + reconciliation, redelivery, real 300-second expiry, history replay, sentinel scan, isolation probe (`RDV2_PEER_PROJECT=<project>` adds the cross-environment probe). It stops and restarts services of that environment only; about 8 minutes |
 
-`ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including the entry header check, database outage, collector outage, port guard, restart persistence and unsupported-principal rejection, and writes sanitized evidence to `${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P01}/<env-id>/`. Each scenario returns nonzero on a failed operation or assertion and still restores what it stopped. `ops/evidence/p01-evidence.sh <env-id> --self-test` injects failures (TLS transport error, unexpected status, unrelated failure of the other environment, failed restart operation, changed persisted snapshot) and passes only when each one is detected.
+`ops/evidence/p04-evidence.sh <env-id> [--self-test]` records the P04 procedure (retained upgrade or fresh start, workflow boundary, all regression suites, workflow suite, `down` preservation, redaction). `ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including the entry header check, database outage, collector outage, port guard, restart persistence and unsupported-principal rejection, and writes sanitized evidence to `${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P01}/<env-id>/`. Each scenario returns nonzero on a failed operation or assertion and still restores what it stopped. `ops/evidence/p01-evidence.sh <env-id> --self-test` injects failures (TLS transport error, unexpected status, unrelated failure of the other environment, failed restart operation, changed persisted snapshot) and passes only when each one is detected.
 
 ## Extension path
 
@@ -165,7 +180,7 @@ Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export time
 
 `make down` keeps everything below. Removing any of it is a deliberate manual step:
 
-- Docker volumes `rdv2-<env-id>_pgdata`, images `rdv2-{api,web,entry}:<release>`, build cache.
+- Docker volumes `rdv2-<env-id>_pgdata` and `rdv2-<env-id>_temporaldata`, images `rdv2-{api,web,entry,worker}:<release>`, build cache.
 - `artifacts/private/` (CA, leaf, secrets, instance records, collector output, screenshots, build records).
 - Trust-store entries added by `make trust`: the scoped, identity-checked `CAROOT=artifacts/private/ca … -uninstall` in [Trust the local CA](#trust-the-local-ca), never a bare `mkcert -uninstall`.
 - `node_modules/`, `apps/web/.next/`, `tests/e2e/test-results/`.

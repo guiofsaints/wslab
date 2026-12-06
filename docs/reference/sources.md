@@ -91,6 +91,9 @@ See [business context](../product/business-context.md) and [open decisions](../d
 | TECH-35 | [Dapr Workflow](https://docs.dapr.io/developing-applications/building-blocks/workflow/) | Valid alternative engine considered, not selected for this study |
 | TECH-36 | [CloudNativePG Barman plugin](https://cloudnative-pg.io/plugin-barman-cloud/docs/intro/) | Later self-hosted data-reliability option, not the study's logical restore |
 | TECH-37 | [Temporal Go workflow execution](https://docs.temporal.io/develop/go/temporal-client) | Explicit workflow start, running-conflict and closed-ID reuse behavior |
+| TECH-P04-1 | [Temporal v1.32.2 release](https://github.com/temporalio/temporal/releases/tag/v1.32.2) | Pinned server and matching admin-tools (RDV2-WS-P04) |
+| TECH-P04-2 | [Temporal Go SDK v1.52.0](https://github.com/temporalio/sdk-go/releases/tag/v1.52.0) | Pinned SDK: start options, replayer, test suite |
+| TECH-P04-3 | [Temporal persistence and visibility on PostgreSQL](https://docs.temporal.io/self-hosted-guide/visibility) | PostgreSQL versions documented for persistence/visibility; reason for the separate 16.16 engine database |
 | TECH-38 | [Go Modules](https://go.dev/doc/modules/managing-dependencies) | Native Go dependency management alongside pnpm |
 | TECH-39 | [pnpm workspaces](https://pnpm.io/workspaces) | Web/tooling workspace configuration |
 | TECH-40 | [Next self-hosting](https://nextjs.org/docs/app/guides/self-hosting) | Node runtime, reverse proxy, streaming and configuration |

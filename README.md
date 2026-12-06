@@ -6,7 +6,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 | --- | --- |
 | Repository | <https://github.com/guiofsaints/rdv2-lab> (immutable key `github:1485075807`) |
 | Go module | `github.com/guiofsaints/rdv2-lab` |
-| Current increment | `RDV2-WS-P02` — identity, authorization and the first reference capability, `implemented` locally 2026-12-06, not yet `verified` (remote enforcement and the `govulncheck` sub-check are pending; see [status](docs/execution/status.md)). `RDV2-WS-P01` `verified` 2026-12-05 ([P02 prompt](prompts/RDV2-WS-P02.md), [P01 prompt](prompts/RDV2-WS-P01.md), [evidence](docs/execution/evidence-index.md)) |
+| Current increment | `RDV2-WS-P04` — durable reference journey (request → immutable proposal → human approval/rejection/expiry → scheduled internal follow-up), `implemented` and verified locally on 2026-12-06 with the deterministic `mock` model, pending owner review and integration. P01–P03 are `verified` and integrated into `main`. |
 | Runtime | Local Docker Compose only. No GCP, registry, deployment or model inference exists yet. |
 | Entry | `https://localhost:8443` (one selected environment at a time) |
 
@@ -26,6 +26,12 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 - The first reference capability, `capabilities/customer-service`, with one shared `GetContact` operation behind `GET /api/v1/contacts/{contactId}`, plus `GET /api/v1/me` and the public `GET /api/v1/auth/config` (contract 0.2.0).
 - Browser sign-in with keycloak-js (tokens in memory only) and a contact read on the status page; `make seed` for the synthetic identities and data.
 - A real MCP endpoint at `https://localhost:8443/mcp` (RDV2-WS-P03): the read-only tool `contacts_get` over the same capability, official MCP Go SDK 1.9.0 (protocol `2026-07-28`), OAuth Authorization Code + PKCE with the pre-registered client `rdv2-mcp-cli-<env>`, protected-resource metadata and an RFC 8414 alias; canonical contract in [`contracts/mcp/`](contracts/mcp/README.md).
+
+## What P04 adds
+
+- A durable follow-up journey on the `customer-service` capability: `POST /api/v1/followups`, `GET /api/v1/executions/{executionId}`, `POST /api/v1/executions/{executionId}/decision` (contract `0.3.0`) and the MCP tools `followups_request` / `executions_get`. The deterministic `mock-followup@1` provider prepares one immutable proposal; only a human in the web app approves or rejects within 300 seconds; an approved execution creates one internal follow-up at its due time. No live model and nothing is sent outside the platform.
+- An environment-owned workflow engine: Temporal Server 1.32.2 with its own PostgreSQL 16.16 on internal networks, the `worker` and the leased/fenced outbox `dispatcher`.
+- `make test-workflows ENV=<id>`, `make reconcile-execution ENV=<id> EXECUTION_ID=<uuid>` and `ops/evidence/p04-evidence.sh`. See [the local guide](docs/engineering/local-foundation.md#durable-follow-up-journey-p04).
 
 ## Prerequisites
 

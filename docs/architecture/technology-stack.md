@@ -38,6 +38,8 @@ Keep Node for Next.js and permitted tooling. Existing `ops/*.ts` scripts can rem
 | Initial live model | Google Gen AI Go SDK against the supported Google Cloud model endpoint | Provider adapter behind a model port, workload identity/ADC, exact supported model selected at preflight |
 | Test model | Deterministic in-process adapter | Repeatable tests, clearly distinguished from real model evidence |
 
+Implemented locally in RDV2-WS-P04: Temporal Server `1.32.2` with Go SDK `v1.52.0` on a separate per-environment PostgreSQL `16.16` (the application PostgreSQL `18.7` is outside Temporal's documented test range and is not used by the engine), the outbox dispatcher and the deterministic test model only; see [ADR-0006 A2](adr/0006-durable-workflow-and-outbox.md) and [versions](../../config/versions.lock.yaml).
+
 Temporal controls durable sequencing; model, database and network calls run in activities. The harness controls model/tool permissions, budgets and the proposal boundary. These roles must not become two competing workflow engines.
 
 Generated database rows and HTTP DTOs remain adapter types. Map them to application commands/results. Use explicit constructors for dependency injection; do not add Fx/Dig or a generic repository framework for the reference capability.

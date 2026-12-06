@@ -74,6 +74,10 @@ Persist the initiating subject, tenant, delegated action upper bound, execution,
 
 Never place bearer/refresh tokens, provider keys or full documents in workflow inputs, signals, logs or traces. The model cannot approve its proposal, mint authorization context, access arbitrary URLs or execute shell commands.
 
+### Implemented in RDV2-WS-P04
+
+The delegation recorded at acceptance holds the requester's actions and record scope (`delegated_actions`, `delegated_record_scope`). The preparation contact read uses that delegation intersected with the agent's tool allowlist, and its record scope can only narrow the current one. Before the effect, the initiator's and approver's current memberships are re-read and intersected with the recorded ceiling; a revocation blocks the effect (`authority_revoked`). Decisions are accepted only from the browser client `rdv2-web-<env>` by a subject holding `followups:approve`; MCP has no decision tool or scope. See [ADR-0004 A4](adr/0004-local-tls-and-identity.md).
+
 ## Infrastructure controls proportional to the study
 
 Use private nodes and private application services, workload identity, scoped Secret Manager access, a read-only Git deploy key for Argo CD, bounded resource requests/limits, non-root application images, and basic network policies. Validate required metadata/DNS/egress paths after enforcing policy.
