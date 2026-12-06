@@ -94,7 +94,11 @@ migrations_ok() {
   local b a v
   b="$(sed -n 's/^migrations //p' "$1")"; a="$(sed -n 's/^migrations //p' "$2")"
   [[ -n "$b" && -n "$a" && "$a" == "$b,"* ]] || return 1
-  for v in $(tr ',' ' ' <<<"${a#"$b,"}"); do in_list "$v" "$ADD_MIGRATIONS" || return 1; done
+  local last="${b##*,}"
+  for v in $(tr ',' ' ' <<<"${a#"$b,"}"); do
+    in_list "$v" "$ADD_MIGRATIONS" && ((v > last)) || return 1 # distinct and increasing
+    last="$v"
+  done
 }
 
 # scopes_ok <client> <before> <after>: the client's scope set only gains
@@ -115,7 +119,7 @@ changes() { diff "$1" "$2" || true; }
 # actions_added <before> <after>: the membership change is itemized by
 # row-level lines in both snapshots and consists of additions only.
 actions_added() {
-  grep -q '^snapshot-format p04c$' "$1" || return 1
+  grep -q '^snapshot-format p04d$' "$1" || return 1
   changes "$1" "$2" | grep -q '^> action ' && ! changes "$1" "$2" | grep -q '^< action '
 }
 
@@ -125,7 +129,7 @@ actions_added() {
 # itemize is unexpected.
 unexpected() {
   local before="$1" after="$2" line t f
-  if ! grep -q '^snapshot-format p04c$' "$before"; then
+  if ! grep -q '^snapshot-format p04d$' "$before"; then
     f="$(mktemp)"; grep -vE '^(snapshot-format|action|constraint) ' "$after" >"$f"; after="$f"
   fi
   changes "$before" "$after" | grep -E '^[<>]' | while IFS= read -r line; do
@@ -153,7 +157,7 @@ unexpected() {
 # effective decision-binding keys.
 snapshot() {
   local users
-  echo "snapshot-format p04c"
+  echo "snapshot-format p04d"
   ops/evidence/p03-snapshot.sh "$ENV_ID" || return 1
   users="$(./ops/rdv2.sh compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -F ' ' -d rdv2_identity -c \
     "select u.id, u.username from user_entity u join realm r on r.id = u.realm_id where r.name = 'rdv2-$ENV_ID'")" || return 1
@@ -287,37 +291,49 @@ diagnose() {
 }
 
 # `down` preserves data and history: a completed execution is still found in
-# the application database and in the engine after down + up, and every
-# execution that was terminal before down (by the database clock) keeps its
-# state, version, events and effect. Open executions may legitimately move
-# (a real expiry) while the environment restarts, so they are not compared.
+# the application database and in the engine after down + up; every
+# execution and outbox command recorded before down still exists; and every
+# execution that was terminal before down keeps its state, version, events
+# and effect. Open executions may legitimately move (a real expiry) while the
+# environment restarts, so their state is not compared. The compared sets are
+# the IDs read before down, so a transition committing meanwhile cannot make
+# the two readings differ.
 down_preserves() {
-  local id wid run cutoff before after
+  local id wid run terminal executions outbox before after
   read -r id wid run < <(dc exec -T postgres psql -U postgres -d rdv2_app -XAtc \
     "select execution_id || ' ' || workflow_id || ' ' || workflow_run_id from rdv2_customer_service.executions where state = 'succeeded' order by updated_at desc limit 1" | tr -d '\r')
   [[ -n "$id" ]] || { echo "FAIL: no succeeded execution"; return 1; }
-  cutoff="$(dc exec -T postgres psql -U postgres -d rdv2_app -XAtc "select now()" | tr -d '\r')"
-  [[ -n "$cutoff" ]] || { echo "FAIL: no database clock"; return 1; }
+  ids() { # ids <table> <column> [where]: SQL list of quoted IDs ('' when none)
+    dc exec -T postgres psql -U postgres -d rdv2_app -v ON_ERROR_STOP=1 -XAtc \
+      "select coalesce(string_agg(quote_literal($2::text), ',' order by $2), ) from $1 ${3:-}" | tr -d '\r'
+  }
+  terminal="$(ids rdv2_customer_service.executions execution_id "where state in ('succeeded', 'rejected', 'expired', 'failed')")"
+  executions="$(ids rdv2_customer_service.executions execution_id)"
+  outbox="$(ids integration.outbox id)"
+  [[ -n "$terminal" && -n "$executions" && -n "$outbox" ]] || { echo "FAIL: could not read the recorded IDs"; return 1; }
   app_state() {
     dc exec -T postgres psql -U postgres -d rdv2_app -XAtc "select 'execution ' || execution_id || ' state=' || state || ' version=' || state_version ||
       ' effects=' || (select count(*) from rdv2_customer_service.followups f where f.execution_id = e.execution_id) ||
       ' events=' || (select count(*) from rdv2_customer_service.execution_events v where v.execution_id = e.execution_id)
       from rdv2_customer_service.executions e where execution_id = '$id';
-      select 'terminal before $cutoff: executions=' || count(*) || ' effects=' || coalesce(sum(x.effects), 0) || ' events=' || coalesce(sum(x.events), 0) ||
+      select 'recorded before down still present: executions=' ||
+        (select count(*) from rdv2_customer_service.executions where execution_id::text in ($executions)) ||
+        ' outbox=' || (select count(*) from integration.outbox where id::text in ($outbox));
+      select 'terminal before down: executions=' || count(*) || ' effects=' || coalesce(sum(x.effects), 0) || ' events=' || coalesce(sum(x.events), 0) ||
         ' md5=' || coalesce(md5(string_agg(x.execution_id || ':' || x.state || ':' || x.state_version || ':' || x.effects || ':' || x.events, '|' order by x.execution_id)), '-')
       from (select e.execution_id::text, e.state, e.state_version,
           (select count(*) from rdv2_customer_service.followups f where f.execution_id = e.execution_id) effects,
           (select count(*) from rdv2_customer_service.execution_events v where v.execution_id = e.execution_id) events
         from rdv2_customer_service.executions e
-        where e.state in ('succeeded', 'rejected', 'expired', 'failed') and e.updated_at <= '$cutoff'::timestamptz) x" | tr -d '\r'
+        where e.execution_id::text in ($terminal)) x" | tr -d '\r'
   }
   before="$(app_state)"; echo "before down: $before"
   make down || return 1
   docker volume ls -q --filter "label=com.docker.compose.project=$(grep '^COMPOSE_PROJECT_NAME=' "$PRIV/environments/$ENV_ID/compose.env" | cut -d= -f2)" | sort
   make up >/dev/null || return 1
   after="$(app_state)"; echo "after up:    $after"
-  same_state "$before" "$after" || { echo "FAIL: terminal application state, events or effects changed across down/up"; return 1; }
-  echo "PASS: every execution terminal before down keeps its state, version, events and effect across down/up"
+  same_state "$before" "$after" || { echo "FAIL: recorded executions/commands or terminal state, events or effects changed across down/up"; return 1; }
+  echo "PASS: every execution and command recorded before down is still present, and every terminal execution keeps its state, version, events and effect across down/up"
   dc --profile tools run --rm --no-deps -T temporal-cli workflow describe -w "$wid" -r "$run" -o json 2>/dev/null |
     jq -r '"engine history after down/up: " + .workflowExecutionInfo.status' | tee "$SCRATCH/eng"
   grep -q COMPLETED "$SCRATCH/eng" || { echo "FAIL: engine history lost"; return 1; }
@@ -366,7 +382,7 @@ if [[ "${2:-}" == "--self-test" ]]; then
   # undocumented additions do not.
   TA=0a000000-0000-4000-8000-00000000000a
   base() {
-    printf '%s\n' 'snapshot-format p04c' 'app rdv2_tenancy.membership_actions rows=2 md5=m1' 'app public.goose_db_version rows=3 md5=g1' \
+    printf '%s\n' 'snapshot-format p04d' 'app rdv2_tenancy.membership_actions rows=2 md5=m1' 'app public.goose_db_version rows=3 md5=g1' \
       'migrations 1,2,3' "action $TA tenant-a-operator contacts:read" "action $TA tenant-a-viewer contacts:read" \
       'constraint rdv2_customer_service.followups followups_decision_id_fkey FOREIGN KEY (decision_id) valid=true' \
       'kc client-scopes rdv2-e rdv2-mcp-cli-e contacts:read(optional),email(default)' 'kc client-scopes rdv2-e rdv2-web-e email(default)'
@@ -386,6 +402,7 @@ if [[ "${2:-}" == "--self-test" ]]; then
   expect_filter fail "replaced migration record" 's/^migrations 1,2,3$/migrations 1,2,4/'
   expect_filter fail "undocumented migration" 's/^migrations 1,2,3$/migrations 1,2,3,5/'
   expect_filter fail "renumbered last migration" 's/^migrations 1,2,3$/migrations 1,2,34/'
+  expect_filter fail "repeated documented migration" 's/^migrations 1,2,3$/migrations 1,2,3,4,4/; s/rows=3 md5=g1/rows=5 md5=g2/'
   expect_filter fail "migration table changed without a new migration" 's/rows=3 md5=g1/rows=3 md5=g9/'
   expect_filter fail "removed membership action" "/^action $TA tenant-a-viewer contacts:read\$/d; s/rows=2 md5=m1/rows=1 md5=m2/"
   expect_filter fail "undocumented membership action" "s/rows=2 md5=m1/rows=3 md5=m2/; \$a action $TA tenant-a-operator contacts:delete"
@@ -415,7 +432,7 @@ if [[ "${2:-}" == "--self-test" ]]; then
   same_state "execution x state=succeeded effects=1" "execution x state=succeeded effects=1" || { echo "self-test FAIL: equal state failed"; exit 1; }
   FREEZE="changed"
   ( step after-change true ) >/dev/null; [[ $? == 98 ]] || { echo "self-test FAIL: a changed source did not end the attempt"; exit 1; }
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (20 cases); absent and failed snapshots differ; down/up state and the source freeze are asserted"
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); absent and failed snapshots differ; down/up state and the source freeze are asserted"
   exit 0
 fi
 
