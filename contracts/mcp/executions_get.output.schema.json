@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "executionId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 36
+    },
+    "environmentId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,61}[a-z0-9]$"
+    },
+    "contactId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 36
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "running",
+        "awaiting_approval",
+        "scheduled",
+        "succeeded",
+        "rejected",
+        "expired",
+        "failed"
+      ]
+    },
+    "errorCode": {
+      "type": "string",
+      "enum": [
+        "budget_exhausted",
+        "preparation_expired",
+        "preparation_failed",
+        "authority_revoked",
+        "start_delivery_failed",
+        "completion_failed",
+        "workflow_finalization_failed"
+      ]
+    },
+    "dueAt": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "proposal": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Immutable synthetic follow-up text produced by the deterministic provider."
+        },
+        "contentHash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "maxLength": 71
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "approvalExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40,
+          "description": "Publication time plus 300 seconds (database clock), fixed once."
+        }
+      },
+      "required": ["revision", "content", "contentHash", "createdAt", "approvalExpiresAt"],
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": ["approve", "reject"]
+        },
+        "proposalRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": ["decision", "proposalRevision", "decidedAt"],
+      "additionalProperties": false
+    },
+    "allowedActions": {
+      "type": "array",
+      "maxItems": 2,
+      "description": "Decisions the caller may submit now; empty when none.",
+      "items": {
+        "type": "string",
+        "enum": ["approve", "reject"]
+      }
+    },
+    "followupId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 36
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "definition": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Versioned agent definition captured at acceptance, for example `followup-assistant@1`."
+        },
+        "modelMode": {
+          "type": "string",
+          "enum": ["mock"]
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Versioned deterministic provider, for example `mock-followup@1`."
+        }
+      },
+      "required": ["definition", "modelMode", "provider"],
+      "additionalProperties": false
+    },
+    "workflowVersion": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "traceId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "maxLength": 32,
+      "description": "W3C trace ID of the accepting request, for correlation only."
+    }
+  },
+  "required": [
+    "executionId",
+    "environmentId",
+    "contactId",
+    "state",
+    "dueAt",
+    "createdAt",
+    "allowedActions",
+    "agent",
+    "workflowVersion"
+  ],
+  "additionalProperties": false
+}

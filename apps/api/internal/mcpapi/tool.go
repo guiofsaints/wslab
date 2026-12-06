@@ -100,7 +100,7 @@ func (a *Adapter) middleware(next mcp.MethodHandler) mcp.MethodHandler {
 		tool := ""
 		if p, ok := req.GetParams().(*mcp.CallToolParamsRaw); ok {
 			tool = "unknown"
-			if p.Name == contracts.ToolContactsGet {
+			if _, known := contracts.ToolPolicy[p.Name]; known {
 				tool = p.Name
 			}
 		}
@@ -144,23 +144,24 @@ func (a *Adapter) middleware(next mcp.MethodHandler) mcp.MethodHandler {
 	}
 }
 
-// filterTools returns a copy of the list holding contacts_get only when the
-// caller's current authority resolves to a membership with contacts:read.
-// No selection, several memberships without a selector, an unauthorized
-// selector or no read action all yield an empty list; a store failure is a
-// protocol error, never an empty success. The tool is still re-authorized
-// on every call: hiding it is not access control.
+// filterTools returns a copy of the list holding only the tools whose
+// pinned actions the caller's current authority resolves to (followups_request
+// also needs contacts:read, as the capability does). No selection, several
+// memberships without a selector or an unauthorized selector yield an empty
+// list; a store failure is a protocol error, never an empty success. Every
+// tool is still re-authorized on each call: hiding it is not access control.
 func (a *Adapter) filterTools(ctx context.Context, res mcp.Result) (mcp.Result, string, error) {
 	lr, ok := res.(*mcp.ListToolsResult)
 	inv, ok2 := invocationFrom(ctx)
 	if !ok || !ok2 {
 		return nil, "internal_error", errInternal
 	}
-	visible := false
+	var m authz.Membership
+	resolved := false
 	m, err := a.deps.Authority.Resolve(ctx, inv.ac)
 	switch {
 	case err == nil:
-		visible = m.Has(authz.ActionContactsRead)
+		resolved = true
 	case errors.Is(err, authz.ErrNoTenant), errors.Is(err, authz.ErrTenantSelectionRequired):
 	default:
 		a.deps.Logger.ErrorContext(ctx, "dependency error", "operation", "mcp.tools/list", "error_kind", errorKind(err))
@@ -168,14 +169,17 @@ func (a *Adapter) filterTools(ctx context.Context, res mcp.Result) (mcp.Result, 
 	}
 	out := *lr
 	out.Tools = []*mcp.Tool{}
-	if visible {
-		for _, t := range lr.Tools {
-			if t.Name == contracts.ToolContactsGet {
-				out.Tools = append(out.Tools, t)
-			}
+	for _, t := range lr.Tools {
+		pol, known := contracts.ToolPolicy[t.Name]
+		if !resolved || !known || !m.Has(pol.Action) {
+			continue
 		}
+		if t.Name == contracts.ToolFollowupsRequest && !m.Has(authz.ActionContactsRead) {
+			continue
+		}
+		out.Tools = append(out.Tools, t)
 	}
-	if visible {
+	if len(out.Tools) > 0 {
 		return &out, "listed", nil
 	}
 	return &out, "filtered", nil

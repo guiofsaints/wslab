@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	followupassistant "github.com/guiofsaints/rdv2-lab/agents/followup-assistant"
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/config"
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi"
 	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
@@ -141,8 +142,16 @@ func run() error {
 		return err
 	}
 	authority := authz.Authority{Source: database.Memberships{Pool: pool}}
-	// One capability instance serves every inbound adapter.
-	contacts := customerservice.New(authority, postgres.Contacts{Pool: pool})
+	agent, err := followupassistant.Load()
+	if err != nil {
+		return err
+	}
+	// One capability instance serves every inbound adapter. The API never
+	// invokes the model: preparation runs only in the trusted worker.
+	contacts := customerservice.NewWithJourney(authority, postgres.Contacts{Pool: pool}, customerservice.Journey{
+		Store: postgres.Followups{Pool: pool}, EnvironmentID: cfg.Env.ID, ApproverClientID: id.BrowserClientID,
+		AgentDefinition: agent.Ref(), PromptVersion: agent.PromptVersion, Provider: agent.Provider, WorkflowVersion: agent.Workflow,
+	})
 	// RDV2-WS-P03: MCP tokens are a separate profile: the MCP resource as
 	// audience and the environment's MCP client, from the same issuer/JWKS.
 	mcpVerifier, err := identity.NewVerifier(identity.VerifierConfig{
@@ -167,9 +176,11 @@ func run() error {
 		Issuer:       id.Issuer,
 		Realm:        id.Realm,
 		ClientID:     id.MCPClientID,
-		// The MCP client may exercise at most the contact read actions; the
-		// token's scopes and current memberships narrow this on every call.
-		ClientActions:     []string{authz.ActionContactsRead, authz.ActionContactsReadSensitive},
+		// The MCP client may exercise at most the contact read actions and
+		// the P04 request/read actions (never followups:approve); the token's
+		// scopes and current memberships narrow this on every call.
+		ClientActions: []string{authz.ActionContactsRead, authz.ActionContactsReadSensitive,
+			authz.ActionFollowupsRequest, authz.ActionExecutionsRead},
 		IssuerMetadataURL: strings.TrimSuffix(id.JWKSConnection, "/protocol/openid-connect/certs") + "/.well-known/openid-configuration",
 		MetadataClient:    metadataClient,
 		ServerVersion:     cfg.Build.ReleaseID,
@@ -190,10 +201,11 @@ func run() error {
 			},
 			Memberships: authority,
 			Contacts:    contacts,
-			// The browser client may exercise at most the contact read actions;
-			// tenant grants are intersected with this bound on every call.
-			UpperBounds: map[string][]string{id.BrowserClientID: {authz.ActionContactsRead, authz.ActionContactsReadSensitive}},
-			Logger:      logger,
+			// The browser client's action ceiling; tenant grants are
+			// intersected with this bound on every call.
+			UpperBounds: map[string][]string{id.BrowserClientID: {authz.ActionContactsRead, authz.ActionContactsReadSensitive,
+				authz.ActionFollowupsRequest, authz.ActionExecutionsRead, authz.ActionFollowupsApprove}},
+			Logger: logger,
 		},
 		Version: httpgen.VersionInfo{
 			Component:           component,

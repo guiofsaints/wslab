@@ -8,12 +8,19 @@
       "enum": [
         "action_forbidden",
         "contact_not_found",
+        "due_at_out_of_range",
+        "execution_not_found",
+        "idempotency_conflict",
         "internal_error",
         "invalid_request",
+        "service_unavailable",
         "tenant_selection_required"
       ]
     },
-    "message": { "type": "string", "maxLength": 64 }
+    "message": {
+      "type": "string",
+      "maxLength": 64
+    }
   },
   "required": ["code", "message"],
   "additionalProperties": false

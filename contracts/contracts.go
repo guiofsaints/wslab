@@ -56,6 +56,7 @@ type Profile struct {
 		CacheScope string `json:"cacheScope"`
 	} `json:"cache"`
 	Tools map[string]struct {
+		Action      string            `json:"action"`
 		Input       string            `json:"input"`
 		Output      string            `json:"output"`
 		Error       string            `json:"error"`

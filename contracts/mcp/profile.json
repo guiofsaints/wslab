@@ -1,6 +1,6 @@
 {
   "profile": "rdv2-mcp/1",
-  "description": "RDV2-WS-P03 MCP profile. Pinned values are enforced by contracts/contract_test.go, apps/api/internal/mcpapi and tests/mcp.",
+  "description": "RDV2 MCP profile (P03, extended by RDV2-WS-P04 with followups_request and executions_get). Pinned values are enforced by contracts/check.go, apps/api/internal/mcpapi and tests/mcp.",
   "protocolVersion": "2026-07-28",
   "transport": "streamable-http",
   "stateless": true,
@@ -19,15 +19,22 @@
     "client": "rdv2-mcp-cli-<env> (public, pre-registered)",
     "redirectUri": "http://127.0.0.1:8765/oauth/callback",
     "requiredScopes": ["contacts:read"],
-    "optionalScopes": ["contacts:read-sensitive"],
+    "optionalScopes": ["contacts:read-sensitive", "followups:request", "executions:read"],
     "audience": "https://localhost:8443/mcp"
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "limits": { "maxRequestBytes": 65536, "maxResultBytes": 16384 },
-  "cache": { "ttlMs": 0, "cacheScope": "private" },
+  "limits": {
+    "maxRequestBytes": 65536,
+    "maxResultBytes": 16384
+  },
+  "cache": {
+    "ttlMs": 0,
+    "cacheScope": "private"
+  },
   "tools": {
     "contacts_get": {
       "capability": "customer-service GetContact (public facade)",
+      "action": "contacts:read",
       "input": "contacts_get.input.schema.json",
       "output": "contacts_get.output.schema.json",
       "error": "tool-error.schema.json",
@@ -42,13 +49,53 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    "followups_request": {
+      "capability": "customer-service RequestFollowup (public facade)",
+      "action": "followups:request",
+      "input": "followups_request.input.schema.json",
+      "output": "followups_request.output.schema.json",
+      "error": "tool-error.schema.json",
+      "mapping": {
+        "/input": "contracts/http/openapi.yaml#/components/schemas/FollowupRequest",
+        "/": "contracts/http/openapi.yaml#/components/schemas/ExecutionAccepted"
+      },
+      "tenantSelector": "X-Rdv2-Tenant request header (contracts/http/openapi.yaml#/components/parameters/TenantSelector), never a tool argument",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "executions_get": {
+      "capability": "customer-service GetExecution (public facade)",
+      "action": "executions:read",
+      "input": "executions_get.input.schema.json",
+      "output": "executions_get.output.schema.json",
+      "error": "tool-error.schema.json",
+      "mapping": {
+        "/properties/executionId": "contracts/http/openapi.yaml#/components/schemas/Uuid",
+        "/": "contracts/http/openapi.yaml#/components/schemas/ExecutionView"
+      },
+      "tenantSelector": "X-Rdv2-Tenant request header (contracts/http/openapi.yaml#/components/parameters/TenantSelector), never a tool argument",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   },
   "errors": {
     "action_forbidden": "Action not permitted",
     "contact_not_found": "Contact not found",
+    "due_at_out_of_range": "Due time is outside the accepted window",
+    "execution_not_found": "Execution not found",
+    "idempotency_conflict": "Request identifier already used with different content",
     "internal_error": "Internal error",
     "invalid_request": "Invalid request",
+    "service_unavailable": "Service temporarily unavailable",
     "tenant_selection_required": "Tenant selection required"
   }
 }

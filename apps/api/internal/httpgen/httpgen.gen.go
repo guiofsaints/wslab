@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
@@ -23,6 +24,9 @@ import (
 const (
 	ContactsRead          Action = "contacts:read"
 	ContactsReadSensitive Action = "contacts:read-sensitive"
+	ExecutionsRead        Action = "executions:read"
+	FollowupsApprove      Action = "followups:approve"
+	FollowupsRequest      Action = "followups:request"
 )
 
 // Valid indicates whether the value is a known member of the Action enum.
@@ -31,6 +35,114 @@ func (e Action) Valid() bool {
 	case ContactsRead:
 		return true
 	case ContactsReadSensitive:
+		return true
+	case ExecutionsRead:
+		return true
+	case FollowupsApprove:
+		return true
+	case FollowupsRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AgentInfoModelMode.
+const (
+	Mock AgentInfoModelMode = "mock"
+)
+
+// Valid indicates whether the value is a known member of the AgentInfoModelMode enum.
+func (e AgentInfoModelMode) Valid() bool {
+	switch e {
+	case Mock:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Decision.
+const (
+	Approve Decision = "approve"
+	Reject  Decision = "reject"
+)
+
+// Valid indicates whether the value is a known member of the Decision enum.
+func (e Decision) Valid() bool {
+	switch e {
+	case Approve:
+		return true
+	case Reject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExecutionErrorCode.
+const (
+	AuthorityRevoked           ExecutionErrorCode = "authority_revoked"
+	BudgetExhausted            ExecutionErrorCode = "budget_exhausted"
+	CompletionFailed           ExecutionErrorCode = "completion_failed"
+	PreparationExpired         ExecutionErrorCode = "preparation_expired"
+	PreparationFailed          ExecutionErrorCode = "preparation_failed"
+	StartDeliveryFailed        ExecutionErrorCode = "start_delivery_failed"
+	WorkflowFinalizationFailed ExecutionErrorCode = "workflow_finalization_failed"
+)
+
+// Valid indicates whether the value is a known member of the ExecutionErrorCode enum.
+func (e ExecutionErrorCode) Valid() bool {
+	switch e {
+	case AuthorityRevoked:
+		return true
+	case BudgetExhausted:
+		return true
+	case CompletionFailed:
+		return true
+	case PreparationExpired:
+		return true
+	case PreparationFailed:
+		return true
+	case StartDeliveryFailed:
+		return true
+	case WorkflowFinalizationFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExecutionState.
+const (
+	AwaitingApproval ExecutionState = "awaiting_approval"
+	Expired          ExecutionState = "expired"
+	Failed           ExecutionState = "failed"
+	Rejected         ExecutionState = "rejected"
+	Requested        ExecutionState = "requested"
+	Running          ExecutionState = "running"
+	Scheduled        ExecutionState = "scheduled"
+	Succeeded        ExecutionState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ExecutionState enum.
+func (e ExecutionState) Valid() bool {
+	switch e {
+	case AwaitingApproval:
+		return true
+	case Expired:
+		return true
+	case Failed:
+		return true
+	case Rejected:
+		return true
+	case Requested:
+		return true
+	case Running:
+		return true
+	case Scheduled:
+		return true
+	case Succeeded:
 		return true
 	default:
 		return false
@@ -160,6 +272,19 @@ func (e VersionInfoSourceState) Valid() bool {
 // Action defines model for Action.
 type Action string
 
+// AgentInfo defines model for AgentInfo.
+type AgentInfo struct {
+	// Definition Versioned agent definition captured at acceptance, for example `followup-assistant@1`.
+	Definition string             `json:"definition"`
+	ModelMode  AgentInfoModelMode `json:"modelMode"`
+
+	// Provider Versioned deterministic provider, for example `mock-followup@1`.
+	Provider string `json:"provider"`
+}
+
+// AgentInfoModelMode defines model for AgentInfo.ModelMode.
+type AgentInfoModelMode string
+
 // AuthConfig defines model for AuthConfig.
 type AuthConfig struct {
 	// ApiAudience Audience the API requires, `rdv2-api-<environmentId>`.
@@ -188,8 +313,75 @@ type ContactView struct {
 	Email *string `json:"email,omitempty"`
 }
 
+// Decision defines model for Decision.
+type Decision string
+
+// DecisionRequest defines model for DecisionRequest.
+type DecisionRequest struct {
+	Decision         Decision `json:"decision"`
+	ProposalRevision int32    `json:"proposalRevision"`
+	RequestId        Uuid     `json:"requestId"`
+}
+
+// DecisionView defines model for DecisionView.
+type DecisionView struct {
+	DecidedAt        time.Time `json:"decidedAt"`
+	Decision         Decision  `json:"decision"`
+	ProposalRevision int32     `json:"proposalRevision"`
+}
+
+// DueAt RFC 3339 timestamp with an explicit offset and at most six fractional-second digits; normalized to UTC.
+type DueAt = string
+
 // EnvironmentId defines model for EnvironmentId.
 type EnvironmentId = string
+
+// ExecutionAccepted defines model for ExecutionAccepted.
+type ExecutionAccepted struct {
+	ExecutionId Uuid           `json:"executionId"`
+	State       ExecutionState `json:"state"`
+	StatusUrl   string         `json:"statusUrl"`
+}
+
+// ExecutionErrorCode defines model for ExecutionErrorCode.
+type ExecutionErrorCode string
+
+// ExecutionState defines model for ExecutionState.
+type ExecutionState string
+
+// ExecutionView defines model for ExecutionView.
+type ExecutionView struct {
+	Agent AgentInfo `json:"agent"`
+
+	// AllowedActions Decisions the caller may submit now; empty when none.
+	AllowedActions []Decision          `json:"allowedActions"`
+	ContactId      Uuid                `json:"contactId"`
+	CreatedAt      time.Time           `json:"createdAt"`
+	Decision       *DecisionView       `json:"decision,omitempty"`
+	DueAt          time.Time           `json:"dueAt"`
+	EnvironmentId  EnvironmentId       `json:"environmentId"`
+	ErrorCode      *ExecutionErrorCode `json:"errorCode,omitempty"`
+	ExecutionId    Uuid                `json:"executionId"`
+	FollowupId     *Uuid               `json:"followupId,omitempty"`
+	Proposal       *Proposal           `json:"proposal,omitempty"`
+	State          ExecutionState      `json:"state"`
+
+	// TraceId W3C trace ID of the accepting request, for correlation only.
+	TraceId         *string `json:"traceId,omitempty"`
+	WorkflowVersion string  `json:"workflowVersion"`
+}
+
+// FollowupRequest defines model for FollowupRequest.
+type FollowupRequest struct {
+	ContactId Uuid `json:"contactId"`
+
+	// DueAt RFC 3339 timestamp with an explicit offset and at most six fractional-second digits; normalized to UTC.
+	DueAt DueAt `json:"dueAt"`
+
+	// Instruction 1 to 4,000 Unicode code points of valid UTF-8, stored exactly (not trimmed or normalized). Never returned by reads.
+	Instruction string `json:"instruction"`
+	RequestId   Uuid   `json:"requestId"`
+}
 
 // Liveness defines model for Liveness.
 type Liveness struct {
@@ -242,6 +434,18 @@ type Problem struct {
 
 	// Type URI reference identifying the problem type.
 	Type string `json:"type"`
+}
+
+// Proposal defines model for Proposal.
+type Proposal struct {
+	// ApprovalExpiresAt Publication time plus 300 seconds (database clock), fixed once.
+	ApprovalExpiresAt time.Time `json:"approvalExpiresAt"`
+
+	// Content Immutable synthetic follow-up text produced by the deterministic provider.
+	Content     string    `json:"content"`
+	ContentHash string    `json:"contentHash"`
+	CreatedAt   time.Time `json:"createdAt"`
+	Revision    int32     `json:"revision"`
 }
 
 // Readiness defines model for Readiness.
@@ -300,20 +504,59 @@ type VersionInfoRuntimeTarget string
 // VersionInfoSourceState `dirty` and `unborn` mean the commit alone does not identify the built source; see `sourceContentDigest`.
 type VersionInfoSourceState string
 
+// ExecutionId defines model for ExecutionId.
+type ExecutionId = Uuid
+
 // TenantSelector defines model for TenantSelector.
 type TenantSelector = Uuid
+
+// Accepted defines model for Accepted.
+type Accepted = ExecutionAccepted
 
 // BadRequest RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
 type BadRequest = Problem
 
+// Conflict RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type Conflict = Problem
+
+// ExecutionNotFound RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type ExecutionNotFound = Problem
+
+// Forbidden RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type Forbidden = Problem
+
 // IdentityUnavailable RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
 type IdentityUnavailable = Problem
+
+// ServiceUnavailable RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type ServiceUnavailable = Problem
 
 // Unauthorized RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
 type Unauthorized = Problem
 
+// Unprocessable RFC 9457 Problem Details. Never contains internal errors, SQL, credentials or connection details.
+type Unprocessable = Problem
+
 // GetContactParams defines parameters for GetContact.
 type GetContactParams struct {
+	// XRdv2Tenant Optional selector among the caller's own active memberships. Never grants authority.
+	XRdv2Tenant *TenantSelector `json:"X-Rdv2-Tenant,omitempty"`
+}
+
+// GetExecutionParams defines parameters for GetExecution.
+type GetExecutionParams struct {
+	// XRdv2Tenant Optional selector among the caller's own active memberships. Never grants authority.
+	XRdv2Tenant *TenantSelector `json:"X-Rdv2-Tenant,omitempty"`
+}
+
+// DecideFollowupParams defines parameters for DecideFollowup.
+type DecideFollowupParams struct {
+	// XRdv2Tenant Optional selector among the caller's own active memberships. Never grants authority.
+	XRdv2Tenant *TenantSelector `json:"X-Rdv2-Tenant,omitempty"`
+}
+
+// RequestFollowupParams defines parameters for RequestFollowup.
+type RequestFollowupParams struct {
 	// XRdv2Tenant Optional selector among the caller's own active memberships. Never grants authority.
 	XRdv2Tenant *TenantSelector `json:"X-Rdv2-Tenant,omitempty"`
 }
@@ -324,6 +567,12 @@ type GetMeParams struct {
 	XRdv2Tenant *TenantSelector `json:"X-Rdv2-Tenant,omitempty"`
 }
 
+// DecideFollowupJSONRequestBody defines body for DecideFollowup for application/json ContentType.
+type DecideFollowupJSONRequestBody = DecisionRequest
+
+// RequestFollowupJSONRequestBody defines body for RequestFollowup for application/json ContentType.
+type RequestFollowupJSONRequestBody = FollowupRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetAuthConfig Public identity configuration of the selected environment
@@ -332,6 +581,15 @@ type ServerInterface interface {
 	// GetContact Read one synthetic contact visible to the caller
 	// (GET /api/v1/contacts/{contactId})
 	GetContact(w http.ResponseWriter, r *http.Request, contactId Uuid, params GetContactParams)
+	// GetExecution Read the durable projection of one follow-up execution
+	// (GET /api/v1/executions/{executionId})
+	GetExecution(w http.ResponseWriter, r *http.Request, executionId ExecutionId, params GetExecutionParams)
+	// DecideFollowup Approve or reject the exact immutable proposal revision
+	// (POST /api/v1/executions/{executionId}/decision)
+	DecideFollowup(w http.ResponseWriter, r *http.Request, executionId ExecutionId, params DecideFollowupParams)
+	// RequestFollowup Request a durable synthetic follow-up proposal for one contact
+	// (POST /api/v1/followups)
+	RequestFollowup(w http.ResponseWriter, r *http.Request, params RequestFollowupParams)
 	// GetMe Verified subject and current active memberships
 	// (GET /api/v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request, params GetMeParams)
@@ -358,6 +616,24 @@ func (_ Unimplemented) GetAuthConfig(w http.ResponseWriter, r *http.Request) {
 // GetContact Read one synthetic contact visible to the caller
 // (GET /api/v1/contacts/{contactId})
 func (_ Unimplemented) GetContact(w http.ResponseWriter, r *http.Request, contactId Uuid, params GetContactParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetExecution Read the durable projection of one follow-up execution
+// (GET /api/v1/executions/{executionId})
+func (_ Unimplemented) GetExecution(w http.ResponseWriter, r *http.Request, executionId ExecutionId, params GetExecutionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DecideFollowup Approve or reject the exact immutable proposal revision
+// (POST /api/v1/executions/{executionId}/decision)
+func (_ Unimplemented) DecideFollowup(w http.ResponseWriter, r *http.Request, executionId ExecutionId, params DecideFollowupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RequestFollowup Request a durable synthetic follow-up proposal for one contact
+// (POST /api/v1/followups)
+func (_ Unimplemented) RequestFollowup(w http.ResponseWriter, r *http.Request, params RequestFollowupParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -449,6 +725,147 @@ func (siw *ServerInterfaceWrapper) GetContact(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetContact(w, r, contactId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExecution operation middleware
+func (siw *ServerInterfaceWrapper) GetExecution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "executionId" -------------
+	var executionId ExecutionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "executionId", chi.URLParam(r, "executionId"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "executionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetExecutionParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Rdv2-Tenant" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Rdv2-Tenant")]; found {
+		var XRdv2Tenant TenantSelector
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Rdv2-Tenant", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Rdv2-Tenant", valueList[0], &XRdv2Tenant, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Rdv2-Tenant", Err: err})
+			return
+		}
+
+		params.XRdv2Tenant = &XRdv2Tenant
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExecution(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DecideFollowup operation middleware
+func (siw *ServerInterfaceWrapper) DecideFollowup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "executionId" -------------
+	var executionId ExecutionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "executionId", chi.URLParam(r, "executionId"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "executionId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DecideFollowupParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Rdv2-Tenant" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Rdv2-Tenant")]; found {
+		var XRdv2Tenant TenantSelector
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Rdv2-Tenant", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Rdv2-Tenant", valueList[0], &XRdv2Tenant, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Rdv2-Tenant", Err: err})
+			return
+		}
+
+		params.XRdv2Tenant = &XRdv2Tenant
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DecideFollowup(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestFollowup operation middleware
+func (siw *ServerInterfaceWrapper) RequestFollowup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RequestFollowupParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Rdv2-Tenant" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Rdv2-Tenant")]; found {
+		var XRdv2Tenant TenantSelector
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Rdv2-Tenant", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Rdv2-Tenant", valueList[0], &XRdv2Tenant, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Rdv2-Tenant", Err: err})
+			return
+		}
+
+		params.XRdv2Tenant = &XRdv2Tenant
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestFollowup(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -673,8 +1090,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/v1/contacts/{contactId}", wrapper.GetContact)
 	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/followups", wrapper.RequestFollowup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/executions/{executionId}", wrapper.GetExecution)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/executions/{executionId}/decision", wrapper.DecideFollowup)
+	})
 
 	return r
+}
+
+type AcceptedResponseHeaders struct {
+	CacheControl *string
+	Location     *string
+}
+type AcceptedJSONResponse struct {
+	Body ExecutionAccepted
+
+	Headers AcceptedResponseHeaders
 }
 
 type BadRequestResponseHeaders struct {
@@ -684,6 +1120,33 @@ type BadRequestApplicationProblemPlusJSONResponse struct {
 	Body Problem
 
 	Headers BadRequestResponseHeaders
+}
+
+type ConflictResponseHeaders struct {
+	CacheControl *string
+}
+type ConflictApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers ConflictResponseHeaders
+}
+
+type ExecutionNotFoundResponseHeaders struct {
+	CacheControl *string
+}
+type ExecutionNotFoundApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers ExecutionNotFoundResponseHeaders
+}
+
+type ForbiddenResponseHeaders struct {
+	CacheControl *string
+}
+type ForbiddenApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers ForbiddenResponseHeaders
 }
 
 type IdentityUnavailableResponseHeaders struct {
@@ -697,6 +1160,15 @@ type IdentityUnavailableApplicationProblemPlusJSONResponse struct {
 
 type ProblemApplicationProblemPlusJSONResponse Problem
 
+type ServiceUnavailableResponseHeaders struct {
+	CacheControl *string
+}
+type ServiceUnavailableApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers ServiceUnavailableResponseHeaders
+}
+
 type UnauthorizedResponseHeaders struct {
 	CacheControl    *string
 	WWWAuthenticate *string
@@ -705,6 +1177,15 @@ type UnauthorizedApplicationProblemPlusJSONResponse struct {
 	Body Problem
 
 	Headers UnauthorizedResponseHeaders
+}
+
+type UnprocessableResponseHeaders struct {
+	CacheControl *string
+}
+type UnprocessableApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers UnprocessableResponseHeaders
 }
 
 type GetAuthConfigRequestObject struct {
@@ -950,6 +1431,661 @@ type GetContactdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetContactdefaultApplicationProblemPlusJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExecutionRequestObject struct {
+	ExecutionId ExecutionId `json:"executionId"`
+	Params      GetExecutionParams
+}
+
+type GetExecutionResponseObject interface {
+	VisitGetExecutionResponse(w http.ResponseWriter) error
+}
+
+type GetExecution200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetExecution200JSONResponse struct {
+	Body    ExecutionView
+	Headers GetExecution200ResponseHeaders
+}
+
+func (response GetExecution200JSONResponse) VisitGetExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExecution400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetExecution400ApplicationProblemPlusJSONResponse) VisitGetExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExecution401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetExecution401ApplicationProblemPlusJSONResponse) VisitGetExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExecution403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetExecution403ApplicationProblemPlusJSONResponse) VisitGetExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExecution404ApplicationProblemPlusJSONResponse struct {
+	ExecutionNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetExecution404ApplicationProblemPlusJSONResponse) VisitGetExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExecution503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetExecution503ApplicationProblemPlusJSONResponse) VisitGetExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExecutiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetExecutiondefaultApplicationProblemPlusJSONResponse) VisitGetExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowupRequestObject struct {
+	ExecutionId ExecutionId `json:"executionId"`
+	Params      DecideFollowupParams
+	Body        *DecideFollowupJSONRequestBody
+}
+
+type DecideFollowupResponseObject interface {
+	VisitDecideFollowupResponse(w http.ResponseWriter) error
+}
+
+type DecideFollowup202JSONResponse struct{ AcceptedJSONResponse }
+
+func (response DecideFollowup202JSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowup400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DecideFollowup400ApplicationProblemPlusJSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowup401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DecideFollowup401ApplicationProblemPlusJSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowup403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DecideFollowup403ApplicationProblemPlusJSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowup404ApplicationProblemPlusJSONResponse struct {
+	ExecutionNotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DecideFollowup404ApplicationProblemPlusJSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowup409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DecideFollowup409ApplicationProblemPlusJSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowup503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response DecideFollowup503ApplicationProblemPlusJSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideFollowupdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DecideFollowupdefaultApplicationProblemPlusJSONResponse) VisitDecideFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowupRequestObject struct {
+	Params RequestFollowupParams
+	Body   *RequestFollowupJSONRequestBody
+}
+
+type RequestFollowupResponseObject interface {
+	VisitRequestFollowupResponse(w http.ResponseWriter) error
+}
+
+type RequestFollowup202JSONResponse struct{ AcceptedJSONResponse }
+
+func (response RequestFollowup202JSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.Location != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Location", *response.Headers.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Location: %w", err)
+			}
+			w.Header().Set("Location", v)
+		}
+	}
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowup400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RequestFollowup400ApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowup401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RequestFollowup401ApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "WWW-Authenticate", *response.Headers.WWWAuthenticate, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header WWW-Authenticate: %w", err)
+			}
+			w.Header().Set("WWW-Authenticate", v)
+		}
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowup403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RequestFollowup403ApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowup404ResponseHeaders struct {
+	CacheControl *string
+}
+
+type RequestFollowup404ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers RequestFollowup404ResponseHeaders
+}
+
+func (response RequestFollowup404ApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowup409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RequestFollowup409ApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowup422ApplicationProblemPlusJSONResponse struct {
+	UnprocessableApplicationProblemPlusJSONResponse
+}
+
+func (response RequestFollowup422ApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowup503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response RequestFollowup503ApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestFollowupdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RequestFollowupdefaultApplicationProblemPlusJSONResponse) VisitRequestFollowupResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -1330,6 +2466,15 @@ type StrictServerInterface interface {
 	// GetContact Read one synthetic contact visible to the caller
 	// (GET /api/v1/contacts/{contactId})
 	GetContact(ctx context.Context, request GetContactRequestObject) (GetContactResponseObject, error)
+	// GetExecution Read the durable projection of one follow-up execution
+	// (GET /api/v1/executions/{executionId})
+	GetExecution(ctx context.Context, request GetExecutionRequestObject) (GetExecutionResponseObject, error)
+	// DecideFollowup Approve or reject the exact immutable proposal revision
+	// (POST /api/v1/executions/{executionId}/decision)
+	DecideFollowup(ctx context.Context, request DecideFollowupRequestObject) (DecideFollowupResponseObject, error)
+	// RequestFollowup Request a durable synthetic follow-up proposal for one contact
+	// (POST /api/v1/followups)
+	RequestFollowup(ctx context.Context, request RequestFollowupRequestObject) (RequestFollowupResponseObject, error)
 	// GetMe Verified subject and current active memberships
 	// (GET /api/v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
@@ -1430,6 +2575,100 @@ func (sh *strictHandler) GetContact(w http.ResponseWriter, r *http.Request, cont
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetContactResponseObject); ok {
 		if err := validResponse.VisitGetContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExecution operation middleware
+func (sh *strictHandler) GetExecution(w http.ResponseWriter, r *http.Request, executionId ExecutionId, params GetExecutionParams) {
+	var request GetExecutionRequestObject
+
+	request.ExecutionId = executionId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetExecution(ctx, request.(GetExecutionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExecution")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExecutionResponseObject); ok {
+		if err := validResponse.VisitGetExecutionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DecideFollowup operation middleware
+func (sh *strictHandler) DecideFollowup(w http.ResponseWriter, r *http.Request, executionId ExecutionId, params DecideFollowupParams) {
+	var request DecideFollowupRequestObject
+
+	request.ExecutionId = executionId
+	request.Params = params
+
+	var body DecideFollowupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DecideFollowup(ctx, request.(DecideFollowupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DecideFollowup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DecideFollowupResponseObject); ok {
+		if err := validResponse.VisitDecideFollowupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RequestFollowup operation middleware
+func (sh *strictHandler) RequestFollowup(w http.ResponseWriter, r *http.Request, params RequestFollowupParams) {
+	var request RequestFollowupRequestObject
+
+	request.Params = params
+
+	var body RequestFollowupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RequestFollowup(ctx, request.(RequestFollowupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestFollowup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RequestFollowupResponseObject); ok {
+		if err := validResponse.VisitRequestFollowupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -1540,75 +2779,117 @@ func (sh *strictHandler) GetVersion(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"2TpDvlJ5NI32ouuz6/8KAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

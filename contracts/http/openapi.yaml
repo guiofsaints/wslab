@@ -1,13 +1,30 @@
 openapi: 3.0.3
 info:
   title: RDV2 HTTP API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Canonical HTTP contract for the RDV2 foundation. P01 published the
     operational endpoints; RDV2-WS-P02 adds the public identity
     configuration, the authenticated self-view and the first authorized
-    business read (`GET /api/v1/contacts/{contactId}`). Only implemented
-    operations are published here.
+    business read (`GET /api/v1/contacts/{contactId}`). RDV2-WS-P04 adds the
+    durable synthetic follow-up journey: an accepted request
+    (`POST /api/v1/followups`), the execution projection
+    (`GET /api/v1/executions/{executionId}`) and the human decision on the
+    exact immutable proposal (`POST /api/v1/executions/{executionId}/decision`).
+    Only implemented operations are published here.
+
+    Commands (P04): both POST operations are idempotent under the scoped key
+    (environment, tenant, operation, `requestId`). `202 Accepted` means the
+    command and its workflow command were committed durably; it does not
+    mean the follow-up exists. An exact replay by the same subject returns
+    `202` with the original execution; changed content or another subject
+    under the same key returns `409 idempotency_conflict` without revealing
+    the other execution. The decision operation accepts only the registered
+    browser client of the environment and a live user; a decision is
+    accepted only while the database clock is strictly before the
+    proposal's `approvalExpiresAt`. The follow-up is an internal study record:
+    nothing is sent outside the platform. The proposal is produced by the
+    deterministic `mock` model provider.
 
     Authentication (P02): protected operations require an OAuth 2.0 bearer
     access token in the `Authorization` header (RFC 6750), issued by the
@@ -26,8 +43,9 @@ info:
     Profile (see ADR-0005 amendment): HTTP semantics follow RFC 9110.
     Successful responses use `application/json`; errors use RFC 9457
     Problem Details (`application/problem+json`) with a stable `code`.
-    Every operation is GET-only; other methods return `405` with an
-    `Allow: GET` header. Every response, including errors, carries
+    Reads are GET and the two P04 commands are POST; any other method on a
+    published path returns `405` with an `Allow` header naming the path's
+    method. Request bodies are limited to 65,536 bytes of valid UTF-8 JSON. Every response, including errors, carries
     `Cache-Control: no-store`. The operational endpoints and
     `/api/v1/auth/config` are deliberately unauthenticated, expose no user
     data or secrets, and are reachable only through the private loopback
@@ -233,6 +251,136 @@ paths:
           $ref: "#/components/responses/IdentityUnavailable"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/followups:
+    post:
+      operationId: requestFollowup
+      summary: Request a durable synthetic follow-up proposal for one contact
+      description: |
+        Requires `followups:request` and a contact visible to the caller
+        (`contacts:read` and record scope). Atomically records the execution,
+        its durable request identity and one `workflow.start` command, then
+        returns `202`. `dueAt` is RFC 3339 with an explicit offset and at
+        most six fractional-second digits; a future value may be at most 24
+        hours after first acceptance (`422 due_at_out_of_range`), and a past
+        or present value means "eligible immediately after approval". It
+        never bypasses approval.
+      tags: [followups]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TenantSelector"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FollowupRequest"
+      responses:
+        "202":
+          $ref: "#/components/responses/Accepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`contact_not_found`: absent and inaccessible contacts share one representation."
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/executions/{executionId}:
+    get:
+      operationId: getExecution
+      summary: Read the durable projection of one follow-up execution
+      description: |
+        Requires `executions:read` in the selected membership, the
+        execution's tenant and the current record policy for its contact.
+        Served from PostgreSQL, independent of workflow-engine availability.
+        Absent and inaccessible executions share `404 execution_not_found`.
+        The original instruction is never returned.
+      tags: [followups]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionId"
+        - $ref: "#/components/parameters/TenantSelector"
+      responses:
+        "200":
+          description: The authorized projection of the execution.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecutionView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ExecutionNotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/executions/{executionId}/decision:
+    post:
+      operationId: decideFollowup
+      summary: Approve or reject the exact immutable proposal revision
+      description: |
+        Requires the environment's registered browser client, a live user
+        and `followups:approve` with the current record policy. The first
+        valid decision accepted strictly before `approvalExpiresAt` (database
+        clock after the arbitration lock) wins; it and one
+        `workflow.decision` command are committed atomically. An identical
+        replay returns the recorded decision. A different outcome, revision
+        or subject returns `409`; a decision after the deadline returns
+        `409 approval_expired`.
+      tags: [followups]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionId"
+        - $ref: "#/components/parameters/TenantSelector"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionRequest"
+      responses:
+        "202":
+          $ref: "#/components/responses/Accepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ExecutionNotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -250,6 +398,12 @@ components:
       in: header
       required: false
       description: Optional selector among the caller's own active memberships. Never grants authority.
+      schema:
+        $ref: "#/components/schemas/Uuid"
+    ExecutionId:
+      name: executionId
+      in: path
+      required: true
       schema:
         $ref: "#/components/schemas/Uuid"
   headers:
@@ -283,6 +437,64 @@ components:
             $ref: "#/components/schemas/Problem"
     IdentityUnavailable:
       description: "`identity_unavailable`: the trusted signing keys could not be obtained; no data is returned."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Accepted:
+      description: The command is durably accepted (first acceptance or exact replay); `Location` names the execution status resource.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Location:
+          description: Same-origin status resource, `/api/v1/executions/{executionId}`.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ExecutionAccepted"
+    Forbidden:
+      description: "`action_forbidden`: the selected membership lacks the operation's action, returned before any record-specific lookup; `approval_client_required`: decisions need the registered browser client and a live user."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    ExecutionNotFound:
+      description: "`execution_not_found`: absent and inaccessible executions share one representation."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: "`idempotency_conflict` (same scoped request key, different content or subject), `decision_conflict` (another decision already won), `revision_conflict` (not the current proposal revision), `approval_expired` (deadline reached) or `execution_not_awaiting_decision`."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unprocessable:
+      description: "`due_at_out_of_range`: a future `dueAt` more than 24 hours after first acceptance."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    ServiceUnavailable:
+      description: "`identity_unavailable` or `service_unavailable`: a dependency is temporarily unavailable; nothing was accepted."
       headers:
         Cache-Control:
           $ref: "#/components/headers/NoStore"
@@ -425,7 +637,7 @@ components:
       maxLength: 36
     Action:
       type: string
-      enum: [contacts:read, contacts:read-sensitive]
+      enum: [contacts:read, contacts:read-sensitive, executions:read, followups:approve, followups:request]
     AuthConfig:
       type: object
       additionalProperties: false
@@ -487,3 +699,172 @@ components:
         email:
           type: string
           description: Present only for callers holding `contacts:read-sensitive`; otherwise omitted (never null).
+    FollowupRequest:
+      type: object
+      additionalProperties: false
+      required: [contactId, instruction, dueAt, requestId]
+      properties:
+        contactId:
+          $ref: "#/components/schemas/Uuid"
+        instruction:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: 1 to 4,000 Unicode code points of valid UTF-8, stored exactly (not trimmed or normalized). Never returned by reads.
+        dueAt:
+          $ref: "#/components/schemas/DueAt"
+        requestId:
+          $ref: "#/components/schemas/Uuid"
+    DueAt:
+      type: string
+      description: RFC 3339 timestamp with an explicit offset and at most six fractional-second digits; normalized to UTC.
+      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$"
+      maxLength: 32
+    DecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [proposalRevision, decision, requestId]
+      properties:
+        proposalRevision:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        decision:
+          $ref: "#/components/schemas/Decision"
+        requestId:
+          $ref: "#/components/schemas/Uuid"
+    Decision:
+      type: string
+      enum: [approve, reject]
+    ExecutionState:
+      type: string
+      enum: [requested, running, awaiting_approval, scheduled, succeeded, rejected, expired, failed]
+    ExecutionAccepted:
+      type: object
+      additionalProperties: false
+      required: [executionId, state, statusUrl]
+      properties:
+        executionId:
+          $ref: "#/components/schemas/Uuid"
+        state:
+          $ref: "#/components/schemas/ExecutionState"
+        statusUrl:
+          type: string
+          pattern: "^/api/v1/executions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          maxLength: 55
+    Proposal:
+      type: object
+      additionalProperties: false
+      required: [revision, content, contentHash, createdAt, approvalExpiresAt]
+      properties:
+        revision:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Immutable synthetic follow-up text produced by the deterministic provider.
+        contentHash:
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
+          maxLength: 71
+        createdAt:
+          type: string
+          format: date-time
+          maxLength: 40
+        approvalExpiresAt:
+          type: string
+          format: date-time
+          maxLength: 40
+          description: Publication time plus 300 seconds (database clock), fixed once.
+    DecisionView:
+      type: object
+      additionalProperties: false
+      required: [decision, proposalRevision, decidedAt]
+      properties:
+        decision:
+          $ref: "#/components/schemas/Decision"
+        proposalRevision:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        decidedAt:
+          type: string
+          format: date-time
+          maxLength: 40
+    AgentInfo:
+      type: object
+      additionalProperties: false
+      required: [definition, modelMode, provider]
+      properties:
+        definition:
+          type: string
+          description: Versioned agent definition captured at acceptance, for example `followup-assistant@1`.
+          maxLength: 64
+        modelMode:
+          type: string
+          enum: [mock]
+        provider:
+          type: string
+          description: Versioned deterministic provider, for example `mock-followup@1`.
+          maxLength: 64
+    ExecutionView:
+      type: object
+      additionalProperties: false
+      required: [executionId, environmentId, contactId, state, dueAt, createdAt, allowedActions, agent, workflowVersion]
+      properties:
+        executionId:
+          $ref: "#/components/schemas/Uuid"
+        environmentId:
+          $ref: "#/components/schemas/EnvironmentId"
+        contactId:
+          $ref: "#/components/schemas/Uuid"
+        state:
+          $ref: "#/components/schemas/ExecutionState"
+        errorCode:
+          $ref: "#/components/schemas/ExecutionErrorCode"
+        dueAt:
+          type: string
+          format: date-time
+          maxLength: 40
+        createdAt:
+          type: string
+          format: date-time
+          maxLength: 40
+        proposal:
+          $ref: "#/components/schemas/Proposal"
+        decision:
+          $ref: "#/components/schemas/DecisionView"
+        allowedActions:
+          type: array
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/Decision"
+          description: Decisions the caller may submit now; empty when none.
+        followupId:
+          $ref: "#/components/schemas/Uuid"
+        agent:
+          $ref: "#/components/schemas/AgentInfo"
+        workflowVersion:
+          type: string
+          maxLength: 64
+        traceId:
+          type: string
+          pattern: "^[0-9a-f]{32}$"
+          maxLength: 32
+          description: W3C trace ID of the accepting request, for correlation only.
+    ExecutionErrorCode:
+      type: string
+      enum:
+        - budget_exhausted
+        - preparation_expired
+        - preparation_failed
+        - authority_revoked
+        - start_delivery_failed
+        - completion_failed
+        - workflow_finalization_failed

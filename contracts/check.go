@@ -18,7 +18,11 @@ import (
 var (
 	// OpenAPIPaths is the complete operation set; other business endpoints
 	// are out of scope until a later prompt changes this list.
-	OpenAPIPaths = []string{"/api/v1/auth/config", "/api/v1/contacts/{contactId}", "/api/v1/me", "/health/live", "/health/ready", "/version"}
+	OpenAPIPaths = []string{"/api/v1/auth/config", "/api/v1/contacts/{contactId}", "/api/v1/executions/{executionId}",
+		"/api/v1/executions/{executionId}/decision", "/api/v1/followups", "/api/v1/me", "/health/live", "/health/ready", "/version"}
+	// CommandPaths are the only POST operations (RDV2-WS-P04): idempotent
+	// commands answered with 202 and a Location header.
+	CommandPaths = []string{"/api/v1/executions/{executionId}/decision", "/api/v1/followups"}
 	// PublicPaths are the only operations without the bearer scheme.
 	PublicPaths = []string{"/api/v1/auth/config", "/health/live", "/health/ready", "/version"}
 )
@@ -52,8 +56,24 @@ func CheckOpenAPI(doc *openapi3.T) []error {
 		paths = append(paths, path)
 		for method, op := range item.Operations() {
 			where := method + " " + path
-			if method != http.MethodGet {
-				add("%s: only read-only GET operations are in scope", where)
+			switch {
+			case slices.Contains(CommandPaths, path):
+				if method != http.MethodPost {
+					add("%s: command paths accept only POST", where)
+				}
+				if r := op.Responses.Value("202"); r == nil || r.Value.Headers["Location"] == nil {
+					add("%s: commands answer 202 with a Location header", where)
+				}
+				if op.RequestBody == nil || !op.RequestBody.Value.Required {
+					add("%s: commands require a JSON body", where)
+				}
+				for _, code := range []string{"400", "403", "409"} {
+					if op.Responses.Value(code) == nil {
+						add("%s: command must document %s", where, code)
+					}
+				}
+			case method != http.MethodGet:
+				add("%s: only GET reads and the listed POST commands are in scope", where)
 			}
 			if op.OperationID == "" {
 				add("%s: missing operationId", where)
@@ -111,12 +131,27 @@ func CheckOpenAPI(doc *openapi3.T) []error {
 	return errs
 }
 
-// The selected MCP profile (ADR-0005 A3).
+// The selected MCP profile (ADR-0005 A3, extended by RDV2-WS-P04).
 const (
-	ProtocolVersion   = "2026-07-28"
-	JSONSchemaDialect = "https://json-schema.org/draft/2020-12/schema"
-	ToolContactsGet   = "contacts_get"
+	ProtocolVersion       = "2026-07-28"
+	JSONSchemaDialect     = "https://json-schema.org/draft/2020-12/schema"
+	ToolContactsGet       = "contacts_get"
+	ToolFollowupsRequest  = "followups_request"
+	ToolExecutionsGet     = "executions_get"
+	openAPISchemaRefPrefx = "contracts/http/openapi.yaml#/components/schemas/"
 )
+
+// ToolPolicy is the pinned action and annotation set of each MCP tool.
+// followups_request changes state but is idempotent under its requestId and
+// never touches anything outside the platform; it is never read-only.
+var ToolPolicy = map[string]struct {
+	Action      string
+	Annotations map[string]bool
+}{
+	ToolContactsGet:      {"contacts:read", map[string]bool{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}},
+	ToolFollowupsRequest: {"followups:request", map[string]bool{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}},
+	ToolExecutionsGet:    {"executions:read", map[string]bool{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}},
+}
 
 // CheckMCP enforces the MCP profile record, its JSON Schemas, their mapping
 // to the canonical OpenAPI schemas and the shared semantic fixtures, which
@@ -136,8 +171,9 @@ func CheckMCP(dir fs.FS, doc *openapi3.T) []error {
 		p.ProtectedResourceMetadata != "https://localhost:8443/.well-known/oauth-protected-resource/mcp" {
 		add("profile: endpoint, audience and protected-resource metadata must be the canonical local URLs")
 	}
-	if !slices.Equal(p.OAuth.RequiredScopes, []string{"contacts:read"}) || !slices.Equal(p.OAuth.OptionalScopes, []string{"contacts:read-sensitive"}) {
-		add("profile: required scope is exactly contacts:read; optional exactly contacts:read-sensitive")
+	if !slices.Equal(p.OAuth.RequiredScopes, []string{"contacts:read"}) ||
+		!slices.Equal(p.OAuth.OptionalScopes, []string{"contacts:read-sensitive", "followups:request", "executions:read"}) {
+		add("profile: required scope is exactly contacts:read; optional exactly contacts:read-sensitive, followups:request, executions:read")
 	}
 	if p.JSONSchemaDialect != JSONSchemaDialect {
 		add("profile: jsonSchemaDialect must be %s", JSONSchemaDialect)
@@ -148,55 +184,21 @@ func CheckMCP(dir fs.FS, doc *openapi3.T) []error {
 	if p.Limits.MaxRequestBytes <= 0 || p.Limits.MaxRequestBytes > 1<<20 || p.Limits.MaxResultBytes <= 0 {
 		add("profile: request limit must be positive and within the 1 MiB edge ceiling; result limit positive")
 	}
-	if len(p.Tools) != 1 {
-		add("profile: exactly one tool (%s) is in scope", ToolContactsGet)
+	var names, want []string
+	for n := range p.Tools {
+		names = append(names, n)
 	}
-	tool, ok := p.Tools[ToolContactsGet]
-	if !ok {
-		add("profile: tool %s missing", ToolContactsGet)
-		return errs
+	for n := range ToolPolicy {
+		want = append(want, n)
 	}
-	if want := map[string]bool{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}; !reflect.DeepEqual(tool.Annotations, want) {
-		add("profile: %s annotations must be read-only, non-destructive, idempotent, closed-world", ToolContactsGet)
-	}
-
-	schemas := map[string]*jsonschema.Resolved{}
-	raw := map[string]map[string]any{}
-	for role, name := range map[string]string{"input": tool.Input, "output": tool.Output, "error": tool.Error} {
-		b, err := Schema(dir, name)
-		if err != nil {
-			add("%s schema: %v", role, err)
-			continue
-		}
-		var m map[string]any
-		_ = json.Unmarshal(b, &m)
-		raw[role] = m
-		if m["$schema"] != JSONSchemaDialect {
-			add("%s schema %s: $schema must be %s", role, name, JSONSchemaDialect)
-		}
-		if m["type"] != "object" || m["additionalProperties"] != false {
-			add("%s schema %s: must be a closed object (type object, additionalProperties false)", role, name)
-		}
-		if strings.Contains(string(b), "nullable") || strings.Contains(string(b), `"null"`) {
-			add("%s schema %s: no nullable/null types (optional fields are omitted)", role, name)
-		}
-		var s jsonschema.Schema
-		if err := json.Unmarshal(b, &s); err != nil {
-			add("%s schema %s: %v", role, name, err)
-			continue
-		}
-		rs, err := s.Resolve(nil)
-		if err != nil {
-			add("%s schema %s: %v", role, name, err)
-			continue
-		}
-		schemas[role] = rs
-	}
-	if len(errs) > 0 || len(schemas) != 3 {
-		return errs
+	slices.Sort(names)
+	slices.Sort(want)
+	if !slices.Equal(names, want) {
+		add("profile: tools must be exactly %v, got %v", want, names)
 	}
 
-	// Error contract: the profile's codes equal the schema enum.
+	// Error contract: the profile's codes equal the shared schema enum.
+	errSchema, errRaw := loadToolSchema(add, dir, "error", "tool-error.schema.json")
 	codes := []string{}
 	for c, msg := range p.Errors {
 		codes = append(codes, c)
@@ -206,10 +208,13 @@ func CheckMCP(dir fs.FS, doc *openapi3.T) []error {
 	}
 	slices.Sort(codes)
 	var enum []string
-	if props, ok := raw["error"]["properties"].(map[string]any); ok {
+	if props, ok := errRaw["properties"].(map[string]any); ok {
 		if code, ok := props["code"].(map[string]any); ok {
-			for _, v := range code["enum"].([]any) {
-				enum = append(enum, v.(string))
+			if vals, ok := code["enum"].([]any); ok {
+				for _, v := range vals {
+					s, _ := v.(string)
+					enum = append(enum, s)
+				}
 			}
 		}
 	}
@@ -218,45 +223,82 @@ func CheckMCP(dir fs.FS, doc *openapi3.T) []error {
 		add("profile errors %v differ from tool-error.schema.json enum %v", codes, enum)
 	}
 
-	// Mapping to the canonical OpenAPI schemas.
-	uuid := doc.Components.Schemas["Uuid"]
-	view := doc.Components.Schemas["ContactView"]
-	if uuid == nil || view == nil {
-		add("openapi: Uuid and ContactView schemas are required by the MCP mapping")
-		return errs
-	}
-	if tool.Mapping["/properties/contactId"] != "contracts/http/openapi.yaml#/components/schemas/Uuid" ||
-		tool.Mapping["/"] != "contracts/http/openapi.yaml#/components/schemas/ContactView" {
-		add("profile: %s mapping must name #/components/schemas/Uuid and #/components/schemas/ContactView", ToolContactsGet)
-	}
-	in, _ := raw["input"]["properties"].(map[string]any)
-	if len(in) != 1 || !sameStrings(raw["input"]["required"], []string{"contactId"}) {
-		add("input schema: exactly one required property contactId")
-	}
-	checkProperty(add, "input contactId", in["contactId"], uuid.Value)
-	out, _ := raw["output"]["properties"].(map[string]any)
-	var outNames, oasNames []string
-	for n := range out {
-		outNames = append(outNames, n)
-	}
-	for n := range view.Value.Properties {
-		oasNames = append(oasNames, n)
-	}
-	slices.Sort(outNames)
-	slices.Sort(oasNames)
-	if !slices.Equal(outNames, oasNames) {
-		add("output properties %v differ from ContactView %v", outNames, oasNames)
-	}
-	req := slices.Clone(view.Value.Required)
-	slices.Sort(req)
-	if !sameStrings(raw["output"]["required"], req) {
-		add("output required set differs from ContactView %v", req)
-	}
-	for n, ref := range view.Value.Properties {
-		if ref.Value.Nullable {
-			add("ContactView.%s is nullable: optional fields are omitted, never null", n)
+	for _, name := range names {
+		pol, known := ToolPolicy[name]
+		if !known {
+			continue
 		}
-		checkProperty(add, "output "+n, out[n], ref.Value)
+		tool := p.Tools[name]
+		if tool.Action != pol.Action {
+			add("profile: %s action must be %s", name, pol.Action)
+		}
+		if !reflect.DeepEqual(tool.Annotations, pol.Annotations) {
+			add("profile: %s annotations must be %v", name, pol.Annotations)
+		}
+		if tool.Error != "tool-error.schema.json" {
+			add("profile: %s must use the shared tool-error.schema.json", name)
+		}
+		checkTool(add, dir, doc, name, tool.Input, tool.Output, tool.Mapping, errSchema)
+	}
+	return errs
+}
+
+// checkTool checks one tool's schemas, mapping and fixtures. Mapping keys:
+// "/" maps the output object, "/input" the whole input object and
+// "/properties/<name>" one input property.
+func checkTool(add func(string, ...any), dir fs.FS, doc *openapi3.T, name, inName, outName string, mapping map[string]string, errSchema *jsonschema.Resolved) {
+	in, inRaw := loadToolSchema(add, dir, "input", inName)
+	out, outRaw := loadToolSchema(add, dir, "output", outName)
+	if in == nil || out == nil || errSchema == nil {
+		return
+	}
+	lookup := func(key string) (*openapi3.Schema, string) {
+		ref, ok := mapping[key]
+		if !ok {
+			return nil, ""
+		}
+		sn := strings.TrimPrefix(ref, openAPISchemaRefPrefx)
+		s := doc.Components.Schemas[sn]
+		if sn == ref || s == nil || s.Value == nil {
+			add("profile: %s mapping %s names an unknown OpenAPI schema %s", name, key, ref)
+			return nil, ""
+		}
+		return s.Value, sn
+	}
+	outOAS, outSN := lookup("/")
+	if outOAS == nil {
+		add("profile: %s mapping must map / (the output) to an OpenAPI schema", name)
+		return
+	}
+	compareSchema(add, name+" output", outRaw, outOAS, outSN)
+
+	inOAS, inSN := lookup("/input")
+	propOAS := map[string]*openapi3.Schema{}
+	if inOAS != nil {
+		compareSchema(add, name+" input", inRaw, inOAS, inSN)
+	} else {
+		props, _ := inRaw["properties"].(map[string]any)
+		var mapped []string
+		for key := range mapping {
+			if pn, ok := strings.CutPrefix(key, "/properties/"); ok {
+				s, _ := lookup(key)
+				if s == nil {
+					continue
+				}
+				propOAS[pn] = s
+				mapped = append(mapped, pn)
+				checkProperty(add, name+" input "+pn, props[pn], s)
+			}
+		}
+		slices.Sort(mapped)
+		if len(props) != len(mapped) || len(mapped) == 0 || !sameStrings(inRaw["required"], mapped) {
+			add("%s input schema: every property must be required and mapped (mapped %v)", name, mapped)
+		}
+	}
+	for key := range mapping {
+		if key != "/" && key != "/input" && !strings.HasPrefix(key, "/properties/") {
+			add("profile: %s mapping key %s is not supported", name, key)
+		}
 	}
 
 	// Shared fixtures, validated against both dialects.
@@ -277,38 +319,123 @@ func CheckMCP(dir fs.FS, doc *openapi3.T) []error {
 			Valid bool   `json:"valid"`
 		} `json:"errors"`
 	}
-	if err := readJSON(dir, "contacts_get.fixtures.json", &fx); err != nil {
+	if err := readJSON(dir, name+".fixtures.json", &fx); err != nil {
 		add("fixtures: %v", err)
-		return errs
+		return
 	}
 	if len(fx.Inputs) == 0 || len(fx.Outputs) == 0 || len(fx.Errors) == 0 {
-		add("fixtures: inputs, outputs and errors are required")
+		add("%s fixtures: inputs, outputs and errors are required", name)
 	}
 	for _, c := range fx.Inputs {
-		got := schemas["input"].Validate(c.Arguments) == nil
-		if got != c.Valid {
-			add("input fixture %q: JSON Schema valid=%v, want %v", c.Name, got, c.Valid)
+		if got := in.Validate(c.Arguments) == nil; got != c.Valid {
+			add("%s input fixture %q: JSON Schema valid=%v, want %v", name, c.Name, got, c.Valid)
 		}
-		if id, ok := c.Arguments["contactId"].(string); ok && len(c.Arguments) == 1 {
-			if oas := uuid.Value.VisitJSON(id) == nil; oas != c.Valid {
-				add("input fixture %q: OpenAPI Uuid valid=%v, want %v (dialects disagree)", c.Name, oas, c.Valid)
+		var oas *bool
+		switch {
+		case inOAS != nil:
+			v := inOAS.VisitJSON(asJSON(c.Arguments)) == nil
+			oas = &v
+		case len(c.Arguments) == 1:
+			for pn, v := range c.Arguments {
+				if s := propOAS[pn]; s != nil {
+					ok := s.VisitJSON(v) == nil
+					oas = &ok
+				}
 			}
+		}
+		if oas != nil && *oas != c.Valid {
+			add("%s input fixture %q: OpenAPI valid=%v, want %v (dialects disagree)", name, c.Name, *oas, c.Valid)
 		}
 	}
 	for _, c := range fx.Outputs {
-		if got := schemas["output"].Validate(c.Value) == nil; got != c.Valid {
-			add("output fixture %q: JSON Schema valid=%v, want %v", c.Name, got, c.Valid)
+		if got := out.Validate(c.Value) == nil; got != c.Valid {
+			add("%s output fixture %q: JSON Schema valid=%v, want %v", name, c.Name, got, c.Valid)
 		}
-		if oas := view.Value.VisitJSON(c.Value) == nil; oas != c.Valid {
-			add("output fixture %q: OpenAPI ContactView valid=%v, want %v (dialects disagree)", c.Name, oas, c.Valid)
+		if oas := outOAS.VisitJSON(asJSON(c.Value)) == nil; oas != c.Valid {
+			add("%s output fixture %q: OpenAPI %s valid=%v, want %v (dialects disagree)", name, c.Name, outSN, oas, c.Valid)
 		}
 	}
 	for _, c := range fx.Errors {
-		if got := schemas["error"].Validate(c.Value) == nil; got != c.Valid {
-			add("error fixture %q: JSON Schema valid=%v, want %v", c.Name, got, c.Valid)
+		if got := errSchema.Validate(c.Value) == nil; got != c.Valid {
+			add("%s error fixture %q: JSON Schema valid=%v, want %v", name, c.Name, got, c.Valid)
 		}
 	}
-	return errs
+}
+
+// asJSON normalizes a decoded value for kin-openapi (map[string]any trees).
+func asJSON(v any) any {
+	if m, ok := v.(map[string]any); ok && m == nil {
+		return map[string]any{}
+	}
+	return v
+}
+
+func loadToolSchema(add func(string, ...any), dir fs.FS, role, name string) (*jsonschema.Resolved, map[string]any) {
+	b, err := Schema(dir, name)
+	if err != nil {
+		add("%s schema: %v", role, err)
+		return nil, nil
+	}
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	ok := true
+	if m["$schema"] != JSONSchemaDialect {
+		add("%s schema %s: $schema must be %s", role, name, JSONSchemaDialect)
+		ok = false
+	}
+	if m["type"] != "object" || m["additionalProperties"] != false {
+		add("%s schema %s: must be a closed object (type object, additionalProperties false)", role, name)
+		ok = false
+	}
+	if strings.Contains(string(b), "nullable") || strings.Contains(string(b), `"null"`) {
+		add("%s schema %s: no nullable/null types (optional fields are omitted)", role, name)
+		ok = false
+	}
+	var s jsonschema.Schema
+	if err := json.Unmarshal(b, &s); err != nil {
+		add("%s schema %s: %v", role, name, err)
+		return nil, m
+	}
+	rs, err := s.Resolve(nil)
+	if err != nil {
+		add("%s schema %s: %v", role, name, err)
+		return nil, m
+	}
+	if !ok {
+		return nil, m
+	}
+	return rs, m
+}
+
+// compareSchema compares an object schema in both dialects, recursively.
+func compareSchema(add func(string, ...any), where string, js map[string]any, oas *openapi3.Schema, oasName string) {
+	if js["additionalProperties"] != false || oas.AdditionalProperties.Has == nil || *oas.AdditionalProperties.Has {
+		add("%s: both dialects must be closed objects", where)
+	}
+	props, _ := js["properties"].(map[string]any)
+	var jsNames, oasNames []string
+	for n := range props {
+		jsNames = append(jsNames, n)
+	}
+	for n := range oas.Properties {
+		oasNames = append(oasNames, n)
+	}
+	slices.Sort(jsNames)
+	slices.Sort(oasNames)
+	if !slices.Equal(jsNames, oasNames) {
+		add("%s properties %v differ from %s %v", where, jsNames, oasName, oasNames)
+	}
+	req := slices.Clone(oas.Required)
+	slices.Sort(req)
+	if !sameStrings(js["required"], req) {
+		add("%s required set differs from %s %v", where, oasName, req)
+	}
+	for n, ref := range oas.Properties {
+		if ref.Value.Nullable {
+			add("%s.%s is nullable: optional fields are omitted, never null", oasName, n)
+		}
+		checkProperty(add, where+" "+n, props[n], ref.Value)
+	}
 }
 
 // checkProperty compares the constraints that both dialects express.
@@ -320,21 +447,77 @@ func checkProperty(add func(string, ...any), where string, js any, oas *openapi3
 	}
 	if oas.Type == nil || len(*oas.Type) != 1 || m["type"] != (*oas.Type)[0] {
 		add("%s: type %v differs from OpenAPI %v", where, m["type"], oas.Type)
+		return
+	}
+	switch (*oas.Type)[0] {
+	case "object":
+		compareSchema(add, where, m, oas, where)
+		return
+	case "array":
+		if !sameUint(m["maxItems"], oas.MaxItems) || !sameUint(m["minItems"], nonZero(oas.MinItems)) {
+			add("%s: maxItems/minItems differ from OpenAPI", where)
+		}
+		items := oas.Items
+		if items == nil || items.Value == nil {
+			add("%s: OpenAPI array without items", where)
+			return
+		}
+		checkProperty(add, where+"[]", m["items"], items.Value)
+		return
+	case "integer":
+		if !sameFloat(m["minimum"], oas.Min) || !sameFloat(m["maximum"], oas.Max) {
+			add("%s: minimum/maximum differ from OpenAPI", where)
+		}
 	}
 	if p, _ := m["pattern"].(string); p != oas.Pattern {
 		add("%s: pattern %q differs from OpenAPI %q", where, p, oas.Pattern)
 	}
-	var ml *uint64
-	if v, ok := m["maxLength"].(float64); ok {
-		u := uint64(v)
-		ml = &u
-	}
-	if (ml == nil) != (oas.MaxLength == nil) || (ml != nil && *ml != *oas.MaxLength) {
+	if !sameUint(m["maxLength"], oas.MaxLength) {
 		add("%s: maxLength differs from OpenAPI", where)
 	}
-	if len(oas.Enum) > 0 || m["enum"] != nil {
-		add("%s: enums are not mapped by this profile; extend checkProperty first", where)
+	if !sameUint(m["minLength"], nonZero(oas.MinLength)) {
+		add("%s: minLength differs from OpenAPI", where)
 	}
+	if f, _ := m["format"].(string); (*oas.Type)[0] == "string" && f != oas.Format {
+		add("%s: format %q differs from OpenAPI %q", where, f, oas.Format)
+	}
+	var jsEnum, oasEnum []string
+	if vals, ok := m["enum"].([]any); ok {
+		for _, v := range vals {
+			jsEnum = append(jsEnum, fmt.Sprint(v))
+		}
+	}
+	for _, v := range oas.Enum {
+		oasEnum = append(oasEnum, fmt.Sprint(v))
+	}
+	slices.Sort(jsEnum)
+	slices.Sort(oasEnum)
+	if !slices.Equal(jsEnum, oasEnum) {
+		add("%s: enum %v differs from OpenAPI %v", where, jsEnum, oasEnum)
+	}
+}
+
+func nonZero(v uint64) *uint64 {
+	if v == 0 {
+		return nil
+	}
+	return &v
+}
+
+func sameUint(js any, oas *uint64) bool {
+	f, ok := js.(float64)
+	if !ok {
+		return oas == nil
+	}
+	return oas != nil && uint64(f) == *oas
+}
+
+func sameFloat(js any, oas *float64) bool {
+	f, ok := js.(float64)
+	if !ok {
+		return oas == nil
+	}
+	return oas != nil && f == *oas
 }
 
 func sameStrings(v any, want []string) bool {

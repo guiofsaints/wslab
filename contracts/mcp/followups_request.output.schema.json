@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "executionId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 36
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "running",
+        "awaiting_approval",
+        "scheduled",
+        "succeeded",
+        "rejected",
+        "expired",
+        "failed"
+      ]
+    },
+    "statusUrl": {
+      "type": "string",
+      "pattern": "^/api/v1/executions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "maxLength": 55
+    }
+  },
+  "required": ["executionId", "state", "statusUrl"],
+  "additionalProperties": false
+}

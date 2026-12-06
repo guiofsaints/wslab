@@ -55,6 +55,7 @@ func NewRouter(s *Server, logger *slog.Logger) (http.Handler, error) {
 	r.NotFound(notFound)
 	r.MethodNotAllowed(methodNotAllowed)
 	r.Use(authenticate(protectedOperations(spec), s.Verifier, s.Identity.Config.Realm))
+	r.Use(limitBody)
 	for pattern, h := range s.Mounts {
 		r.Handle(pattern, h)
 	}
@@ -185,9 +186,9 @@ func notFound(w http.ResponseWriter, r *http.Request) {
 	writeProblem(w, http.StatusNotFound, codeNotFound, "Not found", nil)
 }
 
-func methodNotAllowed(w http.ResponseWriter, _ *http.Request) {
-	// Every published operation is GET-only (see contracts/http/openapi.yaml).
-	writeProblem(w, http.StatusMethodNotAllowed, codeMethodNotAllowed, "Method not allowed", map[string]string{"Allow": "GET"})
+func methodNotAllowed(w http.ResponseWriter, r *http.Request) {
+	// Each published path has exactly one method (contracts/http/openapi.yaml).
+	writeProblem(w, http.StatusMethodNotAllowed, codeMethodNotAllowed, "Method not allowed", map[string]string{"Allow": allowFor(r.URL.Path)})
 }
 
 func writeProblem(w http.ResponseWriter, status int, code, title string, headers map[string]string) {

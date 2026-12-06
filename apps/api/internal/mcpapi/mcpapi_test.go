@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -59,6 +60,8 @@ func (fakeVerifier) Verify(_ context.Context, raw string) (identity.Principal, e
 	switch {
 	case strings.HasSuffix(subject, "+sensitive"):
 		subject, scopes = strings.TrimSuffix(subject, "+sensitive"), append(scopes, sensitiveScope)
+	case strings.HasSuffix(subject, "+journey"):
+		subject, scopes = strings.TrimSuffix(subject, "+journey"), append(scopes, "followups:request", "executions:read", "followups:approve")
 	case strings.HasSuffix(subject, "-noread"):
 		subject, scopes = strings.TrimSuffix(subject, "-noread"), []string{"openid", "profile"}
 	}
@@ -93,13 +96,49 @@ func (cs *contactStore) GetContact(_ context.Context, tenantID, contactID, assig
 
 type countingService struct {
 	customerservice.Service
-	calls atomic.Int64
+	calls  atomic.Int64
+	lastAC atomic.Pointer[customerservice.AuthContext]
 }
 
 func (c *countingService) GetContact(ctx context.Context, ac customerservice.AuthContext, id string) (customerservice.ContactView, error) {
 	c.calls.Add(1)
 	return c.Service.GetContact(ctx, ac, id)
 }
+
+// RequestFollowup and GetExecution stand in for the journey store: they
+// apply the capability's own authorization first (through GetContact-free
+// checks in the real service); here they record the trusted context.
+func (c *countingService) RequestFollowup(_ context.Context, ac customerservice.AuthContext, r customerservice.FollowupRequest) (customerservice.ExecutionAccepted, error) {
+	c.calls.Add(1)
+	c.lastAC.Store(&ac)
+	switch r.RequestID {
+	case conflictKey:
+		return customerservice.ExecutionAccepted{}, customerservice.ErrIdempotencyConflict
+	case storeFailKey:
+		return customerservice.ExecutionAccepted{}, errors.New("pq: secret sql detail")
+	}
+	return customerservice.ExecutionAccepted{ExecutionID: executionID, State: "requested", StatusURL: "/api/v1/executions/" + executionID}, nil
+}
+
+func (c *countingService) GetExecution(_ context.Context, ac customerservice.AuthContext, id string) (customerservice.ExecutionView, error) {
+	c.calls.Add(1)
+	c.lastAC.Store(&ac)
+	if id != executionID {
+		return customerservice.ExecutionView{}, customerservice.ErrExecutionNotFound
+	}
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	return customerservice.ExecutionView{ExecutionID: id, EnvironmentID: "local-test", ContactID: contactAOther, State: "awaiting_approval",
+		DueAt: now, CreatedAt: now, AllowedActions: []string{"approve", "reject"}, AgentDefinition: "followup-assistant@1", ModelMode: "mock",
+		Provider: "mock-followup@1", WorkflowVersion: "FollowupWorkflow@1",
+		Proposal: &customerservice.ProposalView{Revision: 1, Content: "Synthetic follow-up.", ContentHash: "sha256:" + strings.Repeat("a", 64),
+			CreatedAt: now, ApprovalExpiresAt: now.Add(5 * time.Minute)}}, nil
+}
+
+const (
+	executionID  = "e0000000-0000-4000-8000-000000000001"
+	conflictKey  = "0f000000-0000-4000-8000-0000000000c0"
+	storeFailKey = "0f000000-0000-4000-8000-0000000000f0"
+)
 
 type fixture struct {
 	handler http.Handler
@@ -112,8 +151,10 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	all := []string{authz.ActionContactsRead, authz.ActionContactsReadSensitive}
+	journey := append(slices.Clone(all), authz.ActionFollowupsRequest, authz.ActionExecutionsRead, authz.ActionFollowupsApprove)
 	ms := memberships{
-		"op-a":     {{TenantID: tenantA, Actions: all, RecordScope: authz.ScopeAll}},
+		"op-a":     {{TenantID: tenantA, Actions: journey, RecordScope: authz.ScopeAll}},
+		"reader-a": {{TenantID: tenantA, Actions: []string{authz.ActionExecutionsRead}, RecordScope: authz.ScopeAll}},
 		"viewer-a": {{TenantID: tenantA, Actions: []string{authz.ActionContactsRead}, RecordScope: authz.ScopeAssigned}},
 		"noaction": {{TenantID: tenantA, Actions: []string{}, RecordScope: authz.ScopeAll}},
 		"multi": {
@@ -144,7 +185,7 @@ func newFixture(t *testing.T) *fixture {
 	logs := &bytes.Buffer{}
 	a, err := New(Config{
 		PublicOrigin: origin, Resource: resource, Issuer: issuer, Realm: "rdv2-local-test", ClientID: mcpClient,
-		ClientActions:     all,
+		ClientActions:     append(slices.Clone(all), authz.ActionFollowupsRequest, authz.ActionExecutionsRead),
 		IssuerMetadataURL: iss.URL + "/auth/realms/rdv2-local-test/.well-known/openid-configuration",
 		MetadataClient:    iss.Client(), ServerVersion: "test",
 	}, Deps{Verifier: fakeVerifier{}, Authority: authority, Contacts: svc, Logger: slog.New(slog.NewJSONHandler(logs, nil))})

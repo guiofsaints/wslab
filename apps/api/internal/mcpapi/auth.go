@@ -1,13 +1,16 @@
 package mcpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -91,6 +94,17 @@ func (a *Adapter) serveMCP(w http.ResponseWriter, r *http.Request) {
 		selector = vals[0]
 	}
 	outcome("authenticated")
+	// JSON decoding silently replaces invalid UTF-8; reject it at the
+	// boundary instead (the SDK still enforces the byte limit).
+	if r.Body != nil && r.Body != http.NoBody {
+		b, err := io.ReadAll(io.LimitReader(r.Body, a.profile.Limits.MaxRequestBytes+1))
+		_ = r.Body.Close()
+		if err != nil || !utf8.Valid(b) {
+			writeProblem(w, http.StatusBadRequest, "invalid_request", "Invalid request", nil)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(b))
+	}
 	inv := invocation{ac: authz.NewAuthContext(p.Subject, p.ClientID, selector, effectiveBound(a.cfg.ClientActions, p.Scopes))}
 	a.stream.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), invocationKey{}, inv)))
 }

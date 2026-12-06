@@ -1,5 +1,5 @@
-// Package mcpapi is the inbound MCP adapter (RDV2-WS-P03): one read tool,
-// contacts_get, served by the official Go SDK over stateless Streamable HTTP
+// Package mcpapi is the inbound MCP adapter (RDV2-WS-P03): the read tool
+// contacts_get and, since RDV2-WS-P04, followups_request and executions_get, served by the official Go SDK over stateless Streamable HTTP
 // at /mcp, plus the OAuth discovery documents that let a real client find
 // the environment's authorization server.
 //
@@ -119,6 +119,9 @@ func New(cfg Config, deps Deps) (*Adapter, error) {
 		Logger: deps.Logger,
 	})
 	if err := a.addContactsGet(); err != nil {
+		return nil, err
+	}
+	if err := a.addJourneyTools(); err != nil {
 		return nil, err
 	}
 	a.server.AddReceivingMiddleware(a.middleware)

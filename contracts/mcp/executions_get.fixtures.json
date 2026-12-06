@@ -1,0 +1,319 @@
+{
+  "description": "Shared semantic fixtures for executions_get (RDV2-WS-P04), checked against the JSON Schemas, the OpenAPI Uuid/ExecutionView schemas and the running adapter.",
+  "inputs": [
+    {
+      "name": "valid id",
+      "arguments": {
+        "executionId": "e0000000-0000-4000-8000-000000000001"
+      },
+      "valid": true
+    },
+    {
+      "name": "missing id",
+      "arguments": {},
+      "valid": false
+    },
+    {
+      "name": "uppercase id",
+      "arguments": {
+        "executionId": "E0000000-0000-4000-8000-000000000001"
+      },
+      "valid": false
+    },
+    {
+      "name": "forged tenantId",
+      "arguments": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "tenantId": "0b000000-0000-4000-8000-00000000000b"
+      },
+      "valid": false
+    }
+  ],
+  "outputs": [
+    {
+      "name": "awaiting approval",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "awaiting_approval",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "approvable by the caller",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "awaiting_approval",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": ["approve", "reject"],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "succeeded",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "succeeded",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        },
+        "decision": {
+          "decision": "approve",
+          "proposalRevision": 1,
+          "decidedAt": "2026-12-06T12:00:30Z"
+        },
+        "followupId": "0f000000-0000-4000-8000-000000000001",
+        "traceId": "0123456789abcdef0123456789abcdef"
+      },
+      "valid": true
+    },
+    {
+      "name": "failed with code",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "failed",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "errorCode": "budget_exhausted"
+      },
+      "valid": true
+    },
+    {
+      "name": "unknown error code",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "failed",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        },
+        "errorCode": "sql_error"
+      },
+      "valid": false
+    },
+    {
+      "name": "instruction echoed",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "awaiting_approval",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        },
+        "instruction": "secret"
+      },
+      "valid": false
+    },
+    {
+      "name": "live model mode",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "awaiting_approval",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "live",
+          "provider": "x"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "three allowed actions",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "awaiting_approval",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": ["approve", "reject", "approve"],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "bad content hash",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "awaiting_approval",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "agent": {
+          "definition": "followup-assistant@1",
+          "modelMode": "mock",
+          "provider": "mock-followup@1"
+        },
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "md5:abc",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "missing agent",
+      "value": {
+        "executionId": "e0000000-0000-4000-8000-000000000001",
+        "environmentId": "local-dev",
+        "contactId": "c0a00001-0000-4000-8000-000000000001",
+        "state": "awaiting_approval",
+        "dueAt": "2026-12-06T12:00:00Z",
+        "createdAt": "2026-12-06T11:59:00Z",
+        "allowedActions": [],
+        "workflowVersion": "FollowupWorkflow@1",
+        "proposal": {
+          "revision": 1,
+          "content": "Synthetic follow-up for Ada (synthetic).",
+          "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "createdAt": "2026-12-06T11:59:01Z",
+          "approvalExpiresAt": "2026-12-06T12:04:01Z"
+        }
+      },
+      "valid": false
+    }
+  ],
+  "errors": [
+    {
+      "name": "known code",
+      "value": {
+        "code": "idempotency_conflict",
+        "message": "Request identifier already used with different content"
+      },
+      "valid": true
+    },
+    {
+      "name": "unknown code",
+      "value": {
+        "code": "sql_error",
+        "message": "x"
+      },
+      "valid": false
+    },
+    {
+      "name": "extra member",
+      "value": {
+        "code": "internal_error",
+        "message": "Internal error",
+        "detail": "stack"
+      },
+      "valid": false
+    }
+  ]
+}

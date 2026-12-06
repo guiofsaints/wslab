@@ -147,6 +147,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/followups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a durable synthetic follow-up proposal for one contact
+         * @description Requires `followups:request` and a contact visible to the caller
+         *     (`contacts:read` and record scope). Atomically records the execution,
+         *     its durable request identity and one `workflow.start` command, then
+         *     returns `202`. `dueAt` is RFC 3339 with an explicit offset and at
+         *     most six fractional-second digits; a future value may be at most 24
+         *     hours after first acceptance (`422 due_at_out_of_range`), and a past
+         *     or present value means "eligible immediately after approval". It
+         *     never bypasses approval.
+         */
+        post: operations["requestFollowup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/executions/{executionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the durable projection of one follow-up execution
+         * @description Requires `executions:read` in the selected membership, the
+         *     execution's tenant and the current record policy for its contact.
+         *     Served from PostgreSQL, independent of workflow-engine availability.
+         *     Absent and inaccessible executions share `404 execution_not_found`.
+         *     The original instruction is never returned.
+         */
+        get: operations["getExecution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/executions/{executionId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or reject the exact immutable proposal revision
+         * @description Requires the environment's registered browser client, a live user
+         *     and `followups:approve` with the current record policy. The first
+         *     valid decision accepted strictly before `approvalExpiresAt` (database
+         *     clock after the arbitration lock) wins; it and one
+         *     `workflow.decision` command are committed atomically. An identical
+         *     replay returns the recorded decision. A different outcome, revision
+         *     or subject returns `409`; a decision after the deadline returns
+         *     `409 approval_expired`.
+         */
+        post: operations["decideFollowup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -213,7 +291,7 @@ export interface components {
         };
         Uuid: string;
         /** @enum {string} */
-        Action: "contacts:read" | "contacts:read-sensitive";
+        Action: "contacts:read" | "contacts:read-sensitive" | "executions:read" | "followups:approve" | "followups:request";
         AuthConfig: {
             environmentId: components["schemas"]["EnvironmentId"];
             /** @description Public Keycloak base URL, for example `https://localhost:8443/auth`. */
@@ -243,6 +321,81 @@ export interface components {
             /** @description Present only for callers holding `contacts:read-sensitive`; otherwise omitted (never null). */
             email?: string;
         };
+        FollowupRequest: {
+            contactId: components["schemas"]["Uuid"];
+            /** @description 1 to 4,000 Unicode code points of valid UTF-8, stored exactly (not trimmed or normalized). Never returned by reads. */
+            instruction: string;
+            dueAt: components["schemas"]["DueAt"];
+            requestId: components["schemas"]["Uuid"];
+        };
+        /** @description RFC 3339 timestamp with an explicit offset and at most six fractional-second digits; normalized to UTC. */
+        DueAt: string;
+        DecisionRequest: {
+            /** Format: int32 */
+            proposalRevision: number;
+            decision: components["schemas"]["Decision"];
+            requestId: components["schemas"]["Uuid"];
+        };
+        /** @enum {string} */
+        Decision: "approve" | "reject";
+        /** @enum {string} */
+        ExecutionState: "requested" | "running" | "awaiting_approval" | "scheduled" | "succeeded" | "rejected" | "expired" | "failed";
+        ExecutionAccepted: {
+            executionId: components["schemas"]["Uuid"];
+            state: components["schemas"]["ExecutionState"];
+            statusUrl: string;
+        };
+        Proposal: {
+            /** Format: int32 */
+            revision: number;
+            /** @description Immutable synthetic follow-up text produced by the deterministic provider. */
+            content: string;
+            contentHash: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Publication time plus 300 seconds (database clock), fixed once.
+             */
+            approvalExpiresAt: string;
+        };
+        DecisionView: {
+            decision: components["schemas"]["Decision"];
+            /** Format: int32 */
+            proposalRevision: number;
+            /** Format: date-time */
+            decidedAt: string;
+        };
+        AgentInfo: {
+            /** @description Versioned agent definition captured at acceptance, for example `followup-assistant@1`. */
+            definition: string;
+            /** @enum {string} */
+            modelMode: "mock";
+            /** @description Versioned deterministic provider, for example `mock-followup@1`. */
+            provider: string;
+        };
+        ExecutionView: {
+            executionId: components["schemas"]["Uuid"];
+            environmentId: components["schemas"]["EnvironmentId"];
+            contactId: components["schemas"]["Uuid"];
+            state: components["schemas"]["ExecutionState"];
+            errorCode?: components["schemas"]["ExecutionErrorCode"];
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            proposal?: components["schemas"]["Proposal"];
+            decision?: components["schemas"]["DecisionView"];
+            /** @description Decisions the caller may submit now; empty when none. */
+            allowedActions: components["schemas"]["Decision"][];
+            followupId?: components["schemas"]["Uuid"];
+            agent: components["schemas"]["AgentInfo"];
+            workflowVersion: string;
+            /** @description W3C trace ID of the accepting request, for correlation only. */
+            traceId?: string;
+        };
+        /** @enum {string} */
+        ExecutionErrorCode: "budget_exhausted" | "preparation_expired" | "preparation_failed" | "authority_revoked" | "start_delivery_failed" | "completion_failed" | "workflow_finalization_failed";
     };
     responses: {
         /** @description `invalid_request` (malformed wire input) or `tenant_selection_required`. */
@@ -277,6 +430,68 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description The command is durably accepted (first acceptance or exact replay); `Location` names the execution status resource. */
+        Accepted: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                /** @description Same-origin status resource, `/api/v1/executions/{executionId}`. */
+                Location?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ExecutionAccepted"];
+            };
+        };
+        /** @description `action_forbidden`: the selected membership lacks the operation's action, returned before any record-specific lookup; `approval_client_required`: decisions need the registered browser client and a live user. */
+        Forbidden: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `execution_not_found`: absent and inaccessible executions share one representation. */
+        ExecutionNotFound: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `idempotency_conflict` (same scoped request key, different content or subject), `decision_conflict` (another decision already won), `revision_conflict` (not the current proposal revision), `approval_expired` (deadline reached) or `execution_not_awaiting_decision`. */
+        Conflict: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `due_at_out_of_range`: a future `dueAt` more than 24 hours after first acceptance. */
+        Unprocessable: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `identity_unavailable` or `service_unavailable`: a dependency is temporarily unavailable; nothing was accepted. */
+        ServiceUnavailable: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description RFC 9457 Problem Details with a stable machine-readable code. */
         Problem: {
             headers: {
@@ -290,6 +505,7 @@ export interface components {
     parameters: {
         /** @description Optional selector among the caller's own active memberships. Never grants authority. */
         TenantSelector: components["schemas"]["Uuid"];
+        ExecutionId: components["schemas"]["Uuid"];
     };
     requestBodies: never;
     headers: {
@@ -483,6 +699,102 @@ export interface operations {
                 };
             };
             503: components["responses"]["IdentityUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestFollowup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional selector among the caller's own active memberships. Never grants authority. */
+                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowupRequest"];
+            };
+        };
+        responses: {
+            202: components["responses"]["Accepted"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description `contact_not_found`: absent and inaccessible contacts share one representation. */
+            404: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getExecution: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional selector among the caller's own active memberships. Never grants authority. */
+                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+            };
+            path: {
+                executionId: components["parameters"]["ExecutionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The authorized projection of the execution. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutionView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ExecutionNotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    decideFollowup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional selector among the caller's own active memberships. Never grants authority. */
+                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+            };
+            path: {
+                executionId: components["parameters"]["ExecutionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            202: components["responses"]["Accepted"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ExecutionNotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
             default: components["responses"]["Problem"];
         };
     };

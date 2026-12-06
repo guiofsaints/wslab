@@ -113,7 +113,7 @@ func TestContractChecksRejectViolations(t *testing.T) {
 		file, from, to, want string
 	}{
 		"legacy protocol":   {"profile.json", `"protocolVersion": "2026-07-28"`, `"protocolVersion": "2025-11-25"`, "protocol/transport/lifecycle"},
-		"second tool":       {"profile.json", `"tools": {`, `"tools": { "contacts_approve": {}, `, "exactly one tool"},
+		"extra tool":        {"profile.json", `"tools": {`, `"tools": { "contacts_approve": {}, `, "tools must be exactly"},
 		"public cache":      {"profile.json", `"cacheScope": "private"`, `"cacheScope": "public"`, "cacheScope private"},
 		"open input object": {"contacts_get.input.schema.json", `"additionalProperties": false`, `"additionalProperties": true`, "closed object"},
 		"weaker pattern":    {"contacts_get.input.schema.json", `"pattern": "^[0-9a-f]{8}`, `"pattern": "^[0-9a-fA-F]{8}`, "pattern"},
@@ -124,6 +124,18 @@ func TestContractChecksRejectViolations(t *testing.T) {
 		"extra output field":  {"contacts_get.output.schema.json", `"displayName": { "type": "string" },`, `"displayName": { "type": "string" }, "tenantId": { "type": "string" },`, "differ from ContactView"},
 		"draft-07 dialect":    {"contacts_get.output.schema.json", `https://json-schema.org/draft/2020-12/schema`, `http://json-schema.org/draft-07/schema#`, "$schema must be"},
 		"unmapped error code": {"profile.json", `"internal_error": "Internal error",`, `"internal_error": "Internal error", "sql_error": "relation missing",`, "differ from tool-error.schema.json enum"},
+		"request marked read-only": {"profile.json", `"readOnlyHint": false`, `"readOnlyHint": true`, "followups_request annotations"},
+		"approve action over MCP": {"profile.json", `"action": "followups:request"`, `"action": "followups:approve"`, "followups_request action"},
+		"due time without offset": {"followups_request.input.schema.json", `(Z|[+-][0-9]{2}:[0-9]{2})$"`, `(Z|[+-][0-9]{2}:[0-9]{2})?$"`, "dueAt: pattern"},
+		"instruction readable": {"executions_get.output.schema.json", `"workflowVersion": {`, `"instruction": { "type": "string" }, "workflowVersion": {`, "differ from ExecutionView"},
+		"live model mode": {"executions_get.output.schema.json", `"mock"`, `"mock", "live"`, "enum"},
+		"wrong request fixture": {"followups_request.fixtures.json", `"dueAt": "2026-12-06T12:00:00.1234567Z",
+        "requestId": "0f000000-0000-4000-8000-000000000001"
+      },
+      "valid": false`, `"dueAt": "2026-12-06T12:00:00.1234567Z",
+        "requestId": "0f000000-0000-4000-8000-000000000001"
+      },
+      "valid": true`, "seven fractional digits"},
 		"wrong fixture outcome": {"contacts_get.fixtures.json", `"C0A00001-0000-4000-8000-000000000001" },
       "valid": false`, `"C0A00001-0000-4000-8000-000000000001" },
       "valid": true`, "uppercase id"},
