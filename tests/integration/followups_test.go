@@ -676,3 +676,31 @@ func TestForgedReferenceIsRefused(t *testing.T) {
 	}
 	_ = pgx.ErrNoRows
 }
+
+// Review finding (defense in depth): a command or effect can only name the
+// decision of its own execution.
+func TestDecisionBindingIsPerExecution(t *testing.T) {
+	f := newJourney(t)
+	ctx := context.Background()
+	a, _ := f.prepared(t, 70)
+	b, _ := f.prepared(t, 72)
+	if _, err := f.decide(web(itOpA), a.ExecutionID, 1, "approve", 71); err != nil {
+		t.Fatal(err)
+	}
+	var decisionA string
+	if err := f.admin.QueryRow(ctx, `SELECT decision_id::text FROM rdv2_customer_service.decisions WHERE execution_id = $1`, a.ExecutionID).Scan(&decisionA); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.admin.Exec(ctx, `INSERT INTO rdv2_customer_service.followups (followup_id, environment_id, tenant_id, execution_id, contact_id,
+		proposal_revision, content_hash, decision_id, created_at)
+		SELECT gen_random_uuid(), environment_id, tenant_id, execution_id, contact_id, 1, 'sha256:' || repeat('0', 64), $2, clock_timestamp()
+		FROM rdv2_customer_service.executions WHERE execution_id = $1`, b.ExecutionID, decisionA)
+	if !isCode(err, "23503") {
+		t.Fatalf("effect bound to another execution's decision: %v", err)
+	}
+	_, err = f.admin.Exec(ctx, `UPDATE rdv2_customer_service.commands SET decision_id = $2
+		WHERE execution_id = $1 AND operation = 'request_followup'`, b.ExecutionID, decisionA)
+	if err == nil {
+		t.Fatal("command bound to another execution's decision")
+	}
+}

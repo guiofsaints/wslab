@@ -179,10 +179,12 @@ CREATE TABLE rdv2_customer_service.decisions (
     accepted_at       timestamptz NOT NULL,
     FOREIGN KEY (environment_id, tenant_id, execution_id)
         REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
-    FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals (execution_id, revision)
+    FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals (execution_id, revision),
+    UNIQUE (execution_id, decision_id)
 );
+-- A command or effect can only name the decision of its own execution.
 ALTER TABLE rdv2_customer_service.commands
-    ADD FOREIGN KEY (decision_id) REFERENCES rdv2_customer_service.decisions (decision_id);
+    ADD FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions (execution_id, decision_id);
 
 -- 6. Durable attempt reservations (model/tool). A reserved attempt whose
 --    outcome is unknown stays spent; completion is fenced by owner token and
@@ -242,12 +244,13 @@ CREATE TABLE rdv2_customer_service.followups (
     contact_id        uuid        NOT NULL,
     proposal_revision integer     NOT NULL,
     content_hash      text        NOT NULL,
-    decision_id       uuid        NOT NULL REFERENCES rdv2_customer_service.decisions (decision_id),
+    decision_id       uuid        NOT NULL,
     created_at        timestamptz NOT NULL,
     UNIQUE (environment_id, execution_id),
     FOREIGN KEY (environment_id, tenant_id, execution_id)
         REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
-    FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals (execution_id, revision)
+    FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals (execution_id, revision),
+    FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions (execution_id, decision_id)
 );
 
 -- 8. Minimal durable transition/audit events, written with each transition.

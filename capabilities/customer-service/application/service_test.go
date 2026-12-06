@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
 )
@@ -165,5 +166,27 @@ func TestGrantsNeverWidenTheCallerUpperBound(t *testing.T) {
 	var zero authz.AuthContext
 	if _, err := svc(ms, cs).GetContact(context.Background(), zero, contactAOther); !errors.Is(err, customerservice.ErrContactNotFound) {
 		t.Fatalf("absent context: %v", err)
+	}
+}
+
+// RDV2-WS-P04 review finding: the agent's contact read during preparation
+// is bounded by the record scope recorded at request time, even when the
+// requester's current membership has since been widened.
+func TestDelegatedReadCannotWidenRecordScope(t *testing.T) {
+	ms, cs := fixture()
+	s := application.Service{Authority: authz.Authority{Source: ms}, Contacts: cs}
+	// opA currently holds `all`; the recorded ceiling is `assigned`.
+	if _, err := application.GetContactWithCeiling(s, context.Background(), ac(opA, ""), contactAAssigned, authz.ScopeAssigned); !errors.Is(err, customerservice.ErrContactNotFound) {
+		t.Fatalf("contact assigned to someone else under an assigned ceiling: %v", err)
+	}
+	if _, err := application.GetContactWithCeiling(s, context.Background(), ac(opA, ""), contactAOther, authz.ScopeAssigned); err != nil {
+		t.Fatalf("own assigned contact under an assigned ceiling: %v", err)
+	}
+	if _, err := application.GetContactWithCeiling(s, context.Background(), ac(opA, ""), contactAAssigned, authz.ScopeAll); err != nil {
+		t.Fatalf("all ceiling: %v", err)
+	}
+	// A wider ceiling never widens a narrower current scope.
+	if _, err := application.GetContactWithCeiling(s, context.Background(), ac(viewerA, ""), contactAOther, authz.ScopeAll); !errors.Is(err, customerservice.ErrContactNotFound) {
+		t.Fatalf("viewer with an all ceiling: %v", err)
 	}
 }

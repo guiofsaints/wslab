@@ -48,6 +48,12 @@ var (
 // the caller may receive. Authority is resolved from current server state on
 // every call; nothing from the caller can widen it.
 func (s Service) GetContact(ctx context.Context, ac authz.AuthContext, contactID string) (view ContactView, err error) {
+	return s.getContact(ctx, ac, contactID, "")
+}
+
+// getContact reads a contact; a non-empty ceiling (the record scope recorded
+// with a delegation) can only narrow the membership's current scope.
+func (s Service) getContact(ctx context.Context, ac authz.AuthContext, contactID, ceiling string) (view ContactView, err error) {
 	ctx, span := tracer.Start(ctx, "customer_service.GetContact")
 	defer func() {
 		span.SetAttributes(attribute.String("rdv2.authz.outcome", outcome(err)))
@@ -67,6 +73,9 @@ func (s Service) GetContact(ctx context.Context, ac authz.AuthContext, contactID
 		return ContactView{}, ErrContactNotFound
 	case err != nil:
 		return ContactView{}, err
+	}
+	if ceiling == authz.ScopeAssigned {
+		m.RecordScope = authz.ScopeAssigned
 	}
 	// Action check precedes any record-specific lookup or disclosure.
 	if !domain.CanRead(m) {

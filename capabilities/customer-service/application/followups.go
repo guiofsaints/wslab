@@ -468,7 +468,8 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 			return s.afterReserve(ctx, j, ref, err)
 		}
 		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
-		v, terr := s.GetContact(callCtx, delegatedAuth(e), e.ContactID)
+		// The recorded delegation ceiling also bounds the record scope of the read.
+		v, terr := s.getContact(callCtx, delegatedAuth(e), e.ContactID, e.Delegation.RecordScope)
 		cancel()
 		if terr != nil {
 			_ = j.Store.CompleteAttempt(ctx, ref, att, false, journeyOutcome(terr), nil, 0)

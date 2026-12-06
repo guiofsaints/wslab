@@ -8,6 +8,10 @@
 // still current. A lease that expired before delivery is not used; an
 // acknowledgment from a stale or expired owner changes nothing. Delivery is
 // therefore at-least-once, and every consumer must be idempotent.
+//
+// Every claim spends one attempt before the send, so a send whose outcome is
+// unknown (crash, expired lease, lost acknowledgment) is never refunded and
+// a command that keeps failing becomes dead after MaxAttempts claims.
 package outbox
 
 import (
@@ -45,6 +49,9 @@ type Command struct {
 	Owner                                                    string
 	Generation                                               int64
 	LeaseUntil                                               time.Time
+	// Exhausted: every allowed attempt was already spent before this claim
+	// (the last one ended without an acknowledgment); it is not sent again.
+	Exhausted bool
 }
 
 // ErrLeaseLost reports an acknowledgment from a stale or expired lease.
@@ -64,14 +71,14 @@ type Store struct {
 	Profile       Profile
 }
 
-const cols = `id::text, environment_id, tenant_id::text, execution_id::text, kind, dedup_key, payload::text, attempts,
-	lease_owner::text, lease_generation, lease_until`
+const cols = `o.id::text, o.environment_id, o.tenant_id::text, o.execution_id::text, o.kind, o.dedup_key, o.payload::text, o.attempts,
+	o.lease_owner::text, o.lease_generation, o.lease_until`
 
 func scan(row pgx.Row) (Command, error) {
 	var c Command
 	var payload string
 	err := row.Scan(&c.ID, &c.EnvironmentID, &c.TenantID, &c.ExecutionID, &c.Kind, &c.DedupKey, &payload, &c.Attempts,
-		&c.Owner, &c.Generation, &c.LeaseUntil)
+		&c.Owner, &c.Generation, &c.LeaseUntil, &c.Exhausted)
 	c.Payload = []byte(payload)
 	return c, err
 }
@@ -79,15 +86,18 @@ func scan(row pgx.Row) (Command, error) {
 // Claim leases up to limit due commands of this environment: pending rows
 // whose retry time has come and in-flight rows whose lease expired. Each
 // claim increments the generation, so an earlier owner's acknowledgment is
-// fenced out.
+// fenced out, and spends one attempt; a row whose attempts were already
+// exhausted is claimed only to be made dead.
 func (s Store) Claim(ctx context.Context, owner string, limit int) ([]Command, error) {
 	rows, err := s.Pool.Query(ctx, `UPDATE integration.outbox o SET status = 'inflight', lease_owner = $2::uuid,
-			lease_generation = o.lease_generation + 1, lease_until = clock_timestamp() + make_interval(secs => $3)
-		WHERE o.id IN (SELECT id FROM integration.outbox
+			lease_generation = o.lease_generation + 1, lease_until = clock_timestamp() + make_interval(secs => $3),
+			attempts = least(o.attempts + 1, $5)
+		FROM (SELECT id, attempts AS before FROM integration.outbox
 			WHERE environment_id = $1 AND available_at <= clock_timestamp()
 			  AND (status = 'pending' OR (status = 'inflight' AND lease_until <= clock_timestamp()))
-			ORDER BY available_at, created_at LIMIT $4 FOR UPDATE SKIP LOCKED)
-		RETURNING `+cols, s.EnvironmentID, owner, s.Profile.Lease.Seconds(), limit)
+			ORDER BY available_at, created_at LIMIT $4 FOR UPDATE SKIP LOCKED) d
+		WHERE o.id = d.id
+		RETURNING `+cols+`, d.before >= $5`, s.EnvironmentID, owner, s.Profile.Lease.Seconds(), limit, s.Profile.MaxAttempts)
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +132,7 @@ const fenced = `id = $1 AND environment_id = $2 AND status = 'inflight' AND leas
 // Delivered acknowledges a successful delivery under the current lease.
 func (s Store) Delivered(ctx context.Context, c Command) error {
 	tag, err := s.Pool.Exec(ctx, `UPDATE integration.outbox SET status = 'delivered', delivered_at = clock_timestamp(),
-		attempts = attempts + 1, lease_owner = NULL, lease_until = NULL, last_error_code = NULL WHERE `+fenced,
+		lease_owner = NULL, lease_until = NULL, last_error_code = NULL WHERE `+fenced,
 		c.ID, s.EnvironmentID, c.Owner, c.Generation)
 	if err != nil {
 		return err
@@ -135,17 +145,17 @@ func (s Store) Delivered(ctx context.Context, c Command) error {
 
 // Failed records a failed attempt under the current lease: the command is
 // rescheduled with bounded exponential backoff, or becomes dead when its
-// attempts are exhausted or the failure is permanent. It reports dead.
+// attempts are exhausted or the failure is permanent. It reports dead. A
+// dead command whose business outcome must be recorded goes through Dead.
 func (s Store) Failed(ctx context.Context, c Command, code string, permanent bool) (bool, error) {
-	attempts := c.Attempts + 1
-	dead := permanent || attempts >= s.Profile.MaxAttempts
+	dead := permanent || c.Attempts >= s.Profile.MaxAttempts
 	status := "pending"
 	if dead {
 		status = "dead"
 	}
-	tag, err := s.Pool.Exec(ctx, `UPDATE integration.outbox SET status = $5, attempts = $6, lease_owner = NULL, lease_until = NULL,
-		available_at = clock_timestamp() + make_interval(secs => $7), last_error_code = $8 WHERE `+fenced,
-		c.ID, s.EnvironmentID, c.Owner, c.Generation, status, attempts, s.Profile.Backoff(attempts).Seconds(), code)
+	tag, err := s.Pool.Exec(ctx, `UPDATE integration.outbox SET status = $5, lease_owner = NULL, lease_until = NULL,
+		available_at = clock_timestamp() + make_interval(secs => $6), last_error_code = $7 WHERE `+fenced,
+		c.ID, s.EnvironmentID, c.Owner, c.Generation, status, s.Profile.Backoff(c.Attempts).Seconds(), code)
 	if err != nil {
 		return false, err
 	}
@@ -153,6 +163,39 @@ func (s Store) Failed(ctx context.Context, c Command, code string, permanent boo
 		return false, ErrLeaseLost
 	}
 	return dead, nil
+}
+
+// Dead makes the command dead after record (the safe business outcome) has
+// succeeded, while this owner holds the row: the lease is checked and the row
+// locked first, so no other dispatcher can reclaim, send or acknowledge it
+// while record runs, and a lost lease means record never runs. If record
+// fails, nothing changes and the command is retried after the lease expires.
+func (s Store) Dead(ctx context.Context, c Command, code string, record func(context.Context) error) error {
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }() // no-op after commit
+	var held bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM integration.outbox WHERE `+fenced+` FOR UPDATE)`,
+		c.ID, s.EnvironmentID, c.Owner, c.Generation).Scan(&held); err != nil {
+		return err
+	}
+	if !held {
+		return ErrLeaseLost
+	}
+	rctx, cancel := context.WithTimeout(ctx, s.Profile.RPCTimeout)
+	err = record(rctx)
+	cancel()
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE integration.outbox SET status = 'dead', lease_owner = NULL, lease_until = NULL,
+		last_error_code = $5 WHERE id = $1 AND environment_id = $2 AND lease_owner = $3::uuid AND lease_generation = $4`,
+		c.ID, s.EnvironmentID, c.Owner, c.Generation, code); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // Backoff is the delay after the given attempt count: base doubled per
@@ -182,9 +225,9 @@ type Deliverer interface {
 type Dispatcher struct {
 	Store   Store
 	Deliver Deliverer
-	// OnDead runs before a command is marked dead (for example to record a
-	// safe business failure). If it fails, the command stays leased and is
-	// retried after its lease expires.
+	// OnDead runs while the dead command's row is held under its lease (for
+	// example to record a safe business failure). If it fails, the command
+	// stays leased and is retried after its lease expires.
 	OnDead func(ctx context.Context, c Command) error
 	Logger *slog.Logger
 	// Owner is this process's lease token (a random UUID by default).
@@ -236,7 +279,11 @@ func (d Dispatcher) Once(ctx context.Context) (int, error) {
 }
 
 func (d Dispatcher) process(ctx context.Context, c Command) {
-	log := d.Logger.With("outbox_id", c.ID, "kind", c.Kind, "execution_id", c.ExecutionID, "attempt", c.Attempts+1)
+	log := d.Logger.With("outbox_id", c.ID, "kind", c.Kind, "execution_id", c.ExecutionID, "attempt", c.Attempts)
+	if c.Exhausted {
+		d.fail(ctx, log, c, "attempts_exhausted", true)
+		return
+	}
 	// Never knowingly send under an expired lease: require room for a full call.
 	if ok, err := d.Store.LeaseValid(ctx, c, d.Store.Profile.RPCTimeout); err != nil || !ok {
 		log.WarnContext(ctx, "outbox lease not usable; skipped", "lease_valid", ok)
@@ -259,15 +306,23 @@ func (d Dispatcher) process(ctx context.Context, c Command) {
 	if permanent {
 		code = "delivery_rejected"
 	}
-	if (permanent || c.Attempts+1 >= d.Store.Profile.MaxAttempts) && d.OnDead != nil {
-		if err := d.OnDead(ctx, c); err != nil {
-			log.WarnContext(ctx, "outbox dead handler failed; retried after lease expiry", "error_kind", errorKind(err))
+	d.fail(ctx, log, c, code, permanent)
+}
+
+// fail reschedules the command or, when it is dead, records the safe
+// business outcome (OnDead) and the dead status under the held row.
+func (d Dispatcher) fail(ctx context.Context, log *slog.Logger, c Command, code string, permanent bool) {
+	if (permanent || c.Attempts >= d.Store.Profile.MaxAttempts) && d.OnDead != nil {
+		if err := d.Store.Dead(ctx, c, code, func(ctx context.Context) error { return d.OnDead(ctx, c) }); err != nil {
+			log.WarnContext(ctx, "outbox dead handling failed; retried after lease expiry", "error_kind", errorKind(err))
 			return
 		}
+		log.WarnContext(ctx, "outbox delivery failed", "dead", true, "code", code)
+		return
 	}
-	dead, ferr := d.Store.Failed(ctx, c, code, permanent)
-	if ferr != nil {
-		log.WarnContext(ctx, "outbox failure acknowledgment rejected", "error_kind", errorKind(ferr))
+	dead, err := d.Store.Failed(ctx, c, code, permanent)
+	if err != nil {
+		log.WarnContext(ctx, "outbox failure acknowledgment rejected", "error_kind", errorKind(err))
 		return
 	}
 	log.WarnContext(ctx, "outbox delivery failed", "dead", dead, "code", code)
