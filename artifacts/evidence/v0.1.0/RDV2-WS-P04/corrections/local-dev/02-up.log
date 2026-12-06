@@ -1,0 +1,140 @@
+### 2026-12-06T20:06:52-0300 $ make up
+==> starting local-dev (release local-cdcb8777f0ce)
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+==> verifying/provisioning identity storage for local-dev
+rdv2: identity storage verified for environment local-dev (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-local-dev-otel-collector-1 Recreate 
+ Container rdv2-local-dev-otel-collector-1 Recreated 
+ Container rdv2-local-dev-otel-collector-1 Starting 
+ Container rdv2-local-dev-otel-collector-1 Started 
+ Container rdv2-local-dev-migrate-run-a993cae0e751 Creating 
+ Container rdv2-local-dev-migrate-run-a993cae0e751 Created 
+{"time":"2026-12-06T23:06:54.873773572Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-cdcb8777f0ce","waited_ms":0}
+{"time":"2026-12-06T23:06:54.892683135Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-cdcb8777f0ce","applied":[],"version":4,"expected":4,"ownership_initialized":false,"lock_waited_ms":0}
+ Container rdv2-local-dev-otel-collector-1 Running 
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-web-1 Recreate 
+ Container rdv2-local-dev-api-1 Recreate 
+ Container rdv2-local-dev-keycloak-1 Recreate 
+ Container rdv2-local-dev-web-1 Recreated 
+ Container rdv2-local-dev-api-1 Recreated 
+ Container rdv2-local-dev-entry-1 Recreate 
+ Container rdv2-local-dev-entry-1 Recreated 
+ Container rdv2-local-dev-keycloak-1 Recreated 
+ Container rdv2-local-dev-api-1 Starting 
+ Container rdv2-local-dev-web-1 Starting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-keycloak-1 Starting 
+ Container rdv2-local-dev-api-1 Started 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-web-1 Started 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-keycloak-1 Started 
+ Container rdv2-local-dev-api-1 Healthy 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-entry-1 Starting 
+ Container rdv2-local-dev-entry-1 Started 
+ Container rdv2-local-dev-entry-1 Waiting 
+ Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Waiting 
+ Container rdv2-local-dev-keycloak-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-web-1 Healthy 
+ Container rdv2-local-dev-api-1 Healthy 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-otel-collector-1 Healthy 
+ Container rdv2-local-dev-entry-1 Healthy 
+ Container rdv2-local-dev-keycloak-1 Healthy 
+==> edge readiness: 200 (TLS verified)
+==> starting the workflow engine of local-dev
+ Container rdv2-local-dev-temporal-postgres-1 Recreate 
+ Container rdv2-local-dev-temporal-postgres-1 Recreated 
+ Container rdv2-local-dev-temporal-postgres-1 Starting 
+ Container rdv2-local-dev-temporal-postgres-1 Started 
+ Container rdv2-local-dev-temporal-postgres-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Healthy 
+rdv2: workflow storage verified for environment local-dev (schema role temporal_schema, runtime role temporal_runtime)
+ Container rdv2-local-dev-temporal-schema-run-2b8566dce919 Creating 
+ Container rdv2-local-dev-temporal-schema-run-2b8566dce919 Created 
+rdv2: workflow schema of temporal is current
+rdv2: workflow schema of temporal_visibility is current
+ Container rdv2-local-dev-temporal-postgres-1 Running 
+ Container rdv2-local-dev-temporal-1 Recreate 
+ Container rdv2-local-dev-temporal-1 Recreated 
+ Container rdv2-local-dev-temporal-postgres-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Healthy 
+ Container rdv2-local-dev-temporal-1 Starting 
+ Container rdv2-local-dev-temporal-1 Started 
+ Container rdv2-local-dev-temporal-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Healthy 
+ Container rdv2-local-dev-temporal-1 Healthy 
+ Container rdv2-local-dev-temporal-namespace-run-04f9114f34fc Creating 
+ Container rdv2-local-dev-temporal-namespace-run-04f9114f34fc Created 
+rdv2: workflow namespace rdv2-local-dev verified (retention 72h)
+ Container rdv2-local-dev-otel-collector-1 Running 
+ Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-temporal-postgres-1 Running 
+ Container rdv2-local-dev-temporal-1 Running 
+ Container rdv2-local-dev-dispatcher-1 Recreate 
+ Container rdv2-local-dev-worker-1 Recreate 
+ Container rdv2-local-dev-dispatcher-1 Recreated 
+ Container rdv2-local-dev-worker-1 Recreated 
+ Container rdv2-local-dev-temporal-postgres-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Healthy 
+ Container rdv2-local-dev-temporal-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-temporal-1 Healthy 
+ Container rdv2-local-dev-worker-1 Starting 
+ Container rdv2-local-dev-dispatcher-1 Starting 
+ Container rdv2-local-dev-worker-1 Started 
+ Container rdv2-local-dev-dispatcher-1 Started 
+ Container rdv2-local-dev-worker-1 Waiting 
+ Container rdv2-local-dev-temporal-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Waiting 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-dispatcher-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Healthy 
+ Container rdv2-local-dev-temporal-postgres-1 Healthy 
+ Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-temporal-1 Healthy 
+ Container rdv2-local-dev-dispatcher-1 Healthy 
+ Container rdv2-local-dev-worker-1 Healthy 
+NAME                                 IMAGE                                                                                                                  COMMAND                  SERVICE             CREATED          STATUS                    PORTS
+rdv2-local-dev-api-1                 rdv2-api:local-cdcb8777f0ce                                                                                            "/usr/local/bin/api"     api                 35 seconds ago   Up 33 seconds (healthy)   8080/tcp
+rdv2-local-dev-dispatcher-1          rdv2-worker:local-cdcb8777f0ce                                                                                         "/usr/local/bin/disp…"   dispatcher          6 seconds ago    Up 5 seconds (healthy)    
+rdv2-local-dev-entry-1               rdv2-entry:local-cdcb8777f0ce                                                                                          "/docker-entrypoint.…"   entry               35 seconds ago   Up 27 seconds (healthy)   8080/tcp, 127.0.0.1:8443->8443/tcp
+rdv2-local-dev-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3                       "/bin/bash -c 'expor…"   keycloak            35 seconds ago   Up 33 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-local-dev-otel-collector-1      otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f   "/otelcol-contrib --…"   otel-collector      36 seconds ago   Up 36 seconds             4317-4318/tcp, 55679/tcp
+rdv2-local-dev-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5                       "docker-entrypoint.s…"   postgres            49 seconds ago   Up 48 seconds (healthy)   5432/tcp
+rdv2-local-dev-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670                       "sh -c 'export POSTG…"   temporal            13 seconds ago   Up 11 seconds (healthy)   
+rdv2-local-dev-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06                      "docker-entrypoint.s…"   temporal-postgres   17 seconds ago   Up 16 seconds (healthy)   5432/tcp
+rdv2-local-dev-web-1                 rdv2-web:local-cdcb8777f0ce                                                                                            "docker-entrypoint.s…"   web                 35 seconds ago   Up 33 seconds (healthy)   3000/tcp
+rdv2-local-dev-worker-1              rdv2-worker:local-cdcb8777f0ce                                                                                         "/usr/local/bin/work…"   worker              6 seconds ago    Up 5 seconds (healthy)    
+build: release local-cdcb8777f0ce from refs/heads/feat/rdv2-ws-p04-durable-journey at cda0c0e257d77c53575bccaf98c7ae0db77c2d41 (clean)
+{
+  "component": "api",
+  "configVersion": "2026-12-06.3",
+  "contractVersion": "0.3.0",
+  "environmentId": "local-dev",
+  "environmentKind": "local",
+  "imageId": "sha256:c05c1174b05d7d8c42f03b166c54b3f2b5a9b25886bf6177595f6771fbccff9e",
+  "releaseId": "local-cdcb8777f0ce",
+  "runtimeTarget": "local",
+  "schemaVersion": 4,
+  "sourceContentDigest": "sha256:cdcb8777f0ceec523df01dc3db0affe33bdf754fe8e0203ecad111c70e27a3cb",
+  "sourceRevision": "cda0c0e257d77c53575bccaf98c7ae0db77c2d41",
+  "sourceState": "clean"
+}
+{"environmentId":"local-dev","expectedSchemaVersion":4,"observedSchemaVersion":4,"status":"ready"}
+ Container rdv2-local-dev-worker-run-d37e42a39dfd Creating 
+ Container rdv2-local-dev-worker-run-d37e42a39dfd Created 
+{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":0,"findings":{},"actions":[]}}
+next: make seed ENV=local-dev (realm, client, fixture users and memberships; idempotent)
+### exit=0

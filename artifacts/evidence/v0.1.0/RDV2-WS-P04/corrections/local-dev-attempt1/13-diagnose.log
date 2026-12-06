@@ -1,0 +1,4 @@
+### 2026-12-06T19:59:40-0300 $ diagnose
+{"environmentId":"local-dev","outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"executions":[]}
+PASS: no open/dead outbox command; every open execution has a running engine run
+### exit=0

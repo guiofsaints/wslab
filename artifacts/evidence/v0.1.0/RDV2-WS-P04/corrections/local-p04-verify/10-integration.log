@@ -1,0 +1,76 @@
+### 2026-12-06T20:26:43-0300 $ make test-integration
+ Container rdv2-local-p04-verify-postgres-1 Running 
+ Container rdv2-local-p04-verify-postgres-1 Waiting 
+ Container rdv2-local-p04-verify-postgres-1 Healthy 
+ Container rdv2-local-p04-verify-tester-run-5f3257f37f82 Creating 
+ Container rdv2-local-p04-verify-tester-run-5f3257f37f82 Created 
+=== RUN   TestContactPolicyAgainstPostgres
+    authorization_test.go:130: fixture matrix verified on rdv2_it_249239d78cc1
+--- PASS: TestContactPolicyAgainstPostgres (0.23s)
+=== RUN   TestPolicyChangeAppliesToSameToken
+--- PASS: TestPolicyChangeAppliesToSameToken (0.23s)
+=== RUN   TestSingleConnectionPoolReuse
+--- PASS: TestSingleConnectionPoolReuse (0.19s)
+=== RUN   TestRuntimePrincipalIsReadOnlyForTheSlice
+--- PASS: TestRuntimePrincipalIsReadOnlyForTheSlice (0.18s)
+=== RUN   TestIdentityDatabaseIsolation
+--- PASS: TestIdentityDatabaseIsolation (0.01s)
+=== RUN   TestDecisionBindingRepairUpgradesEarlierSchemaInPlace
+--- PASS: TestDecisionBindingRepairUpgradesEarlierSchemaInPlace (0.30s)
+=== RUN   TestDecisionBindingRepairRefusesCrossExecutionRows
+--- PASS: TestDecisionBindingRepairRefusesCrossExecutionRows (0.29s)
+=== RUN   TestDecisionBindingRepairOnFinalAndFreshSchemas
+--- PASS: TestDecisionBindingRepairOnFinalAndFreshSchemas (0.60s)
+=== RUN   TestDecisionBindingRepairChecksEffectiveDefinitions
+--- PASS: TestDecisionBindingRepairChecksEffectiveDefinitions (0.56s)
+=== RUN   TestRequestAtomicityAndIdempotency
+--- PASS: TestRequestAtomicityAndIdempotency (0.30s)
+=== RUN   TestPreparationProposalAndBudgets
+--- PASS: TestPreparationProposalAndBudgets (0.25s)
+=== RUN   TestDecisionAuthorityAtomicityAndConflicts
+--- PASS: TestDecisionAuthorityAtomicityAndConflicts (0.28s)
+=== RUN   TestDeadlineArbitration
+--- PASS: TestDeadlineArbitration (3.93s)
+=== RUN   TestEffectUniquenessAndCurrentAuthority
+--- PASS: TestEffectUniquenessAndCurrentAuthority (0.33s)
+=== RUN   TestFutureDueTimeIsNotEarly
+--- PASS: TestFutureDueTimeIsNotEarly (0.23s)
+=== RUN   TestForgedReferenceIsRefused
+--- PASS: TestForgedReferenceIsRefused (0.20s)
+=== RUN   TestDecisionBindingIsPerExecution
+--- PASS: TestDecisionBindingIsPerExecution (0.24s)
+=== RUN   TestFreshInitializationThenNoopRerun
+    migration_test.go:95: fresh applied=[1 2 3 4] version=4; rerun applied=[]
+--- PASS: TestFreshInitializationThenNoopRerun (0.20s)
+=== RUN   TestOverlappingMigratorsSerializeOnLock
+    migration_test.go:151: runner 0: applied=[] lock_waited=3.418s
+    migration_test.go:151: runner 1: applied=[] lock_waited=1.812s
+    migration_test.go:151: runner 2: applied=[1 2 3 4] lock_waited=1ms
+    migration_test.go:151: runner 3: applied=[] lock_waited=5.023s
+    migration_test.go:163: contention observed: 3 of 4 runners waited >= 1.5s; total 6.548s; migration applied once
+--- PASS: TestOverlappingMigratorsSerializeOnLock (6.61s)
+=== RUN   TestLockAcquisitionIsBounded
+--- PASS: TestLockAcquisitionIsBounded (1.07s)
+=== RUN   TestForeignEnvironmentRejectedBeforeMutation
+--- PASS: TestForeignEnvironmentRejectedBeforeMutation (0.31s)
+=== RUN   TestPreexistingDatabaseIsNotAdopted
+--- PASS: TestPreexistingDatabaseIsNotAdopted (0.20s)
+=== RUN   TestOutboxLeaseFencingAndBudget
+--- PASS: TestOutboxLeaseFencingAndBudget (2.79s)
+=== RUN   TestReadinessReflectsSchemaAndOwnership
+    readiness_test.go:39: absent schema: ready=false reason="schema_absent" observed=0 expected=4
+    readiness_test.go:44: migrated and owned: ready=true reason="" observed=4 expected=4
+    readiness_test.go:45: foreign environment: ready=false reason="ownership_mismatch" observed=4 expected=4
+    readiness_test.go:46: build expects newer schema: ready=false reason="schema_incompatible" observed=4 expected=5
+    readiness_test.go:54: ownership missing: ready=false reason="ownership_missing" observed=0 expected=4
+    readiness_test.go:59: recovered: ready=true reason="" observed=4 expected=4
+--- PASS: TestReadinessReflectsSchemaAndOwnership (0.24s)
+=== RUN   TestReadinessBoundedWhenDatabaseUnavailable
+--- PASS: TestReadinessBoundedWhenDatabaseUnavailable (0.00s)
+=== RUN   TestRecoveryLookupIsExactAndScoped
+--- PASS: TestRecoveryLookupIsExactAndScoped (0.26s)
+=== RUN   TestOutboxDeadHandlerSettlesAcceptedCommand
+--- PASS: TestOutboxDeadHandlerSettlesAcceptedCommand (1.43s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/integration	21.464s
+### exit=0

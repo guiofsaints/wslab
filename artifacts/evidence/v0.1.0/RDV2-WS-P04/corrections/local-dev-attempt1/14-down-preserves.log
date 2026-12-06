@@ -1,0 +1,12 @@
+### 2026-12-06T19:59:41-0300 $ down_preserves
+ERROR:  syntax error at or near ")"
+LINE 1: ...(execution_id::text), ',' order by execution_id), ) from rdv...
+                                                             ^
+ERROR:  syntax error at or near ")"
+LINE 1: ...(execution_id::text), ',' order by execution_id), ) from rdv...
+                                                             ^
+ERROR:  syntax error at or near ")"
+LINE 1: ...ng_agg(quote_literal(id::text), ',' order by id), ) from int...
+                                                             ^
+FAIL: could not read the recorded IDs
+### exit=1

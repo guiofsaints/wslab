@@ -1,0 +1,4 @@
+### 2026-12-06T20:07:52-0300 HEAD cda0c0e257d77c53575bccaf98c7ae0db77c2d41
+$ ops/evidence/p04-evidence.sh self-test --self-test
+self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); absent and failed snapshots differ; down/up state and the source freeze are asserted
+exit=0

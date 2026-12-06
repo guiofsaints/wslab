@@ -1,0 +1,15 @@
+### 2026-12-06T20:06:41-0300 $ bash -c git rev-parse HEAD; git status --porcelain | wc -l | sed 's/^/dirty files: /'; cat artifacts/private/build/build.env
+cda0c0e257d77c53575bccaf98c7ae0db77c2d41
+dirty files: 1
+RDV2_RELEASE_ID=local-cdcb8777f0ce
+RDV2_SOURCE_REVISION=cda0c0e257d77c53575bccaf98c7ae0db77c2d41
+RDV2_SOURCE_REF=refs/heads/feat/rdv2-ws-p04-durable-journey
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:cdcb8777f0ceec523df01dc3db0affe33bdf754fe8e0203ecad111c70e27a3cb
+RDV2_SOURCE_FILE_COUNT=332
+RDV2_API_IMAGE_ID=sha256:c05c1174b05d7d8c42f03b166c54b3f2b5a9b25886bf6177595f6771fbccff9e
+RDV2_WEB_IMAGE_ID=sha256:629056957b5e4eed6ba8dde64b0037cd3cc9c35c7c73f517c4e0cfc5fd594f87
+RDV2_ENTRY_IMAGE_ID=sha256:3137b60da06fdc41052d49949c07eb049afe149f5e083a30b3edae769348d45a
+RDV2_WORKER_IMAGE_ID=sha256:230b1e2810986861491c9377f99aecf7add9ec87af056c458ed5540b23d7d336
+RDV2_BUILT_AT=2026-12-06T23:06:33Z
+### exit=0

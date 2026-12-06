@@ -1,0 +1,8 @@
+### 2026-12-06T21:29:15+00:00 pre-correction release local-835e7541e365: make reconcile-execution on the unbound delivered execution produced above (legacy state, real engine run closed)
+0cf1a036-240c-4d42-81ab-a29b85017618|requested|<NULL>|delivered|1
+--- make reconcile-execution
+ Container rdv2-local-p04-verify-worker-run-9057439cba41 Created 
+{"executionId":"0cf1a036-240c-4d42-81ab-a29b85017618","state":"not_open","engine":"unchecked","action":"none"}
+exit=0
+--- worker diagnose
+{"environmentId":"local-p04-verify","outboxOpen":0,"outboxDead":0,"executions":[{"executionId":"01e0b2ed-2ffb-4c96-ad47-a68fc1bb0913","state":"awaiting_approval","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","action":"reconcile"},{"executionId":"51f7ff7a-3b06-4371-9071-6f13b0530026","state":"awaiting_approval","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","action":"reconcile"}]}

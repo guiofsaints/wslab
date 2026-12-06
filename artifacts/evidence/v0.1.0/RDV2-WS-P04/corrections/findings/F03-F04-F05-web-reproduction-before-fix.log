@@ -1,0 +1,94 @@
+# RDV2-WS-P04-CORRECTIONS F03/F04/F05 reproduction BEFORE the web fix
+# environment local-p04-verify, release local-835e7541e365 (source 7e9bdc5, the reviewed P04 web build);
+# test files from the corrections working tree (2026-12-06T21:49Z). Expected: the three new tests fail; the logout regression passes.
+
+
+> @rdv2/e2e@0.1.0 test /home/user/rdv2-lab/tests/e2e
+> playwright test followups.spec.ts -g 'resend after the first 202|changing only the contact|invalid or unknown|logout discards'
+
+
+Running 4 tests using 1 worker
+
+  ✘  1 followups.spec.ts:98:3 › P04 follow-up journey › a resend after the first 202 keeps observing through approval (7.3s)
+  ✘  2 followups.spec.ts:127:3 › P04 follow-up journey › changing only the contact sends a new request key (946ms)
+  ✘  3 followups.spec.ts:146:3 › P04 follow-up journey › an invalid or unknown execution ID shows nothing private (2.0m)
+  ✓  4 followups.spec.ts:194:3 › P04 follow-up journey › logout discards a late execution response (2.9s)
+
+
+  1) followups.spec.ts:98:3 › P04 follow-up journey › a resend after the first 202 keeps observing through approval 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('execution-id')
+    Expected: "29f57b25-e8f9-4773-88ed-5a4e2f6de3ed"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByTestId('execution-id') with timeout 5000ms
+      - waiting for getByTestId('execution-id')
+
+
+      108 |     expect(again.status()).toBe(202);
+      109 |     expect(((await again.json()) as { executionId: string }).executionId).toBe(id);
+    > 110 |     await expect(page.getByTestId("execution-id")).toHaveText(id);
+          |                                                    ^
+      111 |     await page.getByTestId("approve").click();
+      112 |     await awaitState(page, "succeeded");
+      113 |     const followup = await page.getByTestId("followup-id").textContent();
+        at /home/user/rdv2-lab/tests/e2e/followups.spec.ts:110:52
+
+    Error Context: test-results/followups-P04-follow-up-jo-bdbbf--observing-through-approval/error-context.md
+
+  2) followups.spec.ts:127:3 › P04 follow-up journey › changing only the contact sends a new request key 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        202,
+    -   202,
+    +   409,
+      ]
+
+      134 |     const a = await request(page, "5", CONTACT_A_VIEWER);
+      135 |     const b = await request(page, "5", CONTACT_A_OTHER);
+    > 136 |     expect([a.status(), b.status()]).toEqual([202, 202]);
+          |                                      ^
+      137 |     const [idA, idB] = await Promise.all(
+      138 |       [a, b].map(async (r) => ((await r.json()) as { executionId: string }).executionId),
+      139 |     );
+        at /home/user/rdv2-lab/tests/e2e/followups.spec.ts:136:38
+
+    Error Context: test-results/followups-P04-follow-up-jo-ede72-act-sends-a-new-request-key/error-context.md
+
+  3) followups.spec.ts:146:3 › P04 follow-up journey › an invalid or unknown execution ID shows nothing private 
+
+    Test timeout of 120000ms exceeded.
+
+    Error: locator.fill: Test timeout of 120000ms exceeded.
+    Call log:
+      - waiting for getByTestId('open-execution-id')
+
+
+      146 |   test("an invalid or unknown execution ID shows nothing private", async ({ page }) => {
+      147 |     await signIn(page, "tenant-a-operator");
+    > 148 |     await page.getByTestId("open-execution-id").fill("not-a-uuid");
+          |                                                 ^
+      149 |     await page.getByTestId("open-execution").click();
+      150 |     await expect(page.getByTestId("followup-error")).toHaveText("Enter an execution ID (UUID).");
+      151 |     const unknown = "00000000-0000-4000-8000-000000000000";
+        at /home/user/rdv2-lab/tests/e2e/followups.spec.ts:148:49
+
+    Error Context: test-results/followups-P04-follow-up-jo-ca02e-on-ID-shows-nothing-private/error-context.md
+
+  3 failed
+    followups.spec.ts:98:3 › P04 follow-up journey › a resend after the first 202 keeps observing through approval 
+    followups.spec.ts:127:3 › P04 follow-up journey › changing only the contact sends a new request key 
+    followups.spec.ts:146:3 › P04 follow-up journey › an invalid or unknown execution ID shows nothing private 
+  1 passed (2.2m)
+/home/user/rdv2-lab/tests/e2e:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @rdv2/e2e@0.1.0 test: `playwright test followups.spec.ts -g 'resend after the first 202|changing only the contact|invalid or unknown|logout discards'`
+Exit status 1
