@@ -2,6 +2,49 @@
 
 Evidence lives under `artifacts/evidence/v0.1.0/<prompt-id>/<environment-id>/` ([ROADMAP §2.2](../../ROADMAP.md#22-language-state-and-evidence)); this supersedes the earlier `<UTC-timestamp>/<acceptance-id>` layout. Keep secret-bearing state and backups in ignored `artifacts/private/`, never here.
 
+## RDV2-WS-P03 — Real MCP and enforceable API/edge contracts (local + GitHub Actions, 2026-12-06)
+
+Prompt revision 1.0 ([prompts/RDV2-WS-P03.md](../../prompts/RDV2-WS-P03.md)). Branch `feat/rdv2-ws-p03-mcp-contracts` from `main` `9a33641`. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P03/`. Report (pt-BR): [RELATORIO-P03.md](../../artifacts/evidence/v0.1.0/RDV2-WS-P03/RELATORIO-P03.md). Model mode: `none` / `not_executed`.
+
+| Identity | Value | Evidence |
+| --- | --- | --- |
+| Code commits | `0524687` (identity), `42a04a9` (MCP adapter, contracts, entry, targets), `d0adfdb` (span query fix), `d4ae023` (live suite, evidence scripts) | `git log 9a33641..d4ae023` |
+| Runtime-tested source | `d4ae02328ed8e9b69a00e586f7ee506c50a19866`, clean; release `local-c7c3b831774d`; local image IDs api `sha256:77c87aae0e02…`, web `sha256:ecbb43d870de…`, entry `sha256:69a4671044d2…` (not registry digests) | `*/00-identity.log` |
+| Complete `make check` | `d4ae023` in [run 47672750401](https://github.com/guiofsaints/rdv2-lab/actions/runs/47672750401), job `146155439073` (2026-12-06T16:23:35Z-16:29:50Z, Ubuntu 24.04, Go 1.26.11, Node 24.23.0, pnpm 10.34.9): `make_check_exit=0`, `0 issues.` twice (normal and tagged incl. `mcp`), `No vulnerabilities found.`, contracts, generated drift, convention fixtures, CHANGELOG entry for `9a33641..d4ae023`. Helper `29bf280` on new branch `ci/rdv2-ws-p03-mcp-source-check` (not part of the checked source) | `repository/external-check/P03-make-check-job-146155439073.log` (sha256 `c6c4547f67e4901f…`) |
+| Branch push check | `repository-conventions` [run 47672700433](https://github.com/guiofsaints/rdv2-lab/actions/runs/47672700433) on `d4ae023`: success | — |
+| Local `make check` | every step passed except `govulncheck` (vuln.go.dev denied by sandbox egress); the hosted run above is the complete check | report §4 |
+| Documentation commit | follows `d4ae023`; documentation and evidence only, no runtime check rerun on it | `git log d4ae023..` |
+
+**Runtime.** `ops/evidence/p03-evidence.sh` exit 0 for all 14 steps on the retained `local-dev` (`local-dev/commands.tsv`) and the fresh `local-p03-verify` (`local-p03-verify/commands.tsv`), both on release `local-c7c3b831774d`, used sequentially on `127.0.0.1:8443`. Each run: storage snapshot before/after, `make up`, seed twice (second run creates nothing and reads the MCP client back), metadata through TLS, status, smoke, entry headers, `make test-mcp` with the identity outage (11 tests), integration, browser E2E (22 passed, 3 opt-in outage tests skipped there), fixture restoration, redaction of this run's logs/collector/evidence (0 markers). Sanitized client milestones: `*/mcp-milestones.txt`.
+
+**Retained upgrade.** The P02 baseline (release `local-f2264c1aa0db` from `9a33641`; `local-dev/p02-baseline/`) was snapshotted before any P03 runtime touched it (`local-dev/first-upgrade-p02-to-p03/01-snapshot-p02-baseline.txt`). The first P03 `make up` + seed (`02`-`04`) changed only the added MCP client lines (`06-diff.txt`): table hashes, owners, migrations `1,2`, the ownership record, Keycloak users, browser clients, realm default scopes and the `pgdata` volume are identical; the final evidence run repeats the comparison against that baseline (`local-dev/04-upgrade-comparison.log`). Same source environment as P02 in this container (this sandbox's `local-dev` storage was created at the P02 baseline run; P02's original volumes do not survive between threads).
+
+| Acceptance ID | Status | Evidence |
+| --- | --- | --- |
+| P03-A01 | verified | base `9a33641` = `origin/main`; P02 `verified`, A03 enforcement `deferred` preserved; ADR-0004 A3, ADR-0005 A3; this section |
+| P03-A02 | verified | `go.mod` go-sdk v1.9.0 / jsonschema-go v0.4.3, `config/versions.lock.yaml`; `TestContractMCPProfileMatchesLockedSDK`; milestone 5: negotiated `2026-07-28`, only `server/discover`, no `initialize` |
+| P03-A03 | verified | `*/03-seed-idempotency.log` (redacted read-back: public, S256, exact redirect, no other grant, audience, optional scopes, no offline access; second run creates nothing); snapshot comparisons (`04`) show the browser client and realm defaults unchanged |
+| P03-A04 | verified | `*/05-mcp-metadata.log`; smoke `TestMCPEndpointAndDiscovery`; `TestProtocolAndEdge` (alias == native on issuer/endpoints/JWKS/S256/iss, 8 unknown paths → JSON 404) |
+| P03-A05 | verified | `*/09-mcp-client-and-matrix.log` `TestRealClientJourney`, milestones 1-8 (401 challenge → PRM + RFC 8414 alias → Chrome login, S256, state, `resource` in both requests, callback `iss` → discover/list/call) |
+| P03-A06 | verified | `TestTokenBoundaries` (real API↔MCP tokens, foreign-realm MCP token verified under its own realm then refused, refresh token, tampered signature, no-scope 403, query/cookie); verifier unit tests in `repository/02-adapter-architecture-verifier-race.log` for expiry/nbf/issuer/audience/client/algorithm (test-only keys) |
+| P03-A07 | verified | `TestPolicyParityAndConcealment`, `TestRevocationAndMissingAction`, `TestConcurrentPrincipals`; integration pool tests (`*/10-integration.log`); `*/12-fixtures-restored.log` |
+| P03-A08 | verified | `TestForgedAuthorityAndApproval` (only `contacts_get`; `contacts_approve` → `-32602`; forged arguments/`_meta`/headers ignored or `invalid_request`); architecture rules |
+| P03-A09 | verified | `TestProtocolAndEdge` (header/version/method/media type/size/origin negatives, `405 Allow: POST`); `*/08-entry-headers.log` (new locations, spoofed headers, MCP headers forwarded unchanged) |
+| P03-A10 | verified | `repository/01-check-contracts-and-negative-fixtures.log`; published-schema comparison in milestone 6 and `mcpapi` tests |
+| P03-A11 | verified | `repository/03-generated-drift-negatives.log` (extra, missing, modified output each fail; clean regeneration passes); hosted `make check` |
+| P03-A12 | verified | `*/07-smoke.log`, `08`, `10`, `11` on both environments |
+| P03-A13 | verified | `local-dev/first-upgrade-p02-to-p03/`, `local-dev/04-upgrade-comparison.log`; `local-p03-verify/` (fresh storage, first seed creates realm/clients/users) |
+| P03-A14 | verified | `TestTelemetryCorrelation` (collector trace: `mcp tools/call` + `customer_service.GetContact`, environment and release); `TestZZLeakScan` and `*/13-redaction.log`; findings F01/F02 below |
+| P03-A15 | verified | hosted run 47672750401 on `d4ae023` (complete, `govulncheck` included) |
+| P03-A16 | verified | this section, status, ADR amendments, CHANGELOG `Unreleased`, report |
+
+**Findings during P03** (original failures kept under `local-dev/findings/`):
+
+- **F01, fixed (`d0adfdb`).** The live leak scan found a bearer token from the query-credential probe in the collector: otelhttp recorded `url.query` on API spans (pre-existing since P01 for any path). The router now hides the query from instrumentation and restores it for the application; `TestQueryStringsStayOutOfSpans` failed before the fix and passes after; the rerun scan is clean (`F01-leak-scan-before-fix.log`, `F01-leak-scan-after-fix.log`).
+- **F02, test-induced, test corrected.** The same scan found authorization codes in the web runtime's `http.target` for `/login/callback`: the test's web-client login used `response_mode=query`. The real web client uses `fragment`, so codes never reach the web server; the test now does the same. The web instrumentation still records query strings when one is sent (residual, outside P03's MCP scope).
+- **W01.** The first `make test-mcp` directly after `make up` got `503` from the RFC 8414 alias while the entry was being recreated (`W01-first-run-after-up.log`); it passed on rerun. The evidence procedure waits (bounded) for the alias before testing.
+- The values from F01/F02 (expired 300 s tokens, single-use codes already redeemed) remain only in the ignored private collector file `artifacts/private/environments/local-dev/otel/traces.jsonl`; removal is a cleanup candidate for owner approval.
+
 ## RDV2-WS-P02 post-verification closeout (local + GitHub Actions, 2026-12-06)
 
 Maintenance on `fix/rdv2-ws-p02-build-ref-safety`, created from the reviewed `main` head `183a825`; [PR #3](https://github.com/guiofsaints/rdv2-lab/pull/3), **not integrated** (integration needs a fresh owner authorization). P02 stays `verified`, server-side enforcement of A03 stays `deferred`, P03 is not started. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P02-CLOSEOUT/`. Report (pt-BR): [RELATORIO-P02-CLOSEOUT.md](../../artifacts/evidence/v0.1.0/RDV2-WS-P02-CLOSEOUT/RELATORIO-P02-CLOSEOUT.md).

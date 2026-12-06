@@ -54,7 +54,8 @@ The following are paths to create. This handoff currently contains specification
 | `releases/` | Release descriptors linking image/config/schema/agent versions |
 | `ops/` | Bootstrap, access, build/deploy, verification, recovery and teardown scripts |
 | `tests/integration/` | Go integration tests for authorization, SQL, outbox and durable execution |
-| `tests/e2e/` | Browser and real MCP-client acceptance journeys |
+| `tests/e2e/` | Browser acceptance journeys (Playwright), including the login helper the MCP suite drives |
+| `tests/mcp/` | Real MCP-client acceptance journey and negative matrix (Go, official SDK client, tag `mcp`; RDV2-WS-P03) |
 | `docs/`, `prompts/` | Technical documentation and implementation prompts in English |
 | `artifacts/evidence/` | Sanitized results; owner-facing narrative reports in pt-BR |
 | `artifacts/private/` | Ignored credentials, state and private exports |

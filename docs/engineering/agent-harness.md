@@ -43,11 +43,11 @@ P01 implemented the local part of this contract with the names fixed by the P01 
 | --- | --- | --- |
 | `make preflight` | `make doctor` | Toolchains, Docker, CA, port 8443; no cloud calls |
 | `make up` | `make bootstrap`, `make trust`, `make up ENV=<id>`, `make migrate`, `make status`, `make logs`, `make down` | Explicit environment selection; `down` keeps volumes |
-| `make check` | `make check`, `make generate`, `make check-generated` | Plus `make smoke`, `make test-integration`, `make test-entry`, `make test-e2e` |
+| `make check` | `make check`, `make check-contracts`, `make generate`, `make check-generated` | Plus `make smoke`, `make test-integration`, `make test-entry`, `make test-e2e`, `make test-mcp` (P03) |
 | `make build` | `make build` | Local images only; `make publish`/`deploy` do not exist yet |
 | `make infra-*`, `access`, `verify`, `rollback`, `backup`, `restore-check`, `destroy-*` | not implemented | Owned by P06-P08; not advertised as working |
 
-Implementation: `Makefile` → `ops/rdv2.sh` (native Go, pnpm, Docker Compose, mkcert) and `ops/rdv2ctl` (record validation). The P01 acceptance procedure is `ops/evidence/p01-evidence.sh <env-id>`. See the [local foundation guide](local-foundation.md).
+Implementation: `Makefile` → `ops/rdv2.sh` (native Go, pnpm, Docker Compose, mkcert) and `ops/rdv2ctl` (record validation). The P01 acceptance procedure is `ops/evidence/p01-evidence.sh <env-id>`; P02 and P03 add `ops/evidence/p02-evidence.sh` and `ops/evidence/p03-evidence.sh` (with `--self-test` for exit-code propagation). See the [local foundation guide](local-foundation.md).
 
 ## Working loop and parallelism
 

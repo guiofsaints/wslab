@@ -1,6 +1,6 @@
 # Local foundation guide
 
-**Status:** implemented and verified locally by RDV2-WS-P01 (see [evidence index](../execution/evidence-index.md)). Cloud, identity, MCP, workflows and inference are not part of this stack yet.
+**Status:** implemented and verified locally by RDV2-WS-P01 (see [evidence index](../execution/evidence-index.md)); identity was added by RDV2-WS-P02 and the MCP endpoint by RDV2-WS-P03 (`make test-mcp`). Cloud, workflows and inference are not part of this stack yet.
 
 ## Stack
 
@@ -39,7 +39,9 @@ Exact (`=`) and prefix (`^~`) locations make routing independent of block order.
 | other `/api`, `/api/…`, `/health/…` | API | `404` problem `not_found` |
 | `/auth/realms/…`, `/auth/resources/…` | Keycloak | Discovery, JWKS, login, token and logout endpoints of the environment realm; login-page resources |
 | `/auth/realms/master/…`, `/auth/admin/…`, `/auth`, other `/auth/…` | API | `404` problem `reserved_route_not_implemented` (administration is never published) |
-| `/mcp`, `/mcp/…`, `/.well-known/…` | API | `404` problem `reserved_route_not_implemented` until P03 |
+| `/mcp` | API (MCP adapter, RDV2-WS-P03) | MCP Streamable HTTP, `POST` only (`405 Allow: POST` otherwise), bearer MCP token, RFC 6750 challenge naming the protected-resource metadata; unbuffered; 1 MiB edge ceiling answered as a problem document |
+| `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server/auth/realms/rdv2-<env>` | API | Public MCP protected-resource metadata and the RFC 8414 alias of the selected realm's metadata (RDV2-WS-P03) |
+| other `/mcp/…`, other `/.well-known/…` | API | `404` problem (`reserved_route_not_implemented`, or `not_found` for the OIDC-insertion path and other realms) |
 | `/login/callback` | Next | keycloak-js callback page |
 | everything else (including `/mcpx`) | Next | Status page with sign-in and contact read, static assets, `robots.txt` (`Disallow: /`) |
 

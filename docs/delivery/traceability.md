@@ -13,7 +13,7 @@ The full requirements and sources are in [business context](../product/business-
 | BUS-003 Autonomy | AI-02, SEC-03 | T05 | Bounded agent plus mandatory human approval; configurable policies deferred. |
 | BUS-004 Orchestration | RUN-01, RUN-02, RUN-03 | T05, T08 | One durable journey; general orchestration deferred. |
 | BUS-005 Coexistence | WS-02, CON-01 | T04, T08 | Contracts only; CON-01 and live CRM connectors deferred. |
-| BUS-006 API/MCP | WS-02, MCP-01 | T04, T08 | One capability and verified client profile; broader catalog deferred. |
+| BUS-006 API/MCP | WS-02, MCP-01 | T04, T08 | One capability and verified client profile; broader catalog deferred. Local contribution RDV2-WS-P03 (WS-A02/A03/A04): `contacts_get` over a real authenticated MCP client profile, acceptance P03-A01..A16 in the [evidence index](../execution/evidence-index.md); remote MCP-01 evidence remains P06-P08. |
 | BUS-007 Personalization | AI-01, AI-02 | T05, T08 | Versioned agent definition; configurable builders/custom objects deferred. |
 | BUS-008 Shared capabilities | DX-01, WS-02 | T01, T04, T08 | Public module boundary; shared business engines deferred. |
 | BUS-009 Customer context | SEC-02, REC-01 | T04, T09 | Synthetic contacts and recovery; full CRM/knowledge/memory deferred. |

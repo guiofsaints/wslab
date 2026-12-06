@@ -7,8 +7,10 @@
 # Keycloak, keycloak-js, the JWT/JWKS libraries, commitlint and the GitHub
 # Actions used by the validation-only conventions workflow; `check` for those
 # names artifacts/evidence/v0.1.0/RDV2-WS-P02/<env>/<step>.log or
-# .../repository/<file>. Components owned by later prompts (Temporal, MCP SDK,
-# GenAI SDK, OpenTofu, GKE, Argo CD, KEDA, ESO, LGTM) are deliberately absent
+# .../repository/<file>. RDV2-WS-P03 (2026-12-06) added the official MCP Go
+# SDK and jsonschema-go; `check` for those names
+# artifacts/evidence/v0.1.0/RDV2-WS-P03/<env>/<step>.log. Components owned by
+# later prompts (Temporal, GenAI SDK, OpenTofu, GKE, Argo CD, KEDA, ESO, LGTM) are deliberately absent
 # until those prompts pin them.
 schemaVersion: rdv2.versions/v1
 selected: "2026-12-06"
@@ -29,6 +31,8 @@ go_modules:
   - {name: go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp, role: HTTP server instrumentation, version: v0.73.0, url: "https://github.com/open-telemetry/opentelemetry-go-contrib", check: 11-otel-propagation}
   - {name: github.com/golang-jwt/jwt/v5, role: "access-token parsing/validation (RS256 only, issuer, audience, exp/nbf/iat, strict decoding) (P02)", version: v5.4.0, url: "https://github.com/golang-jwt/jwt/releases/tag/v5.4.0", check: 08-e2e}
   - {name: github.com/MicahParks/jwkset, role: "JWK parsing for the bounded lazy JWKS cache (P02)", version: v0.12.0, url: "https://github.com/MicahParks/jwkset", check: 08-e2e}
+  - {name: github.com/modelcontextprotocol/go-sdk (mcp, auth, oauthex), role: "MCP server (API adapter) and the real test client; protocol 2026-07-28, stateless Streamable HTTP, server/discover; OAuth Code+PKCE client handler (P03)", version: v1.9.0, url: "https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0", check: 09-mcp-client-and-matrix}
+  - {name: github.com/google/jsonschema-go, role: "JSON Schema 2020-12 for the MCP tool schemas and contract checks (P03; same version the MCP SDK requires)", version: v0.4.3, url: "https://github.com/google/jsonschema-go", check: 09-mcp-client-and-matrix}
   - {name: go.yaml.in/yaml/v3, role: strict record parsing, version: v3.0.6, url: "https://github.com/yaml/go-yaml", check: 03-check}
 web_packages:
   - {name: next, role: App Router web (standalone output), version: "16.5.0", url: "https://nextjs.org/docs/app/guides/self-hosting", check: 10-e2e-ready}

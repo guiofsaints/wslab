@@ -1,0 +1,40 @@
+app rdv2_tenancy.tenants rows=2 md5=b1301343ebf3461cfe45a2d230aaaf41
+app rdv2_tenancy.memberships rows=5 md5=23b204f89d333243126203f38156fe46
+app rdv2_tenancy.membership_actions rows=8 md5=118428fe58470b45ccca642982f3d1d3
+app rdv2_customer_service.contacts rows=3 md5=27c4802795d25dbc5f1d3d5d00c57bd0
+app rdv2_foundation.environment_ownership rows=1 md5=321f4f5349dfdbf68c93b70b09e3514e
+app public.goose_db_version rows=3 md5=8a1d48b1c3881de9d0916eb00a94c89d
+owner public.goose_db_version rdv2_migrator
+owner rdv2_customer_service.contacts rdv2_migrator
+owner rdv2_foundation.environment_ownership rdv2_migrator
+owner rdv2_tenancy.membership_actions rdv2_migrator
+owner rdv2_tenancy.memberships rdv2_migrator
+owner rdv2_tenancy.tenants rdv2_migrator
+migrations 1,2
+ownership local-p03-verify local-bootstrap-77a4c0c4-000a-4880-a158-4f397d97fa60 local-c7c3b831774d 2026-12-06 16:28:41.032193+00
+kc realm master users=1 users_md5=37652728d6d969ba8541237d574d9a49
+kc realm rdv2-local-foreign users=1 users_md5=0a956130c7d83abfbe650532d4f88e39
+kc realm rdv2-local-p03-verify users=4 users_md5=1ab985e20c7e8b2af8edd8aa83485582
+kc client rdv2-local-foreign account enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-foreign/account/* attrs_md5=1b215232b90ead2c4372fdd2cd62a79c
+kc client rdv2-local-foreign account-console enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-foreign/account/* attrs_md5=d88c99f8a15c8b348121faae1548bff6
+kc client rdv2-local-foreign admin-cli enabled=true public=true standard=false implicit=false direct=true serviceAccount=false redirects=- attrs_md5=8cfc7c060c2de0dd375df06b99a5b213
+kc client rdv2-local-foreign broker enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-foreign rdv2-mcp-cli-local-foreign enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=http://127.0.0.1:8765/oauth/callback attrs_md5=eafabb447b4618dc78d58dde02d9fc2b
+kc client rdv2-local-foreign rdv2-web-local-foreign enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=https://localhost:8443/login/callback attrs_md5=f62ee9124507dd06f1158e2e4539a5a6
+kc client rdv2-local-foreign realm-management enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-foreign security-admin-console enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=/admin/rdv2-local-foreign/console/* attrs_md5=3dbcf8700162bfed50cbba18bfb25434
+kc client rdv2-local-p03-verify account enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-p03-verify/account/* attrs_md5=1b215232b90ead2c4372fdd2cd62a79c
+kc client rdv2-local-p03-verify account-console enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-p03-verify/account/* attrs_md5=d88c99f8a15c8b348121faae1548bff6
+kc client rdv2-local-p03-verify admin-cli enabled=true public=true standard=false implicit=false direct=true serviceAccount=false redirects=- attrs_md5=8cfc7c060c2de0dd375df06b99a5b213
+kc client rdv2-local-p03-verify broker enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-p03-verify rdv2-mcp-cli-local-p03-verify enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=http://127.0.0.1:8765/oauth/callback attrs_md5=eafabb447b4618dc78d58dde02d9fc2b
+kc client rdv2-local-p03-verify rdv2-web-local-p03-verify enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=https://localhost:8443/login/callback attrs_md5=f62ee9124507dd06f1158e2e4539a5a6
+kc client rdv2-local-p03-verify realm-management enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-p03-verify security-admin-console enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=/admin/rdv2-local-p03-verify/console/* attrs_md5=3dbcf8700162bfed50cbba18bfb25434
+kc client-scopes rdv2-local-foreign rdv2-mcp-cli-local-foreign acr(default),address(optional),basic(default),contacts:read(optional),contacts:read-sensitive(optional),email(default),microprofile-jwt(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc client-scopes rdv2-local-foreign rdv2-web-local-foreign acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc client-scopes rdv2-local-p03-verify rdv2-mcp-cli-local-p03-verify acr(default),address(optional),basic(default),contacts:read(optional),contacts:read-sensitive(optional),email(default),microprofile-jwt(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc client-scopes rdv2-local-p03-verify rdv2-web-local-p03-verify acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc realm-default-scopes rdv2-local-foreign AuthnContextClassRef(default),acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),role_list(default),roles(default),saml_organization(default),web-origins(default)
+kc realm-default-scopes rdv2-local-p03-verify AuthnContextClassRef(default),acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),role_list(default),roles(default),saml_organization(default),web-origins(default)
+volume rdv2-local-p03-verify_pgdata created=2026-12-06T16:28:37Z

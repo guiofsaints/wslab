@@ -1,0 +1,31 @@
+### scratch worktree /tmp/p03-drift at d4ae023 (detached); the main checkout is never modified
+$ make generate && make check-generated   # baseline
+generate exit=0
+changed files after generate: 0
+check-generated: 8 declared outputs match two isolated regenerations
+exit=0
+
+--- negative 1: extra generated output (apps/api/internal/httpgen/extra.gen.go)
+0a1
+> apps/api/internal/httpgen/extra.gen.go
+error: generated outputs drifted: run make generate
+make: *** [Makefile:43: check-generated] Error 1
+exit=2 (expected non-zero)
+
+--- negative 2: missing generated output (packages/api-client/src/schema.gen.ts removed)
+8d7
+< packages/api-client/src/schema.gen.ts
+error: generated outputs drifted: run make generate
+make: *** [Makefile:43: check-generated] Error 1
+exit=2 (expected non-zero)
+
+--- negative 3: modified generated output
+modified generated file: apps/api/internal/httpgen/httpgen.gen.go
+error: generated outputs drifted: run make generate
+make: *** [Makefile:43: check-generated] Error 1
+exit=2 (expected non-zero)
+
+--- restored
+changed files: 0
+check-generated: 8 declared outputs match two isolated regenerations
+exit=0

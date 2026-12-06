@@ -1,0 +1,53 @@
+==> starting local-dev (release local-f2264c1aa0db)
+ 2300cc72de0b Download complete 0B
+ ca1e91ecf961 Download complete 0B
+ 86204a5348f4 Download complete 0B
+ 3058bdafdbab Download complete 0B
+ e7f6911557ac Download complete 0B
+ c803bd0c2175 Download complete 0B
+ 3b94523846a3 Download complete 0B
+ bb494a9c58ac Download complete 0B
+ 4f7e2a1bb06d Download complete 0B
+ Network rdv2-local-dev_default Creating 
+ Volume rdv2-local-dev_pgdata Creating 
+ Volume rdv2-local-dev_pgdata Created 
+ Network rdv2-local-dev_default Created 
+==> verifying/provisioning identity storage for local-dev
+rdv2: created identity role
+rdv2: created identity database
+rdv2: identity storage verified for environment local-dev (rdv2_identity owned by rdv2_keycloak)
+ 81968e5016ba Download complete 0B
+ dc8092a3772a Download complete 0B
+ 482b4d181067 Download complete 0B
+{"time":"2026-12-06T15:38:34.209210152Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-f2264c1aa0db","waited_ms":0}
+{"time":"2026-12-06T15:38:34.259469157Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-dev","rdv2.release.id":"local-f2264c1aa0db","applied":[1,2],"version":2,"expected":2,"ownership_initialized":true,"lock_waited_ms":0}
+ c476f01d2c70 Download complete 0B
+ 522bcab7d914 Download complete 0B
+ f35e1cf3127b Download complete 0B
+ 915cede0441f Download complete 0B
+ 8cea047b221f Download complete 0B
+==> edge readiness: 200 (TLS verified)
+NAME                              IMAGE                                                                                                                  COMMAND                  SERVICE          CREATED          STATUS                    PORTS
+rdv2-local-dev-api-1              rdv2-api:local-f2264c1aa0db                                                                                            "/usr/local/bin/api"     api              17 seconds ago   Up 16 seconds (healthy)   8080/tcp
+rdv2-local-dev-entry-1            rdv2-entry:local-f2264c1aa0db                                                                                          "/docker-entrypoint.…"   entry            17 seconds ago   Up 10 seconds (healthy)   8080/tcp, 127.0.0.1:8443->8443/tcp
+rdv2-local-dev-keycloak-1         keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3                       "/bin/bash -c 'expor…"   keycloak         17 seconds ago   Up 15 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-local-dev-otel-collector-1   otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f   "/otelcol-contrib --…"   otel-collector   22 seconds ago   Up 21 seconds             4317-4318/tcp, 55679/tcp
+rdv2-local-dev-postgres-1         postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5                       "docker-entrypoint.s…"   postgres         29 seconds ago   Up 28 seconds (healthy)   5432/tcp
+rdv2-local-dev-web-1              rdv2-web:local-f2264c1aa0db                                                                                            "docker-entrypoint.s…"   web              17 seconds ago   Up 16 seconds (healthy)   3000/tcp
+build: release local-f2264c1aa0db from refs/heads/feat/rdv2-ws-p03-mcp-contracts at 9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f (clean)
+{
+  "component": "api",
+  "configVersion": "2026-12-06.1",
+  "contractVersion": "0.2.0",
+  "environmentId": "local-dev",
+  "environmentKind": "local",
+  "imageId": "sha256:410dc19f9ec866e5cfe89358058fd0a161f00d15c986f04925072f523203e4ba",
+  "releaseId": "local-f2264c1aa0db",
+  "runtimeTarget": "local",
+  "schemaVersion": 2,
+  "sourceContentDigest": "sha256:f2264c1aa0db609ad161e5f10ca18578622f209198686ffec8134351e42600d3",
+  "sourceRevision": "9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f",
+  "sourceState": "clean"
+}
+{"environmentId":"local-dev","expectedSchemaVersion":2,"observedSchemaVersion":2,"status":"ready"}
+next: make seed ENV=local-dev (realm, client, fixture users and memberships; idempotent)

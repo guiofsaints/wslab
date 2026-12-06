@@ -35,7 +35,7 @@ Use explicit `PROFILE=local` or `PROFILE=gcp-study` for `make access` and `make 
 
 Before verification, compare `/version` profile/project/release identity with direct inspection of the selected Compose project or locked Kubernetes context. A local response cannot satisfy cloud acceptance. Verify browser trust at `https://localhost:8443`, the exact issuer/redirects and the internal trusted JWKS/backchannel path. Do not bypass certificate checks.
 
-Verify API health/version routes and JSON discovery responses at `https://localhost:8443/.well-known/oauth-protected-resource/mcp` and `/auth/realms/rdv2/.well-known/openid-configuration`. Test the RFC 8414 alias when required by the selected client; no metadata route may fall through to Next page HTML. Follow the [edge routing contract](../platform/gcp-study-profile.md#private-https-and-identity).
+Verify API health/version routes and JSON discovery responses at `https://localhost:8443/.well-known/oauth-protected-resource/mcp` and `/auth/realms/rdv2-<env>/.well-known/openid-configuration` (and its RFC 8414 alias `/.well-known/oauth-authorization-server/auth/realms/rdv2-<env>`; `make test-mcp ENV=<id>` runs the full real-client check locally). Test the RFC 8414 alias when required by the selected client; no metadata route may fall through to Next page HTML. Follow the [edge routing contract](../platform/gcp-study-profile.md#private-https-and-identity).
 
 Verify liveness, readiness, authenticated API access and authorized MCP access. Liveness must not depend on external models; readiness checks required dependencies. Health responses expose no sensitive data. Administrative consoles retain authentication and owner-only forwards.
 

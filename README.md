@@ -25,6 +25,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 - Go bearer-token validation and server-owned tenancy (memberships, actions, record scope) read from PostgreSQL on every request.
 - The first reference capability, `capabilities/customer-service`, with one shared `GetContact` operation behind `GET /api/v1/contacts/{contactId}`, plus `GET /api/v1/me` and the public `GET /api/v1/auth/config` (contract 0.2.0).
 - Browser sign-in with keycloak-js (tokens in memory only) and a contact read on the status page; `make seed` for the synthetic identities and data.
+- A real MCP endpoint at `https://localhost:8443/mcp` (RDV2-WS-P03): the read-only tool `contacts_get` over the same capability, official MCP Go SDK 1.9.0 (protocol `2026-07-28`), OAuth Authorization Code + PKCE with the pre-registered client `rdv2-mcp-cli-<env>`, protected-resource metadata and an RFC 8414 alias; canonical contract in [`contracts/mcp/`](contracts/mcp/README.md).
 
 ## Prerequisites
 
@@ -39,16 +40,19 @@ corepack enable                      # pnpm version comes from package.json
 make doctor                          # versions, Docker, CA, port 8443 (no cloud calls)
 make bootstrap ENV=local-dev         # locked deps, project CA + leaf cert, local secrets (never overwritten)
 make trust                           # explicit: adds the project CA to this machine's trust stores
-make check                           # formatting, lint, tests, vuln scan, records, boundaries, generated drift
+make check                           # contracts, formatting, lint, tests, vuln scan, records, boundaries, generated drift
 make build                           # api/web/entry images; records source identity (nothing published)
 make up ENV=local-dev                # postgres -> identity storage -> serialized migration -> keycloak/api/web/entry -> trusted readiness
-make seed ENV=local-dev SEED_FOREIGN=1  # realm, client, 4 users, memberships, contacts; + foreign realm for test-e2e (idempotent)
+make seed ENV=local-dev SEED_FOREIGN=1  # realm, browser + MCP clients, MCP scopes, 4 users, memberships, contacts; + foreign realm (idempotent)
 make status ENV=local-dev
 make smoke ENV=local-dev             # TLS-verified edge checks and negative routes
 make test-integration ENV=local-dev  # migrations, readiness, tenant policy, pool reuse, identity DB isolation
 make test-entry ENV=local-dev        # entry trust-header policy against an echo upstream
 make test-e2e ENV=local-dev          # Chrome: status page, real Keycloak login, contact reads, logout/refresh, foreign realm
+make test-mcp ENV=local-dev          # real MCP SDK client: discovery, Chrome login with PKCE, discover/list/call, negative matrix
 ```
+
+`make test-mcp` runs on the host: the test process, Chrome and the OAuth callback listener on `127.0.0.1:8765` share the host network, so `localhost:8443` is the published entry for all three. Port 8765 must be free; the test stops (and never kills a listener) if it is not.
 
 Then open <https://localhost:8443>. The page shows readiness and the identity returned by `/version`; *Sign in* uses the real Keycloak login. Fixture passwords are in `artifacts/private/environments/local-dev/identity-fixtures/` (never commit or share them). See the [demonstration](docs/engineering/local-foundation.md#identity-and-the-reference-contact-read-p02).
 

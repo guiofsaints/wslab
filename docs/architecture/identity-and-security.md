@@ -38,7 +38,7 @@ The MCP authorization specification requires HTTPS authorization-server endpoint
 | Client | Flow and limits |
 | --- | --- |
 | `rdv2-web` | Public browser client, Authorization Code + PKCE S256, exact redirect/origin, API audience |
-| `rdv2-mcp-cli` | Pre-registered public MCP test client, Authorization Code + PKCE S256, exact loopback redirect, MCP resource audience |
+| `rdv2-mcp-cli` | Pre-registered public MCP test client, Authorization Code + PKCE S256, exact loopback redirect, MCP resource audience. **Implemented by RDV2-WS-P03** as `rdv2-mcp-cli-<env>` per environment realm with redirect `http://127.0.0.1:8765/oauth/callback`, a dedicated audience mapper for `https://localhost:8443/mcp`, optional client scopes `contacts:read` / `contacts:read-sensitive`, no offline access ([ADR-0004 A3](adr/0004-local-tls-and-identity.md)) |
 | Bootstrap administration | Temporary/private administrative access for realm/client/seed creation; not available to the product agent |
 
 Disable password-grant shortcuts for the application flows. Do not use wildcard redirect URIs or dynamic client registration as a shortcut. Wrap the official `keycloak-js` adapter behind a small browser-auth interface in a Next Client Component boundary. Initialize it once and verify callback, refresh, logout and reload behavior with the actual App Router. Store browser access/refresh tokens in memory; do not place them in localStorage, application logs, URLs or model context. A page reload may require re-authentication.

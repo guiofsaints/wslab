@@ -1,0 +1,40 @@
+$ go test -count=1 -race -v ./apps/api/internal/mcpapi/ ./tests/architecture/ ./internal/platform/identity/ ./internal/platform/environment/ ./apps/api/internal/httpapi/
+--- PASS: TestAuthenticationBoundaryBeforeProtocol (0.01s)
+--- PASS: TestModernProfileDiscoverAndCachePolicy (0.02s)
+--- PASS: TestPublishedSchemasAreTheContractFiles (0.01s)
+--- PASS: TestToolListingFollowsCurrentAuthority (0.05s)
+--- PASS: TestContactsGetPolicyProjectionAndErrors (0.07s)
+--- PASS: TestArgumentFixturesAreRejectedSafely (0.03s)
+--- PASS: TestProtocolNegativesThroughTheBoundary (0.01s)
+--- PASS: TestConcurrentCallersDoNotShareContext (0.15s)
+--- PASS: TestDiscoveryDocuments (0.01s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	1.421s
+--- PASS: TestDependencyRules (0.17s)
+--- PASS: TestNoOutOfScopeInfrastructureModules (0.02s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/architecture	1.204s
+--- PASS: TestVerifyAcceptsValidAccessToken (0.07s)
+--- PASS: TestVerifyRejectsEachInvalidProperty (0.18s)
+--- PASS: TestKeyRotationAndUnknownKey (1.96s)
+--- PASS: TestColdCacheOutageFailsClosedAndRecovers (0.22s)
+--- PASS: TestCachedKeySurvivesBriefOutageButNotForever (0.16s)
+--- PASS: TestVerifyParsesScopesOnlyFromValidTokens (0.08s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/identity	3.724s
+--- PASS: TestValidRecords (0.01s)
+--- PASS: TestInvalidRecordsFail (0.04s)
+--- PASS: TestPreviewIDStableAndCollisionResistant (0.00s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/environment	1.071s
+--- PASS: TestAuthConfigIsPublic (0.02s)
+--- PASS: TestAuthenticationBoundary (0.02s)
+--- PASS: TestMe (0.02s)
+--- PASS: TestGetContactHTTP (0.02s)
+--- PASS: TestReadyAndNotReady (0.09s)
+--- PASS: TestRoutingProblems (0.02s)
+--- PASS: TestContainerProbeRequiresLoopback (0.00s)
+--- PASS: TestQueryStringsStayOutOfSpans (0.02s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	1.247s
+exit=0

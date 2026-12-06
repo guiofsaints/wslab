@@ -1,0 +1,37 @@
+### 2026-12-06T13:31:21-0300 source d4ae02328ed8e9b69a00e586f7ee506c50a19866 (code identical to d4ae023; working tree has documentation edits only)
+$ make check-contracts
+ok  	github.com/guiofsaints/rdv2-lab/contracts	0.065s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.023s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.125s
+exit=0
+$ go test -count=1 -v -run "TestContractChecksRejectViolations|TestContractMCPProfileMatchesLockedSDK|TestContractOpenAPIProfile|TestContractMCPProfileSchemasAndMapping" ./contracts/
+=== RUN   TestContractOpenAPIProfile
+--- PASS: TestContractOpenAPIProfile (0.00s)
+=== RUN   TestContractMCPProfileSchemasAndMapping
+--- PASS: TestContractMCPProfileSchemasAndMapping (0.00s)
+=== RUN   TestContractMCPProfileMatchesLockedSDK
+--- PASS: TestContractMCPProfileMatchesLockedSDK (0.00s)
+=== RUN   TestContractChecksRejectViolations
+    contract_test.go:109: openapi profile 3.1: rejected as expected: openapi "3.1.0": the profile is 3.0.3 (owner decision 2026-12-05)
+    contract_test.go:109: openapi protected operation without security: rejected as expected: GET /api/v1/me: protected operation must require exactly bearerAuth
+    contract_test.go:109: openapi global security default: rejected as expected: no global security default: each operation declares its own requirement
+    contract_test.go:109: openapi duplicate operationId: rejected as expected: GET /api/v1/me: operationId "getVersion" already used by GET /version
+    contract_test.go:109: openapi error as application/json: rejected as expected: GET /api/v1/contacts/{contactId} 404: errors use application/problem+json, got application/json
+    contract_test.go:109: openapi open object: rejected as expected: schema ContactView: objects must set additionalProperties: false
+    contract_test.go:109: openapi undocumented 503: rejected as expected: GET /api/v1/me: protected operation must document 503
+    contract_test.go:147: mcp open input object: rejected as expected: input schema contacts_get.input.schema.json: must be a closed object (type object, additionalProperties false)
+    contract_test.go:147: mcp missing maxLength: rejected as expected: input contactId: maxLength differs from OpenAPI
+    contract_test.go:147: mcp nullable email: rejected as expected: output schema contacts_get.output.schema.json: no nullable/null types (optional fields are omitted)
+    contract_test.go:147: mcp extra output field: rejected as expected: output properties [contactId displayName email tenantId] differ from ContactView [contactId displayName email]
+    contract_test.go:147: mcp unmapped error code: rejected as expected: profile errors [action_forbidden contact_not_found internal_error invalid_request sql_error tenant_selection_required] differ from tool-error.schema.json enum [action_forbidden contact_not_found internal_error invalid_request tenant_selection_required]
+    contract_test.go:147: mcp legacy protocol: rejected as expected: profile: protocol/transport/lifecycle must be 2026-07-28, stateless streamable-http, application/json, server/discover
+    contract_test.go:147: mcp second tool: rejected as expected: profile: exactly one tool (contacts_get) is in scope
+    contract_test.go:147: mcp public cache: rejected as expected: profile: list/discover results must be ttlMs 0, cacheScope private
+    contract_test.go:147: mcp weaker pattern: rejected as expected: input contactId: pattern "^[0-9a-fA-F]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" differs from OpenAPI "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    contract_test.go:147: mcp draft-07 dialect: rejected as expected: output schema contacts_get.output.schema.json: $schema must be https://json-schema.org/draft/2020-12/schema
+    contract_test.go:147: mcp wrong fixture outcome: rejected as expected: input fixture "uppercase id": JSON Schema valid=false, want true
+    contract_test.go:152: openapi Uuid changed without MCP mapping: rejected as expected: input contactId: maxLength differs from OpenAPI
+--- PASS: TestContractChecksRejectViolations (0.04s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/contracts	0.060s
+exit=0
