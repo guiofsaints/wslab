@@ -84,3 +84,31 @@ Nenhum item foi removido. A limpeza só seria executada com uma instrução expl
 1. **Integrar o PR #3.** Pede autorização nova. Depois do check verde no head do PR, o plano é o fast-forward de `main` para esse head, sem force, seguido do check do push em `main` (ADR-0014 A2).
 2. **Limpeza.** Aprovar a lista da seção 4, inteira ou em parte. Ou não aprovar, e então tudo fica como está.
 3. **P03.** Quando quiser, peça o refinamento.
+
+## 7. Atualização de 2026-12-06: integração e limpeza executadas
+
+As seções acima ficam como foram escritas, antes das duas decisões.
+
+**Integração do PR #3** (decisão às 11:09:43):
+- confirmei que `origin/main` estava no head esperado `183a825`, que ele é ancestral de `a8404d6` e que o check do head do PR estava verde (run 47658822309);
+- fiz `git push origin a8404d6…:refs/heads/main`, sem force;
+- o PR #3 foi marcado como merged às 11:10:07;
+- o check do push em `main` passou (run 47659214437);
+- `main` = `a8404d6`.
+
+Evidência: `remote/02-pr3-integration.log`.
+
+**Limpeza** (decisão às 11:09:45, "Executar sem apagar branches"). Cada pré-condição foi conferida antes da remoção. Log: `cleanup/02-cleanup-execution.log`.
+
+| # | Objeto | Resultado |
+| --- | --- | --- |
+| L1 | worktree `/home/user/rdv2-p01-baseline` | removido. O link `artifacts/private` foi desfeito antes; o diretório privado real continua com os mesmos 45 arquivos e a CA. |
+| L2 | worktree `/tmp/p02a-helper` | removido. O branch local e o remoto ficam. |
+| L3–L8 | `/tmp/rdv2-p02a-mutation-dMLZ`, `/tmp/rdv2-p02a-w01-lLAf`, `/tmp/formtest`, `/tmp/c1tree`, `/tmp/c2tree`, `/tmp/c11` | removidos. Antes, conferi que o driver do C11 é idêntico ao da evidência. |
+| L9 | `tests/e2e/test-results/` | removido |
+| L10 | branches `feat/rdv2-ws-p02-identity-authorization` e `fix/rdv2-ws-p02-a-closeout-corrections` | mantidos, conforme a decisão |
+| N1 | worktree `/tmp/rdv2-closeout-helper` | removido. O branch local e o remoto ficam. |
+| N2 | rascunhos listados | removidos |
+
+O `du` estimava cerca de 1,9 GB nos worktrees. O `df` não mostrou diferença visível na casa dos GB, provavelmente porque o `node_modules` do pnpm usa hard links para o store compartilhado. Ficaram de fora, por não estarem na lista: `/tmp/pr-patch.json` e os dois logs desta etapa, já copiados para a evidência. Volumes, imagens, evidência, material privado e todos os branches continuam.
+

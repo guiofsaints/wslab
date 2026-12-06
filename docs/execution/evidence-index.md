@@ -32,7 +32,9 @@ Maintenance on `fix/rdv2-ws-p02-build-ref-safety`, created from the reviewed `ma
 
 The PR #3 head check (the evidence commit) is recorded in the PR; it is a conventions check, not the full check.
 
-**Cleanup.** Read-only inventory: `cleanup/01-inventory.log`. Nothing was removed: the owner's instruction to execute the cleanup was not given, so every candidate is **awaiting approval** (list and preconditions in the report).
+**Cleanup.** Read-only inventory: `cleanup/01-inventory.log`. At first nothing was removed, because the owner had not given an instruction to execute the cleanup.
+
+**Integration and cleanup (2026-12-06, after owner decisions at 14:09:43Z and 14:09:45Z).** Integration: `origin/main` was confirmed at `183a825`, an ancestor of the PR head `a8404d6`, and the PR-head check was green ([run 47658822309](https://github.com/guiofsaints/rdv2-lab/actions/runs/47658822309)). `main` was fast-forwarded without force to `a8404d6`, and [PR #3](https://github.com/guiofsaints/rdv2-lab/pull/3) shows as merged at 14:10:07Z. The `main` push check is green ([run 47659214437](https://github.com/guiofsaints/rdv2-lab/actions/runs/47659214437), `BEFORE_REF=183a825`). Evidence: `remote/02-pr3-integration.log`, `external-check/P02-CLOSEOUT-main-push-conventions-job-146112637692.log`. Cleanup, approved without branch deletion: removed `/home/user/rdv2-p01-baseline` (its private-dir symlink unlinked first, target unchanged), `/tmp/p02a-helper`, `/tmp/rdv2-closeout-helper`, the six `/tmp` trees and `tests/e2e/test-results/`, plus the listed scratch files. Kept: both P02 work branches, every `ci/` helper, volumes, images and evidence (`cleanup/02-cleanup-execution.log`). The full check stays bound to `6fa5568`.
 
 ## RDV2-WS-P02-A (local, 2026-12-06)
 
