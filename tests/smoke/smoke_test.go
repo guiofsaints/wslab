@@ -61,7 +61,7 @@ func load(t *testing.T) stack {
 	if err != nil {
 		t.Fatalf("build env: %v", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // read-only file
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		if k, v, ok := strings.Cut(sc.Text(), "="); ok {
@@ -88,7 +88,7 @@ func (s stack) do(t *testing.T, method, path string, header http.Header) (*http.
 	if err != nil {
 		t.Fatalf("%s %s: %v", method, path, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }() // the body is fully read below; read errors fail the test
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		t.Fatal(err)

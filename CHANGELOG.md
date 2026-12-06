@@ -19,6 +19,10 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - Browser sign-in with keycloak-js 26.2.5 (tokens in memory only), current subject, memberships and a contact read on the status page.
 - Repository conventions (RDV2-WS-P02): `CONTRIBUTING.md`, this changelog, ADR-0014, commitlint with the project rules, `make check-conventions`, `make test-conventions`, `make check-release`, `make hooks`, and a validation-only `repository-conventions` CI workflow.
 
+### Changed
+
+- `make check` also compiles and lints the build-tagged Go test code (`entry`, `integration`, `smoke`) with the pinned golangci-lint, and runs the web unit tests (RDV2-WS-P02-A).
+
 ### Fixed
 
 - Browser sign-out (RDV2-WS-P02-A): the RP-initiated logout is sent as a POST, so the ID token hint is never part of a URL that the entry, browser history or proxies can log; the local session ends before the remote request, and the temporary logout form and its values are removed when the page survives.

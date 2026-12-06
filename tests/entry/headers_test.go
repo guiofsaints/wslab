@@ -49,7 +49,7 @@ func ownIP(t *testing.T, entry string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }() // UDP "dial" sends nothing; only the local address is used
 	return c.LocalAddr().(*net.UDPAddr).IP.String()
 }
 
@@ -91,8 +91,13 @@ func TestTrustHeadersAreEdgeDerivedOnEveryLocation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.path, err)
 		}
-		body, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		if cerr := resp.Body.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			t.Fatalf("%s: reading the echo response: %v", tc.path, err)
+		}
 		var e echo
 		if err := json.Unmarshal(body, &e); err != nil || resp.StatusCode != 200 {
 			t.Fatalf("%s: %d %s", tc.path, resp.StatusCode, body)
