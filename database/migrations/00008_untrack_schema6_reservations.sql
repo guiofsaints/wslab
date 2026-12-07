@@ -16,15 +16,16 @@
 -- tracked attempt) and does not send. Attempts with a recorded dispatch or a
 -- known outcome are unchanged.
 --
--- The guard of 00006 keeps the flag immutable for every other writer (the
--- runtime principal has no privilege on the column); it is suspended only
--- inside this migration's transaction.
+-- The guards of 00003 (a completed or unknown attempt is immutable) and
+-- 00006 (the flag is immutable) stay in force for every other writer (the
+-- runtime principal has no privilege on the column); they are suspended
+-- only inside this migration's transaction, for this one column.
 
 -- +goose Up
-ALTER TABLE rdv2_customer_service.attempts DISABLE TRIGGER attempts_guard_dispatch;
+ALTER TABLE rdv2_customer_service.attempts DISABLE TRIGGER attempts_guard, DISABLE TRIGGER attempts_guard_dispatch;
 UPDATE rdv2_customer_service.attempts SET dispatch_tracked = false
 WHERE kind = 'model' AND dispatch_tracked AND dispatch_process IS NULL AND state IN ('reserved', 'unknown');
-ALTER TABLE rdv2_customer_service.attempts ENABLE TRIGGER attempts_guard_dispatch;
+ALTER TABLE rdv2_customer_service.attempts ENABLE TRIGGER attempts_guard, ENABLE TRIGGER attempts_guard_dispatch;
 
 -- +goose Down
 -- Data correction only: re-tracking these attempts would let a resolution
