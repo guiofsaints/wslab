@@ -33,6 +33,7 @@ const grafanaURL = "http://127.0.0.1:3300"
 var (
 	obsJourney string // succeeded journey of TestObservabilitySignals
 	obsStarted = time.Now()
+	obsMarker  string // synthetic marker of the redaction scan, never written to evidence
 )
 
 // evidence appends one named query and its raw result to the run's
@@ -44,6 +45,10 @@ func evidence(t *testing.T, s stack, name, query string, data []byte) {
 		t.Fatal(err)
 	}
 	defer func() { _ = f.Close() }()
+	if obsMarker != "" {
+		query = strings.ReplaceAll(query, obsMarker, "<marker>")
+		data = bytes.ReplaceAll(data, []byte(obsMarker), []byte("<marker>"))
+	}
 	if len(data) > 64<<10 {
 		data = append(data[:64<<10:64<<10], []byte("...(truncated)")...)
 	}
@@ -516,6 +521,7 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	marker := "rdv2p05marker" + hex.EncodeToString(b)
+	obsMarker = marker
 	tokenShaped := "eyJhbGciOiJSUzI1NiJ9." + marker + ".c2lnbmF0dXJl"
 	// Contact fields carry the marker too: the trusted tool reads the
 	// display name into the model context during preparation.
@@ -580,7 +586,7 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 		q(t, "SELECT count(*) FROM rdv2_customer_service.contacts WHERE contact_id = '%s' AND display_name LIKE '%%%s%%'", contactAViewer, marker) != "1" {
 		t.Fatal("control: the marker is not in the governed instruction and contact columns")
 	}
-	milestone(t, "P05-A23 marker %s… (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export, Loki, Prometheus label values and API errors: none found; control present in executions.instruction and contacts.display_name", marker[:16])
+	milestone(t, "P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export, Loki, Prometheus label values and API errors: none found; control present in executions.instruction and contacts.display_name")
 
 	// Cardinality: finite metric label names and Loki index labels.
 	allowedMetric := regexp.MustCompile(`^(__name__|job|instance|service_name|service_namespace|service_version|deployment_environment_name|` +
