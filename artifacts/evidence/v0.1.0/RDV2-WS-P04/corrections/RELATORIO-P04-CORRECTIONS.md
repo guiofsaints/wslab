@@ -6,7 +6,7 @@ Data: 2026-12-06 (-03:00). Escopo: somente local (Docker Compose), modelo determ
 
 As seis falhas da revisão (F01–F06) foram reproduzidas antes da correção, corrigidas e provadas no código-fonte final `cda0c0e`. Os gates P04-C01..C12 têm evidência; o `make check` completo passou nesse SHA exato no GitHub Actions; o procedimento de evidência passou 16/16 em `local-dev` (armazenamento retido real, com o esquema antigo reparado pela migração `00004`) e em `local-p04-verify`. Duas revisões independentes foram feitas e todos os achados dentro do escopo foram corrigidos. Depois da sua revisão de `53b4cf9`, o achado H01 (consulta de volumes interpretada sem checar o exit code) foi corrigido em `d07e17f`, com self-test e `make check` completo nessa fonte (§12).
 
-Com isso, o P04 volta a `verified` no escopo local. Nada foi integrado em `main`: a integração do PR #6 e a limpeza dependem, cada uma, de um "sim" seu.
+Com isso, o P04 volta a `verified` no escopo local. Na entrega das correções, nada tinha sido integrado em `main`. **Atualização 2026-12-07:** com a sua autorização, o PR #6 foi integrado por fast-forward de `main` para `13a66e3` (§13); a limpeza continua dependendo de uma decisão sua.
 
 ## 2. SHAs
 
@@ -19,7 +19,7 @@ Com isso, o P04 volta a `verified` no escopo local. Nada foi integrado em `main`
 | `make check` completo hospedado | `cda0c0e`, [run 47714043419](https://github.com/guiofsaints/rdv2-lab/actions/runs/47714043419); fonte final `d07e17f`, [run 47734355255](https://github.com/guiofsaints/rdv2-lab/actions/runs/47734355255) |
 | Evidência, status e relatório (primeira entrega) | `53b4cf9` |
 | Correção H01 (revisão do dono em `53b4cf9`) | `d07e17ff45668439375eb89f9e6913c4bf00c00b` (fonte final checada) |
-| Final (evidência, status e este relatório) | o commit que atualiza este relatório, sobre `d07e17f` (cabeça do PR #6; o SHA está no PR e na mensagem de entrega) |
+| Final (evidência, status e este relatório) | `13a66e3` (cabeça do PR #6, publicada sem push forçado e integrada em `main` em 2026-12-07, §13) |
 
 Commits da correção (todos com `Refs: RDV2-WS-P04`, porque o commitlint aceita apenas a forma `RDV2-WS-Pnn`; o corpo de cada um explica o item RDV2-WS-P04-CORRECTIONS): `bc4ca9c` (status reaberto), `95a9395`, `f911ff8`, `24511fb`, `fd6ed6c`, `9d4d154`, `ee10a72`, correções da revisão `04d8889`, `381d608`, `f8c3929`, `7807892`, `0eaa0f2`, `85cd47c`, `b29d2d5`, `cda0c0e`. Nada foi reescrito depois de publicado; nenhum push forçado. O commit `3c309e0` nunca foi publicado: o hook de pre-push exigiu uma entrada no CHANGELOG e ele foi emendado para `cda0c0e` antes do primeiro push.
 
@@ -103,8 +103,8 @@ A barreira de teste (`RDV2_TEST_BARRIER="<ponto>:<execution-id>"`) só é honrad
 
 ## 11. Próxima ação
 
-1. Você revisa o PR #6 (cabeça = commit que atualiza este relatório) e decide a integração em `main` (fast-forward conforme ADR-0014 A2). Preciso de um "sim" explícito.
-2. Depois, se quiser, autoriza a limpeza da tabela acima, item por item.
+1. Integração do PR #6 em `main`: concluída em 2026-12-07, com a sua autorização (§13).
+2. Limpeza da tabela acima: continua pendente, como decisão separada sua, item por item. Nada foi removido.
 3. P05 não foi iniciado.
 
 ## 12. Achado H01 (sua revisão de `53b4cf9`)
@@ -116,3 +116,16 @@ A barreira de teste (`RDV2_TEST_BARRIER="<ponto>:<execution-id>"`) só é honrad
 - **Evidência preservada:** entre `cda0c0e` e `d07e17f` não mudou código de produto, migração, web ou workflow (`repository/06-h01-source.log`). Por isso, conforme sua instrução, Temporal, web e migração não foram repetidos; os runs 16/16 de `cda0c0e` continuam válidos para o produto.
 - Merge, limpeza e P05 continuam pendentes.
 
+## 13. Integração (2026-12-07)
+
+Autorização: sua mensagem de 2026-12-07 02:27 (-03:00).
+
+- **Preflight:** `origin/main` = `cfe26c7`, ancestral da cabeça revisada `13a66e3`, sem merge commits; PR #6 aberto e sem conflitos; checagens da cabeça verdes ([run 47735255279](https://github.com/guiofsaints/rdv2-lab/actions/runs/47735255279), push; [run 47735260163](https://github.com/guiofsaints/rdv2-lab/actions/runs/47735260163), pull_request); `make check` completo em `d07e17f` ([run 47734355255](https://github.com/guiofsaints/rdv2-lab/actions/runs/47734355255)); `d07e17f..13a66e3` só altera `docs/` e `artifacts/`; `make check` local em `13a66e3` passou em tudo, exceto `govulncheck` (vuln.go.dev bloqueado no sandbox; as entradas Go são idênticas às de `d07e17f`).
+- **Integração:** `git push origin 13a66e36f93ce8fae4d9f8a235e6056acb41a030:refs/heads/main`, push normal com hooks ativos, sem force e sem refspec `+`. `main` passou de `cfe26c7` para `13a66e3`; o GitHub marcou o PR #6 como merged às 02:37:00 (-03:00), com `merge_commit_sha` = `13a66e3`.
+- **Checagem pós-integração:** run de push em `main` [47757615871](https://github.com/guiofsaints/rdv2-lab/actions/runs/47757615871) (job 146424461524): sucesso.
+- **Identidade das fontes:** a evidência de runtime é de `cda0c0e`; `d07e17f` alterou só o harness de evidência; `d07e17f..13a66e3` é só documentação e evidência. Temporal, web e migração não foram reexecutados nas fontes posteriores.
+- **Ocorrência:** o contêiner do agente reiniciou durante o preflight. O daemon do Docker foi reiniciado; `rdv2-local-p04-verify` e o par de isolamento de `rdv2-local-dev` voltaram sem rebuild. A primeira tentativa do `make check` local, feita com o Docker parado, foi guardada.
+- **Proteção:** `main.protected=false` e rulesets indisponíveis no plano atual (403). A imposição no servidor continua `deferred`; a conferência foi feita pelas checagens na cabeça do PR e no push em `main`.
+- **Registro administrativo:** esta seção entra em `main` por um PR só de documentação (branch `docs/rdv2-ws-p04-integration-record`); o SHA desse commit está na mensagem de entrega, não neste arquivo.
+- **Evidência:** `../integration/01-preflight-and-integration.log`, `../integration/02-make-check-local-13a66e3.log` e `../integration/02a-make-check-local-13a66e3-docker-not-running.log`.
+- **Pendentes:** limpeza (decisão separada; inventário do §10 inalterado) e P05 (não iniciado). O P04 está verificado localmente, apenas com o modelo determinístico `mock`; continuam as limitações do §9 (gRPC interno do motor sem TLS, sem KEDA, integração sem `-race`).
