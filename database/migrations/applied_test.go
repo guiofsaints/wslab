@@ -1,0 +1,32 @@
+package migrations
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io/fs"
+	"testing"
+)
+
+// TestAppliedMigrationsAreImmutable pins the content of every migration
+// that a retained database may already have applied. Goose records only
+// the version, so an edit would silently diverge fresh and retained
+// schemas; changes go into a new migration instead (RDV2-WS-P05 keeps
+// 00003 and 00004 byte-identical to their integrated form).
+func TestAppliedMigrationsAreImmutable(t *testing.T) {
+	pinned := map[string]string{
+		"00001_foundation_ownership.sql":    "30a83078f3a592822502fa67e3ce0e11ce94963d17a1538c96b1a4eca1bb67f5",
+		"00002_tenancy_and_contacts.sql":    "bcdb3d62f3bfb647ce3e136967ed4d73c61106906876c80923e435a49f482097",
+		"00003_durable_followups.sql":       "965724751d3b6f14c0ba9a113fcf8a87f439271e05056dc67b1ad2a7ecca7fd6",
+		"00004_decision_binding_repair.sql": "ae6f11b70dbe81e692c8cde774e34decba9d0f1209eaac5d8ccf5dd59b3d2a42",
+	}
+	for name, want := range pinned {
+		b, err := fs.ReadFile(FS, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(b)
+		if got := hex.EncodeToString(sum[:]); got != want {
+			t.Errorf("%s changed after integration: sha256 %s, pinned %s", name, got, want)
+		}
+	}
+}
