@@ -224,14 +224,20 @@ func (c PermitCase) RequiredResolution() string {
 	return ResolutionKnownCompletion
 }
 
-// RetirementFact is the machine-checked state of one dispatch process:
-// Retired only when that process can no longer send (it is gone, or its
-// container was stopped or restarted after the dispatch was confirmed).
+// RetirementFact is the checked state of one dispatch process: Retired
+// only when that process can no longer send (it is gone, or its container
+// was stopped or restarted after the dispatch was confirmed).
+//
+// It is observed outside the database (locally, a Docker snapshot taken on
+// the operator's host): ObservedAt is the instant of that observation, and
+// the store accepts a fact only when it follows the moment the permit became
+// uncertain.
 type RetirementFact struct {
-	Process string `json:"process"`
-	Retired bool   `json:"retired"`
-	Source  string `json:"source"`
-	Detail  string `json:"detail"`
+	Process    string     `json:"process"`
+	Retired    bool       `json:"retired"`
+	Source     string     `json:"source"`
+	Detail     string     `json:"detail"`
+	ObservedAt *time.Time `json:"observedAt"`
 }
 
 // PermitResolution is an operator's resolution of an uncertain permit with

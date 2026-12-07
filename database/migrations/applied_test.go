@@ -20,6 +20,8 @@ func TestAppliedMigrationsAreImmutable(t *testing.T) {
 		"00004_decision_binding_repair.sql": "ae6f11b70dbe81e692c8cde774e34decba9d0f1209eaac5d8ccf5dd59b3d2a42",
 		// Integrated with RDV2-WS-P05 (main 2428e3a); RDV2-WS-P05-CORRECTIONS adds 00006.
 		"00005_bounded_maestro_accounting.sql": "abe479f72670a50a3f10c00deee3957165e910a34b9914b75f3b9e05f53e005c",
+		// Applied to a task-owned environment during RDV2-WS-P05-CORRECTIONS; review fixes went into 00007.
+		"00006_dispatch_identity_and_permit_evidence.sql": "02a37be4a5c4847fa07c0245e6db3de4b59d14d57f289ca7f6a127f7145d3d5f",
 	}
 	for name, want := range pinned {
 		b, err := fs.ReadFile(FS, name)

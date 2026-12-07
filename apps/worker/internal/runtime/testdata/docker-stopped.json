@@ -1,0 +1,18 @@
+{
+  "source": "docker_inspect",
+  "capturedAt": "2026-12-07T19:49:59.782072468Z",
+  "hosts": [
+    {
+      "host": "3852b27cba61",
+      "containers": [
+        {
+          "id": "3852b27cba61eab35e57947b151b72495060f0e0aa909d0cb83b6c65b999b841",
+          "status": "exited",
+          "paused": false,
+          "restarting": false,
+          "startedAt": "2026-12-07T19:49:59.25908974Z"
+        }
+      ]
+    }
+  ]
+}

@@ -89,22 +89,31 @@ var (
 		"WORKFLOW_EXECUTION_STATUS_CANCELED", "WORKFLOW_EXECUTION_STATUS_TERMINATED", "WORKFLOW_EXECUTION_STATUS_TIMED_OUT"}
 )
 
-// resolutionEvidence is the bounded record of one resolution: what the
-// procedure checked (machine) and what the operator asserted (unverified).
+// resolutionEvidence is the bounded record of one resolution, kept in
+// three parts by origin: what the database and the engine show (machine:
+// the store's own reads plus the engine status the worker procedure
+// verified against the execution's run), the retirement observed on the
+// operator's host (a Docker snapshot matched by the worker procedure to the
+// recorded dispatch identities) and what the operator asserted
+// (unverified).
 type resolutionEvidence struct {
 	Version int `json:"version"`
 	Machine struct {
-		Environment    string                 `json:"environment"`
-		Binding        string                 `json:"binding"`
-		Execution      string                 `json:"execution"`
-		ExecutionState string                 `json:"executionState"`
-		Generation     int64                  `json:"generation"`
-		WorkflowRunID  string                 `json:"workflowRunId"`
-		EngineStatus   string                 `json:"engineStatus"`
-		Required       string                 `json:"requiredResolution"`
-		Dispatches     []evidenceDispatch     `json:"dispatches"`
-		Retirement     []ports.RetirementFact `json:"retirement"`
+		Environment    string             `json:"environment"`
+		Binding        string             `json:"binding"`
+		Execution      string             `json:"execution"`
+		ExecutionState string             `json:"executionState"`
+		Generation     int64              `json:"generation"`
+		BlockedAt      *time.Time         `json:"blockedAt"`
+		WorkflowRunID  string             `json:"workflowRunId"`
+		EngineStatus   string             `json:"engineStatus"`
+		Required       string             `json:"requiredResolution"`
+		Dispatches     []evidenceDispatch `json:"dispatches"`
 	} `json:"machine"`
+	Retirement struct {
+		ObservedOn string                 `json:"observedOn"`
+		Facts      []ports.RetirementFact `json:"facts"`
+	} `json:"retirement"`
 	Operator struct {
 		EvidenceRef string `json:"evidenceRef,omitempty"`
 		Verified    bool   `json:"verified"`
@@ -164,8 +173,10 @@ func (f Followups) ResolveLivePermit(ctx context.Context, rq ports.PermitResolut
 		var gen int64
 		var state string
 		var res, by, ref *string
-		if err := tx.QueryRow(ctx, `SELECT generation, state, resolution, resolved_by, resolution_evidence->'operator'->>'evidenceRef'
-			FROM `+schema+`.live_permits WHERE execution_id = $1 FOR UPDATE`, rq.ExecutionID).Scan(&gen, &state, &res, &by, &ref); err != nil {
+		var blocked *time.Time
+		if err := tx.QueryRow(ctx, `SELECT generation, state, resolution, resolved_by, resolution_evidence->'operator'->>'evidenceRef',
+			blocked_at FROM `+schema+`.live_permits WHERE execution_id = $1 FOR UPDATE`, rq.ExecutionID).
+			Scan(&gen, &state, &res, &by, &ref, &blocked); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return domain.Refuse("no_permit")
 			}
@@ -186,7 +197,7 @@ func (f Followups) ResolveLivePermit(ctx context.Context, rq ports.PermitResolut
 				return nil
 			}
 			return domain.Refuse("already_resolved_differently")
-		case state != "uncertain":
+		case state != "uncertain" || blocked == nil:
 			return domain.Refuse("permit_not_uncertain")
 		case !domain.Terminal(r.State):
 			return domain.Refuse("execution_open")
@@ -203,7 +214,8 @@ func (f Followups) ResolveLivePermit(ctx context.Context, rq ports.PermitResolut
 		ev.Version = 1
 		m := &ev.Machine
 		m.Environment, m.Binding, m.Execution, m.ExecutionState = rq.EnvironmentID, "main", rq.ExecutionID, r.State
-		m.Generation, m.WorkflowRunID, m.EngineStatus, m.Required = gen, c.WorkflowRunID, rq.EngineStatus, required
+		m.Generation, m.BlockedAt, m.WorkflowRunID, m.EngineStatus, m.Required = gen, blocked, c.WorkflowRunID, rq.EngineStatus, required
+		ev.Retirement.ObservedOn = "operator_host"
 		processes := map[string]bool{}
 		for _, d := range c.Dispatches {
 			m.Dispatches = append(m.Dispatches, evidenceDispatch{Ordinal: d.Ordinal, State: d.State, Process: d.Process,
@@ -212,7 +224,9 @@ func (f Followups) ResolveLivePermit(ctx context.Context, rq ports.PermitResolut
 				processes[d.Process] = true
 			}
 		}
-		// Exactly the confirming processes, each proven retired.
+		// Exactly the confirming processes, each proven retired by an
+		// observation made after the permit became uncertain (an earlier
+		// observation cannot show what the process did since).
 		facts := map[string]ports.RetirementFact{}
 		for _, x := range rq.Retired {
 			if !processes[x.Process] {
@@ -228,9 +242,12 @@ func (f Followups) ResolveLivePermit(ctx context.Context, rq ports.PermitResolut
 			if !x.Retired {
 				return domain.Refuse("dispatch_not_retired")
 			}
-			m.Retirement = append(m.Retirement, x)
+			if x.ObservedAt == nil || !x.ObservedAt.After(*blocked) {
+				return domain.Refuse("retirement_observed_before_block")
+			}
+			ev.Retirement.Facts = append(ev.Retirement.Facts, x)
 		}
-		slices.SortFunc(m.Retirement, func(a, b ports.RetirementFact) int {
+		slices.SortFunc(ev.Retirement.Facts, func(a, b ports.RetirementFact) int {
 			if a.Process < b.Process {
 				return -1
 			}
@@ -244,7 +261,7 @@ func (f Followups) ResolveLivePermit(ctx context.Context, rq ports.PermitResolut
 		if err != nil {
 			return err
 		}
-		if err := f.fenceReserved(ctx, tx, r, "model", now); err != nil {
+		if err := f.fenceReserved(ctx, tx, r, "model", now, "permit_resolved", "fenced when the uncertain live permit was resolved"); err != nil {
 			return err
 		}
 		b, err := json.Marshal(ev)

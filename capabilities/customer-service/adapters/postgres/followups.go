@@ -647,7 +647,7 @@ func (f Followups) ReserveAttempt(ctx context.Context, ref ports.ExecutionRef, r
 				return domain.ErrLivePermit
 			}
 		}
-		if err := f.fenceReserved(ctx, tx, r, kind, now); err != nil {
+		if err := f.fenceReserved(ctx, tx, r, kind, now, "superseded", "superseded by a later reservation"); err != nil {
 			return err
 		}
 		count, limit := r.ToolAttempts, domain.MaxToolAttempts
@@ -679,8 +679,8 @@ func (f Followups) ReserveAttempt(ctx context.Context, ref ports.ExecutionRef, r
 		out = ports.Attempt{Kind: kind, Ordinal: count + 1, Step: r.Steps + 1, Owner: rq.Owner, State: domain.AttemptReserved, Deadline: deadline}
 		if _, err := tx.Exec(ctx, `INSERT INTO `+schema+`.attempts
 			(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
-			 reserved_input_units)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, 'reserved', $8, $9, $10, $11)`,
+			 reserved_input_units, dispatch_tracked)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, 'reserved', $8, $9, $10, $11, true)`,
 			r.EnvironmentID, r.TenantID, r.ExecutionID, kind, out.Ordinal, out.Step, rq.Owner, outputUnits, now, deadline, inputUnits); err != nil {
 			return err
 		}
@@ -707,10 +707,10 @@ func (f Followups) ReserveAttempt(ctx context.Context, ref ports.ExecutionRef, r
 // kind as `unknown`: a new reservation supersedes their owners, whose
 // completions then fail the owner/state fence. Their reservations stay
 // spent; the `completed` observation records the unknown outcome.
-func (f Followups) fenceReserved(ctx context.Context, tx pgx.Tx, r execRow, kind string, now time.Time) error {
-	rows, err := tx.Query(ctx, `UPDATE `+schema+`.attempts SET state = 'unknown', completed_at = $3, outcome_code = 'superseded'
+func (f Followups) fenceReserved(ctx context.Context, tx pgx.Tx, r execRow, kind string, now time.Time, code, note string) error {
+	rows, err := tx.Query(ctx, `UPDATE `+schema+`.attempts SET state = 'unknown', completed_at = $3, outcome_code = $4
 		WHERE execution_id = $1 AND kind = $2 AND state = 'reserved'
-		RETURNING ordinal, reserved_input_units, reserved_output_tokens`, r.ExecutionID, kind, now)
+		RETURNING ordinal, reserved_input_units, reserved_output_tokens`, r.ExecutionID, kind, now, code)
 	if err != nil {
 		return err
 	}
@@ -735,7 +735,7 @@ func (f Followups) fenceReserved(ctx context.Context, tx pgx.Tx, r execRow, kind
 		}
 		if err := insertUsage(ctx, tx, r, usageRow{kind: kind, ordinal: x.ordinal, observation: "completed", origin: "runtime",
 			outcome: domain.AttemptUnknown, tool: toolName(kind), source: src, reservedIn: x.in, reservedOut: x.out,
-			costStatus: costFor(r.ModelMode, maestro.CostUnknown), note: "superseded by a later reservation"}); err != nil {
+			costStatus: costFor(r.ModelMode, maestro.CostUnknown), note: note}); err != nil {
 			return err
 		}
 	}

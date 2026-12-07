@@ -5,14 +5,20 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"syscall"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	enumspb "go.temporal.io/api/enums/v1"
 
 	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
 	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
 	"github.com/guiofsaints/rdv2-lab/database/migrations"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
 )
@@ -116,11 +122,15 @@ func TestStaleOwnerRecovery(t *testing.T) {
 	}
 	var ev struct {
 		Machine struct {
-			Generation int64  `json:"generation"`
-			Required   string `json:"requiredResolution"`
-			Engine     string `json:"engineStatus"`
-			Retirement []customerservice.RetirementFact
+			Generation int64      `json:"generation"`
+			BlockedAt  *time.Time `json:"blockedAt"`
+			Required   string     `json:"requiredResolution"`
+			Engine     string     `json:"engineStatus"`
 		} `json:"machine"`
+		Retirement struct {
+			ObservedOn string                           `json:"observedOn"`
+			Facts      []customerservice.RetirementFact `json:"facts"`
+		} `json:"retirement"`
 		Operator struct {
 			EvidenceRef string `json:"evidenceRef"`
 			Verified    bool   `json:"verified"`
@@ -137,8 +147,10 @@ func TestStaleOwnerRecovery(t *testing.T) {
 	}
 	if resolution != "provider_evidence" || by != "it-operator" || ev.Operator.Verified || ev.Operator.EvidenceRef == "" ||
 		ev.Machine.Required != "provider_evidence" || ev.Machine.Engine != "WORKFLOW_EXECUTION_STATUS_COMPLETED" ||
-		len(ev.Machine.Retirement) != 1 || ev.Machine.Retirement[0].Process != a.ready.Process || !ev.Machine.Retirement[0].Retired ||
-		ev.Machine.Retirement[0].Source != "proc_fixture" {
+		ev.Machine.BlockedAt == nil || ev.Retirement.ObservedOn != "operator_host" || len(ev.Retirement.Facts) != 1 ||
+		ev.Retirement.Facts[0].Process != a.ready.Process || !ev.Retirement.Facts[0].Retired ||
+		ev.Retirement.Facts[0].Source != "proc_fixture" || ev.Retirement.Facts[0].ObservedAt == nil ||
+		!ev.Retirement.Facts[0].ObservedAt.After(*ev.Machine.BlockedAt) {
 		t.Fatalf("resolution evidence: %s", raw)
 	}
 	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1
@@ -249,6 +261,12 @@ func TestPermitRecoveryProcedure(t *testing.T) {
 		t.Fatal("refusals changed the permit or the audit")
 	}
 
+	// A retirement observation older than the block proves nothing.
+	o, err = f.recovery(eng).ResolvePermit(ctx, temporaladapter.PermitRequest{ExecutionID: e1, Generation: f.permitGen(t, e1),
+		Resolution: "known_completion", Note: "replayed retirement observation", Actor: "it-operator"},
+		staleRetirement{at: time.Now().Add(-time.Hour)})
+	refused(t, "stale retirement observation", o, err, "retirement_observed_before_block")
+
 	o, err = f.resolve(t, eng, e1, "known_completion", "")
 	if err != nil || o.Outcome != "released" || len(o.Dispatches) != 1 || o.Dispatches[0].Completion != "owner_recorded" ||
 		o.Dispatches[0].Retirement != "proc_fixture:exited" {
@@ -286,27 +304,40 @@ func TestPermitRecoveryProcedure(t *testing.T) {
 		t.Fatalf("an owner fenced at the confirmation sent %d request(s)", srv.sends("C"))
 	}
 	t.Logf("P05-A26/F04 procedure: refusals (held permit, no run, engine running/paused/foreign, owner paused/idle, another environment, " +
-		"wrong generation, wrong resolution, simulated completion), known completion after the owner exited, identical repeat " +
+		"wrong generation, wrong resolution, simulated completion, retirement observed before the block), known completion after the " +
+		"owner exited, identical repeat " +
 		"accepted, different repeat refused, retired-without-send with the unconfirmed owner fenced (0 sends)")
 }
 
-// RDV2-WS-P05-CORRECTIONS F01/F04: 00006 on retained rows. A live attempt
-// reserved before 00006 has no recorded dispatch identity: the procedure
-// refuses to treat it as unsent or to name a process for it
-// (dispatch_untracked). Later reservations default to tracked. Down and Up
-// of 00006 keep that classification.
+// RDV2-WS-P05-CORRECTIONS F01/F04: 00006 and 00007 on retained rows. A
+// live attempt reserved before 00006 has no recorded dispatch identity: the
+// procedure refuses to treat it as unsent or to name a process for it
+// (dispatch_untracked). After 00007 an attempt is tracked only when the
+// current runtime says so: a worker built before 00006 that still runs
+// during the upgrade inserts untracked attempts. Down and Up of both keep
+// that classification.
 func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 	model := &fakeLive{}
 	f := newJourneyAs(t, through(t, "00006"), envMain, liveTune(model))
 	f.bindLive(t)
 	ctx := context.Background()
-	// At schema 5 the corrected code cannot confirm a dispatch (no dispatch
-	// columns yet): the attempt stays reserved and unconfirmed, as an
-	// attempt in flight during the upgrade would.
+	// At schema 5 the corrected code cannot reserve an attempt at all (it
+	// records the dispatch flag) and calls nothing. The attempt in flight
+	// during the upgrade is reserved with the statement of the P05 runtime
+	// (2428e3a), by the runtime principal: a P05 worker that reserved it
+	// before 00006 was applied.
 	e := f.request(t, web(itOpA), 1300, "reserved before 00006", past()).ExecutionID
 	ref := f.ref(t, e)
 	if _, err := f.svc.PrepareProposal(ctx, ref); err == nil || model.calls.Load() != 0 {
 		t.Fatalf("dispatch on schema 5: %v, %d calls", err, model.calls.Load())
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO rdv2_customer_service.attempts
+		(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
+		 reserved_input_units)
+		SELECT environment_id, tenant_id, execution_id, 'model', 1, steps + 1, $2, 'reserved', 512, clock_timestamp(),
+		  least(clock_timestamp() + interval '30 seconds', preparation_deadline), 1000
+		FROM rdv2_customer_service.executions WHERE execution_id = $1`, e, uuidN(1301)); err != nil {
+		t.Fatalf("P05 reservation at schema 5: %v", err)
 	}
 	if _, err := f.svc.RecordFailure(ctx, ref, domain.ErrorPreparationFailed); err != nil {
 		t.Fatal(err)
@@ -320,14 +351,14 @@ func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 			t.Fatalf("%s: %+v %v", step, res, err)
 		}
 	}
-	migrate("5 -> 6")
+	migrate("5 -> 7")
 	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
-		AND dispatch_process IS NULL`, e); n != 2 {
-		t.Fatalf("retained attempts untracked: %d of 2", n)
+		AND dispatch_process IS NULL`, e); n != 1 {
+		t.Fatalf("retained attempts untracked: %d of 1", n)
 	}
 	if n := f.count(t, `SELECT count(*) FROM information_schema.columns WHERE table_schema = 'rdv2_customer_service'
-		AND table_name = 'attempts' AND column_name = 'dispatch_tracked' AND column_default = 'true'`); n != 1 {
-		t.Fatal("new attempts must default to tracked")
+		AND table_name = 'attempts' AND column_name = 'dispatch_tracked' AND column_default = 'false'`); n != 1 {
+		t.Fatal("an attempt inserted without the flag (a pre-00006 worker) must be untracked")
 	}
 	eng := &fixtureEngine{}
 	f.bindRun(t, eng, e, enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED)
@@ -338,11 +369,105 @@ func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 			refused(t, step+" "+res, o, err, "dispatch_untracked")
 		}
 	}
-	check("after 00006")
+	check("after 00006 and 00007")
+	f.superExec(t, downOf(t, "00007_dispatch_identity_guards.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 7`)
 	f.superExec(t, downOf(t, "00006_dispatch_identity_and_permit_evidence.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 6`)
-	migrate("6 down and up")
-	check("after 00006 down and up")
+	migrate("7 and 6 down, then up")
+	check("after 00006 and 00007 down and up")
 	if f.permit(t, e) != "uncertain" {
 		t.Fatal("the legacy permit stays blocked")
+	}
+}
+
+// Review of 00006 (RDV2-WS-P05-CORRECTIONS): the database itself refuses a
+// dispatch identity written at insert, takes the confirmation time from its
+// own clock (a back-dated time cannot satisfy the "restarted after the
+// confirmation" rule), refuses a confirmation after the deadline or a
+// second one, and never releases a held permit while a model attempt of its
+// execution has an unknown outcome. Each probe runs in a rolled-back
+// transaction of the runtime principal unless stated otherwise.
+func TestDispatchGuards(t *testing.T) {
+	f := newJourney(t)
+	ctx := context.Background()
+	e := f.request(t, web(itOpA), 1400, "dispatch guards", past()).ExecutionID
+	ref := f.ref(t, e)
+	store := postgres.Followups{Pool: f.pool}
+	if _, err := store.StartPreparation(ctx, ref); err != nil {
+		t.Fatal(err)
+	}
+	a, err := store.ReserveAttempt(ctx, ref, ports.Reservation{Kind: "model", Owner: uuidN(1401), OutputUnits: 512})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model'
+		AND ordinal = $2 AND dispatch_tracked AND dispatch_process IS NULL`, e, a.Ordinal) != 1 {
+		t.Fatal("the current runtime reserves tracked, unconfirmed attempts")
+	}
+	probe := func(name, want string, check func(pgx.Tx) error) {
+		t.Helper()
+		tx, err := f.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		err = check(tx)
+		if want == "" && err != nil || want != "" && (err == nil || !isCode(err, "42501") || !strings.Contains(err.Error(), want)) {
+			t.Fatalf("%s: %v (want %q)", name, err, want)
+		}
+	}
+	const insert = `INSERT INTO rdv2_customer_service.attempts (environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token,
+		state, reserved_output_tokens, reserved_at, deadline, reserved_input_units%s)
+		SELECT environment_id, tenant_id, execution_id, 'tool', 1, 2, owner_token, 'reserved', 0, reserved_at, deadline, 0%s
+		FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' RETURNING dispatch_tracked`
+	probe("identity at insert", "recorded only at confirmation", func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, fmt.Sprintf(insert, ", dispatch_tracked, dispatch_process, dispatch_confirmed_at",
+			", true, '0123456789ab/1/1', clock_timestamp()"), e)
+		return err
+	})
+	probe("insert without the flag", "", func(tx pgx.Tx) error {
+		var tracked bool
+		if err := tx.QueryRow(ctx, fmt.Sprintf(insert, "", ""), e).Scan(&tracked); err != nil || tracked {
+			return fmt.Errorf("tracked=%v: %w", tracked, err)
+		}
+		return nil
+	})
+	confirm := `UPDATE rdv2_customer_service.attempts SET dispatch_process = $3, dispatch_confirmed_at = '2000-01-01T00:00:00Z'
+		WHERE execution_id = $1 AND kind = 'model' AND ordinal = $2 RETURNING dispatch_confirmed_at > reserved_at`
+	probe("back-dated confirmation", "", func(tx pgx.Tx) error {
+		var clocked bool
+		if err := tx.QueryRow(ctx, confirm, e, a.Ordinal, "0123456789ab/1/1").Scan(&clocked); err != nil || !clocked {
+			return fmt.Errorf("confirmation time not taken from the database clock (%v): %w", clocked, err)
+		}
+		return nil
+	})
+	probe("second confirmation", "written once", func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, confirm, e, a.Ordinal, "0123456789ab/1/1"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, confirm, e, a.Ordinal, "0123456789ab/2/2")
+		return err
+	})
+	// Test-only: move the persisted deadline into the past (superuser).
+	f.superExec(t, `UPDATE rdv2_customer_service.attempts SET deadline = clock_timestamp() - interval '1 second'
+		WHERE execution_id = $1 AND kind = 'model'`, e)
+	probe("confirmation after the deadline", "before the attempt deadline", func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, confirm, e, a.Ordinal, "0123456789ab/1/1")
+		return err
+	})
+
+	// A held permit of a terminal execution with an unknown model outcome
+	// (a state the runtime never writes: settlePermit makes it uncertain).
+	model := &fakeLive{}
+	lf := newJourneyAs(t, migrations.FS, envMain, liveTune(model))
+	lf.bindLive(t)
+	model.unknown.Store(true)
+	u := lf.request(t, web(itOpA), 1410, "unknown outcome", past()).ExecutionID
+	if r, err := lf.svc.PrepareProposal(ctx, lf.ref(t, u)); err != nil || r.State != domain.StateFailed || lf.permit(t, u) != "uncertain" {
+		t.Fatalf("unknown outcome: %+v %v permit %s", r, err, lf.permit(t, u))
+	}
+	lf.superExec(t, `UPDATE rdv2_customer_service.live_permits SET state = 'held', blocked_at = NULL WHERE execution_id = $1`, u)
+	if _, err := lf.pool.Exec(ctx, `UPDATE rdv2_customer_service.live_permits SET state = 'released', released_at = clock_timestamp()
+		WHERE execution_id = $1`, u); !isCode(err, "42501") || !strings.Contains(err.Error(), "resolved only through uncertain") {
+		t.Fatalf("held permit released over an unknown outcome: %v", err)
 	}
 }

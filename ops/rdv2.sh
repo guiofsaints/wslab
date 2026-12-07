@@ -658,8 +658,12 @@ cmd_reconcile_execution() {
 # permit (RDV2-WS-P05-CORRECTIONS F04; docs/operations/runbooks.md). The
 # retirement evidence comes from this host's Docker engine: for each process
 # that confirmed a dispatch, every container whose ID starts with its host
-# name, with its state. A failed Docker query stops the procedure; it is
-# never read as an absent container.
+# name, with its state, and the host-clock instant taken before Docker was
+# queried (the store accepts it only after the permit became uncertain). A
+# failed Docker or jq step stops the procedure; it is never read as an
+# absent container. Docker is queried only for an uncertain permit; any
+# other case is passed on with an empty snapshot for the worker to answer
+# (a repeat of an accepted resolution, or a bounded refusal).
 valid_execution_id() {
   [[ "${EXECUTION_ID:-}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || die "EXECUTION_ID=<uuid> is required"
 }
@@ -672,7 +676,12 @@ cmd_live_permit() {
 
 # docker_retirement_snapshot <live-permit JSON>: the worker's snapshot input.
 docker_retirement_snapshot() {
-  local hosts host all id state entries="" containers
+  local at hosts host all id state entries="" containers
+  at=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ) || return 1
+  if [[ "$(jq -r '.permit // ""' <<<"$1")" != uncertain ]]; then
+    jq -cn --arg at "$at" '{source: "docker_inspect", capturedAt: $at, hosts: []}'
+    return
+  fi
   hosts=$(jq -r '[.dispatches[]? | select(.process != null) | .process | split("/")[0]] | unique | .[]' <<<"$1") || return 1
   all=$(docker ps -a --no-trunc --format '{{.ID}}') || return 1
   for host in $hosts; do
@@ -680,13 +689,13 @@ docker_retirement_snapshot() {
     if [[ "$host" =~ ^[0-9a-f]{12}$ ]]; then
       for id in $(grep "^$host" <<<"$all" || true); do
         state=$(docker inspect --format '{{json .State}}' "$id") || return 1
-        containers+=$(jq -c --arg id "$id" '{id: $id, status: .Status, paused: .Paused, restarting: .Restarting, startedAt: .StartedAt}' \
-          <<<"$state")$'\n'
+        containers+=$(jq -ec --arg id "$id" '{id: $id, status: .Status, paused: .Paused, restarting: .Restarting, startedAt: .StartedAt}' \
+          <<<"$state")$'\n' || return 1
       done
     fi
-    entries+=$(jq -c -s --arg host "$host" '{host: $host, containers: .}' <<<"$containers")$'\n'
+    entries+=$(jq -c -s --arg host "$host" '{host: $host, containers: .}' <<<"$containers")$'\n' || return 1
   done
-  jq -c -s '{source: "docker_inspect", hosts: .}' <<<"$entries"
+  jq -c -s --arg at "$at" '{source: "docker_inspect", capturedAt: $at, hosts: .}' <<<"$entries"
 }
 
 cmd_resolve_live_permit() {

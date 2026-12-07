@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	commonpb "go.temporal.io/api/common/v1"
 	enumspb "go.temporal.io/api/enums/v1"
@@ -108,7 +109,8 @@ func (f journeyFx) recovery(e *fixtureEngine) temporaladapter.Recovery {
 type procRetirement struct{}
 
 func (procRetirement) Check(_ context.Context, d customerservice.Dispatch) (customerservice.RetirementFact, error) {
-	f := customerservice.RetirementFact{Process: d.Process, Source: "proc_fixture"}
+	now := time.Now()
+	f := customerservice.RetirementFact{Process: d.Process, Source: "proc_fixture", ObservedAt: &now}
 	id, err := procid.Parse(d.Process)
 	if err != nil {
 		return f, err
@@ -164,4 +166,14 @@ func refused(t *testing.T, step string, o temporaladapter.PermitOutcome, err err
 	if !errors.Is(err, temporaladapter.ErrRefused) || o.Outcome != "refused" || o.Finding != finding {
 		t.Fatalf("%s: want refusal %s, got %+v %v", step, finding, o, err)
 	}
+}
+
+// staleRetirement replays a retirement observation made before the permit
+// became uncertain (for example a snapshot kept from an earlier case).
+type staleRetirement struct{ at time.Time }
+
+func (s staleRetirement) Check(ctx context.Context, d customerservice.Dispatch) (customerservice.RetirementFact, error) {
+	f, err := procRetirement{}.Check(ctx, d)
+	f.ObservedAt = &s.at
+	return f, err
 }

@@ -1,0 +1,10 @@
+{
+  "source": "docker_inspect",
+  "capturedAt": "2026-12-07T19:50:11.546410528Z",
+  "hosts": [
+    {
+      "host": "3852b27cba61",
+      "containers": []
+    }
+  ]
+}

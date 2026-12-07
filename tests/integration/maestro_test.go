@@ -521,7 +521,8 @@ func TestMaestroMigrationOnRetainedRows(t *testing.T) {
 	}
 	// Run a real execution at v5, then exercise Down/Up on it.
 	acc, _ := f.prepared(t, 1100)
-	// Down runs newest first: 00006 (RDV2-WS-P05-CORRECTIONS), then 00005.
+	// Down runs newest first: 00007 and 00006 (RDV2-WS-P05-CORRECTIONS), then 00005.
+	f.superExec(t, downOf(t, "00007_dispatch_identity_guards.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 7`)
 	f.superExec(t, downOf(t, "00006_dispatch_identity_and_permit_evidence.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 6`)
 	f.superExec(t, downOf(t, "00005_bounded_maestro_accounting.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 5`)
 	if res, err := f.migrateAll(t); err != nil || res.Version != expected(t) {

@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,10 +18,13 @@ func TestDockerRetirementRule(t *testing.T) {
 	confirmed := time.Date(2026, 12, 7, 19, 0, 0, 0, time.UTC)
 	d := customerservice.Dispatch{Ordinal: 1, State: "unknown", Tracked: true, Process: "3f2a9c1b7d4e/1/4242", ConfirmedAt: &confirmed}
 	id := "3f2a9c1b7d4e" + strings.Repeat("0", 52)
+	captured := confirmed.Add(time.Minute)
 	snap := func(cs ...DockerContainer) DockerSnapshot {
-		return DockerSnapshot{Source: "docker_inspect", Hosts: []DockerHost{{Host: "3f2a9c1b7d4e", Containers: cs}}}
+		return DockerSnapshot{Source: "docker_inspect", CapturedAt: captured, Hosts: []DockerHost{{Host: "3f2a9c1b7d4e", Containers: cs}}}
 	}
 	before, after := confirmed.Add(-time.Hour), confirmed.Add(time.Second)
+	old := snap()
+	old.CapturedAt = confirmed
 	for _, c := range []struct {
 		name    string
 		s       DockerSnapshot
@@ -39,12 +44,14 @@ func TestDockerRetirementRule(t *testing.T) {
 		{"created", snap(DockerContainer{ID: id, Status: "created"}), d, false, "unexpected_status"},
 		{"ambiguous", snap(DockerContainer{ID: id, Status: "exited"}, DockerContainer{ID: "3f2a9c1b7d4e" + strings.Repeat("1", 52),
 			Status: "exited"}), d, false, "ambiguous"},
-		{"host not inspected", DockerSnapshot{Source: "docker_inspect"}, d, false, "host_not_inspected"},
+		{"host not inspected", DockerSnapshot{Source: "docker_inspect", CapturedAt: captured}, d, false, "host_not_inspected"},
+		{"captured before the confirmation", old, d, false, "snapshot_before_confirmation"},
 		{"host is not a container", snap(), customerservice.Dispatch{Process: "laptop.local/77/1", ConfirmedAt: &confirmed}, false,
 			"host_not_a_container"},
 	} {
 		f, err := c.s.Check(context.Background(), c.d)
-		if err != nil || f.Retired != c.retired || f.Detail != c.detail || f.Source != "docker_inspect" || f.Process != c.d.Process {
+		if err != nil || f.Retired != c.retired || f.Detail != c.detail || f.Source != "docker_inspect" || f.Process != c.d.Process ||
+			f.ObservedAt == nil || !f.ObservedAt.Equal(c.s.CapturedAt) {
 			t.Errorf("%s: %+v %v", c.name, f, err)
 		}
 	}
@@ -54,14 +61,47 @@ func TestDockerRetirementRule(t *testing.T) {
 }
 
 func TestReadDockerSnapshot(t *testing.T) {
-	ok := `{"source":"docker_inspect","hosts":[{"host":"3f2a9c1b7d4e","containers":[{"id":"3f2a9c1b7d4e00","status":"running",` +
+	ok := `{"source":"docker_inspect","capturedAt":"2026-12-07T19:40:00.123456789Z","hosts":[{"host":"3f2a9c1b7d4e","containers":[{"id":"3f2a9c1b7d4e00","status":"running",` +
 		`"paused":false,"restarting":false,"startedAt":"2026-12-07T18:27:33.541320055Z"}]}]}`
 	if s, err := ReadDockerSnapshot(strings.NewReader(ok)); err != nil || len(s.Hosts) != 1 || s.Hosts[0].Containers[0].StartedAt.IsZero() {
 		t.Fatalf("valid snapshot: %+v %v", s, err)
 	}
-	for _, bad := range []string{``, `{}`, `{"source":"operator"}`, `{"source":"docker_inspect","forced":true}`, `not json`} {
+	for _, bad := range []string{``, `{}`, `{"source":"operator","capturedAt":"2026-12-07T19:40:00Z"}`,
+		`{"source":"docker_inspect","capturedAt":"2026-12-07T19:40:00Z","forced":true}`, `{"source":"docker_inspect","hosts":[]}`, `not json`} {
 		if _, err := ReadDockerSnapshot(strings.NewReader(bad)); err == nil {
 			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+// Snapshots recorded on 2026-12-07 by ops/rdv2.sh docker_retirement_snapshot
+// from the local Docker engine, for the worker container of
+// local-p05-verify (host 3852b27cba61): running since before the recorded
+// confirmation instant, then paused, restarted, stopped and finally
+// removed (recreated by compose). The rule gives the same answers on these
+// real engine answers as on the synthetic cases above.
+func TestRecordedDockerSnapshots(t *testing.T) {
+	confirmed := time.Date(2026, 12, 7, 19, 49, 57, 714487623, time.UTC)
+	d := customerservice.Dispatch{Ordinal: 1, State: "unknown", Tracked: true, Process: "3852b27cba61/1/4242", ConfirmedAt: &confirmed}
+	for name, want := range map[string]struct {
+		retired bool
+		detail  string
+	}{
+		"running": {false, "running"}, "paused": {false, "paused"}, "restarted": {true, "restarted"},
+		"stopped": {true, "stopped"}, "removed": {true, "absent"},
+	} {
+		f, err := os.Open(filepath.Join("testdata", "docker-"+name+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := ReadDockerSnapshot(f)
+		_ = f.Close()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		fact, err := s.Check(context.Background(), d)
+		if err != nil || fact.Retired != want.retired || fact.Detail != want.detail {
+			t.Errorf("%s: %+v %v, want retired=%v %s", name, fact, err, want.retired, want.detail)
 		}
 	}
 }
