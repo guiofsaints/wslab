@@ -4,7 +4,7 @@ Data: 2026-12-06 (-03:00). Escopo: somente local (Docker Compose), modelo determ
 
 ## 1. Resultado
 
-As seis falhas da revisão (F01–F06) foram reproduzidas antes da correção, corrigidas e provadas no código-fonte final `cda0c0e`. Os gates P04-C01..C12 têm evidência; o `make check` completo passou nesse SHA exato no GitHub Actions; o procedimento de evidência passou 16/16 em `local-dev` (armazenamento retido real, com o esquema antigo reparado pela migração `00004`) e em `local-p04-verify`. Duas revisões independentes foram feitas e todos os achados dentro do escopo foram corrigidos.
+As seis falhas da revisão (F01–F06) foram reproduzidas antes da correção, corrigidas e provadas no código-fonte final `cda0c0e`. Os gates P04-C01..C12 têm evidência; o `make check` completo passou nesse SHA exato no GitHub Actions; o procedimento de evidência passou 16/16 em `local-dev` (armazenamento retido real, com o esquema antigo reparado pela migração `00004`) e em `local-p04-verify`. Duas revisões independentes foram feitas e todos os achados dentro do escopo foram corrigidos. Depois da sua revisão de `53b4cf9`, o achado H01 (consulta de volumes interpretada sem checar o exit code) foi corrigido em `d07e17f`, com self-test e `make check` completo nessa fonte (§12).
 
 Com isso, o P04 volta a `verified` no escopo local. Nada foi integrado em `main`: a integração do PR #6 e a limpeza dependem, cada uma, de um "sim" seu.
 
@@ -16,8 +16,10 @@ Com isso, o P04 volta a `verified` no escopo local. Nada foi integrado em `main`
 | Cabeça revisada do PR #6 (linha de base desta correção) | `542af6c` |
 | Implementação (último commit de código/docs) | `cda0c0e257d77c53575bccaf98c7ae0db77c2d41` |
 | Testado em runtime | `cda0c0e`, build limpo, release `local-cdcb8777f0ce` (digest de conteúdo `sha256:cdcb8777f0ce…a3cb`) |
-| `make check` completo hospedado | `cda0c0e`, [run 47714043419](https://github.com/guiofsaints/rdv2-lab/actions/runs/47714043419) |
-| Final (evidência, status e este relatório) | o commit que adiciona este relatório, sobre `cda0c0e` (cabeça do PR #6; o SHA está no PR e na mensagem de entrega) |
+| `make check` completo hospedado | `cda0c0e`, [run 47714043419](https://github.com/guiofsaints/rdv2-lab/actions/runs/47714043419); fonte final `d07e17f`, [run 47734355255](https://github.com/guiofsaints/rdv2-lab/actions/runs/47734355255) |
+| Evidência, status e relatório (primeira entrega) | `53b4cf9` |
+| Correção H01 (revisão do dono em `53b4cf9`) | `d07e17ff45668439375eb89f9e6913c4bf00c00b` (fonte final checada) |
+| Final (evidência, status e este relatório) | o commit que atualiza este relatório, sobre `d07e17f` (cabeça do PR #6; o SHA está no PR e na mensagem de entrega) |
 
 Commits da correção (todos com `Refs: RDV2-WS-P04`, porque o commitlint aceita apenas a forma `RDV2-WS-Pnn`; o corpo de cada um explica o item RDV2-WS-P04-CORRECTIONS): `bc4ca9c` (status reaberto), `95a9395`, `f911ff8`, `24511fb`, `fd6ed6c`, `9d4d154`, `ee10a72`, correções da revisão `04d8889`, `381d608`, `f8c3929`, `7807892`, `0eaa0f2`, `85cd47c`, `b29d2d5`, `cda0c0e`. Nada foi reescrito depois de publicado; nenhum push forçado. O commit `3c309e0` nunca foi publicado: o hook de pre-push exigiu uma entrada no CHANGELOG e ele foi emendado para `cda0c0e` antes do primeiro push.
 
@@ -49,7 +51,7 @@ Tipo de prova: U = unitário, I = integração (PostgreSQL real), R = runtime re
 | P04-C09 crash real do dispatcher após start aceito e antes do ACK | verified | R (§5) |
 | P04-C10 crash real do worker após o commit do efeito e antes do ACK da activity | verified | R (§5) |
 | P04-C11 reparo aditivo em esquema antigo, final e novo | verified | I + R (§6) |
-| P04-C12 harness detecta os falsos sucessos; checagens completas no SHA; relatório | verified | self-test 21 casos, checagem de árvore limpa e congelamento nos dois runs, `make check` hospedado, revisão independente, este relatório |
+| P04-C12 harness detecta os falsos sucessos; checagens completas no SHA; relatório | verified | self-test 21 casos, checagem de árvore limpa e congelamento nos dois runs, `make check` hospedado, revisão independente, este relatório; reaberto pela H01 e fechado de novo em `d07e17f` (§12) |
 
 Gates A01–A24 afetados: A03, A05, A06, A08, A09, A11, A15, A19, A20, A22, A23 e A24 ganharam a evidência corretiva acima, além da evidência do primeiro run; os demais mantêm a evidência original e foram reexecutados nos dois runs completos (`docs/execution/evidence-index.md`).
 
@@ -101,6 +103,16 @@ A barreira de teste (`RDV2_TEST_BARRIER="<ponto>:<execution-id>"`) só é honrad
 
 ## 11. Próxima ação
 
-1. Você revisa o PR #6 (cabeça = commit deste relatório) e decide a integração em `main` (fast-forward conforme ADR-0014 A2). Preciso de um "sim" explícito.
+1. Você revisa o PR #6 (cabeça = commit que atualiza este relatório) e decide a integração em `main` (fast-forward conforme ADR-0014 A2). Preciso de um "sim" explícito.
 2. Depois, se quiser, autoriza a limpeza da tabela acima, item por item.
 3. P05 não foi iniciado.
+
+## 12. Achado H01 (sua revisão de `53b4cf9`)
+
+- **Problema:** em `ops/evidence/p04-evidence.sh`, o `pre_snapshot` interpretava a saída vazia de `docker volume ls` como ambiente novo sem verificar o exit code. Uma consulta com erro (por exemplo, daemon do Docker inacessível) registraria o armazenamento como `absent` e pularia a comparação do armazenamento retido.
+- **Correção (`d07e17f`):** a saída e o exit code são capturados antes da interpretação. Consulta com erro faz o passo falhar e grava o estado `unknown`, que a comparação posterior também rejeita; só uma consulta bem-sucedida sem volume é `absent`/ambiente novo. O guia (`local-foundation.md`) e o CHANGELOG foram ajustados.
+- **Self-tests novos:** consulta de volumes com erro (falha, `unknown`, sem mensagem de ambiente novo); consulta bem-sucedida sem volume (passa, `absent`); volume existente com falha no snapshot (falha, `retained`); volume existente com snapshot bem-sucedido (passa); estado `unknown` rejeitado na comparação. Controle negativo: o mesmo self-test contra uma cópia com a lógica antiga falha (`repository/05-evidence-self-test-d07e17f.log`).
+- **Checagens na nova fonte:** self-test completo OK em `d07e17f`; `make check` completo hospedado em `d07e17f` ([run 47734355255](https://github.com/guiofsaints/rdv2-lab/actions/runs/47734355255), job 146350797375, helper `2662644`): `make_check_exit=0`, `0 issues.` duas vezes, `No vulnerabilities found.`, CHANGELOG presente para `cfe26c7..d07e17f`.
+- **Evidência preservada:** entre `cda0c0e` e `d07e17f` não mudou código de produto, migração, web ou workflow (`repository/06-h01-source.log`). Por isso, conforme sua instrução, Temporal, web e migração não foram repetidos; os runs 16/16 de `cda0c0e` continuam válidos para o produto.
+- Merge, limpeza e P05 continuam pendentes.
+
