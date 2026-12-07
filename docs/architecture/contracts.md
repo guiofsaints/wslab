@@ -177,11 +177,17 @@ The capability/runtime layer also exports an internal `ResolveDecisionOrExpire(c
 
 Contract `0.3.0` (`contracts/http/openapi.yaml`) adds `POST /api/v1/followups`, `GET /api/v1/executions/{executionId}` and `POST /api/v1/executions/{executionId}/decision`; the MCP profile (`contracts/mcp/profile.json`) adds `followups_request` and `executions_get`, each bound to one action, with canonical schemas and fixtures. Outbox rows are `workflow.start` (dedup `start:<execution>`) and `workflow.decision` (dedup `decision:<decision>`), payload version 1, at most 2,048 bytes, carrying only the execution reference (environment, tenant, execution, subject, request hash) and workflow identity. The workflow contract is `FollowupWorkflow@1` with signal `followup.decision.v1`; history carries references and step results only. See [ADR-0005 A4](adr/0005-shared-api-mcp-contracts.md) and [ADR-0006 A2](adr/0006-durable-workflow-and-outbox.md).
 
+### Implemented in RDV2-WS-P05
+
+Contract `0.4.0` adds `GET /api/v1/usage` (`getUsage`, action `usage:read`) with the schemas `UsageSummary`, `UsageExecution`, `UsageAttempt`, `UsageTotal`, `UsageCost`, `CostPerSuccess`, `CostStatus`, `QuantitySource` and `ModelMode` (`mock`, `vertex`, also used by `AgentInfo.modelMode` and the MCP `executions_get` output). The read is tenant- and record-scope-bound like `executions:read`; unknown quantities and amounts are absent, never zero; modes are never summed. See [ADR-0005 A5](adr/0005-shared-api-mcp-contracts.md).
+
 ## Audit and usage contracts
 
 Audit records include tenant, actor, delegated agent/client, action, resource reference, execution, decision/proposal revision, timestamp, and outcome. Usage records include a stable event key, execution, provider/model, input/output units, attempt number, rate-table version, currency, estimated cost, provider request ID when available, and reconciliation status.
 
 Persist audit and consumption independently of trace sampling. Retried provider calls may incur additional real cost; record actual attempts without duplicating the same provider response record.
+
+Implemented by RDV2-WS-P05 as `rdv2_customer_service.execution_events` (transition, denial, decision and permit events with actor, client, release and agent identity, written in the protecting transaction) and the append-only `rdv2_customer_service.usage_events` ledger keyed by `(execution, attempt kind, ordinal, observation)`; see [ADR-0011 A3](adr/0011-bounded-maestro-and-trust.md).
 
 ## Sources
 

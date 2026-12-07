@@ -65,6 +65,8 @@ This proves logical restore, not PITR, HA or production recovery objectives. Exc
 
 Capture release ID, execution ID, relevant trace IDs, sanitized logs, pod events and outstanding outbox state. Correlate API, MCP, workflow and tool activity in the development LGTM backend. Check the durable audit and consumption records independently of sampled telemetry.
 
+Locally (P05): open Grafana at `http://127.0.0.1:3300` (user `rdv2-admin`, password file `artifacts/private/environments/<id>/secrets/grafana_admin_password`), dashboard *RDV2 / Reference journey*, and enter the execution ID; follow the [investigation steps](../platform/observability-and-finops.md#implemented-locally-in-rdv2-ws-p05-2026-12-07). If the collector is down, the journey continues: restart it with `./ops/rdv2.sh compose up -d --wait --no-deps otel-collector` (ENV selected) and expect a gap, not a replay. A live permit in state `uncertain` (only possible with `vertex` on `main`) blocks every later live admission until an operator records an attributable resolution; no operator command exists yet (P07).
+
 Compare the current resource inventory with the fixed envelope. Report unexpected disks, load balancers, node count, model calls or retention growth. Billing records can arrive later than the study execution; label estimates and actual charges separately. Never interpret a missing billing row as zero cost.
 
 ## 7. Destroy after the study

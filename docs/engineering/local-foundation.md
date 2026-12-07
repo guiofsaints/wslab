@@ -1,6 +1,6 @@
 # Local foundation guide
 
-**Status:** implemented and verified locally by RDV2-WS-P01 (see [evidence index](../execution/evidence-index.md)); identity was added by RDV2-WS-P02 and the MCP endpoint by RDV2-WS-P03 (`make test-mcp`). Cloud, workflows and inference are not part of this stack yet.
+**Status:** implemented and verified locally by RDV2-WS-P01 (see [evidence index](../execution/evidence-index.md)); identity was added by RDV2-WS-P02, the MCP endpoint by RDV2-WS-P03 (`make test-mcp`), the durable journey by RDV2-WS-P04 and bounded Maestro accounting with the LGTM observability bundle by RDV2-WS-P05. Cloud and live inference are not part of this stack.
 
 ## Stack
 
@@ -11,11 +11,13 @@ flowchart LR
   E -- "everything else" --> W[web: Next standalone]
   A -- "pgx, runtime principal" --> P[(postgres 18.7: rdv2_app)]
   M[migrate: one-shot] -- "advisory lock, migrator principal" --> P
-  A -- OTLP/HTTP --> C[otel-collector fixture]
-  W -- OTLP/HTTP --> C
+  A -- "OTLP/HTTP (traces, metrics, logs)" --> C[otel-collector: grafana/otel-lgtm]
+  W -- "OTLP/HTTP (traces)" --> C
+  W -. "stdout via Docker fluentd driver" .-> C
+  E -. "access log via Docker fluentd driver" .-> C
 ```
 
-All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.yaml`). Only the entry publishes a port, bound to `127.0.0.1:8443`. The browser calls the Go API directly through the entry using relative same-origin paths; Next never proxies API calls and holds no database access.
+All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.yaml`). Published ports bind loopback only: the entry (`127.0.0.1:8443`) and, since P05, Grafana (`127.0.0.1:3300`) and the collector's Fluent Forward receiver (`127.0.0.1:24224`, used by Docker's log driver on the host). The browser calls the Go API directly through the entry using relative same-origin paths; Next never proxies API calls and holds no database access.
 
 | Service | Image | Notes |
 | --- | --- | --- |
@@ -24,7 +26,7 @@ All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.
 | `web` | `rdv2-web:<release>` (Node 24, `USER node`) | Next standalone `server.js`; telemetry only when runtime identity is provided |
 | `migrate` | `rdv2-api:<release>` (`migrate` binary) | Profile `migrate`; run by `make up`/`make migrate` before the API starts |
 | `postgres` | `postgres:18.7-alpine3.23` | Volume `rdv2-<env-id>_pgdata`; init script creates roles, database and environment marker |
-| `otel-collector` | `opentelemetry-collector-contrib:0.166.0` | Debug exporter plus file export to `artifacts/private/environments/<id>/otel/traces.jsonl` |
+| `otel-collector` | `grafana/otel-lgtm:0.42.0` (pinned digest) | Collector, Tempo, Loki, Prometheus and Grafana in one container (P05); data in `artifacts/private/environments/<id>/observability/`, trace file export kept at `.../otel/traces.jsonl`; see [observability](../platform/observability-and-finops.md#implemented-locally-in-rdv2-ws-p05-2026-12-07) |
 | `tester` | `golang:1.26.11-alpine3.23` | Profile `tools`; runs integration tests on the private network with the host module cache read-only |
 
 ## Routes at the entry
@@ -128,6 +130,8 @@ make seed ENV=local-dev SEED_FOREIGN=1  # additionally the identity-only realm r
 
 Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export timeout and bounded retry, propagate W3C `traceparent`, report export failures as structured warnings and flush on SIGTERM within a bounded time. The API's loopback container healthcheck is excluded from tracing and access logs. Go logs are JSON with `trace_id`/`span_id`. No request bodies, headers, query strings, credentials or tenant data are recorded; the collector also deletes HTTP header attributes. Metric labels with branch/request/tenant IDs are not used.
 
+**Since P05** the Go processes also export metrics and logs (one log route each: the `otelslog` bridge), the web and entry containers forward stdout through Docker's `fluentd` log driver, and Grafana shows three provisioned dashboards (folder RDV2) at `http://127.0.0.1:3300` as user `rdv2-admin` with the password in `artifacts/private/environments/<id>/secrets/grafana_admin_password` (never printed). Backends are queried through Grafana or inside the container (`./ops/rdv2.sh compose exec -T otel-collector curl -s ...`); none is published.
+
 ## Durable follow-up journey (P04)
 
 `make up` also starts the environment's workflow engine: its own PostgreSQL 16.16 (`temporal-postgres`), guarded role/database provisioning, the pinned schema job, the Temporal server (`temporal`, no published port), the namespace job (`rdv2-<env>`, 72-hour retention) and then `worker` and `dispatcher`. The engine, worker and dispatcher are on the internal `workflow` network; the API, web and entry are not. `make seed` applies the `p04-journey` grant set once.
@@ -157,9 +161,11 @@ Inspection and recovery:
 | `make test-entry` | The built entry image in front of an echo upstream (separate Compose project `rdv2-entrytest`, no published port): forged `Forwarded`/`X-Forwarded-*`/`X-Real-IP` are replaced or removed and `traceparent` passes on every location |
 | `make test-e2e` | Chrome (Playwright channel `chrome`) loads the page with certificate verification on; a negative control proves a name outside the SANs is rejected |
 | `make test-mcp` | Real MCP client journeys (P03 profile) including the P04 follow-up journey through the live engine |
+| `make test-maestro` | P05 bounded Maestro: budget, deterministic-provider and Vertex-adapter unit tests (local transport fixtures, no network), the P05 integration tests (live permit, last-slot contention, ledger, tool authority, decision audit, retained-row migration, usage read, database outage before reservation) and, on the selected environment, a real worker SIGKILL and an application-database outage after a model reservation. Stops and restarts that environment's worker and database; about 5 minutes |
+| `make test-observability` | P05 telemetry: exporter bound/drop/unsampled unit tests, then on the selected environment real traces/logs/metrics for a known journey, the three dashboards' queries, a collector outage across API and worker restarts plus an unsampled journey, and a marker/cardinality scan. Stops and restarts that environment's collector, API and worker; about 5 minutes. Queries and answers go to `artifacts/private/environments/<id>/observability-tests/` |
 | `make test-workflows` | P04 workflow suite against the selected environment: worker replacement, engine restart, database outage + reconciliation, redelivery, real 300-second expiry, history replay, sentinel scan, isolation probe (`RDV2_PEER_PROJECT=<project>` adds the cross-environment probe), and the corrective cases: reconcile refused for active runs, a start delivered without a recorded run, and crashes held at the test barriers after an accepted start (dispatcher) and after the effect commit (worker). It stops and restarts services of that environment only; about 12 minutes |
 
-`ops/evidence/p04-evidence.sh <env-id> [--self-test]` records the P04 procedure (retained upgrade or fresh start, workflow boundary, all regression suites, workflow suite, `down` preservation, redaction). It starts only from a committed source tree (exit 97 otherwise; `artifacts/` excluded). A fresh start is accepted only when a successful volume query finds no application volume for the environment (a failed query fails the step with the storage state `unknown`, never `absent`); upgrade differences must be the documented additions (migrations 00003/00004 strictly appended, each once and in order, the `p04-journey` grants as exact tenant/user/action rows from `database/seeds/p02-fixtures.json`, the exact 00004 constraint definitions, the documented MCP scopes); every execution and outbox command recorded before `down` must still exist after `up`, and every execution that was terminal must keep its state, events and effect; the run ends (exit 98) if the script or source changes while it runs, checked before each step and before the verdict. Corrective runs write to `RDV2_EVIDENCE_ROOT=artifacts/evidence/v0.1.0/RDV2-WS-P04/corrections`. `ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including the entry header check, database outage, collector outage, port guard, restart persistence and unsupported-principal rejection, and writes sanitized evidence to `${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P01}/<env-id>/`. Each scenario returns nonzero on a failed operation or assertion and still restores what it stopped. `ops/evidence/p01-evidence.sh <env-id> --self-test` injects failures (TLS transport error, unexpected status, unrelated failure of the other environment, failed restart operation, changed persisted snapshot) and passes only when each one is detected.
+`ops/evidence/p05-evidence.sh <env-id> [--self-test]` records the P05 procedure: the P04 steps (migration 00005, grant set `p05-usage` and the new ledger/permit tables are the documented additions) plus `make test-maestro`, `make test-observability`, a check that every investigation query returned data, and the built release identity in the source freeze. `ops/evidence/p04-evidence.sh <env-id> [--self-test]` records the P04 procedure (retained upgrade or fresh start, workflow boundary, all regression suites, workflow suite, `down` preservation, redaction). It starts only from a committed source tree (exit 97 otherwise; `artifacts/` excluded). A fresh start is accepted only when a successful volume query finds no application volume for the environment (a failed query fails the step with the storage state `unknown`, never `absent`); upgrade differences must be the documented additions (migrations 00003/00004 strictly appended, each once and in order, the `p04-journey` grants as exact tenant/user/action rows from `database/seeds/p02-fixtures.json`, the exact 00004 constraint definitions, the documented MCP scopes); every execution and outbox command recorded before `down` must still exist after `up`, and every execution that was terminal must keep its state, events and effect; the run ends (exit 98) if the script or source changes while it runs, checked before each step and before the verdict. Corrective runs write to `RDV2_EVIDENCE_ROOT=artifacts/evidence/v0.1.0/RDV2-WS-P04/corrections`. `ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including the entry header check, database outage, collector outage, port guard, restart persistence and unsupported-principal rejection, and writes sanitized evidence to `${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P01}/<env-id>/`. Each scenario returns nonzero on a failed operation or assertion and still restores what it stopped. `ops/evidence/p01-evidence.sh <env-id> --self-test` injects failures (TLS transport error, unexpected status, unrelated failure of the other environment, failed restart operation, changed persisted snapshot) and passes only when each one is detected.
 
 ## Extension path
 

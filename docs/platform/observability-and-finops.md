@@ -77,6 +77,35 @@ Measure cost per successful reference outcome as an analysis metric, including f
 
 Technical instrumentation configuration, dashboard definitions and code comments are written in English. Analysis and delivery reports addressed to Gui are written in pt-BR, including report files; retain quoted metric names, commands and raw evidence unchanged.
 
+## Implemented locally in RDV2-WS-P05 (2026-12-07)
+
+Decision record: [ADR-0008 A3](../architecture/adr/0008-otel-audit-and-usage.md); usage and budgets: [ADR-0011 A3](../architecture/adr/0011-bounded-maestro-and-trust.md). Evidence: [P05 evidence](../execution/evidence-index.md). Local Docker only; the cloud 10 GiB PVC and remote dashboards remain P07 items.
+
+**Bundle and settings.** `grafana/otel-lgtm:0.42.0` (digest in `config/versions.lock.yaml`) runs as the `otel-collector` service with the configuration in `platform/local/observability/`:
+
+| Component | Setting |
+| --- | --- |
+| Collector 0.166.0 | OTLP/HTTP `:4318` (internal only), Fluent Forward `127.0.0.1:24224`; `memory_limiter` 256 MiB (spike 64 MiB); `attributes/redact` drops credential-shaped and header attributes; batch 512 / max 2,048; exporters with queue 1,000 and 60 s retry; trace file export kept for the P01-P04 tests |
+| Tempo 3.1.1 | block retention 24 h (`TEMPO_EXTRA_ARGS`) |
+| Loki 3.7.11 | `retention_period: 24h` with compactor retention; OTLP index labels `service.name`, `service.namespace`, `deployment.environment(.name)` only |
+| Prometheus 3.16 | `--storage.tsdb.retention.time=24h`; promoted resource attributes: service name, namespace, version, deployment environment |
+| Grafana 13.3.2 | `127.0.0.1:3300`, user `rdv2-admin`, password from the environment secret `grafana_admin_password`; anonymous access, sign-up, plugin pre-installation and update checks disabled |
+| Go SDKs | trace and log batch queues 2,048, metric interval 10 s, export timeout 3 s, retry window 10 s; export errors counted in `rdv2.telemetry.export.errors` |
+
+Observed on `local-p05-verify` after the suites: collector container about 480 MiB RSS; data directory about 15 MiB Tempo, 2 MiB Prometheus, 1 MiB Loki and 75 MiB Pyroscope (bundled, unused, cannot be disabled without changing the image's start script). Docker volumes have no quota; these are measurements, not limits.
+
+**Log routes.** API, worker and dispatcher: `otelslog` bridge (OTLP); stdout JSON stays local. Web (Next) and entry (Nginx): Docker `fluentd` log driver, async and non-blocking, to Fluent Forward; the collector sets `service.name` from the tag and the environment identity from its own environment. Records carry `rdv2.log.route` (`fluentd-forward`) so a duplicate route is detectable.
+
+**Correlation.** API spans of the request carry `rdv2.execution.id` once the execution is authorized, and its request trace ID is stored on the execution row. Dispatcher deliveries (`outbox.deliver`), worker operations (`customer_service.prepare`, `.resolve`, `.complete`, `.fail`), tool calls (`maestro.tool.invoke`) and model calls (`maestro.model.generate`) are new root spans per attempt with the same attribute; no span stays open across the approval wait and no trace context crosses the outbox. Go logs carry `execution_id` as structured metadata. Resource attributes use semantic conventions v1.40.0 plus the `rdv2.*` project attributes; no GenAI content or prompt is captured.
+
+**Dashboards.** Folder RDV2 (provisioned from `platform/local/observability/dashboards/`, not editable in the UI): *Reference journey* (route rates/latency, executions by state, worker operations, model latency/attempts, approval wait, decisions, traces and logs of one execution), *Platform health* (running processes, outbox backlog/dead/oldest age, dispatcher results/latency, worker step errors, Go heap/goroutines, export errors, collector queues, warnings), *Study cost and usage* (attempts and units by mode, uncertain and unreported attempts, cost status, live permit, budget stops; cloud billing "not provisioned, not measured").
+
+**Investigating one execution.** With an execution ID: `SELECT trace_id FROM rdv2_customer_service.executions` for the request trace; TraceQL `{ span.rdv2.execution.id = "<id>" }` for dispatcher/worker/tool/model spans; LogQL `{service_namespace="rdv2.<env>"} | execution_id="<id>"` (Go) and `{service_namespace="rdv2.<env>", service_name="rdv2-entry"} |= "<id>"` (entry); then `execution_events` and `usage_events` for the durable audit and usage, and `GET /api/v1/usage?executionId=<id>` for the authorized read. `make test-observability` records every query and its answer.
+
+**Cost per success.** `GET /api/v1/usage?from=&to=` returns, per model mode, `costPerSuccess` for the window's cohort: every attempt cost (failed attempts and failed executions included) divided by the succeeded executions; `undefined` without successes, `partial`/`unknown` when a price or quantity is missing or the cohort is truncated, `not_applicable` for mock. No rate table is configured, so no estimated or known cost exists in P05.
+
+**Degraded telemetry.** With the collector stopped, journeys, audit, usage and effects continue; processes keep a local log copy and count export errors; telemetry produced during the outage beyond the bounded retry is lost and not replayed. Unsampled caller contexts are honored and export nothing.
+
 ## Sources
 
 - [Official development bundle](https://github.com/grafana/docker-otel-lgtm)

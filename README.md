@@ -16,7 +16,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 - A Next.js status page that calls the API from the browser through the generated TypeScript client, same origin.
 - Ordered goose migrations under a PostgreSQL advisory lock, with positive environment ownership of the database.
 - Production images for API (distroless), web (Next standalone) and entry (Nginx), trusted local TLS with a project-local CA.
-- OpenTelemetry traces from the API and the Next runtime to a local collector fixture, with W3C `traceparent` propagation through Nginx.
+- OpenTelemetry traces from the API and the Next runtime to a local collector, with W3C `traceparent` propagation through Nginx (the collector became the LGTM bundle in P05).
 - A validated environment record (`config/environments/`), proposed deployment and release descriptors, and a discoverable `make` command contract.
 
 ## What P02 adds
@@ -32,6 +32,13 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 - A durable follow-up journey on the `customer-service` capability: `POST /api/v1/followups`, `GET /api/v1/executions/{executionId}`, `POST /api/v1/executions/{executionId}/decision` (contract `0.3.0`) and the MCP tools `followups_request` / `executions_get`. The deterministic `mock-followup@1` provider prepares one immutable proposal; only a human in the web app approves or rejects within 300 seconds; an approved execution creates one internal follow-up at its due time. No live model and nothing is sent outside the platform.
 - An environment-owned workflow engine: Temporal Server 1.32.2 with its own PostgreSQL 16.16 on internal networks, the `worker` and the leased/fenced outbox `dispatcher`.
 - `make test-workflows ENV=<id>`, `make reconcile-execution ENV=<id> EXECUTION_ID=<uuid>` and `ops/evidence/p04-evidence.sh`. See [the local guide](docs/engineering/local-foundation.md#durable-follow-up-journey-p04).
+
+## What P05 adds
+
+- Bounded Maestro accounting: durable input/output reservations next to the 3/3/6 attempt limits, an append-only usage ledger, one study-wide live permit (registered `main` only), a trusted tool invoker and a Vertex adapter on the Google Gen AI SDK verified only against local transport fixtures (**live Vertex not executed**; local journeys stay `mock`).
+- `GET /api/v1/usage` (contract `0.4.0`, action `usage:read`) with cost status and cost per success, and a usage section in the web execution panel.
+- The official `grafana/otel-lgtm` bundle: traces in Tempo, logs from every component in Loki, metrics in Prometheus, three provisioned Grafana dashboards on `127.0.0.1:3300`.
+- `make test-maestro ENV=<id>`, `make test-observability ENV=<id>` and `ops/evidence/p05-evidence.sh`. See [the local guide](docs/engineering/local-foundation.md#checks) and [observability](docs/platform/observability-and-finops.md#implemented-locally-in-rdv2-ws-p05-2026-12-07).
 
 ## Prerequisites
 
