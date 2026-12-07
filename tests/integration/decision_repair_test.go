@@ -92,6 +92,60 @@ func (f journeyFx) preserved(t *testing.T) []string {
 		FROM integration.outbox x`)...)
 }
 
+// migrateP04 migrates within the integrated P04 migration set (00001-00004):
+// the 00004 repair is judged on the schema it was written for.
+func (f journeyFx) migrateP04(t *testing.T) (database.MigrateResult, error) {
+	t.Helper()
+	cfg := migrateCfg(f.pg, f.db, envA)
+	cfg.Migrations = through4(t)
+	return database.Migrate(context.Background(), cfg)
+}
+
+// seedP04 creates one approved-and-completed and one prepared execution
+// (the P04 rows the repair must preserve) and copies them into f, whose
+// schema predates the current application code (RDV2-WS-P05 adds columns
+// the code writes). The rows are produced by the real application on a
+// current-schema twin and copied column by column: columns the older
+// schema lacks are dropped, nothing is invented.
+func (f journeyFx) seedP04(t *testing.T) (approved, prepared string) {
+	t.Helper()
+	twin := newJourney(t)
+	approved = twin.approved(t, 70)
+	acc, _ := twin.prepared(t, 72)
+	f.copyRows(t, twin)
+	return approved, acc.ExecutionID
+}
+
+// copyRows copies every business row of src into the tables f has (as
+// the superuser, triggers off), keeping identity values.
+func (f journeyFx) copyRows(t *testing.T, src journeyFx) {
+	t.Helper()
+	ctx := context.Background()
+	tables := f.lines(t, `SELECT table_schema || '.' || table_name FROM information_schema.tables
+		WHERE table_type = 'BASE TABLE' AND (table_schema = 'integration' OR (table_schema = 'rdv2_customer_service' AND table_name <> 'contacts'))
+		ORDER BY 1`)
+	c := f.pg.Superuser(ctx, t, f.db)
+	defer func() { _ = c.Close(ctx) }()
+	if _, err := c.Exec(ctx, `SET session_replication_role = replica`); err != nil {
+		t.Fatal(err)
+	}
+	for _, tbl := range tables {
+		var rows string
+		if err := src.admin.QueryRow(ctx, `SELECT coalesce(json_agg(x), '[]')::text FROM `+tbl+` x`).Scan(&rows); err != nil {
+			t.Fatalf("read %s: %v", tbl, err)
+		}
+		if _, err := c.Exec(ctx, `INSERT INTO `+tbl+` OVERRIDING SYSTEM VALUE SELECT * FROM json_populate_recordset(NULL::`+tbl+`, $1::json)`,
+			rows); err != nil {
+			t.Fatalf("copy %s: %v", tbl, err)
+		}
+		// Identity sequences move past every copied value.
+		if _, err := c.Exec(ctx, `SELECT setval(pg_get_serial_sequence($1, a.attname), 1000000, false)
+			FROM pg_attribute a WHERE a.attrelid = $1::regclass AND a.attidentity <> '' AND NOT a.attisdropped`, tbl); err != nil {
+			t.Fatalf("identity %s: %v", tbl, err)
+		}
+	}
+}
+
 func (f journeyFx) migrateAll(t *testing.T) (database.MigrateResult, error) {
 	t.Helper()
 	return database.Migrate(context.Background(), migrateCfg(f.pg, f.db, envA))
@@ -147,11 +201,10 @@ func TestDecisionBindingRepairUpgradesEarlierSchemaInPlace(t *testing.T) {
 	if has(before, "execution_id_decision_id") || !has(before, "followups_decision_id_fkey FOREIGN KEY (decision_id)") {
 		t.Fatalf("not the earlier schema: %v", before)
 	}
-	a := f.approved(t, 70)
-	b, _ := f.prepared(t, 72)
+	a, b := f.seedP04(t)
 	rows := f.preserved(t)
 
-	res, err := f.migrateAll(t)
+	res, err := f.migrateP04(t)
 	if err != nil || !slices.Equal(res.Applied, []int64{4}) || res.Version != 4 {
 		t.Fatalf("upgrade: %+v %v", res, err)
 	}
@@ -166,13 +219,13 @@ func TestDecisionBindingRepairUpgradesEarlierSchemaInPlace(t *testing.T) {
 	if got := f.preserved(t); !slices.Equal(got, rows) {
 		t.Fatalf("rows, owners or grants changed:\n%v\n%v", rows, got)
 	}
-	effect, command := f.crossBinding(t, a, b.ExecutionID)
+	effect, command := f.crossBinding(t, a, b)
 	if !isCode(effect, "23503") || !isCode(command, "23503") {
 		t.Fatalf("cross-execution binding after repair: effect=%v command=%v", effect, command)
 	}
 
 	// Repeated startup migration and a direct re-run of the repair change nothing.
-	if res, err := f.migrateAll(t); err != nil || len(res.Applied) != 0 || res.Version != 4 {
+	if res, err := f.migrateP04(t); err != nil || len(res.Applied) != 0 || res.Version != 4 {
 		t.Fatalf("rerun: %+v %v", res, err)
 	}
 	if _, err := f.admin.Exec(context.Background(), repairBody(t)); err != nil {
@@ -185,18 +238,17 @@ func TestDecisionBindingRepairUpgradesEarlierSchemaInPlace(t *testing.T) {
 
 func TestDecisionBindingRepairRefusesCrossExecutionRows(t *testing.T) {
 	f := newJourneyOn(t, through3(t, true))
-	a := f.approved(t, 70)
-	b, _ := f.prepared(t, 72)
+	a, b := f.seedP04(t)
 	// The earlier schema accepts the defect this repair closes.
-	if effect, command := f.crossBinding(t, a, b.ExecutionID); effect != nil || command != nil {
+	if effect, command := f.crossBinding(t, a, b); effect != nil || command != nil {
 		t.Fatalf("earlier schema refused the cross binding: effect=%v command=%v", effect, command)
 	}
 	before, rows := f.decisionConstraints(t), f.preserved(t)
 
-	_, err := f.migrateAll(t)
+	_, err := f.migrateP04(t)
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) || pgErr.Code != "23503" ||
-		!strings.Contains(pgErr.Message, "rdv2_customer_service.commands has 1 row(s) bound to a decision of another execution (first execution "+b.ExecutionID+")") {
+		!strings.Contains(pgErr.Message, "rdv2_customer_service.commands has 1 row(s) bound to a decision of another execution (first execution "+b+")") {
 		t.Fatalf("repair over a cross-execution row: %v", err)
 	}
 	if got := f.lines(t, `SELECT max(version_id)::text FROM goose_db_version`); got[0] != "3" {
@@ -210,7 +262,7 @@ func TestDecisionBindingRepairRefusesCrossExecutionRows(t *testing.T) {
 func TestDecisionBindingRepairOnFinalAndFreshSchemas(t *testing.T) {
 	final := newJourneyOn(t, through3(t, false))
 	before := final.decisionConstraints(t)
-	res, err := final.migrateAll(t)
+	res, err := final.migrateP04(t)
 	if err != nil || !slices.Equal(res.Applied, []int64{4}) {
 		t.Fatalf("final upgrade: %+v %v", res, err)
 	}
@@ -238,7 +290,7 @@ func TestDecisionBindingRepairOnFinalAndFreshSchemas(t *testing.T) {
 func TestDecisionBindingRepairChecksEffectiveDefinitions(t *testing.T) {
 	ctx := context.Background()
 	notValid := newJourneyOn(t, through3(t, true))
-	notValid.approved(t, 70)
+	notValid.seedP04(t)
 	for _, q := range []string{
 		`ALTER TABLE rdv2_customer_service.decisions ADD CONSTRAINT decisions_pair UNIQUE (decision_id, execution_id)`,
 		`ALTER TABLE rdv2_customer_service.commands ADD CONSTRAINT commands_pair_fkey FOREIGN KEY (decision_id, execution_id)
@@ -248,7 +300,7 @@ func TestDecisionBindingRepairChecksEffectiveDefinitions(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := notValid.migrateAll(t); err != nil {
+	if _, err := notValid.migrateP04(t); err != nil {
 		t.Fatalf("repair with a NOT VALID equivalent key: %v", err)
 	}
 	defs := notValid.decisionConstraints(t)
@@ -264,7 +316,7 @@ func TestDecisionBindingRepairChecksEffectiveDefinitions(t *testing.T) {
 			REFERENCES rdv2_customer_service.decisions (execution_id, decision_id) ON DELETE CASCADE`); err != nil {
 		t.Fatal(err)
 	}
-	_, err := cascade.migrateAll(t)
+	_, err := cascade.migrateP04(t)
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) || pgErr.Code != "42P16" || !strings.Contains(pgErr.Message, "has an unexpected definition") {
 		t.Fatalf("same-named key with another definition: %v", err)
