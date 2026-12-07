@@ -3,10 +3,13 @@ package obsevidence
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 const marker = "rdv2p05marker0123456789abcdef"
@@ -44,6 +47,47 @@ func TestPriorPatternFalsePass(t *testing.T) {
 	}
 	if _, err := Scan(marker, []Source{{Name: "trace export", Data: traces, Control: "exec-1"}}); err == nil {
 		t.Fatal("empty source accepted as inspected")
+	}
+}
+
+// Owner review of RDV2-WS-P05-CORRECTIONS (F03 reopened): the live
+// redaction and Grafana checks read response bodies with the error
+// discarded and a silent size cut. A body that fails after a prefix, or
+// whose marker lies beyond the cut, read as a body without the marker.
+func TestPriorBodyReadFalsePass(t *testing.T) {
+	failing := func() io.Reader {
+		return io.MultiReader(strings.NewReader(`{"detail":"invalid `), iotest.ErrReader(errors.New("connection reset")))
+	}
+	long := func() io.Reader {
+		return strings.NewReader(`{"detail":"` + strings.Repeat("x", 1<<20) + marker + `"}`)
+	}
+	for name, body := range map[string]func() io.Reader{"failed read": failing, "body over the limit": long} {
+		b, _ := io.ReadAll(io.LimitReader(body(), 1<<20))
+		if bytes.Contains(b, []byte(marker)) {
+			t.Fatalf("prior pattern, %s: marker found", name)
+		}
+		t.Logf("prior pattern, %s: %d bytes read, no marker found: the echo check passed", name, len(b))
+		if _, err := ReadBody(body(), 1<<20); err == nil {
+			t.Fatalf("%s accepted", name)
+		}
+	}
+}
+
+func TestReadBody(t *testing.T) {
+	if b, err := ReadBody(strings.NewReader("exactly ten"), 11); err != nil || string(b) != "exactly ten" {
+		t.Fatalf("body at the limit: %q %v", b, err)
+	}
+	if b, err := ReadBody(strings.NewReader(""), 11); err != nil || len(b) != 0 {
+		t.Fatalf("empty body: %q %v", b, err)
+	}
+	if _, err := ReadBody(strings.NewReader("twelve bytes"), 11); err == nil {
+		t.Error("body over the limit accepted")
+	}
+	if _, err := ReadBody(iotest.ErrReader(errors.New("reset")), 11); err == nil {
+		t.Error("read error accepted")
+	}
+	if _, err := ReadBody(iotest.TimeoutReader(strings.NewReader("slow body")), 11); err == nil {
+		t.Error("timed-out read accepted")
 	}
 }
 

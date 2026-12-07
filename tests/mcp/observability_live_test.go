@@ -399,7 +399,10 @@ func grafana(t *testing.T, user, pass, path string) (int, []byte) {
 		t.Fatalf("grafana %s: %v", path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	b, err := obsevidence.ReadBody(resp.Body, 4<<20)
+	if err != nil {
+		t.Fatalf("grafana %s: %v", path, err)
+	}
 	return resp.StatusCode, b
 }
 
@@ -623,8 +626,11 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		b, err := obsevidence.ReadBody(resp.Body, 1<<20)
 		_ = resp.Body.Close()
+		if err != nil {
+			t.Fatalf("%s %s: %v", method, path, err)
+		}
 		return resp.StatusCode, b
 	}
 	if code, b := rejected(http.MethodGet, "/api/v1/contacts/"+contactAViewer, tokenShaped, nil, forgedTrace); code != http.StatusUnauthorized ||

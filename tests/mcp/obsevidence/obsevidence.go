@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strconv"
@@ -28,6 +29,20 @@ func ReadExport(path string) ([]byte, error) {
 	}
 	if len(bytes.TrimSpace(b)) == 0 {
 		return nil, fmt.Errorf("export %s is empty", path)
+	}
+	return b, nil
+}
+
+// ReadBody reads a whole response body of at most limit bytes. A read
+// error or a longer body is an error: an absence check on a partial body
+// would pass without inspecting the rest.
+func ReadBody(r io.Reader, limit int64) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err != nil {
+		return nil, fmt.Errorf("read body: %w", err)
+	}
+	if int64(len(b)) > limit {
+		return nil, fmt.Errorf("body exceeds %d bytes", limit)
 	}
 	return b, nil
 }
