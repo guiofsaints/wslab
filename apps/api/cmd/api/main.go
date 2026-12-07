@@ -99,7 +99,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	logger := telemetry.NewLogger(os.Stdout, slog.LevelInfo,
+	logger := tel.Logger(os.Stdout, slog.LevelInfo,
 		"service.name", "rdv2-"+component, "service.instance.id", tel.InstanceID,
 		"rdv2.environment.id", cfg.Env.ID, "rdv2.release.id", cfg.Build.ReleaseID)
 	slog.SetDefault(logger)

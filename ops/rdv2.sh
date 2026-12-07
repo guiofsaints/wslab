@@ -63,10 +63,12 @@ select_env() {
 
 ensure_private_dirs() {
   umask 077
-  mkdir -p "$PRIVATE" "$ENV_DIR/secrets" "$ENV_DIR/otel" "$BUILD_DIR"
+  mkdir -p "$PRIVATE" "$ENV_DIR/secrets" "$ENV_DIR/otel" "$ENV_DIR/observability" "$BUILD_DIR"
   chmod 0700 "$PRIVATE" "$PRIVATE/environments" "$ENV_DIR" "$ENV_DIR/secrets"
   # The collector writes its fixture file here as the host user.
   chmod 0700 "$ENV_DIR/otel"
+  # Prometheus, Loki, Tempo and Grafana data (RDV2-WS-P05), as the host user.
+  chmod 0700 "$ENV_DIR/observability"
 }
 
 # Secrets are generated once and never overwritten. Files are 0644 inside a
@@ -77,7 +79,7 @@ ensure_secrets() {
   ensure_private_dirs
   local name path
   for name in postgres_superuser_password migrator_password app_runtime_password keycloak_db_password keycloak_bootstrap_secret \
-    temporal_superuser_password temporal_schema_password temporal_runtime_password; do
+    temporal_superuser_password temporal_schema_password temporal_runtime_password grafana_admin_password; do
     path="$ENV_DIR/secrets/$name"
     if [[ ! -s "$path" ]]; then
       (umask 022; openssl rand -hex 24 >"$path")
@@ -158,6 +160,7 @@ write_compose_env() {
     printf 'RDV2_CA_PUBLIC=%s\n' "$CAROOT_DIR/rootCA.pem"
     printf 'RDV2_FIXTURE_PASSWORD_DIR=%s\n' "$ENV_DIR/identity-fixtures"
     printf 'RDV2_OTEL_DIR=%s\n' "$ENV_DIR/otel"
+    printf 'RDV2_OBSERVABILITY_DIR=%s\n' "$ENV_DIR/observability"
     printf 'RDV2_HOST_UID=%s\nRDV2_HOST_GID=%s\n' "$(id -u)" "$(id -g)"
     printf 'RDV2_GOMODCACHE=%s\n' "$(go env GOMODCACHE)"
   } >"$COMPOSE_ENV"
@@ -611,6 +614,38 @@ cmd_test_workflows() {
     go test -count=1 -timeout 30m -tags 'mcp workflows' -run '^TestWorkflow' ./tests/mcp/ -v "$@"
 }
 
+# Bounded Maestro suite (RDV2-WS-P05): unit tests of the budgets, the
+# deterministic provider and the Vertex adapter against local transport
+# fixtures (no request leaves the process), the P05 integration tests on
+# task-owned databases, then the live crash/outage checks on the SELECTED
+# environment (deterministic mode; stops and restarts its worker/database).
+cmd_test_maestro() {
+  prepare_runtime
+  local out="${RDV2_MCP_OUT:-$ENV_DIR/maestro}"
+  mkdir -p "$out"
+  go test -count=1 ./internal/platform/maestro/... ./capabilities/customer-service/... ./apps/worker/internal/runtime/
+  cmd_test_integration -run 'TestLivePermitStudyWide|TestLastSlotContention|TestUsageLedgerIntegrity|TestToolAuthorityAtPreparation|TestDecisionAuditAndRevocation|TestMaestroMigrationOnRetainedRows|TestUsageRead|TestPreparationProposalAndBudgets|TestDatabaseOutageBeforeReservation'
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
+    go test -count=1 -timeout 30m -tags 'mcp workflows maestro' -run '^TestMaestro' ./tests/mcp/ -v "$@"
+}
+
+# Observability suite (RDV2-WS-P05): exporter bound/drop/unsampled unit
+# tests, then real ingestion, dashboards, investigation, collector outage and
+# redaction/cardinality checks on the SELECTED environment (stops and
+# restarts its collector, API and worker).
+cmd_test_observability() {
+  prepare_runtime
+  local out="${RDV2_MCP_OUT:-$ENV_DIR/observability-tests}" # not $ENV_DIR/observability: that is the LGTM data
+  mkdir -p "$out"
+  go test -count=1 ./internal/platform/telemetry/
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
+    go test -count=1 -timeout 30m -tags 'mcp workflows observability' -run '^TestObservability' ./tests/mcp/ -v "$@"
+}
+
 # Scoped operator recovery of one execution through the worker's command
 # layer; refuses active, mismatched or unverifiable runs.
 cmd_reconcile_execution() {
@@ -655,6 +690,8 @@ main() {
     test-integration) cmd_test_integration "$@" ;;
     test-e2e) cmd_test_e2e "$@" ;;
     test-workflows) cmd_test_workflows "$@" ;;
+    test-maestro) cmd_test_maestro "$@" ;;
+    test-observability) cmd_test_observability "$@" ;;
     reconcile-execution) cmd_reconcile_execution ;;
     test-entry) cmd_test_entry ;;
     compose) prepare_runtime; compose "$@" ;; # operator passthrough for the selected environment

@@ -51,6 +51,7 @@ func NewRouter(s *Server, logger *slog.Logger) (http.Handler, error) {
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 	r.Use(noStore)
+	r.Use(routeLabel)
 	r.Use(accessLog(logger))
 	r.NotFound(notFound)
 	r.MethodNotAllowed(methodNotAllowed)
@@ -94,6 +95,22 @@ func NewRouter(s *Server, logger *slog.Logger) (http.Handler, error) {
 		otelhttp.WithFilter(func(r *http.Request) bool { return !IsContainerProbe(r) }),
 	)
 	return hideQueryFromTelemetry(traced), nil
+}
+
+// routeLabel adds the matched route template (never the raw path) to the
+// request metrics, a finite dimension for rates, latency and errors.
+// Unmatched requests are labeled "unmatched".
+func routeLabel(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r)
+		route := "unmatched"
+		if rc := chi.RouteContext(r.Context()); rc != nil && rc.RoutePattern() != "" {
+			route = rc.RoutePattern()
+		}
+		if l, ok := otelhttp.LabelerFromContext(r.Context()); ok {
+			l.Add(attribute.String("http.route", route))
+		}
+	})
 }
 
 type originalRequestKey struct{}

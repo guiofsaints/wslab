@@ -44,6 +44,9 @@ func run(ctx context.Context) error {
 		Store:   outbox.Store{Pool: r.Pool, EnvironmentID: r.Env.ID, Profile: outbox.DefaultProfile},
 		Deliver: d, OnDead: d.OnDead, Logger: r.Logger, Owner: outbox.NewOwner(),
 	}
+	if err := r.RegisterProjection(); err != nil {
+		return err
+	}
 	go r.ServeHealth(ctx)
 	r.SetReady(true)
 	r.Logger.InfoContext(ctx, "dispatcher started", "lease_owner", disp.Owner, "task_queue", d.TaskQueue)

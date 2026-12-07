@@ -287,6 +287,8 @@ func (d Dispatcher) Once(ctx context.Context) (int, error) {
 }
 
 func (d Dispatcher) process(ctx context.Context, c Command) {
+	ctx, sp := startDelivery(ctx, c)
+	defer sp.End()
 	log := d.Logger.With("outbox_id", c.ID, "kind", c.Kind, "execution_id", c.ExecutionID, "attempt", c.Attempts)
 	if c.Exhausted {
 		d.fail(ctx, log, c, "attempts_exhausted", true)
@@ -294,17 +296,22 @@ func (d Dispatcher) process(ctx context.Context, c Command) {
 	}
 	// Never knowingly send under an expired lease: require room for a full call.
 	if ok, err := d.Store.LeaseValid(ctx, c, d.Store.Profile.RPCTimeout); err != nil || !ok {
+		record(ctx, c.Kind, "lease_skipped")
 		log.WarnContext(ctx, "outbox lease not usable; skipped", "lease_valid", ok)
 		return
 	}
 	callCtx, cancel := context.WithTimeout(ctx, d.Store.Profile.RPCTimeout)
+	started := time.Now()
 	err := d.Deliver.Deliver(callCtx, c)
 	cancel()
+	deliveryS.Record(ctx, time.Since(started).Seconds())
 	if err == nil {
 		if err := d.Store.Delivered(ctx, c); err != nil {
+			record(ctx, c.Kind, "ack_rejected")
 			log.WarnContext(ctx, "outbox acknowledgment rejected", "error_kind", errorKind(err))
 			return
 		}
+		record(ctx, c.Kind, "delivered")
 		log.InfoContext(ctx, "outbox delivered")
 		return
 	}
@@ -331,17 +338,25 @@ func (d Dispatcher) fail(ctx context.Context, log *slog.Logger, c Command, code 
 			return
 		}
 		if settled {
+			record(ctx, c.Kind, "settled")
 			log.InfoContext(ctx, "outbox delivered", "settled", true, "code", code)
 			return
 		}
+		record(ctx, c.Kind, "dead")
 		log.WarnContext(ctx, "outbox delivery failed", "dead", true, "code", code)
 		return
 	}
 	dead, err := d.Store.Failed(ctx, c, code, permanent)
 	if err != nil {
+		record(ctx, c.Kind, "ack_rejected")
 		log.WarnContext(ctx, "outbox failure acknowledgment rejected", "error_kind", errorKind(err))
 		return
 	}
+	result := "retry"
+	if dead {
+		result = "dead"
+	}
+	record(ctx, c.Kind, result)
 	log.WarnContext(ctx, "outbox delivery failed", "dead", dead, "code", code)
 }
 

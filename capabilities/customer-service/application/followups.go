@@ -243,7 +243,14 @@ func (s Service) RequestFollowup(ctx context.Context, ac authz.AuthContext, in F
 	if err != nil {
 		return out, err
 	}
+	correlate(ctx, acc.ExecutionID)
 	return ExecutionAccepted{ExecutionID: acc.ExecutionID, State: acc.State, StatusURL: StatusURL(acc.ExecutionID)}, nil
+}
+
+// correlate tags the current span with an authorized execution ID (trace
+// correlation only; never a metric label).
+func correlate(ctx context.Context, executionID string) {
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("rdv2.execution.id", executionID))
 }
 
 // GetExecution returns the authorized execution projection from PostgreSQL.
@@ -272,6 +279,7 @@ func (s Service) GetExecution(ctx context.Context, ac authz.AuthContext, executi
 	if !ok {
 		return out, ErrExecutionNotFound
 	}
+	correlate(ctx, e.ExecutionID)
 	return view(e, m, ac, j), nil
 }
 
@@ -330,6 +338,7 @@ func (s Service) DecideFollowup(ctx context.Context, ac authz.AuthContext, in Fo
 	if !ok {
 		return out, ErrExecutionNotFound
 	}
+	correlate(ctx, e.ExecutionID)
 	ref := ports.ExecutionRef{EnvironmentID: e.EnvironmentID, TenantID: e.TenantID, ExecutionID: e.ExecutionID,
 		SubjectID: e.SubjectID, RequestHash: e.RequestHash}
 	decisionID := newID()
@@ -348,6 +357,9 @@ func (s Service) DecideFollowup(ctx context.Context, ac authz.AuthContext, in Fo
 	}
 	if err != nil {
 		return out, err
+	}
+	if !acc.Replayed && e.Proposal != nil {
+		recordApprovalWait(ctx, in.Decision, e.Now.Sub(e.Proposal.CreatedAt))
 	}
 	return ExecutionAccepted{ExecutionID: acc.ExecutionID, State: acc.State, StatusURL: StatusURL(acc.ExecutionID)}, nil
 }
@@ -498,7 +510,9 @@ func delegatedAuth(e ports.Execution) authz.AuthContext {
 // reserved durably (attempt, step, input/output units, usage observation)
 // before invocation, then the immutable proposal publication. A live
 // execution holds its study-wide permit from StartPreparation on.
-func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
+func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (out StepResult, err error) {
+	ctx, end := stepSpan(ctx, "prepare", ref)
+	defer func() { end(out, err) }()
 	j, err := s.journey()
 	if err != nil {
 		return StepResult{}, err
@@ -533,8 +547,12 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 			return s.afterReserve(ctx, j, ref, err)
 		}
 		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
+		callCtx, sp := tracer.Start(callCtx, "maestro.tool.invoke", trace.WithAttributes(attribute.String("rdv2.tool.name", toolContactsRead),
+			attribute.Int("rdv2.attempt.ordinal", att.Ordinal)))
 		res, terr := s.Tools(e).Invoke(callCtx, delegatedAuth(e), maestro.ToolCall{Name: toolContactsRead, ContactID: e.ContactID,
 			Fields: []string{"displayName"}})
+		sp.SetAttributes(attribute.String("rdv2.outcome", journeyOutcome(terr)))
+		sp.End()
 		cancel()
 		if terr != nil {
 			_ = j.Store.CompleteAttempt(ctx, ref, att, ports.AttemptOutcome{State: domain.AttemptFailed, Code: journeyOutcome(terr)})
@@ -583,6 +601,8 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 		// persisted in the attempt deadline by the reservation.
 		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
 		started := time.Now()
+		callCtx, sp := tracer.Start(callCtx, "maestro.model.generate", trace.WithAttributes(attribute.String("rdv2.model.mode", e.ModelMode),
+			attribute.Int("rdv2.attempt.ordinal", att.Ordinal)))
 		res, merr := j.Model.Generate(callCtx, in)
 		cancel()
 		if merr == nil && !validProposal(res.Text) {
@@ -596,6 +616,8 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 		}
 		j.price(&o)
 		recordModelCall(ctx, e.ModelMode, o.State, time.Since(started))
+		sp.SetAttributes(attribute.String("rdv2.outcome", o.State))
+		sp.End()
 		if merr == nil {
 			b, _ := json.Marshal(map[string]string{"text": res.Text, "provider": res.Provider, "requestId": res.RequestID})
 			o.Result = b
@@ -704,7 +726,9 @@ func (s Service) failWith(ctx context.Context, j Journey, ref ports.ExecutionRef
 
 // ResolveDecisionOrExpire runs the authoritative resolver (both the signal
 // and the timer path call it).
-func (s Service) ResolveDecisionOrExpire(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
+func (s Service) ResolveDecisionOrExpire(ctx context.Context, ref ports.ExecutionRef) (out StepResult, err error) {
+	ctx, end := stepSpan(ctx, "resolve", ref)
+	defer func() { end(out, err) }()
 	j, err := s.journey()
 	if err != nil {
 		return StepResult{}, err
@@ -721,7 +745,9 @@ func (s Service) ResolveDecisionOrExpire(ctx context.Context, ref ports.Executio
 
 // CompleteFollowup rechecks the due time and current authority and commits
 // or retrieves the one internal follow-up.
-func (s Service) CompleteFollowup(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
+func (s Service) CompleteFollowup(ctx context.Context, ref ports.ExecutionRef) (out StepResult, err error) {
+	ctx, end := stepSpan(ctx, "complete", ref)
+	defer func() { end(out, err) }()
 	j, err := s.journey()
 	if err != nil {
 		return StepResult{}, err
@@ -741,7 +767,9 @@ func (s Service) CompleteFollowup(ctx context.Context, ref ports.ExecutionRef) (
 }
 
 // RecordFailure establishes a guarded safe failure (never over success).
-func (s Service) RecordFailure(ctx context.Context, ref ports.ExecutionRef, code string) (StepResult, error) {
+func (s Service) RecordFailure(ctx context.Context, ref ports.ExecutionRef, code string) (out StepResult, err error) {
+	ctx, end := stepSpan(ctx, "fail", ref)
+	defer func() { end(out, err) }()
 	j, err := s.journey()
 	if err != nil {
 		return StepResult{}, err

@@ -4,7 +4,9 @@
 # rendered from config/environments/<env-id>.yaml. Volumes and networks are
 # project-scoped; there are no global container or volume names.
 #
-# Only the TLS entry publishes a port, on loopback: 127.0.0.1:8443.
+# Published ports bind loopback only: the TLS entry (127.0.0.1:8443), and
+# since RDV2-WS-P05 the Grafana UI (127.0.0.1:3300) and the collector's
+# Fluent Forward receiver (127.0.0.1:24224) used by the fluentd log driver.
 #
 # RDV2-WS-P04 adds the environment-owned workflow engine on two internal
 # networks: `workflow` (engine frontend, worker, dispatcher and the scoped
@@ -87,7 +89,7 @@ services:
     # with bounded timeouts, so there is no startup cycle (entry -> api).
     depends_on:
       postgres: { condition: service_started }
-      otel-collector: { condition: service_started }
+      otel-collector: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "/usr/local/bin/api", "healthcheck"]
       interval: 3s
@@ -111,7 +113,7 @@ services:
       RDV2_RELEASE_ID: ${RDV2_RELEASE_ID}
       RDV2_SOURCE_REVISION: ${RDV2_SOURCE_REVISION:-}
     depends_on:
-      otel-collector: { condition: service_started }
+      otel-collector: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 3s
@@ -120,6 +122,19 @@ services:
       start_period: 5s
     stop_grace_period: 15s
     restart: unless-stopped
+    # Container output reaches Loki through the Docker daemon's fluentd log
+    # driver (non-blocking, bounded buffer, asynchronous connection: a
+    # collector outage never blocks or stops this service; `docker logs`
+    # keeps working through the daemon's local cache).
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: tcp://127.0.0.1:24224
+        fluentd-async: "true"
+        fluentd-buffer-limit: "1048576"
+        mode: non-blocking
+        max-buffer-size: 1m
+        tag: rdv2-web
     labels: *labels
 
   entry:
@@ -140,6 +155,19 @@ services:
       retries: 20
     stop_grace_period: 10s
     restart: unless-stopped
+    # Container output reaches Loki through the Docker daemon's fluentd log
+    # driver (non-blocking, bounded buffer, asynchronous connection: a
+    # collector outage never blocks or stops this service; `docker logs`
+    # keeps working through the daemon's local cache).
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: tcp://127.0.0.1:24224
+        fluentd-async: "true"
+        fluentd-buffer-limit: "1048576"
+        mode: non-blocking
+        max-buffer-size: 1m
+        tag: rdv2-entry
     labels: *labels
 
   # Keycloak 26.8.2 with its own database/role on this environment's
@@ -185,14 +213,55 @@ services:
     restart: unless-stopped
     labels: *labels
 
+  # Local observability (RDV2-WS-P05): the official grafana/otel-lgtm bundle
+  # (OpenTelemetry Collector contrib 0.166.0, Prometheus, Loki, Tempo,
+  # Grafana; Pyroscope runs unused). The service keeps the name
+  # otel-collector, so every component's OTLP endpoint is unchanged. Runs as
+  # the host user; data stays under the environment's private directory with
+  # 24-hour retention. Grafana requires its admin login (no anonymous access,
+  # no plugin downloads) and, like the log-forward port used by the Docker
+  # daemon, is published on 127.0.0.1 only. OTLP is never published.
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
-    command: ["--config=/etc/otelcol/config.yaml"]
+    image: grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1
     user: "${RDV2_HOST_UID:?}:${RDV2_HOST_GID:?}"
+    environment:
+      RDV2_ENV_ID: ${RDV2_ENV_ID:?}
+      RDV2_SERVICE_NAMESPACE: ${RDV2_SERVICE_NAMESPACE:?}
+      RDV2_DEPLOYMENT_TIER: ${RDV2_DEPLOYMENT_TIER:?}
+      RDV2_RELEASE_ID: ${RDV2_RELEASE_ID}
+      ENABLE_LOGS_OTELCOL: "true"
+      PROMETHEUS_EXTRA_ARGS: --storage.tsdb.retention.time=24h
+      TEMPO_EXTRA_ARGS: -backend-scheduler.provider.work.compaction.block-retention=24h -backend-worker.compaction.block-retention=24h
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_SECURITY_ADMIN_USER: rdv2-admin
+      # Grafana expands $__file{} itself; the image has no __FILE entrypoint.
+      GF_SECURITY_ADMIN_PASSWORD: $$__file{/run/secrets/grafana_admin_password}
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    secrets: [grafana_admin_password]
     volumes:
-      - ./platform/local/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+      - ./platform/local/observability/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./platform/local/observability/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./platform/local/observability/loki-config.yaml:/otel-lgtm/loki-config.yaml:ro
+      - ./platform/local/observability/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml:ro
+      - ./platform/local/observability/dashboards:/otel-lgtm/rdv2-dashboards:ro
       - ${RDV2_OTEL_DIR:?}:/otel-data
-    stop_grace_period: 10s
+      - ${RDV2_OBSERVABILITY_DIR:?}:/data
+    ports:
+      - "127.0.0.1:3300:3000"
+      - "127.0.0.1:24224:24224"
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+    stop_grace_period: 15s
     restart: unless-stopped
     labels: *labels
 
@@ -298,7 +367,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       temporal: { condition: service_healthy }
-      otel-collector: { condition: service_started }
+      otel-collector: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "/usr/local/bin/worker", "healthcheck"]
       interval: 3s
@@ -324,7 +393,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       temporal: { condition: service_healthy }
-      otel-collector: { condition: service_started }
+      otel-collector: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "/usr/local/bin/dispatcher", "healthcheck"]
       interval: 3s
@@ -428,3 +497,5 @@ secrets:
     file: ${RDV2_SECRETS_DIR}/temporal_schema_password
   temporal_runtime_password:
     file: ${RDV2_SECRETS_DIR}/temporal_runtime_password
+  grafana_admin_password:
+    file: ${RDV2_SECRETS_DIR}/grafana_admin_password

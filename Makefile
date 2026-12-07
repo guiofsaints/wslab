@@ -13,7 +13,7 @@ export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEA
 
 RUN := ./ops/rdv2.sh
 
-.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e logs down
+.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e test-maestro test-observability logs down
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
@@ -86,6 +86,12 @@ test-mcp: ## ENV=<id>: real MCP client journey (OAuth Code+PKCE in a real browse
 
 test-workflows: ## ENV=<id>: real workflow engine + application journey, restart/outage/expiry/redelivery and history checks (stops and restarts services of the selected environment)
 	@$(RUN) test-workflows
+
+test-maestro: ## ENV=<id>: bounded Maestro budgets, adapters (local transport fixtures only) and admission: unit, integration and a real worker crash/database outage (stops services)
+	@$(RUN) test-maestro
+
+test-observability: ## ENV=<id>: real LGTM ingestion, dashboards, investigation, collector outage and redaction/cardinality checks (stops services)
+	@$(RUN) test-observability
 
 reconcile-execution: ## ENV=<id> EXECUTION_ID=<uuid>: idempotent recovery of one closed run whose application projection was not finalized (no new run, effect or budget)
 	@$(RUN) reconcile-execution

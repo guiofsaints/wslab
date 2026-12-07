@@ -325,6 +325,16 @@ func TestBuildRecordsItsSourceRef(t *testing.T) {
 	t.Logf("build %s: %s at %s (%s)", s.build["RDV2_RELEASE_ID"], ref, s.build["RDV2_SOURCE_REVISION"], s.build["RDV2_SOURCE_STATE"])
 }
 
+// allowedPublished lists every host port a local stack may publish. All of
+// them bind loopback only: the TLS entry, the Grafana UI and the collector's
+// Fluent Forward receiver, which the Docker daemon's fluentd log driver
+// reaches from the host network namespace (ADR 0011).
+var allowedPublished = map[string]string{
+	"entry/8443":           "TLS entry",
+	"otel-collector/3000":  "Grafana UI",
+	"otel-collector/24224": "Fluent Forward log route",
+}
+
 func TestOnlyLoopbackEntryIsPublished(t *testing.T) {
 	s := load(t)
 	if s.project == "" {
@@ -335,11 +345,11 @@ func TestOnlyLoopbackEntryIsPublished(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	published := regexp.MustCompile(`([0-9a-f.:\[\]]+):(\d+)->`)
+	published := regexp.MustCompile(`([0-9a-f.:\[\]]+):(\d+)->(\d+)`)
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		svc, ports, _ := strings.Cut(line, "\t")
 		for _, m := range published.FindAllStringSubmatch(ports, -1) {
-			if svc != "entry" || m[1] != "127.0.0.1" || m[2] != "8443" {
+			if _, ok := allowedPublished[svc+"/"+m[3]]; !ok || m[1] != "127.0.0.1" {
 				t.Fatalf("unexpected published port on %s: %s", svc, m[0])
 			}
 		}

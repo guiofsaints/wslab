@@ -101,7 +101,7 @@ func start(ctx context.Context, component string, logs io.Writer) (*Runtime, err
 		defer cancel()
 		_ = tel.Shutdown(sctx)
 	})
-	r.Logger = telemetry.NewLogger(logs, slog.LevelInfo, "service.name", "rdv2-"+component, "service.instance.id", tel.InstanceID,
+	r.Logger = tel.Logger(logs, slog.LevelInfo, "service.name", "rdv2-"+component, "service.instance.id", tel.InstanceID,
 		"rdv2.environment.id", env.ID, "rdv2.release.id", build.ReleaseID)
 	slog.SetDefault(r.Logger)
 	telemetry.ReportErrorsTo(r.Logger)

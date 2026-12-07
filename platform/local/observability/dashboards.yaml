@@ -1,0 +1,11 @@
+# RDV2 dashboard provider (replaces the bundle's sample dashboards).
+apiVersion: 1
+providers:
+  - name: rdv2
+    folder: RDV2
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /otel-lgtm/rdv2-dashboards
+      foldersFromFilesStructure: false

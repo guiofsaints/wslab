@@ -1,0 +1,16 @@
+# RDV2 Prometheus configuration for the pinned grafana/otel-lgtm bundle
+# (replaces /otel-lgtm/prometheus.yaml). Only bounded identity attributes
+# become labels; the per-process instance ID is removed by the collector.
+# Retention: 24 hours (PROMETHEUS_EXTRA_ARGS in Compose).
+global:
+  scrape_native_histograms: true
+otlp:
+  keep_identifying_resource_attributes: false
+  promote_resource_attributes:
+    - service.name
+    - service.namespace
+    - service.version
+    - deployment.environment.name
+storage:
+  tsdb:
+    out_of_order_time_window: 10m

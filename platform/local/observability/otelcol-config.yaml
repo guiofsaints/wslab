@@ -1,0 +1,125 @@
+# RDV2 local collector (RDV2-WS-P05) inside the pinned grafana/otel-lgtm
+# bundle; replaces the bundle's default /otel-lgtm/otelcol-config.yaml.
+# Private to the Compose network except the log-forward port, which is
+# published on 127.0.0.1 only for the Docker daemon's fluentd log driver.
+#
+# Routes (one per component, no duplicate ingestion):
+#   Go api/worker/dispatcher: OTLP traces, metrics, logs (otelslog bridge)
+#   Next web: OTLP traces; stdout logs through the fluentd log driver
+#   Nginx entry: stdout access/error logs through the fluentd log driver
+# Bounds: memory limiter, batch, bounded exporter queues and retry windows.
+# A backend or collector outage drops telemetry after these bounds; it
+# never reaches business state (audit and usage live in PostgreSQL).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+  fluentforward:
+    endpoint: 0.0.0.0:24224
+  # The collector's own health and drop/failure counters.
+  prometheus/collector:
+    config:
+      scrape_configs:
+        - job_name: otelcol
+          scrape_interval: 15s
+          static_configs:
+            - targets: ["127.0.0.1:8888"]
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+    path: /ready
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  # Defense in depth: SDKs capture no headers or bodies; anything that
+  # looks like a header, credential or cookie is deleted anyway.
+  attributes/redact:
+    actions:
+      - pattern: ^http\.request\.header\..*
+        action: delete
+      - pattern: ^http\.response\.header\..*
+        action: delete
+      - pattern: (?i).*(authorization|cookie|password|secret|token).*
+        action: delete
+  # Metric series must not split per process: drop the per-process
+  # instance ID (Prometheus would turn it into the `instance` label).
+  resource/metrics:
+    attributes:
+      - key: service.instance.id
+        action: delete
+  # Forwarded container logs get the same identity attributes as OTLP
+  # signals: the fluentd tag is the component's service.name.
+  transform/forwarded:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(resource.attributes["service.name"], attributes["fluent.tag"])
+          - set(resource.attributes["service.namespace"], "${env:RDV2_SERVICE_NAMESPACE}")
+          - set(resource.attributes["deployment.environment.name"], "${env:RDV2_DEPLOYMENT_TIER}")
+          - set(resource.attributes["rdv2.environment.id"], "${env:RDV2_ENV_ID}")
+          - set(resource.attributes["rdv2.release.id"], "${env:RDV2_RELEASE_ID}")
+          - set(resource.attributes["rdv2.log.route"], "fluentd-forward")
+          - delete_key(attributes, "fluent.tag")
+          - delete_key(attributes, "container_id")
+  batch:
+    timeout: 1s
+    send_batch_size: 512
+    send_batch_max_size: 2048
+
+exporters:
+  # P01-P04 fixture contract: tests read exported spans from this file.
+  file/traces:
+    path: /otel-data/traces.jsonl
+    format: json
+  otlp_http/traces:
+    endpoint: http://127.0.0.1:4418
+    tls: { insecure: true }
+    sending_queue: { enabled: true, queue_size: 1000 }
+    retry_on_failure: { enabled: true, max_elapsed_time: 60s }
+  otlp_http/metrics:
+    endpoint: http://127.0.0.1:9090/api/v1/otlp
+    tls: { insecure: true }
+    sending_queue: { enabled: true, queue_size: 1000 }
+    retry_on_failure: { enabled: true, max_elapsed_time: 60s }
+  otlp_http/logs:
+    endpoint: http://127.0.0.1:3100/otlp
+    tls: { insecure: true }
+    sending_queue: { enabled: true, queue_size: 1000 }
+    retry_on_failure: { enabled: true, max_elapsed_time: 60s }
+
+service:
+  extensions: [health_check]
+  telemetry:
+    logs:
+      level: info
+    metrics:
+      level: normal
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 127.0.0.1
+                port: 8888
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/redact, batch]
+      exporters: [file/traces, otlp_http/traces]
+    metrics:
+      receivers: [otlp, prometheus/collector]
+      processors: [memory_limiter, resource/metrics, batch]
+      exporters: [otlp_http/metrics]
+    logs/otlp:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/redact, batch]
+      exporters: [otlp_http/logs]
+    logs/forwarded:
+      receivers: [fluentforward]
+      processors: [memory_limiter, transform/forwarded, attributes/redact, batch]
+      exporters: [otlp_http/logs]

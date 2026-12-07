@@ -12,11 +12,16 @@
 # artifacts/evidence/v0.1.0/RDV2-WS-P03/<env>/<step>.log. RDV2-WS-P04
 # (2026-12-06) added the Temporal server, admin-tools, Go SDK/API and the
 # engine's PostgreSQL 16; `check` for those names
-# artifacts/evidence/v0.1.0/RDV2-WS-P04/<env>/<step>.log. Components owned by
-# later prompts (GenAI SDK, OpenTofu, GKE, Argo CD, KEDA, ESO, LGTM) are deliberately absent
-# until those prompts pin them.
+# artifacts/evidence/v0.1.0/RDV2-WS-P04/<env>/<step>.log. RDV2-WS-P05
+# (2026-12-07) added the Google GenAI SDK (adapter verified against local
+# transport fixtures only; no live Vertex call), the OTel metric/log
+# exporters, SDKs and slog bridge, and the official grafana/otel-lgtm
+# bundle that replaces the debug collector; `check` for those names
+# artifacts/evidence/v0.1.0/RDV2-WS-P05/<env>/<step>.log. Components owned
+# by later prompts (OpenTofu, GKE, Argo CD, KEDA, ESO) are deliberately
+# absent until those prompts pin them.
 schemaVersion: rdv2.versions/v1
-selected: "2026-12-06"
+selected: "2026-12-07"
 toolchains:
   - {name: go, role: backend toolchain (go directive, no toolchain line), version: "1.26.11", source: go.mod, url: "https://go.dev/doc/devel/release", check: 03-check}
   - {name: node, role: web runtime and tooling, version: "24.23.0", source: "package.json engines, apps/web/Dockerfile", url: "https://nodejs.org/en/about/previous-releases", check: 04-build}
@@ -31,6 +36,12 @@ go_modules:
   - {name: github.com/jackc/pgx/v5, role: PostgreSQL driver/pool, version: v5.13.0, url: "https://github.com/jackc/pgx", check: 09-integration}
   - {name: github.com/pressly/goose/v3, role: SQL migrations with session locker, version: v3.30.2, url: "https://github.com/pressly/goose/releases/tag/v3.30.2", check: 09-integration}
   - {name: go.opentelemetry.io/otel (+sdk, trace, otlptracehttp), role: tracing SDK/exporter, version: v1.48.0, url: "https://github.com/open-telemetry/opentelemetry-go/releases/tag/v1.48.0", check: 11-otel-propagation}
+  - {name: "go.opentelemetry.io/otel/metric, sdk/metric, exporters/otlp/otlpmetric/otlpmetrichttp", role: "metric API/SDK and OTLP/HTTP exporter (P05)", version: v1.48.0, url: "https://github.com/open-telemetry/opentelemetry-go/releases/tag/v1.48.0", check: test-observability}
+  - {name: "go.opentelemetry.io/otel/sdk/log", role: "log SDK, batch processor (P05)", version: v1.48.0, url: "https://github.com/open-telemetry/opentelemetry-go/releases/tag/v1.48.0", check: test-observability}
+  - {name: go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp, role: "OTLP/HTTP log exporter (P05; separately versioned, pre-1.0)", version: v0.24.0, url: "https://github.com/open-telemetry/opentelemetry-go/releases", check: test-observability}
+  - {name: go.opentelemetry.io/contrib/bridges/otelslog, role: "slog bridge, the single Go log route to the collector (P05; pre-1.0)", version: v0.21.1, url: "https://github.com/open-telemetry/opentelemetry-go-contrib", check: test-observability}
+  - {name: google.golang.org/genai, role: "Vertex AI adapter (single attempt, explicit backend/endpoint, no retries); verified with local transport fixtures only, live Vertex NOT executed (P05)", version: v1.80.0, url: "https://github.com/googleapis/go-genai/releases/tag/v1.80.0", check: test-maestro}
+  - {name: cloud.google.com/go/auth, role: "credentials type for the adapter (ADC only at live composition; tests inject a fake token source) (P05)", version: v0.9.3, url: "https://pkg.go.dev/cloud.google.com/go/auth", check: test-maestro}
   - {name: go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp, role: HTTP server instrumentation, version: v0.73.0, url: "https://github.com/open-telemetry/opentelemetry-go-contrib", check: 11-otel-propagation}
   - {name: github.com/golang-jwt/jwt/v5, role: "access-token parsing/validation (RS256 only, issuer, audience, exp/nbf/iat, strict decoding) (P02)", version: v5.4.0, url: "https://github.com/golang-jwt/jwt/releases/tag/v5.4.0", check: 08-e2e}
   - {name: github.com/MicahParks/jwkset, role: "JWK parsing for the bounded lazy JWKS cache (P02)", version: v0.12.0, url: "https://github.com/MicahParks/jwkset", check: 08-e2e}
@@ -65,7 +76,7 @@ images:
   - {name: temporal server, role: "per-environment workflow engine (frontend, history, matching, internal worker) (P04)", ref: "temporalio/server:1.32.2", digest: "sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670", url: "https://github.com/temporalio/temporal/releases/tag/v1.32.2", check: 12-workflows}
   - {name: temporal admin-tools, role: "matching temporal-sql-tool schema job, namespace job and the scoped CLI for tests (P04)", ref: "temporalio/admin-tools:1.32.2", digest: "sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754", url: "https://github.com/temporalio/temporal/releases/tag/v1.32.2", check: 05-workflow-boundary}
   - {name: keycloak, role: "per-environment identity provider, persistent PostgreSQL storage, path /auth (P02)", ref: "keycloak/keycloak:26.8.2", digest: "sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3", url: "https://www.keycloak.org/server/hostname", check: 03-discovery-jwks}
-  - {name: opentelemetry-collector-contrib, role: "local OTLP receiver fixture (debug + file exporters)", ref: "otel/opentelemetry-collector-contrib:0.166.0", digest: "sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f", check: 11-otel-propagation}
+  - {name: grafana/otel-lgtm, role: "local observability bundle (P05): OTel Collector contrib 0.166.0, Tempo 3.1.1, Loki 3.7.11, Prometheus 3.16, Grafana 13.3.2 (Pyroscope present, unused); replaces the P01 debug collector", ref: "grafana/otel-lgtm:0.42.0", digest: "sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1", url: "https://github.com/grafana/docker-otel-lgtm/releases/tag/v0.42.0", check: test-observability}
   - {name: sqlc, role: SQL code generator, ref: "sqlc/sqlc:1.31.1", digest: "sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537", check: 03-check}
   - {name: golangci-lint, role: Go lint, ref: "golangci/golangci-lint:v2.15.0-alpine", digest: "sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf", check: 03-check}
 github_actions:

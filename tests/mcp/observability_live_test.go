@@ -1,0 +1,643 @@
+//go:build mcp && workflows && observability
+
+package mcplive
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+// RDV2-WS-P05 observability checks on the selected environment's real
+// collector, Tempo, Loki, Prometheus and Grafana (`make test-observability
+// ENV=<id>`; deterministic model mode only). Queries run inside the
+// collector container (backends are not published); Grafana is reached on
+// its loopback port with the environment's generated admin secret. Every
+// query and its returned data are written to the evidence directory.
+
+const grafanaURL = "http://127.0.0.1:3300"
+
+var (
+	obsJourney string // succeeded journey of TestObservabilitySignals
+	obsStarted = time.Now()
+)
+
+// evidence appends one named query and its raw result to the run's
+// observability evidence file.
+func evidence(t *testing.T, s stack, name, query string, data []byte) {
+	t.Helper()
+	f, err := os.OpenFile(filepath.Join(s.out, "observability-queries.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	if len(data) > 64<<10 {
+		data = append(data[:64<<10:64<<10], []byte("...(truncated)")...)
+	}
+	line, _ := json.Marshal(map[string]any{"at": time.Now().UTC().Format(time.RFC3339), "test": t.Name(), "name": name, "query": query,
+		"result": string(data)})
+	_, _ = f.Write(append(line, '\n'))
+}
+
+// backend runs a GET against a backend inside the collector container and
+// fails the test on any HTTP or transport error.
+func backend(t *testing.T, port, path string, params url.Values) []byte {
+	t.Helper()
+	b, err := backendStatus(port, path, params)
+	if err != nil {
+		t.Fatalf("GET :%s%s: %v %s", port, path, err, b)
+	}
+	return b
+}
+
+// backendStatus is backend without failing: err is set for a non-2xx answer.
+func backendStatus(port, path string, params url.Values) ([]byte, error) {
+	args := []string{"ops/rdv2.sh", "compose", "exec", "-T", "otel-collector", "curl", "-sS", "--fail-with-body", "-G",
+		"http://127.0.0.1:" + port + path}
+	for k, vs := range params {
+		for _, v := range vs {
+			args = append(args, "--data-urlencode", k+"="+v)
+		}
+	}
+	cmd := exec.Command("bash", args...)
+	cmd.Dir = filepath.Join("..", "..")
+	return cmd.Output()
+}
+
+func ns(s stack) string { return "rdv2." + s.envID }
+
+// prom runs an instant PromQL query and returns its vector.
+func prom(t *testing.T, s stack, name, expr string) []map[string]any {
+	t.Helper()
+	b := backend(t, "9090", "/api/v1/query", url.Values{"query": {expr}})
+	evidence(t, s, name, expr, b)
+	var r struct {
+		Status string `json:"status"`
+		Data   struct {
+			Result []map[string]any `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(b, &r); err != nil || r.Status != "success" {
+		t.Fatalf("prometheus %s: %v %s", name, err, b)
+	}
+	return r.Data.Result
+}
+
+// loki runs a range query over the test window and returns the streams.
+func loki(t *testing.T, s stack, name, expr string) []map[string]any {
+	t.Helper()
+	p := url.Values{"query": {expr}, "limit": {"200"}, "start": {fmt.Sprint(obsStarted.Add(-time.Hour).UnixNano())},
+		"end": {fmt.Sprint(time.Now().Add(time.Minute).UnixNano())}}
+	b := backend(t, "3100", "/loki/api/v1/query_range", p)
+	evidence(t, s, name, expr, b)
+	var r struct {
+		Status string `json:"status"`
+		Data   struct {
+			Result []map[string]any `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(b, &r); err != nil || r.Status != "success" {
+		t.Fatalf("loki %s: %v %s", name, err, b)
+	}
+	return r.Data.Result
+}
+
+func lines(streams []map[string]any) int {
+	n := 0
+	for _, st := range streams {
+		v, _ := st["values"].([]any)
+		n += len(v)
+	}
+	return n
+}
+
+// tempoSearch runs a TraceQL search over the test window.
+func tempoSearch(t *testing.T, s stack, name, traceql string) []map[string]any {
+	t.Helper()
+	p := url.Values{"q": {traceql}, "limit": {"50"}, "start": {fmt.Sprint(obsStarted.Add(-time.Hour).Unix())},
+		"end": {fmt.Sprint(time.Now().Add(time.Minute).Unix())}}
+	b := backend(t, "3200", "/api/search", p)
+	evidence(t, s, name, traceql, b)
+	var r struct {
+		Traces []map[string]any `json:"traces"`
+	}
+	if err := json.Unmarshal(b, &r); err != nil {
+		t.Fatalf("tempo %s: %v %s", name, err, b)
+	}
+	return r.Traces
+}
+
+// tempoTrace returns service name -> span names of one trace, and the
+// resource attributes per service.
+func tempoTrace(t *testing.T, s stack, traceID string) (map[string][]string, map[string]map[string]string) {
+	t.Helper()
+	b := backend(t, "3200", "/api/traces/"+traceID, nil)
+	evidence(t, s, "trace "+traceID, "/api/traces/"+traceID, b)
+	var tr struct {
+		Batches []struct {
+			Resource struct {
+				Attributes []kv `json:"attributes"`
+			} `json:"resource"`
+			ScopeSpans []struct {
+				Spans []struct {
+					Name string `json:"name"`
+				} `json:"spans"`
+			} `json:"scopeSpans"`
+		} `json:"batches"`
+	}
+	if err := json.Unmarshal(b, &tr); err != nil {
+		t.Fatalf("trace %s: %v", traceID, err)
+	}
+	spans, res := map[string][]string{}, map[string]map[string]string{}
+	for _, bt := range tr.Batches {
+		r := attrs(bt.Resource.Attributes)
+		svc := r["service.name"]
+		res[svc] = r
+		for _, ss := range bt.ScopeSpans {
+			for _, sp := range ss.Spans {
+				spans[svc] = append(spans[svc], sp.Name)
+			}
+		}
+	}
+	return spans, res
+}
+
+// version reads the selected entry's /version (release identity).
+func version(t *testing.T, s stack) map[string]any {
+	t.Helper()
+	resp, err := s.client(nil).Get(s.entry + "/version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }() // fully decoded
+	var v map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+// journey runs one approved follow-up to success and returns its ID.
+func (s stack) journey(t *testing.T, tok, instruction string, hdr map[string]string) string {
+	t.Helper()
+	body, _ := json.Marshal(map[string]any{"contactId": contactAViewer, "instruction": instruction, "dueAt": dueIn(20 * time.Second),
+		"requestId": newUUID()})
+	req, _ := http.NewRequest(http.MethodPost, s.entry+"/api/v1/followups", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("Content-Type", "application/json")
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	resp, err := s.client(nil).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var acc map[string]any
+	_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&acc)
+	_ = resp.Body.Close() // fully decoded
+	id, _ := acc["executionId"].(string)
+	if resp.StatusCode != http.StatusAccepted || id == "" {
+		t.Fatalf("request: %d", resp.StatusCode)
+	}
+	s.awaitState(t, tok, id, 2*time.Minute, "awaiting_approval")
+	if r := s.decide(t, tok, id, 1, "approve"); r.status != http.StatusAccepted && r.status != http.StatusOK {
+		t.Fatalf("decision: %d", r.status)
+	}
+	s.awaitState(t, tok, id, 2*time.Minute, "succeeded")
+	return id
+}
+
+// durableRecord is the audit/usage/effect record of an execution.
+func durableRecord(t *testing.T, id string) string {
+	return q(t, `SELECT concat_ws('|', e.state, e.model_attempts, e.tool_attempts, e.steps,
+	  (SELECT count(*) FROM rdv2_customer_service.execution_events v WHERE v.execution_id = e.execution_id),
+	  (SELECT count(*) FROM rdv2_customer_service.usage_events u WHERE u.execution_id = e.execution_id),
+	  (SELECT string_agg(attempt_kind || attempt_ordinal || ':' || observation || ':' || outcome, ',' ORDER BY attempt_kind, attempt_ordinal, recorded_at)
+	     FROM rdv2_customer_service.usage_events u WHERE u.execution_id = e.execution_id),
+	  (SELECT count(*) FROM rdv2_customer_service.followups f WHERE f.execution_id = e.execution_id),
+	  (SELECT count(*) FROM integration.outbox o WHERE o.execution_id = e.execution_id AND o.status = 'delivered'))
+	FROM rdv2_customer_service.executions e WHERE e.execution_id = '%s'`, id)
+}
+
+// wantDurable is the record of a successful deterministic journey: one tool
+// and one model attempt (reserved + completed each), one effect, two
+// delivered commands (start, decision).
+func wantDurable(t *testing.T, id, rec string) {
+	t.Helper()
+	p := strings.Split(rec, "|")
+	if len(p) != 9 || p[0] != "succeeded" || p[1] != "1" || p[2] != "1" || p[5] != "4" || p[7] != "1" || p[8] != "2" ||
+		p[6] != "model1:reserved:reserved,model1:completed:succeeded,tool1:reserved:reserved,tool1:completed:succeeded" {
+		t.Fatalf("durable record of %s: %s", id, rec)
+	}
+	if n := p[4]; n == "0" {
+		t.Fatalf("no audit events for %s", id)
+	}
+}
+
+// P05-A19/A20: real traces, logs and metrics of a known journey, with the
+// environment/release identity and the async correlation through
+// dispatcher, worker, tool, model and effect.
+func TestObservabilitySignals(t *testing.T) {
+	s := load(t)
+	tok := s.apiToken(t)
+	v := version(t, s)
+	release, _ := v["releaseId"].(string)
+	id := s.journey(t, tok, "Synthetic follow-up for the observability check", nil)
+	obsJourney = id
+	rec := durableRecord(t, id)
+	wantDurable(t, id, rec)
+	traceID := q(t, "SELECT trace_id FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id)
+	time.Sleep(15 * time.Second) // batch export and one metric interval
+
+	// Traces: the stored request trace, and every async span tagged with
+	// the execution.
+	spans, res := tempoTrace(t, s, traceID)
+	if !slices.Contains(spans["rdv2-api"], "customer_service.RequestFollowup") {
+		t.Fatalf("request trace %s lacks the API capability span: %v", traceID, spans)
+	}
+	services := map[string][]string{}
+	for _, tr := range tempoSearch(t, s, "execution traces", fmt.Sprintf(`{ span.rdv2.execution.id = "%s" }`, id)) {
+		sp, r := tempoTrace(t, s, tr["traceID"].(string))
+		for svc, names := range sp {
+			services[svc] = append(services[svc], names...)
+			res[svc] = r[svc]
+		}
+	}
+	for svc, want := range map[string][]string{
+		"rdv2-api":        {"customer_service.RequestFollowup", "customer_service.DecideFollowup"},
+		"rdv2-dispatcher": {"outbox.deliver"},
+		"rdv2-worker":     {"customer_service.prepare", "maestro.tool.invoke", "maestro.model.generate", "customer_service.complete"},
+	} {
+		for _, name := range want {
+			if !slices.Contains(services[svc], name) {
+				t.Fatalf("%s: span %s missing for execution %s (have %v)", svc, name, id, services[svc])
+			}
+		}
+		r := res[svc]
+		if r["service.namespace"] != ns(s) || r["rdv2.environment.id"] != s.envID || r["rdv2.release.id"] != release ||
+			r["service.instance.id"] == "" || r["deployment.environment.name"] == "" || r["rdv2.runtime.target"] != "local" {
+			t.Fatalf("%s resource identity: %v", svc, r)
+		}
+	}
+	milestone(t, "P05-A19/A20 execution %s: request trace %s; execution spans api=%d dispatcher=%d worker=%d with namespace %s release %s",
+		id, traceID, len(services["rdv2-api"]), len(services["rdv2-dispatcher"]), len(services["rdv2-worker"]), ns(s), release)
+
+	// Logs: one route per component, no duplicate route for Go services.
+	for _, svc := range []string{"rdv2-api", "rdv2-worker", "rdv2-dispatcher", "rdv2-web", "rdv2-entry"} {
+		if n := lines(loki(t, s, "logs "+svc, fmt.Sprintf(`{service_namespace=%q, service_name=%q}`, ns(s), svc))); n == 0 {
+			t.Fatalf("no Loki records for %s in %s", svc, ns(s))
+		}
+	}
+	if n := lines(loki(t, s, "go via forwarding", fmt.Sprintf(`{service_namespace=%q, service_name=~"rdv2-api|rdv2-worker|rdv2-dispatcher"} | rdv2_log_route="fluentd-forward"`, ns(s)))); n != 0 {
+		t.Fatalf("Go services also forwarded through the log driver: %d records (duplicate route)", n)
+	}
+	if n := lines(loki(t, s, "forwarded route", fmt.Sprintf(`{service_namespace=%q, service_name=~"rdv2-web|rdv2-entry"} | rdv2_log_route="fluentd-forward"`, ns(s)))); n == 0 {
+		t.Fatal("web/entry records lack the forwarded route label")
+	}
+	goLogs := lines(loki(t, s, "execution logs (go)", fmt.Sprintf(`{service_namespace=%q} | execution_id=%q`, ns(s), id)))
+	entryLogs := lines(loki(t, s, "execution logs (entry)", fmt.Sprintf(`{service_namespace=%q, service_name="rdv2-entry"} |= %q`, ns(s), id)))
+	if goLogs == 0 || entryLogs == 0 {
+		t.Fatalf("execution %s logs: go=%d entry=%d", id, goLogs, entryLogs)
+	}
+	milestone(t, "P05-A19 Loki: records for api/worker/dispatcher (OTLP bridge) and web/entry (fluentd forward); execution %s: %d Go records by execution_id, %d entry records", id, goLogs, entryLogs)
+
+	// Metrics.
+	for name, expr := range map[string]string{
+		"succeeded executions":  fmt.Sprintf(`sum(rdv2_executions{service_namespace=%q, rdv2_execution_state="succeeded"}) > 0`, ns(s)),
+		"outbox status":         fmt.Sprintf(`sum by (rdv2_outbox_status) (rdv2_outbox_commands{service_namespace=%q})`, ns(s)),
+		"usage attempts":        fmt.Sprintf(`sum by (rdv2_model_mode, rdv2_attempt_kind) (rdv2_usage_attempts{service_namespace=%q})`, ns(s)),
+		"followups route":       fmt.Sprintf(`sum(http_server_request_duration_seconds_count{service_namespace=%q, http_route="/api/v1/followups"}) > 0`, ns(s)),
+		"model calls":           fmt.Sprintf(`sum(rdv2_maestro_model_calls_total{service_namespace=%q, rdv2_model_mode="mock"}) > 0`, ns(s)),
+		"approval wait":         fmt.Sprintf(`sum(rdv2_journey_approval_wait_seconds_count{service_namespace=%q}) > 0`, ns(s)),
+		"dispatcher deliveries": fmt.Sprintf(`sum(rdv2_outbox_deliveries_total{service_namespace=%q, rdv2_outcome="delivered"}) > 0`, ns(s)),
+	} {
+		if len(prom(t, s, name, expr)) == 0 {
+			t.Fatalf("metric %s: no data for %s", name, expr)
+		}
+	}
+	up := prom(t, s, "processes", fmt.Sprintf(`max by (service_name) (rdv2_process_uptime_seconds{service_namespace=%q})`, ns(s)))
+	if len(up) < 3 {
+		t.Fatalf("process metrics for %d components, want api, worker, dispatcher", len(up))
+	}
+	milestone(t, "P05-A19 Prometheus: journey, outbox, usage, route, model, approval, dispatcher and process series present for %s", ns(s))
+}
+
+// grafana calls the Grafana HTTP API with basic credentials.
+func grafana(t *testing.T, user, pass, path string) (int, []byte) {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, grafanaURL+path, nil)
+	if user != "" {
+		req.SetBasicAuth(user, pass)
+	}
+	resp, err := (&http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{Proxy: nil}}).Do(req)
+	if err != nil {
+		t.Fatalf("grafana %s: %v", path, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	return resp.StatusCode, b
+}
+
+// P05-A21: the three provisioned dashboards exist behind non-default
+// credentials, and their queries return real data for this environment
+// (panels that may legitimately be empty are listed).
+func TestObservabilityDashboards(t *testing.T) {
+	s := load(t)
+	pw, err := os.ReadFile(filepath.Join(filepath.Dir(s.pwDir), "secrets", "grafana_admin_password"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pass := strings.TrimSpace(string(pw))
+	if c, _ := grafana(t, "", "", "/api/search"); c != http.StatusUnauthorized {
+		t.Fatalf("anonymous Grafana access: %d", c)
+	}
+	if c, _ := grafana(t, "admin", "admin", "/api/search"); c != http.StatusUnauthorized {
+		t.Fatalf("default Grafana credentials: %d", c)
+	}
+	execID := obsJourney
+	if execID == "" {
+		t.Skip("needs TestObservabilitySignals")
+	}
+	optional := map[string]bool{ // empty is a truthful state in a short local run
+		"Budget stops (24h)": true, "Live permit (study-wide)": false, "Worker step errors (retried)": true,
+		"Telemetry export errors (15m)": true, "Dispatcher delivery latency p95": true, "Model call latency p95 by mode": true,
+		"Approval wait (p50, p95)": true, "API latency p95 by route": true, "Dispatcher results (rate)": true,
+		"API requests by route and status": true, "Collector queue and refused items": true, "Warnings and errors": true,
+	}
+	for _, uid := range []string{"rdv2-reference-journey", "rdv2-platform-health", "rdv2-study-cost-usage"} {
+		c, b := grafana(t, "rdv2-admin", pass, "/api/dashboards/uid/"+uid)
+		if c != http.StatusOK {
+			t.Fatalf("dashboard %s: %d", uid, c)
+		}
+		var d struct {
+			Dashboard struct {
+				Panels []struct {
+					Title      string `json:"title"`
+					Datasource struct {
+						UID string `json:"uid"`
+					} `json:"datasource"`
+					Targets []struct {
+						Expr  string `json:"expr"`
+						Query string `json:"query"`
+					} `json:"targets"`
+				} `json:"panels"`
+			} `json:"dashboard"`
+		}
+		if err := json.Unmarshal(b, &d); err != nil {
+			t.Fatal(err)
+		}
+		populated := 0
+		for _, p := range d.Dashboard.Panels {
+			if len(p.Targets) == 0 {
+				continue
+			}
+			n := 0
+			for _, tg := range p.Targets {
+				expr := strings.NewReplacer("$namespace", ns(s), "$execution_id", execID).Replace(tg.Expr + tg.Query)
+				switch p.Datasource.UID {
+				case "prometheus":
+					n += len(prom(t, s, uid+" / "+p.Title, expr))
+				case "loki":
+					n += lines(loki(t, s, uid+" / "+p.Title, expr))
+				case "tempo":
+					n += len(tempoSearch(t, s, uid+" / "+p.Title, expr))
+				}
+			}
+			if n > 0 {
+				populated++
+			} else if !optional[p.Title] {
+				t.Errorf("%s: panel %q has no data", uid, p.Title)
+			}
+		}
+		milestone(t, "P05-A21 dashboard %s: %d of %d query panels populated for %s / execution %s", uid, populated, len(d.Dashboard.Panels), ns(s), execID)
+	}
+}
+
+// P05-A22: with the collector (and every LGTM backend) stopped, a journey
+// runs to its effect while the API and worker are restarted; audit, usage
+// and the effect stay correct, export failures are bounded and visible, and
+// telemetry resumes after the collector returns. An unsampled request has
+// the same durable outcome and exports no trace.
+func TestObservabilityCollectorOutage(t *testing.T) {
+	s := load(t)
+	tok := s.apiToken(t)
+	compose(t, "stop", "otel-collector")
+	restored := false
+	t.Cleanup(func() {
+		if !restored {
+			compose(t, "up", "-d", "--wait", "--wait-timeout", "180", "--no-deps", "otel-collector")
+		}
+	})
+	outageAt := time.Now()
+	body, _ := json.Marshal(map[string]any{"contactId": contactAViewer, "instruction": "Synthetic follow-up during a collector outage",
+		"dueAt": dueIn(40 * time.Second), "requestId": newUUID()})
+	r := s.api(t, http.MethodPost, "/api/v1/followups", tok, "", json.RawMessage(body))
+	id, _ := r.body["executionId"].(string)
+	if r.status != http.StatusAccepted || id == "" {
+		t.Fatalf("request during outage: %d", r.status)
+	}
+	s.awaitState(t, tok, id, 2*time.Minute, "awaiting_approval")
+	started := time.Now()
+	compose(t, "up", "-d", "--wait", "--wait-timeout", "180", "--force-recreate", "--no-deps", "api", "worker")
+	restart := time.Since(started)
+	tok = s.apiToken(t)
+	// The entry re-resolves the replaced API within its 10 s resolver
+	// validity; a gateway error before that is retried with the SAME
+	// request ID (idempotent decision), as a client would.
+	decision := map[string]any{"proposalRevision": 1, "decision": "approve", "requestId": newUUID()}
+	var dr apiResp
+	for range 10 {
+		dr = s.api(t, http.MethodPost, "/api/v1/executions/"+id+"/decision", tok, "", decision)
+		if dr.status != http.StatusBadGateway && dr.status != http.StatusGatewayTimeout {
+			break
+		}
+		time.Sleep(3 * time.Second)
+	}
+	if dr.status != http.StatusAccepted && dr.status != http.StatusOK {
+		t.Fatalf("decision during outage: %d", dr.status)
+	}
+	s.awaitState(t, tok, id, 3*time.Minute, "succeeded")
+	rec := durableRecord(t, id)
+	wantDurable(t, id, rec)
+	diag := compose(t, "logs", "--no-color", "--since", outageAt.UTC().Format(time.RFC3339), "api", "worker", "dispatcher")
+	if !strings.Contains(diag, "telemetry export error") {
+		t.Fatal("export failures during the outage are not diagnosable in the local process logs")
+	}
+	milestone(t, "P05-A22 execution %s succeeded with the collector stopped and api+worker recreated (%s): %s", id, restart.Round(time.Second), rec)
+
+	// Unsampled caller context: same durable outcome, no exported trace.
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	unsampled := hex.EncodeToString(b)
+	id2 := s.journey(t, tok, "Synthetic unsampled follow-up", map[string]string{"Traceparent": "00-" + unsampled + "-00f067aa0ba902b7-00"})
+	wantDurable(t, id2, durableRecord(t, id2))
+
+	compose(t, "up", "-d", "--wait", "--wait-timeout", "180", "--no-deps", "otel-collector")
+	restored = true
+	time.Sleep(25 * time.Second)
+	if len(prom(t, s, "export errors after outage", fmt.Sprintf(`sum by (service_name) (rdv2_telemetry_export_errors_total{service_namespace=%q}) > 0`, ns(s)))) == 0 {
+		t.Fatal("export errors are not visible after recovery")
+	}
+	_ = version(t, s) // one fresh request after recovery
+	time.Sleep(10 * time.Second)
+	fresh := fmt.Sprintf(`sum(count_over_time({service_namespace=%q, service_name=~"rdv2-api|rdv2-entry"}[1m]))`, ns(s))
+	fb := backend(t, "3100", "/loki/api/v1/query", url.Values{"query": {fresh}})
+	evidence(t, s, "logs after recovery", fresh, fb)
+	if !bytes.Contains(fb, []byte(`"result":[{`)) {
+		t.Fatalf("no fresh records after the collector returned: %s", fb)
+	}
+	tb, terr := backendStatus("3200", "/api/traces/"+unsampled, nil)
+	evidence(t, s, "unsampled trace", "/api/traces/"+unsampled, tb)
+	if terr == nil {
+		t.Fatalf("unsampled trace %s was exported", unsampled)
+	}
+	milestone(t, "P05-A22 unsampled execution %s (trace %s) succeeded with the same durable record and no exported trace; telemetry resumed and export errors are queryable", id2, unsampled)
+}
+
+// P05-A23: synthetic secret/payload markers never reach logs, telemetry,
+// metric labels, workflow history or API errors; exported label sets are
+// finite; no public OTLP path or privileged collector.
+func TestObservabilityRedactionAndCardinality(t *testing.T) {
+	s := load(t)
+	tok := s.apiToken(t)
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	marker := "rdv2p05marker" + hex.EncodeToString(b)
+	tokenShaped := "eyJhbGciOiJSUzI1NiJ9." + marker + ".c2lnbmF0dXJl"
+	// Contact fields carry the marker too: the trusted tool reads the
+	// display name into the model context during preparation.
+	orig := q(t, "SELECT display_name || '|' || email FROM rdv2_customer_service.contacts WHERE contact_id = '%s'", contactAViewer)
+	name, email, _ := strings.Cut(orig, "|")
+	t.Cleanup(func() {
+		q(t, "UPDATE rdv2_customer_service.contacts SET display_name = $rdv2$%s$rdv2$, email = $rdv2$%s$rdv2$ WHERE contact_id = '%s'",
+			name, email, contactAViewer)
+	})
+	q(t, "UPDATE rdv2_customer_service.contacts SET display_name = display_name || ' %s', email = '%s@example.invalid' WHERE contact_id = '%s'",
+		marker, marker, contactAViewer)
+	id := s.journey(t, tok, "Synthetic follow-up "+marker+" with token "+tokenShaped, nil)
+
+	// A forged token-shaped credential and a marker in a rejected request
+	// body: refused without echoing them. (Identifiers in URL paths are
+	// logged by design, so markers are never placed there.)
+	req, _ := http.NewRequest(http.MethodGet, s.entry+"/api/v1/contacts/"+contactAViewer, nil)
+	req.Header.Set("Authorization", "Bearer "+tokenShaped)
+	resp, err := s.client(nil).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized || bytes.Contains(errBody, []byte(marker)) {
+		t.Fatalf("forged token: %d echo=%v", resp.StatusCode, bytes.Contains(errBody, []byte(marker)))
+	}
+	bad := s.api(t, http.MethodPost, "/api/v1/followups", tok, "", map[string]any{"contactId": contactAViewer,
+		"instruction": "Synthetic " + marker, "dueAt": marker, "requestId": newUUID()})
+	if eb, _ := json.Marshal(bad.body); bad.status != http.StatusBadRequest || bytes.Contains(eb, []byte(marker)) {
+		t.Fatalf("invalid request body: %d echo=%v", bad.status, bytes.Contains(eb, []byte(marker)))
+	}
+	time.Sleep(15 * time.Second)
+
+	wid, run := workflowID(t, id)
+	hist := withDecodedPayloads(t, temporalCLI(t, "workflow", "show", "-w", wid, "-r", run, "-o", "json"))
+	logs := compose(t, "logs", "--no-color", "api", "worker", "dispatcher", "web", "entry", "temporal", "otel-collector")
+	traces, _ := os.ReadFile(s.otelFile)
+	lokiHits := lines(loki(t, s, "marker in loki", fmt.Sprintf(`{service_name=~".+"} |= %q`, marker)))
+	var labelValues bytes.Buffer
+	var names struct {
+		Data []string `json:"data"`
+	}
+	_ = json.Unmarshal(backend(t, "9090", "/api/v1/labels", nil), &names)
+	for _, l := range names.Data {
+		labelValues.Write(backend(t, "9090", "/api/v1/label/"+l+"/values", nil))
+	}
+	found := []string{}
+	for src, hay := range map[string][]byte{"workflow history": hist, "service logs": []byte(logs), "trace export": traces,
+		"metric labels": labelValues.Bytes()} {
+		if bytes.Contains(hay, []byte(marker)) {
+			found = append(found, src)
+		}
+	}
+	if lokiHits != 0 {
+		found = append(found, "loki")
+	}
+	if len(found) != 0 {
+		t.Fatalf("marker leaked to %v", found)
+	}
+	if q(t, "SELECT count(*) FROM rdv2_customer_service.executions WHERE execution_id = '%s' AND instruction LIKE '%%%s%%'", id, marker) != "1" ||
+		q(t, "SELECT count(*) FROM rdv2_customer_service.contacts WHERE contact_id = '%s' AND display_name LIKE '%%%s%%'", contactAViewer, marker) != "1" {
+		t.Fatal("control: the marker is not in the governed instruction and contact columns")
+	}
+	milestone(t, "P05-A23 marker %s… (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export, Loki, Prometheus label values and API errors: none found; control present in executions.instruction and contacts.display_name", marker[:16])
+
+	// Cardinality: finite metric label names and Loki index labels.
+	allowedMetric := regexp.MustCompile(`^(__name__|job|instance|service_name|service_namespace|service_version|deployment_environment_name|` +
+		`rdv2_[a-z_]+|http_request_method|http_response_status_code|http_route|network_protocol_name|network_protocol_version|url_scheme|` +
+		`otel_scope_[a-z_]+|le|exporter|receiver|processor|transport|data_type|span_kind|span_name|status_code|client|server|connection_type|` +
+		`service_instance_id|telemetry_sdk_[a-z_]+|host_[a-z_]+|os_[a-z_]+|process_[a-z_]+|container_[a-z_]+|exported_[a-z_]+|` +
+		`failure|error_type|otel_signal|otel_component_[a-z_]+|inserted|server_address|server_port|rdv2_[a-z_]+)$`)
+	forbidden := regexp.MustCompile(`(execution|tenant|subject|contact|trace|command|request_id|attempt_id|instance_id|user)`)
+	series := prom(t, s, "rdv2 series", fmt.Sprintf(`count by (__name__) ({__name__=~"rdv2_.+|http_server_.+", service_namespace=%q})`, ns(s)))
+	total := 0
+	for _, r := range series {
+		v := r["value"].([]any)[1].(string)
+		var n int
+		_, _ = fmt.Sscanf(v, "%d", &n)
+		total += n
+		if n > 300 {
+			t.Errorf("metric %v has %d series", r["metric"], n)
+		}
+	}
+	var mlabels struct {
+		Data []string `json:"data"`
+	}
+	_ = json.Unmarshal(backend(t, "9090", "/api/v1/labels", url.Values{"match[]": {fmt.Sprintf(`{__name__=~"rdv2_.+|http_server_.+", service_namespace=%q}`, ns(s))}}), &mlabels)
+	for _, l := range mlabels.Data {
+		if !allowedMetric.MatchString(l) || (forbidden.MatchString(l) && !strings.HasPrefix(l, "rdv2_execution_state")) {
+			t.Errorf("unexpected metric label %q", l)
+		}
+	}
+	var llabels struct {
+		Data []string `json:"data"`
+	}
+	_ = json.Unmarshal(backend(t, "3100", "/loki/api/v1/labels", url.Values{"start": {fmt.Sprint(obsStarted.Add(-time.Hour).UnixNano())}}), &llabels)
+	for _, l := range llabels.Data {
+		if forbidden.MatchString(l) {
+			t.Errorf("high-cardinality Loki index label %q", l)
+		}
+	}
+	evidence(t, s, "metric labels", "rdv2_* and http_server_* label names", mustJSON(mlabels.Data))
+	evidence(t, s, "loki labels", "index label names", mustJSON(llabels.Data))
+	milestone(t, "P05-A23 %d rdv2/http series for %s; metric labels %v; Loki index labels %v", total, ns(s), mlabels.Data, llabels.Data)
+
+	// No public OTLP path and no privileged collector.
+	published, err := exec.Command("docker", "port", containerID(t, "otel-collector")).Output()
+	if err != nil || strings.Contains(string(published), "4318") || strings.Contains(string(published), "4317") ||
+		strings.Contains(string(published), "0.0.0.0") {
+		t.Fatalf("collector published ports: %s %v", published, err)
+	}
+	if r := s.api(t, http.MethodPost, "/v1/traces", "", "", map[string]any{}); r.status != http.StatusNotFound {
+		t.Fatalf("entry /v1/traces: %d", r.status)
+	}
+	insp, err := exec.Command("docker", "inspect", "-f", "{{.HostConfig.Privileged}} {{.HostConfig.PidMode}} {{range .Mounts}}{{.Source}} {{end}}",
+		containerID(t, "otel-collector")).Output()
+	if err != nil || !strings.HasPrefix(string(insp), "false ") || strings.Contains(string(insp), "docker.sock") ||
+		strings.Contains(string(insp), " host ") {
+		t.Fatalf("collector privileges: %s %v", insp, err)
+	}
+	milestone(t, "P05-A23 collector unprivileged without Docker socket or host PID; OTLP not published; entry /v1/traces 404")
+}
+
+func mustJSON(v any) []byte { b, _ := json.Marshal(v); return b }
