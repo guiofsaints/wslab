@@ -179,7 +179,11 @@ func TestMain(m *testing.M) {
 	}
 	rc := m.Run()
 	if out := os.Getenv("RDV2_MCP_OUT"); out != "" && len(milestones) > 0 {
-		_ = os.WriteFile(filepath.Join(out, "milestones.txt"), []byte(strings.Join(milestones, "\n")+"\n"), 0o644) // evidence only; the run's verdict is rc
+		// F03: a milestone file that was not written fails the run.
+		if err := os.WriteFile(filepath.Join(out, "milestones.txt"), []byte(strings.Join(milestones, "\n")+"\n"), 0o644); err != nil {
+			fmt.Fprintf(os.Stderr, "milestones: %v\n", err)
+			rc = max(rc, 1)
+		}
 	}
 	os.Exit(rc)
 }

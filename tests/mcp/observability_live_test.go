@@ -136,6 +136,32 @@ func loki(t *testing.T, s stack, name, expr string) []map[string]any {
 	return r.Data.Result
 }
 
+// awaitControl polls check every 3 s until it reports ready and fails with
+// its last state after within (F03: positive controls are established
+// before an absence is read; the polling is not an ordering proof).
+func awaitControl(t *testing.T, name string, within time.Duration, check func() (bool, string)) {
+	t.Helper()
+	deadline := time.Now().Add(within)
+	for {
+		ok, state := check()
+		if ok {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%s not established within %s: %s", name, within, state)
+		}
+		time.Sleep(3 * time.Second)
+	}
+}
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b)
+}
+
 func lines(streams []map[string]any) int {
 	n := 0
 	for _, st := range streams {
@@ -504,13 +530,6 @@ func TestObservabilityCollectorOutage(t *testing.T) {
 	}
 	milestone(t, "P05-A22 execution %s succeeded with the collector stopped and api+worker recreated (%s): %s", id, restart.Round(time.Second), rec)
 
-	// Unsampled caller context: same durable outcome, no exported trace.
-	b := make([]byte, 16)
-	_, _ = rand.Read(b)
-	unsampled := hex.EncodeToString(b)
-	id2 := s.journey(t, tok, "Synthetic unsampled follow-up", map[string]string{"Traceparent": "00-" + unsampled + "-00f067aa0ba902b7-00"})
-	wantDurable(t, id2, durableRecord(t, id2))
-
 	compose(t, "up", "-d", "--wait", "--wait-timeout", "180", "--no-deps", "otel-collector")
 	restored = true
 	time.Sleep(25 * time.Second)
@@ -525,17 +544,38 @@ func TestObservabilityCollectorOutage(t *testing.T) {
 	if !bytes.Contains(fb, []byte(`"result":[{`)) {
 		t.Fatalf("no fresh records after the collector returned: %s", fb)
 	}
+	// Unsampled caller context, once the collector is back: the same
+	// durable outcome and no exported trace. A sampled control journey sent
+	// right after it must be found in Tempo first, so the absence cannot be
+	// an export gap (with the collector stopped no trace could be exported
+	// whatever the sampling decision).
+	tok = s.apiToken(t)
+	unsampled, sampled := randomHex(16), randomHex(16)
+	id2 := s.journey(t, tok, "Synthetic unsampled follow-up", map[string]string{"Traceparent": "00-" + unsampled + "-00f067aa0ba902b7-00"})
+	wantDurable(t, id2, durableRecord(t, id2))
+	id3 := s.journey(t, tok, "Synthetic sampled control follow-up", map[string]string{"Traceparent": "00-" + sampled + "-00f067aa0ba902b7-01"})
+	wantDurable(t, id3, durableRecord(t, id3))
+	awaitControl(t, "sampled control trace in Tempo", 2*time.Minute, func() (bool, string) {
+		cb, err := backendStatus("3200", "/api/traces/"+sampled, nil)
+		if err == nil {
+			evidence(t, s, "sampled control trace", "/api/traces/"+sampled, cb)
+		}
+		return err == nil, fmt.Sprintf("lookup: %v", err)
+	})
 	tb, terr := backendStatus("3200", "/api/traces/"+unsampled, nil)
 	evidence(t, s, "unsampled trace", "/api/traces/"+unsampled, tb)
 	if terr == nil {
 		t.Fatalf("unsampled trace %s was exported", unsampled)
 	}
-	// F03: only Tempo's own 404 proves absence; a failed query does not.
+	// F03: only Tempo's own "trace not found" (404 with an empty body)
+	// proves absence; a failed query, or a 404 of an unknown path ("404
+	// page not found"), does not.
 	var xe *exec.ExitError
-	if !errors.As(terr, &xe) || xe.ExitCode() != 22 || !strings.Contains(string(xe.Stderr), "404") {
-		t.Fatalf("unsampled trace lookup did not return 404: %v %s", terr, tb)
+	if !errors.As(terr, &xe) || xe.ExitCode() != 22 || !strings.Contains(string(xe.Stderr), "404") || len(bytes.TrimSpace(tb)) != 0 {
+		t.Fatalf("unsampled trace lookup was not Tempo's trace-not-found answer: %v %q", terr, tb)
 	}
-	milestone(t, "P05-A22 unsampled execution %s (trace %s) succeeded with the same durable record and no exported trace; telemetry resumed and export errors are queryable", id2, unsampled)
+	milestone(t, "P05-A22 after the collector returned, unsampled execution %s (trace %s) succeeded with the same durable record and no exported trace, while the sampled control execution %s (trace %s) is in Tempo; telemetry resumed and export errors are queryable",
+		id2, unsampled, id3, sampled)
 }
 
 // P05-A23: synthetic secret/payload markers never reach logs, telemetry,
@@ -563,40 +603,66 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 
 	// A forged token-shaped credential and a marker in a rejected request
 	// body: refused without echoing them. (Identifiers in URL paths are
-	// logged by design, so markers are never placed there.)
-	req, _ := http.NewRequest(http.MethodGet, s.entry+"/api/v1/contacts/"+contactAViewer, nil)
-	req.Header.Set("Authorization", "Bearer "+tokenShaped)
-	resp, err := s.client(nil).Do(req)
-	if err != nil {
-		t.Fatal(err)
+	// logged by design, so markers are never placed there.) Each carries a
+	// known sampled trace ID, so its own records are the positive control
+	// of the sources where the marker could leak.
+	forgedTrace, badTrace := randomHex(16), randomHex(16)
+	rejected := func(method, path, auth string, body []byte, trace string) (int, []byte) {
+		t.Helper()
+		var rd io.Reader
+		if body != nil {
+			rd = bytes.NewReader(body)
+		}
+		req, _ := http.NewRequest(method, s.entry+path, rd)
+		req.Header.Set("Authorization", "Bearer "+auth)
+		req.Header.Set("Traceparent", "00-"+trace+"-00f067aa0ba902b7-01")
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		resp, err := s.client(nil).Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		_ = resp.Body.Close()
+		return resp.StatusCode, b
 	}
-	errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusUnauthorized || bytes.Contains(errBody, []byte(marker)) {
-		t.Fatalf("forged token: %d echo=%v", resp.StatusCode, bytes.Contains(errBody, []byte(marker)))
+	if code, b := rejected(http.MethodGet, "/api/v1/contacts/"+contactAViewer, tokenShaped, nil, forgedTrace); code != http.StatusUnauthorized ||
+		bytes.Contains(b, []byte(marker)) {
+		t.Fatalf("forged token: %d echo=%v", code, bytes.Contains(b, []byte(marker)))
 	}
-	bad := s.api(t, http.MethodPost, "/api/v1/followups", tok, "", map[string]any{"contactId": contactAViewer,
-		"instruction": "Synthetic " + marker, "dueAt": marker, "requestId": newUUID()})
-	if eb, _ := json.Marshal(bad.body); bad.status != http.StatusBadRequest || bytes.Contains(eb, []byte(marker)) {
-		t.Fatalf("invalid request body: %d echo=%v", bad.status, bytes.Contains(eb, []byte(marker)))
+	badBody, _ := json.Marshal(map[string]any{"contactId": contactAViewer, "instruction": "Synthetic " + marker, "dueAt": marker,
+		"requestId": newUUID()})
+	if code, b := rejected(http.MethodPost, "/api/v1/followups", tok, badBody, badTrace); code != http.StatusBadRequest ||
+		bytes.Contains(b, []byte(marker)) {
+		t.Fatalf("invalid request body: %d echo=%v", code, bytes.Contains(b, []byte(marker)))
 	}
-	time.Sleep(15 * time.Second)
+
+	// F03: the positive controls are established first (bounded polling,
+	// no fixed sleep): the execution's records and the API record of each
+	// rejected request in Loki, all three traces in the collector export,
+	// and the request route among the metric label values of this window.
+	// Only then is the absence of the marker read.
+	var traces []byte
+	var lokiControl int
+	window := url.Values{"start": {fmt.Sprint(obsStarted.Unix())}, "end": {fmt.Sprint(time.Now().Add(time.Hour).Unix())}}
+	awaitControl(t, "redaction positive controls", 2*time.Minute, func() (bool, string) {
+		lokiControl = lines(loki(t, s, "loki control: execution logs", fmt.Sprintf(`{service_namespace=%q} | execution_id=%q`, ns(s), id)))
+		forged := lines(loki(t, s, "loki control: forged-token request", fmt.Sprintf(`{service_namespace=%q, service_name="rdv2-api"} | trace_id=%q | status="401"`, ns(s), forgedTrace)))
+		bad := lines(loki(t, s, "loki control: rejected body", fmt.Sprintf(`{service_namespace=%q, service_name="rdv2-api"} | trace_id=%q | status="400"`, ns(s), badTrace)))
+		var err error
+		if traces, err = obsevidence.ReadExport(s.otelFile); err != nil {
+			t.Fatalf("trace export: %v", err)
+		}
+		inExport := bytes.Contains(traces, []byte(id)) && bytes.Contains(traces, []byte(forgedTrace)) && bytes.Contains(traces, []byte(badTrace))
+		return lokiControl > 0 && forged > 0 && bad > 0 && inExport,
+			fmt.Sprintf("loki execution=%d forged=%d bad=%d; export has all three traces=%v", lokiControl, forged, bad, inExport)
+	})
 
 	wid, run := workflowID(t, id)
 	hist := withDecodedPayloads(t, temporalCLI(t, "workflow", "show", "-w", wid, "-r", run, "-o", "json"))
 	logs := compose(t, "logs", "--no-color", "api", "worker", "dispatcher", "web", "entry", "temporal", "otel-collector")
-	// F03: every source must be readable, well-formed and hold the known
-	// execution's telemetry (positive control) before an absence counts.
-	traces, err := obsevidence.ReadExport(s.otelFile)
-	if err != nil {
-		t.Fatalf("trace export: %v", err)
-	}
-	lokiHits := lines(loki(t, s, "marker in loki", fmt.Sprintf(`{service_name=~".+"} |= %q`, marker)))
-	lokiControl := lines(loki(t, s, "loki control: execution logs", fmt.Sprintf(`{service_namespace=%q} | execution_id=%q`, ns(s), id)))
-	if lokiControl == 0 {
-		t.Fatalf("loki control: no records of execution %s in the window", id)
-	}
-	labelNames, err := obsevidence.Strings(backend(t, "9090", "/api/v1/labels", nil))
+	labelNames, err := obsevidence.Strings(backend(t, "9090", "/api/v1/labels", window))
 	if err != nil {
 		t.Fatalf("prometheus label names: %v", err)
 	}
@@ -605,16 +671,21 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 	}
 	var labelValues bytes.Buffer
 	for _, l := range labelNames {
-		vals, err := obsevidence.Strings(backend(t, "9090", "/api/v1/label/"+l+"/values", nil))
+		vals, err := obsevidence.Strings(backend(t, "9090", "/api/v1/label/"+l+"/values", window))
 		if err != nil {
 			t.Fatalf("prometheus values of %s: %v", l, err)
 		}
 		labelValues.WriteString(strings.Join(vals, "\n") + "\n")
 	}
+	lokiHits := lines(loki(t, s, "marker in loki", fmt.Sprintf(`{service_name=~".+"} |= %q`, marker)))
 	found, err := obsevidence.Scan(marker, []obsevidence.Source{
 		{Name: "workflow history", Data: hist, Control: id},
 		{Name: "service logs", Data: []byte(logs), Control: id},
+		{Name: "service logs (forged-token request)", Data: []byte(logs), Control: forgedTrace},
+		{Name: "service logs (rejected body)", Data: []byte(logs), Control: badTrace},
 		{Name: "trace export", Data: traces, Control: id},
+		{Name: "trace export (forged-token request)", Data: traces, Control: forgedTrace},
+		{Name: "trace export (rejected body)", Data: traces, Control: badTrace},
 		{Name: "metric labels", Data: labelValues.Bytes(), Control: "/api/v1/followups"},
 	})
 	if err != nil {
@@ -630,8 +701,8 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 		q(t, "SELECT count(*) FROM rdv2_customer_service.contacts WHERE contact_id = '%s' AND display_name LIKE '%%%s%%'", contactAViewer, marker) != "1" {
 		t.Fatal("control: the marker is not in the governed instruction and contact columns")
 	}
-	milestone(t, "P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export (%d bytes), Loki and %d Prometheus label names' values and API errors: none found; positive controls: execution %s in workflow history %s, service logs and trace export, %d Loki records, route /api/v1/followups among label values; marker present in executions.instruction and contacts.display_name",
-		len(traces), len(labelNames), id, wid, lokiControl)
+	milestone(t, "P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export (%d bytes), Loki and %d Prometheus label names' values of this window and API errors: none found; positive controls read before the scan: execution %s in workflow history %s, service logs, trace export and %d Loki records; the forged-token (401, trace %s) and rejected-body (400, trace %s) requests in Loki API records, service logs and trace export; route /api/v1/followups among label values; marker present in executions.instruction and contacts.display_name",
+		len(traces), len(labelNames), id, wid, lokiControl, forgedTrace, badTrace)
 
 	// Cardinality: finite metric label names and Loki index labels.
 	allowedMetric := regexp.MustCompile(`^(__name__|job|instance|service_name|service_namespace|service_version|deployment_environment_name|` +

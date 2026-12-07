@@ -177,15 +177,28 @@ func TestZZLeakScan(t *testing.T) {
 	for _, svc := range []string{"api", "entry", "keycloak", "web"} {
 		sources["logs:"+svc] = compose(t, "logs", "--no-color", "--since", runStart.UTC().Format(time.RFC3339), svc)
 	}
-	if b, err := os.ReadFile(s.otelFile); err == nil && int64(len(b)) >= otelOffset {
-		sources["collector"] = string(b[otelOffset:]) // this run's exports
+	// RDV2-WS-P05-CORRECTIONS F03 (same false-pass class): a source that
+	// cannot be read, or holds none of this run's exports, fails the scan
+	// instead of being left out of it.
+	b, err := os.ReadFile(s.otelFile)
+	if err != nil || int64(len(b)) <= otelOffset {
+		t.Fatalf("collector export: %d bytes, offset %d at the start of the run: %v", len(b), otelOffset, err)
 	}
+	sources["collector"] = string(b[otelOffset:]) // this run's exports
 	if s.out != "" {
-		ents, _ := os.ReadDir(s.out)
+		ents, err := os.ReadDir(s.out)
+		if err != nil {
+			t.Fatalf("evidence directory: %v", err)
+		}
 		for _, e := range ents {
-			if b, err := os.ReadFile(filepath.Join(s.out, e.Name())); err == nil && !e.IsDir() {
-				sources["evidence:"+e.Name()] = string(b)
+			if e.IsDir() {
+				continue
 			}
+			b, err := os.ReadFile(filepath.Join(s.out, e.Name()))
+			if err != nil {
+				t.Fatalf("evidence file %s: %v", e.Name(), err)
+			}
+			sources["evidence:"+e.Name()] = string(b)
 		}
 	}
 	milestoneMu.Lock()
@@ -202,11 +215,16 @@ func TestZZLeakScan(t *testing.T) {
 		}
 	}
 	secretMu.Unlock()
-	ents, _ := os.ReadDir(s.pwDir)
+	ents, err := os.ReadDir(s.pwDir)
+	if err != nil {
+		t.Fatalf("fixture password directory: %v", err)
+	}
 	for _, e := range ents {
-		if b, err := os.ReadFile(filepath.Join(s.pwDir, e.Name())); err == nil {
-			markers = append(markers, strings.TrimSpace(string(b)))
+		b, err := os.ReadFile(filepath.Join(s.pwDir, e.Name()))
+		if err != nil {
+			t.Fatalf("fixture password %s: %v", e.Name(), err)
 		}
+		markers = append(markers, strings.TrimSpace(string(b)))
 	}
 	markers = append(markers, "@tenant-a.rdv2.test", "@tenant-b.rdv2.test", "code_verifier=", "client_secret=")
 	jwt := regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.eyJ|Bearer [A-Za-z0-9._-]{20,}`)
