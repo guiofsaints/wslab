@@ -30,6 +30,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/telemetry"
 )
@@ -75,7 +76,7 @@ func start(ctx context.Context, component string, logs io.Writer) (*Runtime, err
 		return nil, err
 	}
 	w := env.Isolation.Workflow
-	if w.Status != environment.Implemented || env.Model.Mode != "mock" {
+	if w.Status != environment.Implemented || (env.Model.Mode != "mock" && env.Model.Mode != "vertex") {
 		return nil, errors.New("environment has no implemented workflow scope")
 	}
 	build, err := buildinfo.Load()
@@ -166,13 +167,41 @@ func (r *Runtime) openDatabase(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	model, err := NewModelProvider(ctx, r.Env.Model, vertex.Deps{})
+	if err != nil {
+		return err
+	}
+	mode, provider, modelID := r.Env.Model.ModelPins(agent.Provider)
 	authority := authz.Authority{Source: database.Memberships{Pool: pool}}
 	r.Capability = customerservice.NewWithJourney(authority, postgres.Contacts{Pool: pool}, customerservice.Journey{
-		Store: postgres.Followups{Pool: pool}, EnvironmentID: r.Env.ID, ApproverClientID: r.Env.Isolation.Identity.BrowserClientID,
-		AgentDefinition: agent.Ref(), PromptVersion: agent.PromptVersion, Provider: agent.Provider, WorkflowVersion: agent.Workflow,
-		Model: maestro.Deterministic{},
+		Store: postgres.Followups{Pool: pool, ReleaseID: r.Build.ReleaseID}, EnvironmentID: r.Env.ID,
+		ApproverClientID: r.Env.Isolation.Identity.BrowserClientID, AgentDefinition: agent.Ref(), PromptVersion: agent.PromptVersion,
+		Provider: provider, WorkflowVersion: agent.Workflow, Model: model, ModelMode: mode, ModelID: modelID,
+		Prompt: followupassistant.Prompt(),
+		// No rate card is registered: live cost stays unknown, never zero.
+		Rates:          nil,
+		BeforeDispatch: r.TestBarrier("before-dispatch"),
 	})
 	return nil
+}
+
+// NewModelProvider is the worker's model factory: the deterministic
+// provider in mode mock, the Vertex adapter in mode vertex (main-only,
+// enforced by the environment record parser). There is no fallback: a
+// vertex profile that cannot be built stops the process instead of
+// silently serving mock. deps are injection points for tests only.
+func NewModelProvider(ctx context.Context, m environment.Model, deps vertex.Deps) (maestro.ModelProvider, error) {
+	switch m.Mode {
+	case "mock":
+		return maestro.Deterministic{}, nil
+	case "vertex":
+		if m.Vertex == nil {
+			return nil, errors.New("model mode vertex without a profile")
+		}
+		return vertex.New(ctx, vertex.Config{Project: m.Vertex.Project, Location: m.Vertex.Location, Model: m.Vertex.Model,
+			ProviderID: m.Provider}, deps)
+	}
+	return nil, fmt.Errorf("unsupported model mode %q", m.Mode)
 }
 
 func (r *Runtime) dialTemporal(ctx context.Context) error {

@@ -82,3 +82,44 @@ func TestPreviewIDStableAndCollisionResistant(t *testing.T) {
 }
 
 func firstLine(s string) string { l, _, _ := strings.Cut(s, "\n"); return l }
+
+// RDV2-WS-P05: mode vertex is a main-only, explicit profile; local,
+// preview and staging records can never select it.
+func TestVertexModelOnlyOnMain(t *testing.T) {
+	vertexModel := "model:\n  mode: vertex\n  status: configured\n  provider: vertex-followup@1\n  vertex:\n" +
+		"    project: rdv2-study-fixture\n    location: us-central1\n    model: fixture-model-001\n"
+	implemented := func(id string) string {
+		return "  workflow:\n    status: implemented\n    value: temporal namespace rdv2-" + id + "\n    namespace: rdv2-" + id +
+			"\n    taskQueue: rdv2-" + id + "-followups-v1\n    frontend: temporal:7233\n    retentionHours: 72\n" +
+			"  outbox:\n    status: implemented\n    value: postgres integration.outbox of " + id + "\n"
+	}
+	swap := func(t *testing.T, path, id string, withWorkflow bool) []byte {
+		t.Helper()
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := string(b)
+		if withWorkflow {
+			i, j := strings.Index(s, "  workflow:\n"), strings.Index(s, "lifecycle:\n")
+			s = s[:i] + implemented(id) + s[j:]
+		}
+		return []byte(s[:strings.Index(s, "model:\n")] + vertexModel)
+	}
+	if _, err := Parse(swap(t, "../../../config/environments/examples/main.yaml", "main", false)); err != nil {
+		t.Fatalf("main with an explicit vertex profile: %v", err)
+	}
+	if _, err := Parse(swap(t, "../../../config/environments/local-dev.yaml", "local-dev", false)); err == nil ||
+		!strings.Contains(err.Error(), "only on the main environment") {
+		t.Fatalf("local vertex accepted: %v", err)
+	}
+	pv := swap(t, "../../../config/environments/examples/preview.yaml", "pv-feature-contact-search-7259707287", true)
+	if _, err := Parse(pv); err == nil || !strings.Contains(err.Error(), "only on the main environment") {
+		t.Fatalf("preview vertex accepted: %v", err)
+	}
+	noProject := swap(t, "../../../config/environments/examples/main.yaml", "main", false)
+	noProject = []byte(strings.Replace(string(noProject), "    project: rdv2-study-fixture\n", "", 1))
+	if _, err := Parse(noProject); err == nil {
+		t.Fatal("vertex without an explicit project accepted")
+	}
+}

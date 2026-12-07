@@ -154,6 +154,23 @@ func TestDependencyRules(t *testing.T) {
 			},
 		},
 		{
+			"the Gen AI SDK and Google credentials are confined to the Vertex model adapter and tests (RDV2-WS-P05)",
+			not(prefix("internal/platform/maestro/vertex", "tests")),
+			prefix("google.golang.org/genai", "cloud.google.com/go/auth", "golang.org/x/oauth2", "google.golang.org/api"),
+		},
+		{
+			"only the worker composition root selects the live model adapter (RDV2-WS-P05)",
+			not(prefix("apps/worker/internal/runtime", "tests")),
+			inModule(prefix("internal/platform/maestro/vertex")),
+		},
+		{
+			"the provider-neutral Maestro contract carries no provider SDK or transport types",
+			func(s string) bool { return s == "internal/platform/maestro" },
+			func(imp string) bool {
+				return (strings.Contains(imp, ".") && !inModule(prefix("internal/platform/authz"))(imp)) || prefix("net/http")(imp)
+			},
+		},
+		{
 			"the shared authorization context is pure",
 			prefix("internal/platform/authz"),
 			func(imp string) bool { return strings.Contains(imp, ".") },

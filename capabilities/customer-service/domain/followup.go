@@ -62,6 +62,27 @@ const (
 	MaxProposalRunes      = 2000
 	RequestHashVersion    = 1
 	ProposalRevisionFirst = 1
+	// RDV2-WS-P05 aggregate input reservation (followup-budget@2): each
+	// model attempt reserves a conservative upper bound of its assembled
+	// input (maestro.InputUpperBound), at most MaxInputUnitsPerAttempt, and
+	// at most MaxInputUnitsTotal across the three attempts.
+	MaxInputUnitsPerAttempt = 18432
+	MaxInputUnitsTotal      = MaxModelAttempts * MaxInputUnitsPerAttempt
+	MaxOutputUnitsTotal     = MaxModelAttempts * MaxOutputTokens
+	BudgetVersion           = "followup-budget@2"
+)
+
+// Model modes and attempt states (RDV2-WS-P05).
+const (
+	ModeMock   = "mock"
+	ModeVertex = "vertex"
+
+	AttemptReserved  = "reserved"
+	AttemptSucceeded = "succeeded"
+	AttemptFailed    = "failed"
+	// AttemptUnknown: the provider may or may not have processed the call.
+	// The reservation stays spent and the outcome is never shown as zero.
+	AttemptUnknown = "unknown"
 )
 
 // Terminal reports whether state is final.
@@ -211,4 +232,9 @@ var (
 	ErrReferenceMismatch    = errors.New("execution reference mismatch")
 	ErrStaleAttempt         = errors.New("stale attempt")
 	ErrPreparationExhausted = errors.New("preparation budget or deadline exhausted")
+	// RDV2-WS-P05.
+	ErrAttemptUnresolved      = errors.New("a provider attempt of this live execution is unresolved")
+	ErrDispatchFenced         = errors.New("attempt is no longer authorized for dispatch")
+	ErrConflictingObservation = errors.New("conflicting usage observation")
+	ErrLivePermit             = errors.New("live permit state does not allow this operation")
 )

@@ -42,11 +42,14 @@ var journeyBound = []string{authz.ActionContactsRead, authz.ActionContactsReadSe
 	authz.ActionExecutionsRead, authz.ActionFollowupsApprove}
 
 type journeyFx struct {
-	pg    pgtest.Env
-	db    string
-	pool  *pgxpool.Pool
-	admin *pgxpool.Pool
-	svc   customerservice.Capability
+	pg        pgtest.Env
+	db        string
+	pool      *pgxpool.Pool
+	admin     *pgxpool.Pool
+	svc       customerservice.Capability
+	env       string
+	journey   customerservice.Journey
+	authority authz.Authority
 }
 
 func newJourney(t *testing.T) journeyFx {
@@ -57,7 +60,14 @@ func newJourney(t *testing.T) journeyFx {
 // newJourneyOn is newJourney on the given migration set.
 func newJourneyOn(t *testing.T, set fs.FS) journeyFx {
 	t.Helper()
-	pg, db, pool, _ := authzFixtureOn(t, 8, set)
+	return newJourneyAs(t, set, envA, nil)
+}
+
+// newJourneyAs is newJourneyOn for a database owned by owner; tune adjusts
+// the journey configuration (model provider, mode, barrier) before use.
+func newJourneyAs(t *testing.T, set fs.FS, owner database.Identity, tune func(*customerservice.Journey)) journeyFx {
+	t.Helper()
+	pg, db, pool, _ := authzFixtureAs(t, 8, set, owner)
 	ctx := context.Background()
 	admin, err := database.NewPool(ctx, pg.MigratorConn(db))
 	if err != nil {
@@ -81,12 +91,16 @@ func newJourneyOn(t *testing.T, set fs.FS) journeyFx {
 		t.Fatal(err)
 	}
 	authority := authz.Authority{Source: database.Memberships{Pool: pool}}
-	svc := customerservice.NewWithJourney(authority, postgres.Contacts{Pool: pool}, customerservice.Journey{
-		Store: postgres.Followups{Pool: pool}, EnvironmentID: journeyEnv, ApproverClientID: itWeb,
+	j := customerservice.Journey{
+		Store: postgres.Followups{Pool: pool, ReleaseID: "it-release"}, EnvironmentID: owner.EnvironmentID, ApproverClientID: itWeb,
 		AgentDefinition: def.Ref(), PromptVersion: def.PromptVersion, Provider: def.Provider, WorkflowVersion: def.Workflow,
-		Model: maestro.Deterministic{},
-	})
-	return journeyFx{pg: pg, db: db, pool: pool, admin: admin, svc: svc}
+		Model: maestro.Deterministic{}, Prompt: followupassistant.Prompt(),
+	}
+	if tune != nil {
+		tune(&j)
+	}
+	svc := customerservice.NewWithJourney(authority, postgres.Contacts{Pool: pool}, j)
+	return journeyFx{pg: pg, db: db, pool: pool, admin: admin, svc: svc, env: owner.EnvironmentID, journey: j, authority: authority}
 }
 
 func web(subject string) authz.AuthContext {
@@ -136,7 +150,7 @@ func (f journeyFx) request(t *testing.T, a authz.AuthContext, req int, instructi
 
 func (f journeyFx) ref(t *testing.T, executionID string) ports.ExecutionRef {
 	t.Helper()
-	r := ports.ExecutionRef{EnvironmentID: journeyEnv, ExecutionID: executionID}
+	r := ports.ExecutionRef{EnvironmentID: f.env, ExecutionID: executionID}
 	if err := f.admin.QueryRow(context.Background(), `SELECT tenant_id::text, subject_id, request_hash FROM rdv2_customer_service.executions
 		WHERE execution_id = $1`, executionID).Scan(&r.TenantID, &r.SubjectID, &r.RequestHash); err != nil {
 		t.Fatal(err)
@@ -332,23 +346,40 @@ func TestPreparationProposalAndBudgets(t *testing.T) {
 	}
 	var atts []ports.Attempt
 	for i := range 3 {
-		a, err := store.ReserveAttempt(ctx, ref2, "model", uuidN(100+i), 512)
+		a, err := store.ReserveAttempt(ctx, ref2, ports.Reservation{Kind: "model", Owner: uuidN(100 + i), OutputUnits: 512, InputUnits: 1024})
 		if err != nil || a.Ordinal != i+1 {
 			t.Fatalf("reserve %d: %+v %v", i, a, err)
 		}
 		atts = append(atts, a)
 	}
-	// A stale owner cannot complete; the real owner can, once.
-	if err := store.CompleteAttempt(ctx, ref2, ports.Attempt{Kind: "model", Ordinal: 1, Owner: uuidN(999)}, true, "ok", []byte(`{"text":"x"}`), 1); !errors.Is(err, domain.ErrStaleAttempt) {
+	ok := ports.AttemptOutcome{State: domain.AttemptSucceeded, Code: "ok", Result: []byte(`{"text":"x"}`), Usage: synthUsage(1),
+		CostStatus: maestro.CostNotApplicable}
+	// A stale owner cannot complete; the current owner can, once.
+	if err := store.CompleteAttempt(ctx, ref2, ports.Attempt{Kind: "model", Ordinal: 3, Owner: uuidN(999)}, ok); !errors.Is(err, domain.ErrStaleAttempt) {
 		t.Fatalf("stale owner: %v", err)
 	}
-	if err := store.CompleteAttempt(ctx, ref2, atts[1], false, "model_error", nil, 0); err != nil {
+	if err := store.CompleteAttempt(ctx, ref2, atts[2], ports.AttemptOutcome{State: domain.AttemptFailed, Code: "model_error",
+		CostStatus: maestro.CostNotApplicable}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.CompleteAttempt(ctx, ref2, atts[1], true, "ok", []byte(`{"text":"x"}`), 1); !errors.Is(err, domain.ErrStaleAttempt) {
+	if err := store.CompleteAttempt(ctx, ref2, atts[2], ok); !errors.Is(err, domain.ErrStaleAttempt) {
 		t.Fatalf("completed attempt must stay completed: %v", err)
 	}
-	if _, err := store.ReserveAttempt(ctx, ref2, "model", uuidN(200), 512); !errors.Is(err, domain.ErrPreparationExhausted) {
+	// P05: a newer reservation fenced attempts 1 and 2 to unknown; their
+	// owners cannot complete, but an answer that did arrive is kept as a
+	// `late` observation (P05-A05).
+	if err := store.CompleteAttempt(ctx, ref2, atts[1], ok); !errors.Is(err, domain.ErrStaleAttempt) {
+		t.Fatalf("fenced owner: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND attempt_ordinal = 2
+		AND observation = 'late' AND output_units = 1`, acc2.ExecutionID); n != 1 {
+		t.Fatalf("late observation rows %d", n)
+	}
+	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' AND state = 'unknown'
+		AND outcome_code = 'superseded'`, acc2.ExecutionID); n != 2 {
+		t.Fatalf("fenced attempts %d", n)
+	}
+	if _, err := store.ReserveAttempt(ctx, ref2, ports.Reservation{Kind: "model", Owner: uuidN(200), OutputUnits: 512}); !errors.Is(err, domain.ErrPreparationExhausted) {
 		t.Fatalf("fourth model attempt: %v", err)
 	}
 	var state, code string
@@ -368,11 +399,12 @@ func TestPreparationProposalAndBudgets(t *testing.T) {
 	if _, err := store.StartPreparation(ctx, ref3); err != nil {
 		t.Fatal(err)
 	}
-	a3, err := store.ReserveAttempt(ctx, ref3, "model", uuidN(300), 512)
+	a3, err := store.ReserveAttempt(ctx, ref3, ports.Reservation{Kind: "model", Owner: uuidN(300), OutputUnits: 512})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.CompleteAttempt(ctx, ref3, a3, true, "ok", []byte(`{"text":"late"}`), 1); err != nil {
+	if err := store.CompleteAttempt(ctx, ref3, a3, ports.AttemptOutcome{State: domain.AttemptSucceeded, Code: "ok",
+		Result: []byte(`{"text":"late"}`), Usage: synthUsage(1), CostStatus: maestro.CostNotApplicable}); err != nil {
 		t.Fatal(err)
 	}
 	f.superExec(t, `UPDATE rdv2_customer_service.executions SET preparation_started_at = preparation_started_at - interval '91 seconds',
@@ -711,4 +743,9 @@ func TestDecisionBindingIsPerExecution(t *testing.T) {
 	if err == nil {
 		t.Fatal("command bound to another execution's decision")
 	}
+}
+
+func synthUsage(out int) maestro.Usage {
+	in := 1
+	return maestro.Usage{Source: maestro.SourceSynthetic, InputUnits: &in, OutputUnits: &out}
 }

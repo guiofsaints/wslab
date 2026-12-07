@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
 )
 
 // Followups implements ports.Followups as short, explicitly ordered
@@ -25,7 +27,11 @@ import (
 // The statements are hand-written pgx rather than sqlc: each method is a
 // multi-statement, lock-ordered transaction whose correctness is reviewed as
 // one unit (ADR-0006 A2).
-type Followups struct{ Pool *pgxpool.Pool }
+type Followups struct {
+	Pool *pgxpool.Pool
+	// ReleaseID is the running release, recorded with every audit event.
+	ReleaseID string
+}
 
 var _ ports.Followups = Followups{}
 
@@ -34,7 +40,8 @@ const schema = "rdv2_customer_service"
 const execColumns = `e.execution_id::text, e.environment_id, e.tenant_id::text, e.contact_id::text, e.subject_id, e.client_id,
 	e.delegated_actions, e.delegated_record_scope, e.instruction, e.due_at, e.request_hash, e.agent_definition, e.provider, e.model_mode,
 	e.workflow_version, e.workflow_id, coalesce(e.workflow_run_id, ''), coalesce(e.trace_id, ''), e.state, e.state_version,
-	coalesce(e.error_code, ''), e.preparation_deadline, e.model_attempts, e.tool_attempts, e.steps, e.created_at`
+	coalesce(e.error_code, ''), e.preparation_deadline, e.model_attempts, e.tool_attempts, e.steps, e.created_at,
+	coalesce(e.model_id, ''), e.budget_version, e.input_units_reserved, e.output_tokens_reserved`
 
 type execRow struct {
 	ports.Execution
@@ -47,7 +54,8 @@ func scanExec(row pgx.Row) (execRow, error) {
 	err := row.Scan(&e.ExecutionID, &e.EnvironmentID, &e.TenantID, &e.ContactID, &e.SubjectID, &e.ClientID,
 		&e.Delegation.Actions, &e.Delegation.RecordScope, &e.Instruction, &e.DueAt, &e.RequestHash, &e.AgentDefinition, &e.Provider, &e.ModelMode,
 		&e.WorkflowVersion, &e.WorkflowID, &e.WorkflowRunID, &e.TraceID, &e.State, &r.version,
-		&e.ErrorCode, &e.PreparationDeadline, &e.ModelAttempts, &e.ToolAttempts, &e.Steps, &e.CreatedAt)
+		&e.ErrorCode, &e.PreparationDeadline, &e.ModelAttempts, &e.ToolAttempts, &e.Steps, &e.CreatedAt,
+		&e.ModelID, &e.BudgetVersion, &e.InputUnitsReserved, &e.OutputUnitsReserved)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return r, domain.ErrExecutionNotFound
 	}
@@ -101,25 +109,25 @@ type event struct {
 	outcome                                   string
 }
 
-func addEvent(ctx context.Context, tx pgx.Tx, r execRow, ev event, from, to string) error {
+func (f Followups) addEvent(ctx context.Context, tx pgx.Tx, r execRow, ev event, from, to string) error {
 	var rev any
 	if ev.revision > 0 {
 		rev = ev.revision
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO `+schema+`.execution_events
 		(event_id, environment_id, tenant_id, execution_id, sequence, actor_kind, actor_subject, client_id, action,
-		 from_state, to_state, proposal_revision, outcome_code)
+		 from_state, to_state, proposal_revision, outcome_code, release_id, agent_definition)
 		VALUES (gen_random_uuid(), $1, $2, $3,
 		 (SELECT coalesce(max(sequence), 0) + 1 FROM `+schema+`.execution_events WHERE execution_id = $3),
-		 $4, $5, $6, $7, $8, $9, $10, $11)`,
+		 $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
 		r.EnvironmentID, r.TenantID, r.ExecutionID, ev.actorKind, nullable(ev.actorSubject), nullable(ev.clientID), ev.action,
-		nullable(from), nullable(to), rev, nullable(ev.outcome))
+		nullable(from), nullable(to), rev, nullable(ev.outcome), nullable(f.ReleaseID), nullable(r.AgentDefinition))
 	return err
 }
 
 // transition applies one monotonic state change guarded by the state
 // version read under the lock, and records its event in the same transaction.
-func transition(ctx context.Context, tx pgx.Tx, r *execRow, to, code string, ev event) error {
+func (f Followups) transition(ctx context.Context, tx pgx.Tx, r *execRow, to, code string, ev event) error {
 	if !domain.CanTransition(r.State, to) {
 		return fmt.Errorf("%w: %s -> %s", domain.ErrNotAwaitingDecision, r.State, to)
 	}
@@ -136,11 +144,42 @@ func transition(ctx context.Context, tx pgx.Tx, r *execRow, to, code string, ev 
 	if ev.outcome == "" {
 		ev.outcome = code
 	}
-	return addEvent(ctx, tx, *r, ev, from, to)
+	if err := f.addEvent(ctx, tx, *r, ev, from, to); err != nil {
+		return err
+	}
+	if domain.Terminal(to) && r.ModelMode == domain.ModeVertex {
+		return f.settlePermit(ctx, tx, *r)
+	}
+	return nil
 }
 
-func fail(ctx context.Context, tx pgx.Tx, r *execRow, code, actor string) error {
-	return transition(ctx, tx, r, domain.StateFailed, code, event{actorKind: actor, action: "execution.failed"})
+// settlePermit runs in the transaction that makes a live execution
+// terminal: its permit is released exactly once when no model attempt is
+// reserved or unknown; otherwise it is blocked as uncertain, keeping live
+// admission closed until an attributable resolution (ADR-0011 A3).
+func (f Followups) settlePermit(ctx context.Context, tx pgx.Tx, r execRow) error {
+	var unresolved bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+schema+`.attempts WHERE execution_id = $1 AND kind = 'model'
+		AND state IN ('reserved', 'unknown'))`, r.ExecutionID).Scan(&unresolved); err != nil {
+		return err
+	}
+	q := `UPDATE ` + schema + `.live_permits SET state = 'released', released_at = clock_timestamp()
+		WHERE execution_id = $1 AND state = 'held'`
+	action := "live.permit.released"
+	if unresolved {
+		q = `UPDATE ` + schema + `.live_permits SET state = 'uncertain', blocked_at = clock_timestamp()
+		WHERE execution_id = $1 AND state = 'held'`
+		action = "live.permit.blocked"
+	}
+	tag, err := tx.Exec(ctx, q, r.ExecutionID)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	return f.addEvent(ctx, tx, r, event{actorKind: "system", action: action}, "", "")
+}
+
+func (f Followups) fail(ctx context.Context, tx pgx.Tx, r *execRow, code, actor string) error {
+	return f.transition(ctx, tx, r, domain.StateFailed, code, event{actorKind: actor, action: "execution.failed"})
 }
 
 var errRaced = errors.New("command key raced")
@@ -207,11 +246,13 @@ func (f Followups) AcceptRequest(ctx context.Context, n ports.NewExecution) (por
 		if _, err := tx.Exec(ctx, `INSERT INTO `+schema+`.executions
 			(execution_id, environment_id, tenant_id, contact_id, subject_id, client_id, delegated_actions, delegated_record_scope,
 			 instruction, due_at, request_hash, hash_version, agent_definition, provider, model_mode, workflow_version, workflow_id,
-			 trace_id, state)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'mock', $15, $16, $17, 'requested')`,
+			 trace_id, state, model_id, budget_version, prompt_version, tool_allowlist, rate_version)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $18, $15, $16, $17, 'requested',
+			 $19, $20, $21, $22, $23)`,
 			n.ExecutionID, n.EnvironmentID, n.TenantID, n.ContactID, n.SubjectID, n.ClientID, n.Delegation.Actions,
 			n.Delegation.RecordScope, n.Instruction, n.DueAt, n.RequestHash, domain.RequestHashVersion, n.AgentDefinition,
-			n.Provider, n.WorkflowVersion, n.WorkflowID, nullable(n.TraceID)); err != nil {
+			n.Provider, n.WorkflowVersion, n.WorkflowID, nullable(n.TraceID), n.ModelMode, nullable(n.ModelID), n.BudgetVersion,
+			nullable(n.PromptVersion), n.ToolAllowlist, nullable(n.RateVersion)); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO `+schema+`.commands
@@ -224,8 +265,9 @@ func (f Followups) AcceptRequest(ctx context.Context, n ports.NewExecution) (por
 		if tag.RowsAffected() != 1 {
 			return errRaced
 		}
-		r := execRow{Execution: ports.Execution{ExecutionID: n.ExecutionID, EnvironmentID: n.EnvironmentID, TenantID: n.TenantID}}
-		if err := addEvent(ctx, tx, r, event{actorKind: "user", actorSubject: n.SubjectID, clientID: n.ClientID,
+		r := execRow{Execution: ports.Execution{ExecutionID: n.ExecutionID, EnvironmentID: n.EnvironmentID, TenantID: n.TenantID,
+			AgentDefinition: n.AgentDefinition}}
+		if err := f.addEvent(ctx, tx, r, event{actorKind: "user", actorSubject: n.SubjectID, clientID: n.ClientID,
 			action: "request.accepted"}, "", domain.StateRequested); err != nil {
 			return err
 		}
@@ -396,7 +438,7 @@ func (f Followups) Decide(ctx context.Context, d ports.NewDecision) (ports.Accep
 		if d.Decision == domain.DecisionReject {
 			to = domain.StateRejected
 		}
-		if err := transition(ctx, tx, &r, to, "", event{actorKind: "user", actorSubject: d.SubjectID, clientID: d.ClientID,
+		if err := f.transition(ctx, tx, &r, to, "", event{actorKind: "user", actorSubject: d.SubjectID, clientID: d.ClientID,
 			action: "decision.accepted", revision: d.Revision, outcome: d.Decision}); err != nil {
 			return err
 		}
@@ -445,6 +487,27 @@ func (f Followups) StartPreparation(ctx context.Context, ref ports.ExecutionRef)
 			out = r.Execution
 			return nil
 		}
+		if r.State == domain.StateRequested && r.ModelMode == domain.ModeVertex {
+			// Live admission precedes the preparation deadline and any
+			// provider call; a denial fails this execution safely.
+			reason, err := admitLive(ctx, tx, r)
+			if err != nil {
+				return err
+			}
+			if reason != "" {
+				if err := f.addEvent(ctx, tx, r, event{actorKind: "system", action: "live.admission.denied", outcome: reason}, "", ""); err != nil {
+					return err
+				}
+				if err := f.fail(ctx, tx, &r, domain.ErrorPreparationFailed, "system"); err != nil {
+					return err
+				}
+				out = r.Execution
+				return nil
+			}
+			if err := f.addEvent(ctx, tx, r, event{actorKind: "system", action: "live.permit.acquired"}, "", ""); err != nil {
+				return err
+			}
+		}
 		if r.State == domain.StateRequested {
 			var start, deadline time.Time
 			if err := tx.QueryRow(ctx, `UPDATE `+schema+`.executions
@@ -454,12 +517,12 @@ func (f Followups) StartPreparation(ctx context.Context, ref ports.ExecutionRef)
 				return err
 			}
 			r.PreparationDeadline = &deadline
-			if err := transition(ctx, tx, &r, domain.StateRunning, "", event{actorKind: "agent", action: "preparation.started"}); err != nil {
+			if err := f.transition(ctx, tx, &r, domain.StateRunning, "", event{actorKind: "agent", action: "preparation.started"}); err != nil {
 				return err
 			}
 		}
 		if r.PreparationDeadline != nil && !r.Now.Before(*r.PreparationDeadline) {
-			if err := fail(ctx, tx, &r, domain.ErrorPreparationExpired, "system"); err != nil {
+			if err := f.fail(ctx, tx, &r, domain.ErrorPreparationExpired, "system"); err != nil {
 				return err
 			}
 		}
@@ -492,13 +555,67 @@ func (f Followups) SucceededAttempt(ctx context.Context, ref ports.ExecutionRef,
 	return &a, nil
 }
 
+// admitLive acquires the study-wide live permit for r inside the caller's
+// transaction (execution row already locked). It returns a bounded denial
+// reason, or "" when the permit is held. The registered binding must name
+// this database's own main environment and repository; the unique partial
+// index admits one active permit in the study.
+func admitLive(ctx context.Context, tx pgx.Tx, r execRow) (string, error) {
+	var bound bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM rdv2_foundation.live_binding b
+		JOIN rdv2_foundation.environment_ownership o
+		  ON o.environment_id = b.live_environment_id AND o.repository_key = b.repository_key
+		WHERE o.environment_kind = 'main' AND b.live_environment_id = $1)`, r.EnvironmentID).Scan(&bound); err != nil {
+		return "", err
+	}
+	if !bound {
+		return "live_binding_mismatch", nil
+	}
+	if _, err := tx.Exec(ctx, `SAVEPOINT live_admission`); err != nil {
+		return "", err
+	}
+	// The permit is created in the same transaction that leaves `requested`,
+	// so an execution never reaches this insert twice.
+	_, err := tx.Exec(ctx, `INSERT INTO `+schema+`.live_permits (environment_id, tenant_id, execution_id, state)
+		VALUES ($1, $2, $3, 'held')`, r.EnvironmentID, r.TenantID, r.ExecutionID)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "live_permits_one_active" {
+		if _, rerr := tx.Exec(ctx, `ROLLBACK TO SAVEPOINT live_admission`); rerr != nil {
+			return "", rerr
+		}
+		return "live_busy", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	_, err = tx.Exec(ctx, `RELEASE SAVEPOINT live_admission`)
+	return "", err
+}
+
+// livePermitHeld reports whether r holds an active (held) permit.
+func livePermitHeld(ctx context.Context, tx pgx.Tx, r execRow) (bool, error) {
+	var held bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+schema+`.live_permits WHERE execution_id = $1 AND state = 'held')`,
+		r.ExecutionID).Scan(&held)
+	return held, err
+}
+
 // ReserveAttempt atomically checks and consumes one attempt, one step and
-// the output allowance, and records the owner before any invocation. When a
-// bound or the preparation deadline is exhausted the execution fails and
-// ErrPreparationExhausted is returned.
-func (f Followups) ReserveAttempt(ctx context.Context, ref ports.ExecutionRef, kind, owner string, outputTokens int) (ports.Attempt, error) {
+// the output and input allowances, records the owner and writes the
+// `reserved` usage observation, all before any invocation. Reservation
+// state that an earlier owner left behind is fenced first: an older
+// `reserved` attempt becomes `unknown` (its owner can no longer complete
+// it). A live execution never reserves a model attempt while another model
+// attempt is reserved or unknown (ErrAttemptUnresolved), and never without
+// its held permit. When a bound or the preparation deadline is exhausted
+// the execution fails and ErrPreparationExhausted is returned.
+func (f Followups) ReserveAttempt(ctx context.Context, ref ports.ExecutionRef, rq ports.Reservation) (ports.Attempt, error) {
 	var out ports.Attempt
 	var exhausted bool
+	kind := rq.Kind
+	if kind != "model" && kind != "tool" {
+		return out, fmt.Errorf("unknown attempt kind %q", kind)
+	}
 	err := f.inTx(ctx, "reserve_attempt", func(tx pgx.Tx) error {
 		r, err := lockRef(ctx, tx, ref)
 		if err != nil {
@@ -511,43 +628,73 @@ func (f Followups) ReserveAttempt(ctx context.Context, ref ports.ExecutionRef, k
 		if err != nil {
 			return err
 		}
+		live := r.ModelMode == domain.ModeVertex
+		if live && kind == "model" {
+			var unresolved bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+schema+`.attempts WHERE execution_id = $1 AND kind = 'model'
+				AND state IN ('reserved', 'unknown'))`, r.ExecutionID).Scan(&unresolved); err != nil {
+				return err
+			}
+			if unresolved {
+				return domain.ErrAttemptUnresolved
+			}
+			held, err := livePermitHeld(ctx, tx, r)
+			if err != nil {
+				return err
+			}
+			if !held {
+				return domain.ErrLivePermit
+			}
+		}
+		if err := f.fenceReserved(ctx, tx, r, kind, now); err != nil {
+			return err
+		}
 		count, limit := r.ToolAttempts, domain.MaxToolAttempts
 		if kind == "model" {
 			count, limit = r.ModelAttempts, domain.MaxModelAttempts
 		}
+		outputUnits, inputUnits := rq.OutputUnits, rq.InputUnits
+		if kind != "model" {
+			outputUnits, inputUnits = 0, 0
+		}
 		code := ""
 		switch {
 		case count >= limit || r.Steps >= domain.MaxSteps:
+			code = domain.ErrorBudgetExhausted
+		case outputUnits < 0 || outputUnits > domain.MaxOutputTokens || r.OutputUnitsReserved+outputUnits > domain.MaxOutputUnitsTotal,
+			inputUnits < 0 || inputUnits > domain.MaxInputUnitsPerAttempt || r.InputUnitsReserved+inputUnits > domain.MaxInputUnitsTotal:
 			code = domain.ErrorBudgetExhausted
 		case r.PreparationDeadline.Sub(now) < time.Second:
 			code = domain.ErrorPreparationExpired
 		}
 		if code != "" {
 			exhausted = true
-			return fail(ctx, tx, &r, code, "system")
+			return f.fail(ctx, tx, &r, code, "system")
 		}
 		deadline := now.Add(domain.ModelCallTimeout)
 		if r.PreparationDeadline.Before(deadline) {
 			deadline = *r.PreparationDeadline
 		}
-		if kind != "model" {
-			outputTokens = 0
-		}
-		out = ports.Attempt{Kind: kind, Ordinal: count + 1, Step: r.Steps + 1, Owner: owner, State: "reserved", Deadline: deadline}
+		out = ports.Attempt{Kind: kind, Ordinal: count + 1, Step: r.Steps + 1, Owner: rq.Owner, State: domain.AttemptReserved, Deadline: deadline}
 		if _, err := tx.Exec(ctx, `INSERT INTO `+schema+`.attempts
-			(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, 'reserved', $8, $9, $10)`,
-			r.EnvironmentID, r.TenantID, r.ExecutionID, kind, out.Ordinal, out.Step, owner, outputTokens, now, deadline); err != nil {
+			(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
+			 reserved_input_units)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, 'reserved', $8, $9, $10, $11)`,
+			r.EnvironmentID, r.TenantID, r.ExecutionID, kind, out.Ordinal, out.Step, rq.Owner, outputUnits, now, deadline, inputUnits); err != nil {
 			return err
 		}
 		col := "tool_attempts"
 		if kind == "model" {
 			col = "model_attempts"
 		}
-		_, err = tx.Exec(ctx, `UPDATE `+schema+`.executions SET `+col+` = `+col+` + 1, steps = steps + 1,
-			output_tokens_reserved = output_tokens_reserved + $2, updated_at = clock_timestamp() WHERE execution_id = $1`,
-			r.ExecutionID, outputTokens)
-		return err
+		if _, err := tx.Exec(ctx, `UPDATE `+schema+`.executions SET `+col+` = `+col+` + 1, steps = steps + 1,
+			output_tokens_reserved = output_tokens_reserved + $2, input_units_reserved = input_units_reserved + $3,
+			updated_at = clock_timestamp() WHERE execution_id = $1`, r.ExecutionID, outputUnits, inputUnits); err != nil {
+			return err
+		}
+		return insertUsage(ctx, tx, r, usageRow{kind: kind, ordinal: out.Ordinal, observation: "reserved", origin: "runtime",
+			outcome: domain.AttemptReserved, tool: rq.Tool, source: "reserved_only", reservedIn: inputUnits, reservedOut: outputUnits,
+			costStatus: costFor(r.ModelMode, "")})
 	})
 	if err == nil && exhausted {
 		err = domain.ErrPreparationExhausted
@@ -555,32 +702,214 @@ func (f Followups) ReserveAttempt(ctx context.Context, ref ports.ExecutionRef, k
 	return out, err
 }
 
-// CompleteAttempt records an attempt outcome, fenced by the owner token and
-// the reserved state; success is also fenced by the attempt deadline. A
-// stale or late completion changes nothing (ErrStaleAttempt).
-func (f Followups) CompleteAttempt(ctx context.Context, ref ports.ExecutionRef, a ports.Attempt, ok bool, outcome string, result []byte, units int) error {
-	state := "failed"
-	cond := ""
-	if ok {
-		state = "succeeded"
-		cond = ` AND clock_timestamp() < deadline`
-	}
-	var res any
-	if len(result) > 0 {
-		res = string(result)
-	}
-	tag, err := f.Pool.Exec(ctx, `UPDATE `+schema+`.attempts SET state = $1, completed_at = clock_timestamp(), outcome_code = $2,
-		result = $3::jsonb, synthetic_units = $4
-		WHERE execution_id = $5 AND environment_id = $6 AND tenant_id = $7 AND kind = $8 AND ordinal = $9 AND owner_token = $10
-		  AND state = 'reserved'`+cond,
-		state, nullable(outcome), res, units, ref.ExecutionID, ref.EnvironmentID, ref.TenantID, a.Kind, a.Ordinal, a.Owner)
+// fenceReserved classifies the execution's earlier `reserved` attempts of
+// kind as `unknown`: a new reservation supersedes their owners, whose
+// completions then fail the owner/state fence. Their reservations stay
+// spent; the `completed` observation records the unknown outcome.
+func (f Followups) fenceReserved(ctx context.Context, tx pgx.Tx, r execRow, kind string, now time.Time) error {
+	rows, err := tx.Query(ctx, `UPDATE `+schema+`.attempts SET state = 'unknown', completed_at = $3, outcome_code = 'superseded'
+		WHERE execution_id = $1 AND kind = $2 AND state = 'reserved'
+		RETURNING ordinal, reserved_input_units, reserved_output_tokens`, r.ExecutionID, kind, now)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() != 1 {
-		return domain.ErrStaleAttempt
+	type fenced struct{ ordinal, in, out int }
+	var all []fenced
+	for rows.Next() {
+		var x fenced
+		if err := rows.Scan(&x.ordinal, &x.in, &x.out); err != nil {
+			rows.Close()
+			return err
+		}
+		all = append(all, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, x := range all {
+		src := "not_reported"
+		if kind == "tool" {
+			src = "not_applicable"
+		}
+		if err := insertUsage(ctx, tx, r, usageRow{kind: kind, ordinal: x.ordinal, observation: "completed", origin: "runtime",
+			outcome: domain.AttemptUnknown, tool: toolName(kind), source: src, reservedIn: x.in, reservedOut: x.out,
+			costStatus: costFor(r.ModelMode, maestro.CostUnknown), note: "superseded by a later reservation"}); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+func toolName(kind string) string {
+	if kind == "tool" {
+		return "contacts.read"
+	}
+	return ""
+}
+
+// costFor is the cost status of an observation: deterministic executions
+// have no price; otherwise the given status, unknown by default.
+func costFor(mode, status string) string {
+	if mode == domain.ModeMock {
+		return maestro.CostNotApplicable
+	}
+	if status == "" {
+		return maestro.CostUnknown
+	}
+	return status
+}
+
+type usageRow struct {
+	kind                    string
+	ordinal                 int
+	observation, origin     string
+	outcome, tool           string
+	requestID, source       string
+	reservedIn, reservedOut int
+	usage                   maestro.Usage
+	costStatus, rate, cur   string
+	amount                  *int64
+	note                    string
+}
+
+// insertUsage writes one ledger observation. A second write of the same
+// (attempt, observation) is accepted only when it is identical (replay);
+// a different one is a conflict, never a silent overwrite.
+func insertUsage(ctx context.Context, tx pgx.Tx, r execRow, u usageRow) error {
+	args := []any{r.EnvironmentID, r.TenantID, r.ExecutionID, u.kind, u.ordinal, u.observation, u.origin, u.outcome,
+		r.ModelMode, r.Provider, nullable(r.ModelID), r.BudgetVersion, nullable(u.tool), nullable(u.requestID), u.source,
+		u.reservedIn, u.reservedOut, u.usage.InputUnits, u.usage.OutputUnits, u.usage.ReasoningUnits, u.usage.CachedInputUnits,
+		nullable(u.rate), nullable(u.cur), u.amount, u.costStatus, nullable(u.note)}
+	tag, err := tx.Exec(ctx, `INSERT INTO `+schema+`.usage_events
+		(environment_id, tenant_id, execution_id, attempt_kind, attempt_ordinal, observation, origin, outcome, model_mode, provider,
+		 model_id, budget_version, tool, provider_request_id, quantity_source, reserved_input_units, reserved_output_units,
+		 input_units, output_units, reasoning_units, cached_input_units, rate_version, currency, amount_micros, cost_status, note)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+		ON CONFLICT (execution_id, attempt_kind, attempt_ordinal, observation) DO NOTHING`, args...)
+	if err != nil || tag.RowsAffected() == 1 {
+		return err
+	}
+	var same bool
+	if err := tx.QueryRow(ctx, `SELECT outcome = $5 AND quantity_source = $6 AND input_units IS NOT DISTINCT FROM $7
+		AND output_units IS NOT DISTINCT FROM $8 AND reasoning_units IS NOT DISTINCT FROM $9
+		AND provider_request_id IS NOT DISTINCT FROM $10 AND amount_micros IS NOT DISTINCT FROM $11
+		FROM `+schema+`.usage_events WHERE execution_id = $1 AND attempt_kind = $2 AND attempt_ordinal = $3 AND observation = $4`,
+		r.ExecutionID, u.kind, u.ordinal, u.observation, u.outcome, u.source, u.usage.InputUnits, u.usage.OutputUnits,
+		u.usage.ReasoningUnits, nullable(u.requestID), u.amount).Scan(&same); err != nil {
+		return err
+	}
+	if !same {
+		return domain.ErrConflictingObservation
+	}
+	return nil
+}
+
+// ConfirmDispatch is the last local authorization of a live model attempt,
+// immediately before transport: the attempt is still reserved by this
+// owner, inside its deadline, and the execution still holds its permit.
+// It narrows but cannot close the window between this check and the send;
+// that window is why an unresolved attempt keeps admission blocked.
+func (f Followups) ConfirmDispatch(ctx context.Context, ref ports.ExecutionRef, a ports.Attempt) error {
+	return f.inTx(ctx, "confirm_dispatch", func(tx pgx.Tx) error {
+		r, err := lockRef(ctx, tx, ref)
+		if err != nil {
+			return err
+		}
+		var ok bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+schema+`.attempts WHERE execution_id = $1 AND kind = $2
+			AND ordinal = $3 AND owner_token = $4 AND state = 'reserved' AND clock_timestamp() < deadline)`,
+			r.ExecutionID, a.Kind, a.Ordinal, a.Owner).Scan(&ok); err != nil {
+			return err
+		}
+		if ok && r.ModelMode == domain.ModeVertex {
+			ok, err = livePermitHeld(ctx, tx, r)
+			if err != nil {
+				return err
+			}
+		}
+		if !ok || r.State != domain.StateRunning {
+			return domain.ErrDispatchFenced
+		}
+		return nil
+	})
+}
+
+// CompleteAttempt records an attempt outcome and its `completed` usage
+// observation in one transaction, fenced by the owner token and the
+// reserved state; success is also fenced by the attempt deadline. A fenced
+// completion changes no attempt, proposal or state (ErrStaleAttempt), but a
+// response that did arrive is kept as a truthful `late` observation.
+func (f Followups) CompleteAttempt(ctx context.Context, ref ports.ExecutionRef, a ports.Attempt, o ports.AttemptOutcome) error {
+	switch o.State {
+	case domain.AttemptSucceeded, domain.AttemptFailed, domain.AttemptUnknown:
+	default:
+		return fmt.Errorf("unknown attempt outcome %q", o.State)
+	}
+	var stale bool
+	err := f.inTx(ctx, "complete_attempt", func(tx pgx.Tx) error {
+		r, err := lockRef(ctx, tx, ref)
+		if err != nil {
+			return err
+		}
+		cond := ""
+		if o.State == domain.AttemptSucceeded {
+			cond = ` AND clock_timestamp() < deadline`
+		}
+		var res any
+		if len(o.Result) > 0 {
+			res = string(o.Result)
+		}
+		var units any
+		if o.Usage.Source == maestro.SourceSynthetic && o.Usage.OutputUnits != nil {
+			units = *o.Usage.OutputUnits
+		} else if a.Kind == "tool" || o.State != domain.AttemptSucceeded {
+			units = 0
+		}
+		var reservedIn, reservedOut int
+		err = tx.QueryRow(ctx, `UPDATE `+schema+`.attempts SET state = $1, completed_at = clock_timestamp(), outcome_code = $2,
+			result = $3::jsonb, synthetic_units = $4, provider_request_id = $11
+			WHERE execution_id = $5 AND environment_id = $6 AND tenant_id = $7 AND kind = $8 AND ordinal = $9 AND owner_token = $10
+			  AND state = 'reserved'`+cond+`
+			RETURNING reserved_input_units, reserved_output_tokens`,
+			o.State, nullable(o.Code), res, units, ref.ExecutionID, ref.EnvironmentID, ref.TenantID, a.Kind, a.Ordinal, a.Owner,
+			nullable(o.RequestID)).Scan(&reservedIn, &reservedOut)
+		observation := "completed"
+		if errors.Is(err, pgx.ErrNoRows) {
+			stale = true
+			// Only a response that actually arrived for this owner's own
+			// reservation is worth recording; nothing else is known.
+			if o.Usage.Source != maestro.SourceProviderReported && o.Usage.Source != maestro.SourceSynthetic {
+				return nil
+			}
+			if err := tx.QueryRow(ctx, `SELECT reserved_input_units, reserved_output_tokens FROM `+schema+`.attempts
+				WHERE execution_id = $1 AND kind = $2 AND ordinal = $3 AND owner_token = $4`,
+				r.ExecutionID, a.Kind, a.Ordinal, a.Owner).Scan(&reservedIn, &reservedOut); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return nil
+				}
+				return err
+			}
+			observation = "late"
+		} else if err != nil {
+			return err
+		}
+		src := o.Usage.Source
+		switch {
+		case a.Kind == "tool":
+			src = "not_applicable"
+		case src == "":
+			src = "not_reported"
+		}
+		return insertUsage(ctx, tx, r, usageRow{kind: a.Kind, ordinal: a.Ordinal, observation: observation, origin: "runtime",
+			outcome: o.State, tool: toolName(a.Kind), requestID: o.RequestID, source: src, reservedIn: reservedIn,
+			reservedOut: reservedOut, usage: o.Usage, costStatus: costFor(r.ModelMode, o.CostStatus), rate: o.RateVersion,
+			cur: o.Currency, amount: o.AmountMicros})
+	})
+	if err == nil && stale {
+		err = domain.ErrStaleAttempt
+	}
+	return err
 }
 
 // PublishProposal persists the one immutable proposal revision and moves
@@ -607,7 +936,7 @@ func (f Followups) PublishProposal(ctx context.Context, ref ports.ExecutionRef, 
 		}
 		if !r.Now.Before(*r.PreparationDeadline) {
 			expired = true
-			return fail(ctx, tx, &r, domain.ErrorPreparationExpired, "system")
+			return f.fail(ctx, tx, &r, domain.ErrorPreparationExpired, "system")
 		}
 		var winner int
 		err = tx.QueryRow(ctx, `SELECT ordinal FROM `+schema+`.attempts WHERE execution_id = $1 AND kind = 'model'
@@ -628,7 +957,7 @@ func (f Followups) PublishProposal(ctx context.Context, ref ports.ExecutionRef, 
 			winner, r.Now).Scan(&out.ApprovalExpiresAt); err != nil {
 			return err
 		}
-		return transition(ctx, tx, &r, domain.StateAwaitingApproval, "", event{actorKind: "agent", action: "proposal.published", revision: out.Revision})
+		return f.transition(ctx, tx, &r, domain.StateAwaitingApproval, "", event{actorKind: "agent", action: "proposal.published", revision: out.Revision})
 	})
 	if err == nil && expired {
 		err = domain.ErrPreparationExhausted
@@ -663,7 +992,7 @@ func (f Followups) ResolveDecisionOrExpire(ctx context.Context, ref ports.Execut
 		case r.State != domain.StateAwaitingApproval || r.Proposal == nil:
 			return domain.ErrNotAwaitingDecision
 		case !domain.DecisionWindowOpen(r.Now, r.Proposal.ApprovalExpiresAt):
-			if err := transition(ctx, tx, &r, domain.StateExpired, "", event{actorKind: "system", action: "approval.expired",
+			if err := f.transition(ctx, tx, &r, domain.StateExpired, "", event{actorKind: "system", action: "approval.expired",
 				revision: r.Proposal.Revision}); err != nil {
 				return err
 			}
@@ -731,7 +1060,7 @@ func (f Followups) CompleteFollowup(ctx context.Context, ref ports.ExecutionRef,
 			return err
 		}
 		if !allowed(facts) {
-			if err := fail(ctx, tx, &r, domain.ErrorAuthorityRevoked, "system"); err != nil {
+			if err := f.fail(ctx, tx, &r, domain.ErrorAuthorityRevoked, "system"); err != nil {
 				return err
 			}
 			out.Outcome, out.State, out.ErrorCode = r.State, r.State, r.ErrorCode
@@ -753,7 +1082,7 @@ func (f Followups) CompleteFollowup(ctx context.Context, ref ports.ExecutionRef,
 		if rev != r.Decision.Revision || hash != r.Proposal.ContentHash {
 			return domain.ErrReferenceMismatch
 		}
-		if err := transition(ctx, tx, &r, domain.StateSucceeded, "", event{actorKind: "agent", action: "followup.created",
+		if err := f.transition(ctx, tx, &r, domain.StateSucceeded, "", event{actorKind: "agent", action: "followup.created",
 			revision: rev}); err != nil {
 			return err
 		}
@@ -773,7 +1102,7 @@ func (f Followups) RecordFailure(ctx context.Context, ref ports.ExecutionRef, co
 			return err
 		}
 		if !domain.Terminal(r.State) {
-			if err := fail(ctx, tx, &r, code, actor); err != nil {
+			if err := f.fail(ctx, tx, &r, code, actor); err != nil {
 				return err
 			}
 		}
@@ -813,7 +1142,8 @@ func scanRecovery(row pgx.Row) (ports.Recovery, error) {
 	err := row.Scan(&e.ExecutionID, &e.EnvironmentID, &e.TenantID, &e.ContactID, &e.SubjectID, &e.ClientID,
 		&e.Delegation.Actions, &e.Delegation.RecordScope, &e.Instruction, &e.DueAt, &e.RequestHash, &e.AgentDefinition, &e.Provider, &e.ModelMode,
 		&e.WorkflowVersion, &e.WorkflowID, &e.WorkflowRunID, &e.TraceID, &e.State, &r.version,
-		&e.ErrorCode, &e.PreparationDeadline, &e.ModelAttempts, &e.ToolAttempts, &e.Steps, &e.CreatedAt, &out.StartCommand)
+		&e.ErrorCode, &e.PreparationDeadline, &e.ModelAttempts, &e.ToolAttempts, &e.Steps, &e.CreatedAt,
+		&e.ModelID, &e.BudgetVersion, &e.InputUnitsReserved, &e.OutputUnitsReserved, &out.StartCommand)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, domain.ErrExecutionNotFound
 	}

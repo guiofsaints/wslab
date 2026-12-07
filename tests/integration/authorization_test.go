@@ -43,10 +43,16 @@ func authzFixture(t *testing.T, maxConns int32) (pgtest.Env, string, *pgxpool.Po
 // authzFixtureOn is authzFixture on the given migration set.
 func authzFixtureOn(t *testing.T, maxConns int32, set fs.FS) (pgtest.Env, string, *pgxpool.Pool, customerservice.Service) {
 	t.Helper()
+	return authzFixtureAs(t, maxConns, set, envA)
+}
+
+// authzFixtureAs is authzFixtureOn for a database owned by owner.
+func authzFixtureAs(t *testing.T, maxConns int32, set fs.FS, owner database.Identity) (pgtest.Env, string, *pgxpool.Pool, customerservice.Service) {
+	t.Helper()
 	pg := pgtest.Load(t)
 	ctx := context.Background()
-	db := pg.CreateDatabase(t, database.MarkerPrefix+envA.EnvironmentID)
-	cfg := migrateCfg(pg, db, envA)
+	db := pg.CreateDatabase(t, database.MarkerPrefix+owner.EnvironmentID)
+	cfg := migrateCfg(pg, db, owner)
 	cfg.Migrations = set
 	if _, err := database.Migrate(ctx, cfg); err != nil {
 		t.Fatal(err)

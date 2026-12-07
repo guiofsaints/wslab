@@ -148,9 +148,11 @@ func run() error {
 	}
 	// One capability instance serves every inbound adapter. The API never
 	// invokes the model: preparation runs only in the trusted worker.
+	mode, provider, modelID := cfg.Env.Model.ModelPins(agent.Provider)
 	contacts := customerservice.NewWithJourney(authority, postgres.Contacts{Pool: pool}, customerservice.Journey{
-		Store: postgres.Followups{Pool: pool}, EnvironmentID: cfg.Env.ID, ApproverClientID: id.BrowserClientID,
-		AgentDefinition: agent.Ref(), PromptVersion: agent.PromptVersion, Provider: agent.Provider, WorkflowVersion: agent.Workflow,
+		Store: postgres.Followups{Pool: pool, ReleaseID: cfg.Build.ReleaseID}, EnvironmentID: cfg.Env.ID, ApproverClientID: id.BrowserClientID,
+		AgentDefinition: agent.Ref(), PromptVersion: agent.PromptVersion, Provider: provider, WorkflowVersion: agent.Workflow,
+		ModelMode: mode, ModelID: modelID,
 	})
 	// RDV2-WS-P03: MCP tokens are a separate profile: the MCP resource as
 	// audience and the environment's MCP client, from the same issuer/JWKS.

@@ -6,6 +6,7 @@ import (
 
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
 )
 
 // ExecutionRef is the validated, bounded reference carried by workflow
@@ -37,6 +38,10 @@ type NewExecution struct {
 	WorkflowVersion string
 	WorkflowID      string
 	TraceID         string
+	// Pinned model/budget/rate identity (RDV2-WS-P05): never re-read from a
+	// later deployment for this execution.
+	ModelMode, ModelID, BudgetVersion, PromptVersion, RateVersion string
+	ToolAllowlist                                                 []string
 	// StartPayload is the bounded workflow.start outbox payload.
 	StartPayload []byte
 }
@@ -77,6 +82,8 @@ type Execution struct {
 	Delegation                                                        domain.Delegation
 	PreparationDeadline                                               *time.Time
 	ModelAttempts, ToolAttempts, Steps                                int
+	ModelID, BudgetVersion                                            string
+	InputUnitsReserved, OutputUnitsReserved                           int
 	Proposal                                                          *Proposal
 	Decision                                                          *Decision
 	FollowupID                                                        string
@@ -109,6 +116,67 @@ type Attempt struct {
 	State    string
 	Deadline time.Time
 	Result   []byte
+}
+
+// Reservation asks for one attempt slot, one step and its unit allowance.
+type Reservation struct {
+	Kind, Owner, Tool       string
+	OutputUnits, InputUnits int
+}
+
+// AttemptOutcome is the classified result of an invocation, written with
+// its usage observation in one transaction.
+type AttemptOutcome struct {
+	// State is succeeded, failed or unknown.
+	State, Code string
+	Result      []byte
+	RequestID   string
+	Usage       maestro.Usage
+	// Cost of this observation (nil amount: not applicable or unknown).
+	CostStatus            string
+	AmountMicros          *int64
+	RateVersion, Currency string
+}
+
+// LivePermit is the study-wide live admission record of one execution.
+type LivePermit struct {
+	Generation             int64
+	EnvironmentID          string
+	ExecutionID            string
+	State                  string
+	AcquiredAt             time.Time
+	BlockedAt, ReleasedAt  *time.Time
+	Resolution, ResolvedBy string
+}
+
+// UsageQuery is a bounded, tenant-scoped usage read. Exactly one of
+// ExecutionID or a [From, To) window is set; AssignedTo limits the read to
+// contacts assigned to that subject (record scope "assigned").
+type UsageQuery struct {
+	EnvironmentID, TenantID string
+	ExecutionID             string
+	From, To                time.Time
+	AssignedTo              string
+	Limit                   int
+}
+
+// UsageAttempt is the latest knowledge of one logical attempt.
+type UsageAttempt struct {
+	ExecutionID, ExecutionState string
+	Kind, ModelMode, Outcome    string
+	QuantitySource              string
+	ReservedInput, ReservedOut  int
+	Input, Output, Reasoning    *int
+	CostStatus, Currency        string
+	RateVersion                 string
+	AmountMicros                *int64
+}
+
+// UsageRows is the bounded result of a usage read.
+type UsageRows struct {
+	Attempts   []UsageAttempt
+	Executions map[string]string // execution ID -> state
+	Truncated  bool
 }
 
 // Resolution is the outcome of the shared decision/expiry resolver.
@@ -152,12 +220,25 @@ type Followups interface {
 	LoadRef(ctx context.Context, ref ExecutionRef) (Execution, error)
 	StartPreparation(ctx context.Context, ref ExecutionRef) (Execution, error)
 	SucceededAttempt(ctx context.Context, ref ExecutionRef, kind string) (*Attempt, error)
-	ReserveAttempt(ctx context.Context, ref ExecutionRef, kind, owner string, outputTokens int) (Attempt, error)
-	CompleteAttempt(ctx context.Context, ref ExecutionRef, a Attempt, ok bool, outcome string, result []byte, units int) error
+	ReserveAttempt(ctx context.Context, ref ExecutionRef, r Reservation) (Attempt, error)
+	// ConfirmDispatch is the final local authorization of a live model
+	// attempt immediately before transport (fenced by owner and deadline).
+	ConfirmDispatch(ctx context.Context, ref ExecutionRef, a Attempt) error
+	CompleteAttempt(ctx context.Context, ref ExecutionRef, a Attempt, o AttemptOutcome) error
 	PublishProposal(ctx context.Context, ref ExecutionRef, a Attempt, content string) (Proposal, error)
 	ResolveDecisionOrExpire(ctx context.Context, ref ExecutionRef) (Resolution, error)
 	CompleteFollowup(ctx context.Context, ref ExecutionRef, followupID string, allowed func(EffectFacts) bool) (Completion, error)
 	RecordFailure(ctx context.Context, ref ExecutionRef, code, actor string) (string, error)
+
+	// Audit of a denied decision on a safely resolved execution in the
+	// caller's scope, committed on its own (RDV2-WS-P05).
+	RecordDenial(ctx context.Context, env, tenantID, executionID, subject, clientID, reason string) error
+	// Usage reads the ledger for one execution or a bounded window.
+	Usage(ctx context.Context, q UsageQuery) (UsageRows, error)
+	// Live admission diagnostics and the manual, attributable resolution of
+	// an uncertain permit (never automatic).
+	LivePermit(ctx context.Context, env, executionID string) (*LivePermit, error)
+	ResolveLivePermit(ctx context.Context, env, executionID string, generation int64, resolution, note, actor string) error
 
 	// Delivery-facing operations (dispatcher).
 	RecordWorkflowRun(ctx context.Context, ref ExecutionRef, workflowID, runID string) error

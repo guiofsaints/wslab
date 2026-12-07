@@ -31,8 +31,18 @@ type Journey struct {
 	ApproverClientID string
 	// Agent pins: definition ref, prompt version, provider and workflow.
 	AgentDefinition, PromptVersion, Provider, WorkflowVersion string
-	// Model is the provider used by the preparation step (mode mock).
+	// Model is the provider used by the preparation step.
 	Model maestro.ModelProvider
+	// ModelMode (mock or vertex) and ModelID are pinned on each accepted
+	// execution with BudgetVersion, the prompt and the tool allowlist.
+	ModelMode, ModelID string
+	// Prompt is the versioned prompt text sent to a live provider.
+	Prompt string
+	// Rates prices live observations; nil means cost unknown (never zero).
+	Rates *maestro.RateCard
+	// BeforeDispatch is a test-only crash/pause boundary after the final
+	// local authorization and before transport (nil in production).
+	BeforeDispatch func(ctx context.Context, executionID string)
 }
 
 // FollowupRequest is the application input of RequestFollowup.
@@ -227,7 +237,8 @@ func (s Service) RequestFollowup(ctx context.Context, ac authz.AuthContext, in F
 		SubjectID: ac.Subject(), ClientID: ac.ClientID(), ContactID: in.ContactID, Instruction: in.Instruction, DueAt: due,
 		RequestHash: hash, Delegation: domain.Delegation{Actions: slices.Clone(m.Actions), RecordScope: m.RecordScope},
 		AgentDefinition: j.AgentDefinition, Provider: j.Provider, WorkflowVersion: j.WorkflowVersion, WorkflowID: wf,
-		TraceID: tid, StartPayload: payload,
+		TraceID: tid, StartPayload: payload, ModelMode: j.mode(), ModelID: j.ModelID, BudgetVersion: domain.BudgetVersion,
+		PromptVersion: j.PromptVersion, ToolAllowlist: slices.Clone(domain.AgentTools), RateVersion: j.rateVersion(),
 	})
 	if err != nil {
 		return out, err
@@ -297,11 +308,15 @@ func (s Service) DecideFollowup(ctx context.Context, ac authz.AuthContext, in Fo
 	}
 	m, err := s.resolveFor(ctx, ac, authz.ActionFollowupsApprove)
 	if err != nil {
+		if errors.Is(err, ErrActionForbidden) {
+			s.auditDenial(ctx, j, ac, in.ExecutionID, "action_forbidden")
+		}
 		return out, err
 	}
 	// Only a live user of the registered browser client may decide: the
 	// product agent, the MCP client or a service credential never can.
 	if j.ApproverClientID == "" || ac.ClientID() != j.ApproverClientID {
+		s.auditDenial(ctx, j, ac, in.ExecutionID, "approval_client")
 		return out, ErrApprovalClient
 	}
 	e, err := j.Store.Load(ctx, j.EnvironmentID, m.TenantID, in.ExecutionID)
@@ -328,10 +343,52 @@ func (s Service) DecideFollowup(ctx context.Context, ac authz.AuthContext, in Fo
 			return b
 		},
 	})
+	if reason := denialReason(err); reason != "" {
+		s.auditDenial(ctx, j, ac, in.ExecutionID, reason)
+	}
 	if err != nil {
 		return out, err
 	}
 	return ExecutionAccepted{ExecutionID: acc.ExecutionID, State: acc.State, StatusURL: StatusURL(acc.ExecutionID)}, nil
+}
+
+// denialReason maps a decision rejected by arbitration to its audit reason.
+func denialReason(err error) string {
+	switch {
+	case errors.Is(err, ErrApprovalExpired):
+		return "approval_expired"
+	case errors.Is(err, ErrRevisionConflict):
+		return "revision_conflict"
+	case errors.Is(err, ErrDecisionConflict):
+		return "decision_conflict"
+	case errors.Is(err, ErrNotAwaitingDecision):
+		return "not_awaiting_decision"
+	}
+	return ""
+}
+
+// auditDenial durably records a denied decision, in its own transaction,
+// only when the execution resolves safely inside the caller's environment,
+// tenant and visible scope (an active membership with executions:read or
+// followups:approve, and the contact visible to the caller). Otherwise it
+// records nothing: no fabricated attribution, no event on a foreign
+// execution, no disclosure of its existence. Audit unavailability never
+// turns a denial into success; it is reported to the trace.
+func (s Service) auditDenial(ctx context.Context, j Journey, ac authz.AuthContext, executionID, reason string) {
+	m, err := s.Authority.Resolve(ctx, ac)
+	if err != nil || (!m.Has(authz.ActionExecutionsRead) && !m.Has(authz.ActionFollowupsApprove)) {
+		return
+	}
+	e, err := j.Store.Load(ctx, j.EnvironmentID, m.TenantID, executionID)
+	if err != nil {
+		return
+	}
+	if ok, err := s.contactVisible(ctx, m, ac.Subject(), e.ContactID); err != nil || !ok {
+		return
+	}
+	if err := j.Store.RecordDenial(ctx, j.EnvironmentID, m.TenantID, executionID, ac.Subject(), ac.ClientID(), reason); err != nil {
+		trace.SpanFromContext(ctx).AddEvent("rdv2.audit.denial_not_recorded")
+	}
 }
 
 func journeyOutcome(err error) string {
@@ -437,8 +494,10 @@ func delegatedAuth(e ports.Execution) authz.AuthContext {
 }
 
 // PrepareProposal runs the fixed, bounded preparation path: one authorized
-// contact read and one deterministic model call, each reserved durably
-// before invocation, then the immutable proposal publication.
+// contact read through the trusted ToolInvoker and one model call, each
+// reserved durably (attempt, step, input/output units, usage observation)
+// before invocation, then the immutable proposal publication. A live
+// execution holds its study-wide permit from StartPreparation on.
 func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (StepResult, error) {
 	j, err := s.journey()
 	if err != nil {
@@ -454,7 +513,13 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 	if done, r := preparedOrTerminal(e); done {
 		return r, nil
 	}
-	// Step 1: registered tool (contact read), result reused when present.
+	if e.ModelMode != j.mode() || (e.ModelMode == domain.ModeVertex && e.ModelID != j.ModelID) {
+		// This worker serves another model configuration: never widen or
+		// swap the pinned one of an accepted execution.
+		return StepResult{}, nonRetryable(domain.ErrReferenceMismatch)
+	}
+	// Step 1: registered tool (contact read), result reused when present
+	// (a changed contact is never re-read once a result is persisted).
 	facts := map[string]string{}
 	if a, err := j.Store.SucceededAttempt(ctx, ref, "tool"); err != nil {
 		return StepResult{}, err
@@ -463,28 +528,28 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 			return StepResult{}, err
 		}
 	} else {
-		att, err := j.Store.ReserveAttempt(ctx, ref, "tool", newID(), 0)
+		att, err := j.Store.ReserveAttempt(ctx, ref, ports.Reservation{Kind: "tool", Owner: newID(), Tool: "contacts.read"})
 		if err != nil {
 			return s.afterReserve(ctx, j, ref, err)
 		}
 		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
-		// The recorded delegation ceiling also bounds the record scope of the read.
-		v, terr := s.getContact(callCtx, delegatedAuth(e), e.ContactID, e.Delegation.RecordScope)
+		res, terr := s.Tools(e).Invoke(callCtx, delegatedAuth(e), maestro.ToolCall{Name: toolContactsRead, ContactID: e.ContactID,
+			Fields: []string{"displayName"}})
 		cancel()
 		if terr != nil {
-			_ = j.Store.CompleteAttempt(ctx, ref, att, false, journeyOutcome(terr), nil, 0)
-			if errors.Is(terr, ErrContactNotFound) || errors.Is(terr, ErrActionForbidden) {
+			_ = j.Store.CompleteAttempt(ctx, ref, att, ports.AttemptOutcome{State: domain.AttemptFailed, Code: journeyOutcome(terr)})
+			if errors.Is(terr, ErrContactNotFound) || errors.Is(terr, ErrActionForbidden) || errors.Is(terr, maestro.ErrToolDenied) {
 				return s.failWith(ctx, j, ref, domain.ErrorAuthorityRevoked)
 			}
 			return StepResult{}, terr
 		}
-		facts = map[string]string{"contact.displayName": v.DisplayName}
+		facts = res.Facts
 		b, _ := json.Marshal(facts)
-		if err := j.Store.CompleteAttempt(ctx, ref, att, true, "ok", b, 0); err != nil {
+		if err := j.Store.CompleteAttempt(ctx, ref, att, ports.AttemptOutcome{State: domain.AttemptSucceeded, Code: "ok", Result: b}); err != nil {
 			return StepResult{}, err
 		}
 	}
-	// Step 2: deterministic model call, result reused when present.
+	// Step 2: model call, result reused when present (no new provider call).
 	var winner ports.Attempt
 	var content string
 	if a, err := j.Store.SucceededAttempt(ctx, ref, "model"); err != nil {
@@ -498,24 +563,64 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 		}
 		winner, content = *a, res.Text
 	} else {
-		att, err := j.Store.ReserveAttempt(ctx, ref, "model", newID(), domain.MaxOutputTokens)
+		in := maestro.ModelInput{PromptVersion: j.PromptVersion, Prompt: j.Prompt, Instruction: e.Instruction, Context: facts,
+			MaxOutputTokens: domain.MaxOutputTokens}
+		in.MaxInputUnits = maestro.InputUpperBound(in)
+		att, err := j.Store.ReserveAttempt(ctx, ref, ports.Reservation{Kind: "model", Owner: newID(), OutputUnits: domain.MaxOutputTokens,
+			InputUnits: in.MaxInputUnits})
 		if err != nil {
 			return s.afterReserve(ctx, j, ref, err)
 		}
+		if e.ModelMode == domain.ModeVertex {
+			if err := j.Store.ConfirmDispatch(ctx, ref, att); err != nil {
+				return s.afterReserve(ctx, j, ref, err)
+			}
+		}
+		if j.BeforeDispatch != nil {
+			j.BeforeDispatch(ctx, ref.ExecutionID)
+		}
+		// The call deadline is min(30 s, remaining preparation time), both
+		// persisted in the attempt deadline by the reservation.
 		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
-		res, merr := j.Model.Generate(callCtx, maestro.ModelInput{PromptVersion: j.PromptVersion, Instruction: e.Instruction,
-			Context: facts, MaxOutputTokens: domain.MaxOutputTokens})
+		started := time.Now()
+		res, merr := j.Model.Generate(callCtx, in)
 		cancel()
 		if merr == nil && !validProposal(res.Text) {
-			merr = maestro.ErrInvalidOutput
+			merr = &maestro.CallError{Outcome: maestro.OutcomeFailed, Code: "invalid_output", RequestID: res.RequestID, Usage: res.Usage}
+		}
+		o := ports.AttemptOutcome{State: domain.AttemptSucceeded, Code: "ok", RequestID: res.RequestID, Usage: res.Usage}
+		if merr != nil {
+			var code string
+			o.State, code, o.Usage, o.RequestID = maestro.Classify(merr)
+			o.Code = code
+		}
+		j.price(&o)
+		recordModelCall(ctx, e.ModelMode, o.State, time.Since(started))
+		if merr == nil {
+			b, _ := json.Marshal(map[string]string{"text": res.Text, "provider": res.Provider, "requestId": res.RequestID})
+			o.Result = b
+		}
+		cerr := j.Store.CompleteAttempt(ctx, ref, att, o)
+		if cerr != nil && !errors.Is(cerr, domain.ErrStaleAttempt) {
+			return StepResult{}, cerr
+		}
+		if overReserved(o.Usage, att, in) {
+			// The provider reported more than the conservative bound: keep
+			// the observation and stop further attempts.
+			return s.failWith(ctx, j, ref, domain.ErrorBudgetExhausted)
+		}
+		if errors.Is(cerr, domain.ErrStaleAttempt) {
+			// Fenced (deadline passed or superseded): the persisted outcome
+			// decides; a late result never publishes a proposal.
+			return s.LoadExecution(ctx, ref)
 		}
 		if merr != nil {
-			_ = j.Store.CompleteAttempt(ctx, ref, att, false, "model_error", nil, 0)
+			if e.ModelMode == domain.ModeVertex && o.State == domain.AttemptUnknown {
+				// Live uncertainty: no further call; the terminal transition
+				// blocks the permit until an attributable resolution.
+				return s.failWith(ctx, j, ref, domain.ErrorPreparationFailed)
+			}
 			return StepResult{}, merr
-		}
-		b, _ := json.Marshal(map[string]string{"text": res.Text, "provider": res.Provider, "requestId": res.RequestID})
-		if err := j.Store.CompleteAttempt(ctx, ref, att, true, "ok", b, res.Units); err != nil {
-			return StepResult{}, err
 		}
 		winner, content = att, res.Text
 	}
@@ -527,6 +632,40 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (S
 		return StepResult{}, classify(err)
 	}
 	return StepResult{State: domain.StateAwaitingApproval, Revision: p.Revision, ExpiresAt: p.ApprovalExpiresAt, DueAt: e.DueAt}, nil
+}
+
+// overReserved reports provider-reported usage above the reservation.
+func overReserved(u maestro.Usage, a ports.Attempt, in maestro.ModelInput) bool {
+	if u.Source != maestro.SourceProviderReported {
+		return false
+	}
+	out := 0
+	if u.OutputUnits != nil {
+		out += *u.OutputUnits
+	}
+	if u.ReasoningUnits != nil {
+		out += *u.ReasoningUnits
+	}
+	return (u.InputUnits != nil && *u.InputUnits > in.MaxInputUnits) || out > in.MaxOutputTokens
+}
+
+// price fills the cost of one observation from the pinned rate card:
+// not applicable in mode mock, unknown without a rate card or quantities.
+func (j Journey) price(o *ports.AttemptOutcome) {
+	switch {
+	case j.ModelMode == domain.ModeMock:
+		o.CostStatus = maestro.CostNotApplicable
+	case j.Rates == nil:
+		o.CostStatus = maestro.CostUnknown
+	default:
+		amount, status := j.Rates.Estimate(o.Usage)
+		o.CostStatus, o.RateVersion, o.Currency = status, j.Rates.Version, j.Rates.Currency
+		if status == maestro.CostEstimated {
+			o.AmountMicros = &amount
+		} else {
+			o.RateVersion, o.Currency = "", ""
+		}
+	}
 }
 
 func preparedOrTerminal(e ports.Execution) (bool, StepResult) {
@@ -544,9 +683,14 @@ func validProposal(s string) bool {
 }
 
 func (s Service) afterReserve(ctx context.Context, j Journey, ref ports.ExecutionRef, err error) (StepResult, error) {
-	if errors.Is(err, domain.ErrPreparationExhausted) || errors.Is(err, domain.ErrStaleAttempt) {
+	switch {
+	case errors.Is(err, domain.ErrPreparationExhausted), errors.Is(err, domain.ErrStaleAttempt):
 		// The bound was enforced durably; report the persisted outcome.
 		return s.LoadExecution(ctx, ref)
+	case errors.Is(err, domain.ErrAttemptUnresolved), errors.Is(err, domain.ErrLivePermit), errors.Is(err, domain.ErrDispatchFenced):
+		// A live execution with an unresolved provider attempt (or without
+		// its permit) issues no new call: fail it; the permit stays blocked.
+		return s.failWith(ctx, j, ref, domain.ErrorPreparationFailed)
 	}
 	return StepResult{}, classify(err)
 }
@@ -647,4 +791,18 @@ func (s Service) OpenExecutions(ctx context.Context, limit int) ([]ports.Recover
 		return nil, err
 	}
 	return j.Store.OpenExecutions(ctx, j.EnvironmentID, limit)
+}
+
+func (j Journey) mode() string {
+	if j.ModelMode == "" {
+		return domain.ModeMock
+	}
+	return j.ModelMode
+}
+
+func (j Journey) rateVersion() string {
+	if j.Rates == nil || j.mode() == domain.ModeMock {
+		return ""
+	}
+	return j.Rates.Version
 }

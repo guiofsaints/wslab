@@ -224,12 +224,23 @@ type Observability struct {
 	OTLPEndpointRef  string `yaml:"otlpEndpointRef"`
 }
 
-// Model records the model mode. RDV2-WS-P04 runs only the deterministic
-// mock provider locally; no live inference is configured anywhere.
+// Model records the model mode. Local, preview and staging records run only
+// the deterministic mock provider. Mode vertex (RDV2-WS-P05) is accepted
+// only on the main record, with an explicit project/location/model and
+// status `configured`: it names a profile, it does not prove access or
+// authorize inference (live execution is a later, owner-gated gate).
 type Model struct {
-	Mode     string `yaml:"mode"`
-	Status   string `yaml:"status"`
-	Provider string `yaml:"provider,omitempty"`
+	Mode     string       `yaml:"mode"`
+	Status   string       `yaml:"status"`
+	Provider string       `yaml:"provider,omitempty"`
+	Vertex   *VertexModel `yaml:"vertex,omitempty"`
+}
+
+// VertexModel is the explicit live-model profile of the main environment.
+type VertexModel struct {
+	Project  string `yaml:"project"`
+	Location string `yaml:"location"`
+	Model    string `yaml:"model"`
 }
 
 // Load reads and validates a record file.
@@ -259,6 +270,9 @@ var (
 	idPattern       = regexp.MustCompile(`^[a-z][a-z0-9-]{1,61}[a-z0-9]$`)
 	localIDPattern  = regexp.MustCompile(`^local-[a-z0-9]([a-z0-9-]{0,40}[a-z0-9])?$`)
 	stagingPattern  = regexp.MustCompile(`^stg-[0-9a-f]{12}$`)
+	vertexProject   = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
+	vertexLocation  = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
+	vertexModel     = regexp.MustCompile(`^[a-z0-9][a-z0-9.@_-]{0,63}$`)
 	shaPattern      = regexp.MustCompile(`^[0-9a-f]{40}$`)
 	repoKeyPattern  = regexp.MustCompile(`^github:[0-9]{1,20}$`)
 	refPattern      = regexp.MustCompile(`^refs/(heads|pull)/[A-Za-z0-9._/-]{1,200}$`)
@@ -316,8 +330,18 @@ func (r *Record) Validate() error {
 	r.validateLifecycle(add)
 	r.validateObservability(add)
 	switch {
+	case r.Model.Mode == "vertex":
+		v := r.Model.Vertex
+		switch {
+		case r.Kind != KindMain:
+			add("model mode vertex is allowed only on the main environment (preview, staging and local run mock)")
+		case r.Model.Status != "configured" || r.Model.Provider != "vertex-followup@1":
+			add("model mode vertex needs status configured and provider vertex-followup@1")
+		case v == nil || !vertexProject.MatchString(v.Project) || !vertexLocation.MatchString(v.Location) || !vertexModel.MatchString(v.Model):
+			add("model mode vertex needs an explicit project, regional location and model")
+		}
 	case r.Isolation.Workflow.Status == Implemented:
-		if r.Model.Mode != "mock" || r.Model.Status != "deterministic" || r.Model.Provider != "mock-followup@1" {
+		if r.Model.Mode != "mock" || r.Model.Status != "deterministic" || r.Model.Provider != "mock-followup@1" || r.Model.Vertex != nil {
 			add("model must be mode mock / status deterministic / provider mock-followup@1 with the workflow (no live inference)")
 		}
 	case r.Model.Mode != "none" || r.Model.Status != "not_executed" || r.Model.Provider != "":
@@ -617,4 +641,15 @@ func (r *Record) Runnable() error {
 		return fmt.Errorf("environment %s is a %s and cannot be started", r.ID, r.Status)
 	}
 	return nil
+}
+
+// ModelPins returns the model identity an execution pins at acceptance:
+// the mode, the versioned provider and, in mode vertex, the model id. The
+// API (which accepts) and the worker (which prepares) derive it from the
+// same record, so a mismatch is a configuration error, never a fallback.
+func (m Model) ModelPins(defaultProvider string) (mode, provider, modelID string) {
+	if m.Mode == "vertex" && m.Vertex != nil {
+		return m.Mode, m.Provider, m.Vertex.Model
+	}
+	return m.Mode, defaultProvider, ""
 }
