@@ -67,3 +67,45 @@ func TestUsageTotalCountsFailedAttempts(t *testing.T) {
 		t.Fatalf("totals: %+v", tot)
 	}
 }
+
+// P05-A21 labeled cost-per-success fixtures: failed attempts and failed
+// executions count in the numerator, zero successes is undefined, missing
+// prices stay partial/unknown and mock usage is never priced.
+func TestCostPerSuccessFixtures(t *testing.T) {
+	est := func(v int64) ports.UsageAttempt {
+		return ports.UsageAttempt{Kind: "model", CostStatus: maestro.CostEstimated, AmountMicros: micros(v), Currency: "USD"}
+	}
+	unknown := ports.UsageAttempt{Kind: "model", CostStatus: maestro.CostUnknown}
+	mock := ports.UsageAttempt{Kind: "model", CostStatus: maestro.CostNotApplicable}
+	exec := func(state string, as ...ports.UsageAttempt) UsageExecution {
+		return UsageExecution{UsageExecution: ports.UsageExecution{State: state, Attempts: as}}
+	}
+	for name, tc := range map[string]struct {
+		cohort    []UsageExecution
+		truncated bool
+		status    string
+		micros    *int64
+	}{
+		// 3 attempts (one failed) in a success + a failed execution: (100+50+30)/1.
+		"failed attempts and executions count": {[]UsageExecution{exec("succeeded", est(100), est(50)), exec("failed", est(30))}, false,
+			maestro.CostEstimated, micros(180)},
+		// (90+60)/2 successes, rounded down per success.
+		"two successes":    {[]UsageExecution{exec("succeeded", est(90)), exec("succeeded", est(61))}, false, maestro.CostEstimated, micros(75)},
+		"zero successes":   {[]UsageExecution{exec("failed", est(30)), exec("expired", est(5))}, false, CostUndefined, nil},
+		"missing price":    {[]UsageExecution{exec("succeeded", est(100), unknown)}, false, CostPartial, nil},
+		"nothing priced":   {[]UsageExecution{exec("succeeded", unknown)}, false, maestro.CostUnknown, nil},
+		"mock usage":       {[]UsageExecution{exec("succeeded", mock), exec("failed", mock)}, false, maestro.CostNotApplicable, nil},
+		"truncated cohort": {[]UsageExecution{exec("succeeded", est(100))}, true, CostPartial, nil},
+	} {
+		var tot UsageTotal
+		var all []ports.UsageAttempt
+		for _, e := range tc.cohort {
+			tot.add(e)
+			all = append(all, e.Attempts...)
+		}
+		got := costPerSuccess(costOf(all), tot.SucceededExecutions, tc.truncated)
+		if got.Status != tc.status || (got.Micros == nil) != (tc.micros == nil) || (tc.micros != nil && *got.Micros != *tc.micros) {
+			t.Errorf("%s: %+v (micros %v)", name, got, got.Micros)
+		}
+	}
+}

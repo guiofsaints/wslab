@@ -899,6 +899,28 @@ components:
           type: string
           pattern: "^[A-Z]{3}$"
           maxLength: 3
+    CostPerSuccess:
+      type: object
+      additionalProperties: false
+      required: [status]
+      description: >-
+        Cost per success of the cohort selected by the request (the execution or the creation window) for one
+        model mode: every attempt cost, failed attempts and failed executions included, divided by the succeeded
+        executions. `undefined` when nothing succeeded; `partial` or `unknown` when a cost is missing or the
+        cohort was truncated; `not_applicable` for deterministic usage.
+      properties:
+        status:
+          type: string
+          enum: [not_applicable, known, estimated, partial, unknown, undefined]
+        micros:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Rounded-down micro-units of `currency` per success; present only with `known` or `estimated`.
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+          maxLength: 3
     UsageAttempt:
       type: object
       additionalProperties: false
@@ -978,7 +1000,7 @@ components:
       additionalProperties: false
       required: [modelMode, executions, succeededExecutions, modelAttempts, toolAttempts, unknownOutcomeAttempts,
         reservedInputUnits, reservedOutputUnits, syntheticOutputUnits, reportedInputUnits, reportedOutputUnits,
-        unreportedModelAttempts, cost]
+        unreportedModelAttempts, cost, costPerSuccess]
       properties:
         modelMode:
           $ref: "#/components/schemas/ModelMode"
@@ -1020,6 +1042,8 @@ components:
           description: Model attempts whose quantities are unknown (not reported, reservation only or unknown outcome).
         cost:
           $ref: "#/components/schemas/UsageCost"
+        costPerSuccess:
+          $ref: "#/components/schemas/CostPerSuccess"
     UsageSummary:
       type: object
       additionalProperties: false

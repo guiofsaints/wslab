@@ -61,7 +61,9 @@ func usageOf(u customerservice.UsageSummary) httpgen.UsageSummary {
 			SucceededExecutions: t.SucceededExecutions, ModelAttempts: t.ModelAttempts, ToolAttempts: t.ToolAttempts,
 			UnknownOutcomeAttempts: t.UnknownOutcome, ReservedInputUnits: t.ReservedInput, ReservedOutputUnits: t.ReservedOutput,
 			SyntheticOutputUnits: t.SyntheticOutput, ReportedInputUnits: t.ReportedInput, ReportedOutputUnits: t.ReportedOutput,
-			UnreportedModelAttempts: t.UnreportedAttempts, Cost: costOf(t.Cost)})
+			UnreportedModelAttempts: t.UnreportedAttempts, Cost: costOf(t.Cost),
+			CostPerSuccess: httpgen.CostPerSuccess{Status: httpgen.CostPerSuccessStatus(t.CostPerSuccess.Status), Micros: t.CostPerSuccess.Micros,
+				Currency: optional(t.CostPerSuccess.Currency)}})
 	}
 	return out
 }

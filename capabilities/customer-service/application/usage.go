@@ -54,6 +54,38 @@ type UsageTotal struct {
 	ReservedInput, ReservedOutput, SyntheticOutput    int
 	ReportedInput, ReportedOutput, UnreportedAttempts int
 	Cost                                              UsageCost
+	CostPerSuccess                                    CostPerSuccess
+}
+
+// CostPerSuccess is the cohort cost divided by its succeeded executions;
+// Micros is set only for known or estimated cost with successes.
+type CostPerSuccess struct {
+	Status   string
+	Micros   *int64
+	Currency string
+}
+
+// CostUndefined marks a cohort without successes (no denominator).
+const CostUndefined = "undefined"
+
+// costPerSuccess divides the cohort cost, failed attempts and failed
+// executions included, by its successes. Nothing succeeded: undefined.
+// A truncated cohort is incomplete, so a known cost becomes partial.
+func costPerSuccess(c UsageCost, successes int, truncated bool) CostPerSuccess {
+	status := c.Status
+	if truncated && (status == CostKnown || status == maestro.CostEstimated) {
+		status = CostPartial
+	}
+	switch {
+	case status == maestro.CostNotApplicable:
+		return CostPerSuccess{Status: status}
+	case successes == 0:
+		return CostPerSuccess{Status: CostUndefined, Currency: c.Currency}
+	case status != CostKnown && status != maestro.CostEstimated:
+		return CostPerSuccess{Status: status, Currency: c.Currency}
+	}
+	v := *c.KnownSubtotal / int64(successes)
+	return CostPerSuccess{Status: status, Micros: &v, Currency: c.Currency}
 }
 
 // UsageSummary is the authorized usage read.
@@ -113,6 +145,7 @@ func (s Service) GetUsage(ctx context.Context, ac authz.AuthContext, f UsageFilt
 			}
 		}
 		t.Cost = costOf(all)
+		t.CostPerSuccess = costPerSuccess(t.Cost, t.SucceededExecutions, rows.Truncated)
 		out.Totals = append(out.Totals, *t)
 	}
 	return out, nil

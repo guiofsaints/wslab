@@ -414,6 +414,17 @@ export interface components {
             knownSubtotalMicros?: number;
             currency?: string;
         };
+        /** @description Cost per success of the cohort selected by the request (the execution or the creation window) for one model mode: every attempt cost, failed attempts and failed executions included, divided by the succeeded executions. `undefined` when nothing succeeded; `partial` or `unknown` when a cost is missing or the cohort was truncated; `not_applicable` for deterministic usage. */
+        CostPerSuccess: {
+            /** @enum {string} */
+            status: "not_applicable" | "known" | "estimated" | "partial" | "unknown" | "undefined";
+            /**
+             * Format: int64
+             * @description Rounded-down micro-units of `currency` per success; present only with `known` or `estimated`.
+             */
+            micros?: number;
+            currency?: string;
+        };
         UsageAttempt: {
             /** @enum {string} */
             kind: "model" | "tool";
@@ -463,6 +474,7 @@ export interface components {
             /** @description Model attempts whose quantities are unknown (not reported, reservation only or unknown outcome). */
             unreportedModelAttempts: number;
             cost: components["schemas"]["UsageCost"];
+            costPerSuccess: components["schemas"]["CostPerSuccess"];
         };
         UsageSummary: {
             environmentId: components["schemas"]["EnvironmentId"];
