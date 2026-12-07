@@ -149,6 +149,107 @@ type LivePermit struct {
 	Resolution, ResolvedBy string
 }
 
+// Dispatch is one live model attempt of an execution as recorded at its
+// final local authorization (RDV2-WS-P05-CORRECTIONS F01/F04).
+type Dispatch struct {
+	Ordinal int
+	State   string
+	// Tracked is false for attempts reserved before dispatch identities
+	// were recorded: whether they were sent is unknown.
+	Tracked bool
+	// Process is the identity of the process that confirmed the dispatch
+	// ("<host>/<pid>/<start>"), empty when the attempt was never confirmed.
+	Process     string
+	ConfirmedAt *time.Time
+	Deadline    time.Time
+	// Completion is "owner_recorded" (succeeded or failed by its owner),
+	// "late" (a response arrived after the fence) or "none".
+	Completion string
+}
+
+// Completion values of a Dispatch.
+const (
+	CompletionOwnerRecorded = "owner_recorded"
+	CompletionLate          = "late"
+	CompletionNone          = "none"
+)
+
+// Permit resolutions accepted for an uncertain permit.
+const (
+	ResolutionKnownCompletion    = "known_completion"
+	ResolutionProviderEvidence   = "provider_evidence"
+	ResolutionRetiredWithoutSend = "retired_without_send"
+)
+
+// PermitCase is the recorded state an uncertain-permit resolution is
+// decided on: the permit (nil when the execution has none), the execution
+// and its engine run, and every model attempt.
+type PermitCase struct {
+	Permit                    *LivePermit
+	TenantID, ExecutionState  string
+	SubjectID, RequestHash    string
+	WorkflowID, WorkflowRunID string
+	// Bound reports that the execution's environment is the registered
+	// live binding (a main environment of this repository).
+	Bound      bool
+	Dispatches []Dispatch
+}
+
+// RequiredResolution is the only resolution the recorded attempts allow:
+// none confirmed for dispatch, no send was ever authorized
+// (retired_without_send); every confirmed one has a recorded completion
+// (known_completion); otherwise a send may have happened without a known
+// result and only provider evidence can resolve it. An untracked attempt
+// allows none ("").
+func (c PermitCase) RequiredResolution() string {
+	confirmed, unknown := 0, 0
+	for _, d := range c.Dispatches {
+		if !d.Tracked && (d.State == "reserved" || d.State == "unknown") {
+			return ""
+		}
+		if d.Process == "" {
+			continue
+		}
+		confirmed++
+		if d.Completion == CompletionNone {
+			unknown++
+		}
+	}
+	switch {
+	case confirmed == 0:
+		return ResolutionRetiredWithoutSend
+	case unknown > 0:
+		return ResolutionProviderEvidence
+	}
+	return ResolutionKnownCompletion
+}
+
+// RetirementFact is the machine-checked state of one dispatch process:
+// Retired only when that process can no longer send (it is gone, or its
+// container was stopped or restarted after the dispatch was confirmed).
+type RetirementFact struct {
+	Process string `json:"process"`
+	Retired bool   `json:"retired"`
+	Source  string `json:"source"`
+	Detail  string `json:"detail"`
+}
+
+// PermitResolution is an operator's resolution of an uncertain permit with
+// the facts the caller verified: the closed engine run of the execution and
+// the retirement of every dispatch process. EvidenceRef is the bounded,
+// operator-supplied reference (required for provider_evidence); the store
+// records it as unverified.
+type PermitResolution struct {
+	EnvironmentID, ExecutionID string
+	Generation                 int64
+	WorkflowRunID              string
+	EngineStatus               string
+	Resolution                 string
+	Retired                    []RetirementFact
+	EvidenceRef                string
+	Note, Actor                string
+}
+
 // UsageQuery is a bounded, tenant-scoped usage read. Exactly one of
 // ExecutionID or a [From, To) window is set; AssignedTo limits the read to
 // contacts assigned to that subject (record scope "assigned").
@@ -229,7 +330,8 @@ type Followups interface {
 	ReserveAttempt(ctx context.Context, ref ExecutionRef, r Reservation) (Attempt, error)
 	// ConfirmDispatch is the final local authorization of a live model
 	// attempt immediately before transport (fenced by owner and deadline).
-	ConfirmDispatch(ctx context.Context, ref ExecutionRef, a Attempt) error
+	// process is the confirming process's identity, recorded with it.
+	ConfirmDispatch(ctx context.Context, ref ExecutionRef, a Attempt, process string) error
 	CompleteAttempt(ctx context.Context, ref ExecutionRef, a Attempt, o AttemptOutcome) error
 	PublishProposal(ctx context.Context, ref ExecutionRef, a Attempt, content string) (Proposal, error)
 	ResolveDecisionOrExpire(ctx context.Context, ref ExecutionRef) (Resolution, error)
@@ -242,9 +344,12 @@ type Followups interface {
 	// Usage reads the ledger for one execution or a bounded window.
 	Usage(ctx context.Context, q UsageQuery) (UsageRows, error)
 	// Live admission diagnostics and the manual, attributable resolution of
-	// an uncertain permit (never automatic).
+	// an uncertain permit (never automatic). ResolveLivePermit returns
+	// "released", or "already_resolved" for an identical repeat; any other
+	// refusal is a *domain.PermitRefusal and changes nothing.
 	LivePermit(ctx context.Context, env, executionID string) (*LivePermit, error)
-	ResolveLivePermit(ctx context.Context, env, executionID string, generation int64, resolution, note, actor string) error
+	LivePermitCase(ctx context.Context, env, executionID string) (PermitCase, error)
+	ResolveLivePermit(ctx context.Context, r PermitResolution) (string, error)
 
 	// Delivery-facing operations (dispatcher).
 	RecordWorkflowRun(ctx context.Context, ref ExecutionRef, workflowID, runID string) error

@@ -4,11 +4,15 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"testing"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
+	enumspb "go.temporal.io/api/enums/v1"
+
+	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
 	"github.com/guiofsaints/rdv2-lab/database/migrations"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
 )
 
 // RDV2-WS-P05-CORRECTIONS F01 (P05-A10): the stale-owner boundary
@@ -43,11 +47,23 @@ func TestStaleOwnerPreSendBoundary(t *testing.T) {
 		AND state = 'reserved'`, e1) != 1 || f.permit(t, e1) != "held" {
 		t.Fatal("the barrier must follow the durable reservation while the permit is held")
 	}
+	// The final local authorization recorded exactly this OS process.
+	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1
+		AND kind = 'model' AND dispatch_process = $2 AND dispatch_confirmed_at IS NOT NULL`, e1, a.ready.Process) != 1 {
+		t.Fatalf("dispatch identity of owner A (%s) not recorded", a.ready.Process)
+	}
+	if id, err := procid.Parse(a.ready.Process); err != nil || id.PID != a.ready.PID {
+		t.Fatalf("owner A identity %q does not name pid %d: %v", a.ready.Process, a.ready.PID, err)
+	}
 
+	resumed := false
 	noCompetition := func(step string) {
 		t.Helper()
-		if n := srv.total(); n != 0 {
-			t.Fatalf("%s: %d request(s) reached the server while owner A (pid %d) can still send", step, n, a.ready.PID)
+		if n := srv.total() - srv.sends("A"); n != 0 {
+			t.Fatalf("%s: %d competing request(s) reached the server while owner A (pid %d) can still send", step, n, a.ready.PID)
+		}
+		if !resumed && srv.sends("A") != 0 {
+			t.Fatalf("%s: owner A sent before its barrier was released", step)
 		}
 	}
 	// replacement asks B to prepare a new live execution; it must be refused
@@ -64,19 +80,19 @@ func TestStaleOwnerPreSendBoundary(t *testing.T) {
 		noCompetition(step + " (replacement)")
 		f.denied(t, e, "live_busy")
 	}
-	store := postgres.Followups{Pool: f.pool}
-	gen := func() int64 {
-		p, err := store.LivePermit(ctx, "main", e1)
-		if err != nil || p == nil {
-			t.Fatalf("permit read: %+v %v", p, err)
-		}
-		return p.Generation
-	}
+	// The operator procedure with an engine run that is already closed, so
+	// only the dispatch evidence decides.
+	eng := &fixtureEngine{}
+	f.bindRun(t, eng, e1, enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED)
 	release := func(step string) {
 		t.Helper()
-		for _, res := range []string{"known_completion", "provider_evidence", "retired_without_send"} {
-			if err := store.ResolveLivePermit(ctx, "main", e1, gen(), res, "operator attempt during "+step, "it-operator"); err == nil {
-				t.Errorf("%s: %s released the permit while owner A (pid %d) is alive at the pre-send barrier", step, res, a.ready.PID)
+		for _, res := range []string{"provider_evidence", "known_completion", "retired_without_send"} {
+			o, err := f.resolve(t, eng, e1, res, "fixture:counting-server/no-evidence")
+			if o.Outcome != "refused" || !errors.Is(err, temporaladapter.ErrRefused) {
+				t.Errorf("%s: %s was not refused while owner A (pid %d) can still send: %+v %v", step, res, a.ready.PID, o, err)
+			}
+			if f.permit(t, e1) == "uncertain" && o.Finding != "dispatch_not_retired" && o.Finding != "execution_open" {
+				t.Errorf("%s: %s refused for %q, want the live dispatch process", step, res, o.Finding)
 			}
 		}
 		if f.permit(t, e1) == "released" {
@@ -84,7 +100,6 @@ func TestStaleOwnerPreSendBoundary(t *testing.T) {
 		}
 		replacement(step)
 	}
-
 	// 2. Takeover of the same execution by another process: its reservation
 	// is refused (the attempt is unresolved), the execution fails safely and
 	// the permit becomes uncertain; no competing request.
@@ -108,12 +123,14 @@ func TestStaleOwnerPreSendBoundary(t *testing.T) {
 	if s, _ := f.state(t, e1); !domain.Terminal(s) {
 		t.Fatalf("execution not terminal: %s", s)
 	}
-	if err := store.ResolveLivePermit(ctx, "main", e1, gen()+1, "known_completion", "later generation", "it-operator"); err == nil {
-		t.Error("a later permit generation resolved the permit")
-	}
+	later, err := f.recovery(eng).ResolvePermit(ctx, temporaladapter.PermitRequest{ExecutionID: e1, Generation: f.permitGen(t, e1) + 1,
+		Resolution: "provider_evidence", EvidenceRef: "fixture:later-generation", Note: "later permit generation", Actor: "it-operator"},
+		procRetirement{})
+	refused(t, "later generation", later, err, "generation_mismatch")
 	release("terminal row and later generation")
 
 	// 4. Resume A: at most its original request is sent.
+	resumed = true
 	a.send(t, claimOp{Op: "release"})
 	ra := a.await(t, "result", "a1", time2m)
 	if ra.Err != "" || ra.State != domain.StateFailed {
@@ -127,4 +144,14 @@ func TestStaleOwnerPreSendBoundary(t *testing.T) {
 	if f.permit(t, e1) != "uncertain" {
 		t.Fatalf("the resumed owner's completion cleared the permit: %s", f.permit(t, e1))
 	}
+	// A response that did arrive is the truthful late observation; the owner
+	// is still alive, so the permit stays blocked.
+	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND attempt_kind = 'model'
+		AND observation = 'late' AND quantity_source = 'provider_reported'`, e1); n != srv.sends("A") {
+		t.Fatalf("late observations %d for %d sent request(s)", n, srv.sends("A"))
+	}
+	release("after the owner resumed")
+	t.Logf("P05-A10/F01 owner A (pid %d, process %s) held its confirmed request at the transport barrier; takeover, admission, "+
+		"premature release, deadline expiry, a dropped database session, the terminal row and a later generation produced no competing "+
+		"request and no release", a.ready.PID, a.ready.Process)
 }

@@ -8,12 +8,20 @@
 //	worker healthcheck            container healthcheck (loopback only)
 //	worker diagnose               outbox backlog and open executions vs engine state
 //	worker reconcile <execution>  scoped, idempotent projection reconciliation
+//	worker live-permit <execution>
+//	                              live permit, engine run and dispatches (read-only)
+//	worker resolve-permit -execution <id> -generation <n> -resolution <r>
+//	       -operator <name> -note <text> [-evidence-ref <ref>] < snapshot.json
+//	                              evidence-bound release of an uncertain permit;
+//	                              the Docker retirement snapshot comes on stdin
+//	                              (ops/rdv2.sh resolve-live-permit gathers it)
 package main
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"os/signal"
@@ -42,8 +50,25 @@ func main() {
 		err = withRuntime(ctx, "worker-diagnose", diagnose)
 	case len(args) == 2 && args[0] == "reconcile":
 		err = withRuntime(ctx, "worker-reconcile", func(ctx context.Context, r *runtime.Runtime) error { return reconcile(ctx, r, args[1]) })
+	case len(args) == 2 && args[0] == "live-permit":
+		err = withRuntime(ctx, "worker-live-permit", func(ctx context.Context, r *runtime.Runtime) error {
+			out, err := recovery(r).PermitCase(ctx, args[1])
+			return report(out, out.ExecutionID != "", err)
+		})
+	case len(args) > 1 && args[0] == "resolve-permit":
+		var rq temporaladapter.PermitRequest
+		if rq, err = permitRequest(args[1:]); err == nil {
+			err = withRuntime(ctx, "worker-resolve-permit", func(ctx context.Context, r *runtime.Runtime) error {
+				snap, err := runtime.ReadDockerSnapshot(os.Stdin)
+				if err != nil {
+					return err
+				}
+				out, err := recovery(r).ResolvePermit(ctx, rq, snap)
+				return report(out, out.ExecutionID != "", err)
+			})
+		}
 	default:
-		err = errors.New("usage: worker [healthcheck | diagnose | reconcile <execution-id>]")
+		err = errors.New("usage: worker [healthcheck | diagnose | reconcile <execution-id> | live-permit <execution-id> | resolve-permit <flags>]")
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "worker:", err)
@@ -115,6 +140,37 @@ func diagnose(ctx context.Context, r *runtime.Runtime) error {
 func reconcile(ctx context.Context, r *runtime.Runtime, executionID string) error {
 	out, err := recovery(r).Reconcile(ctx, executionID)
 	if out.ExecutionID != "" {
+		if perr := json.NewEncoder(os.Stdout).Encode(out); perr != nil {
+			return perr
+		}
+	}
+	return err
+}
+
+// permitRequest parses the resolve-permit flags; every one but
+// -evidence-ref is required.
+func permitRequest(args []string) (temporaladapter.PermitRequest, error) {
+	var rq temporaladapter.PermitRequest
+	fs := flag.NewFlagSet("resolve-permit", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	fs.StringVar(&rq.ExecutionID, "execution", "", "execution ID")
+	fs.Int64Var(&rq.Generation, "generation", 0, "permit generation")
+	fs.StringVar(&rq.Resolution, "resolution", "", "known_completion | provider_evidence | retired_without_send")
+	fs.StringVar(&rq.EvidenceRef, "evidence-ref", "", "bounded operator evidence reference (required for provider_evidence)")
+	fs.StringVar(&rq.Note, "note", "", "operator note, 8-240 characters")
+	fs.StringVar(&rq.Actor, "operator", "", "operator name")
+	if err := fs.Parse(args); err != nil {
+		return rq, err
+	}
+	if fs.NArg() != 0 || rq.ExecutionID == "" || rq.Generation <= 0 || rq.Resolution == "" || rq.Note == "" || rq.Actor == "" {
+		return rq, errors.New("resolve-permit needs -execution, -generation, -resolution, -note and -operator")
+	}
+	return rq, nil
+}
+
+// report prints the outcome as JSON when there is one and returns err.
+func report(out any, print bool, err error) error {
+	if print {
 		if perr := json.NewEncoder(os.Stdout).Encode(out); perr != nil {
 			return perr
 		}

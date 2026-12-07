@@ -32,6 +32,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest"
 )
 
@@ -59,6 +60,8 @@ type claimOp struct {
 	ID   string             `json:"id,omitempty"`
 	Ref  ports.ExecutionRef `json:"ref"`
 	Hold bool               `json:"hold,omitempty"`
+	// HoldConfirm stops before ConfirmDispatch: reserved, not authorized.
+	HoldConfirm bool `json:"holdConfirm,omitempty"`
 }
 
 // claimEvent is one event of the child on its stdout.
@@ -147,6 +150,25 @@ func (b *barrierTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(out)
 }
 
+// confirmGate holds ConfirmDispatch, before its transaction, while hold is
+// set: the attempt is durably reserved but not yet authorized to send.
+type confirmGate struct {
+	ports.Followups
+	hold    atomic.Bool
+	op      atomic.Value
+	release chan struct{}
+	emit    func(claimEvent)
+}
+
+func (g *confirmGate) ConfirmDispatch(ctx context.Context, ref ports.ExecutionRef, a ports.Attempt, process string) error {
+	if g.hold.Load() {
+		id, _ := g.op.Load().(string)
+		g.emit(claimEvent{Event: "confirm-barrier", ID: id})
+		<-g.release
+	}
+	return g.Followups.ConfirmDispatch(ctx, ref, a, process)
+}
+
 type staticToken struct{}
 
 func (staticToken) Token(context.Context) (*auth.Token, error) {
@@ -200,6 +222,13 @@ func TestClaimantProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	gate := &confirmGate{Followups: j.Store, release: make(chan struct{}, 1), emit: emit}
+	j.Store = gate
+	id, err := procid.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	j.DispatchProcess = id.String()
 	svc := customerservice.NewWithJourney(authz.Authority{Source: database.Memberships{Pool: pool}}, postgres.Contacts{Pool: pool}, j)
 	backend := func() int {
 		var pid int
@@ -208,7 +237,7 @@ func TestClaimantProcess(t *testing.T) {
 		}
 		return pid
 	}
-	emit(claimEvent{Event: "ready", PID: os.Getpid(), Backend: backend()})
+	emit(claimEvent{Event: "ready", PID: os.Getpid(), Process: j.DispatchProcess, Backend: backend()})
 	var wg sync.WaitGroup
 	sc := bufio.NewScanner(os.Stdin)
 	for sc.Scan() {
@@ -220,6 +249,9 @@ func TestClaimantProcess(t *testing.T) {
 		switch op.Op {
 		case "release":
 			bt.release <- struct{}{}
+			continue
+		case "release-confirm":
+			gate.release <- struct{}{}
 			continue
 		case "reset":
 			// The database dropped every session: reconnect.
@@ -239,6 +271,8 @@ func TestClaimantProcess(t *testing.T) {
 			case "prepare":
 				bt.op.Store(op.ID)
 				bt.hold.Store(op.Hold)
+				gate.op.Store(op.ID)
+				gate.hold.Store(op.HoldConfirm)
 				r, err = svc.PrepareProposal(ctx, op.Ref)
 			case "resolve":
 				r, err = svc.ResolveDecisionOrExpire(ctx, op.Ref)

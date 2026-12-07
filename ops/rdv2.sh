@@ -623,8 +623,8 @@ cmd_test_maestro() {
   prepare_runtime
   local out="${RDV2_MCP_OUT:-$ENV_DIR/maestro}"
   mkdir -p "$out"
-  go test -count=1 ./internal/platform/maestro/... ./capabilities/customer-service/... ./apps/worker/internal/runtime/
-  cmd_test_integration -run 'TestLivePermitStudyWide|TestLastSlotContention|TestToolLimitAndExcessReservation|TestUsageLedgerIntegrity|TestToolAuthorityAtPreparation|TestDecisionAuditAndRevocation|TestMaestroMigrationOnRetainedRows|TestUsageRead|TestPreparationProposalAndBudgets|TestDatabaseOutageBeforeReservation'
+  go test -count=1 ./internal/platform/maestro/... ./internal/platform/procid/ ./capabilities/customer-service/... ./apps/worker/internal/runtime/
+  cmd_test_integration -run 'TestLivePermitStudyWide|TestLastSlotContention|TestToolLimitAndExcessReservation|TestUsageLedgerIntegrity|TestToolAuthorityAtPreparation|TestDecisionAuditAndRevocation|TestMaestroMigrationOnRetainedRows|TestUsageRead|TestPreparationProposalAndBudgets|TestDatabaseOutageBeforeReservation|TestStaleOwnerPreSendBoundary|TestStaleOwnerRecovery|TestPermitRecoveryProcedure|TestDispatchMigrationOnRetainedRows|TestClaimantProcessesThroughDueAt'
   RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
   RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
   RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
@@ -652,6 +652,55 @@ cmd_reconcile_execution() {
   prepare_runtime
   [[ "${EXECUTION_ID:-}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || die "EXECUTION_ID=<uuid> is required"
   compose run --rm --no-deps worker reconcile "$EXECUTION_ID"
+}
+
+# Live permit diagnostics and the evidence-bound release of an uncertain
+# permit (RDV2-WS-P05-CORRECTIONS F04; docs/operations/runbooks.md). The
+# retirement evidence comes from this host's Docker engine: for each process
+# that confirmed a dispatch, every container whose ID starts with its host
+# name, with its state. A failed Docker query stops the procedure; it is
+# never read as an absent container.
+valid_execution_id() {
+  [[ "${EXECUTION_ID:-}" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || die "EXECUTION_ID=<uuid> is required"
+}
+
+cmd_live_permit() {
+  prepare_runtime
+  valid_execution_id
+  compose run --rm --no-deps -T worker live-permit "$EXECUTION_ID"
+}
+
+# docker_retirement_snapshot <live-permit JSON>: the worker's snapshot input.
+docker_retirement_snapshot() {
+  local hosts host all id state entries="" containers
+  hosts=$(jq -r '[.dispatches[]? | select(.process != null) | .process | split("/")[0]] | unique | .[]' <<<"$1") || return 1
+  all=$(docker ps -a --no-trunc --format '{{.ID}}') || return 1
+  for host in $hosts; do
+    containers=""
+    if [[ "$host" =~ ^[0-9a-f]{12}$ ]]; then
+      for id in $(grep "^$host" <<<"$all" || true); do
+        state=$(docker inspect --format '{{json .State}}' "$id") || return 1
+        containers+=$(jq -c --arg id "$id" '{id: $id, status: .Status, paused: .Paused, restarting: .Restarting, startedAt: .StartedAt}' \
+          <<<"$state")$'\n'
+      done
+    fi
+    entries+=$(jq -c -s --arg host "$host" '{host: $host, containers: .}' <<<"$containers")$'\n'
+  done
+  jq -c -s '{source: "docker_inspect", hosts: .}' <<<"$entries"
+}
+
+cmd_resolve_live_permit() {
+  prepare_runtime
+  valid_execution_id
+  [[ "${GENERATION:-}" =~ ^[1-9][0-9]{0,17}$ ]] || die "GENERATION=<permit generation> is required"
+  [[ -n "${RESOLUTION:-}" && -n "${OPERATOR:-}" && -n "${NOTE:-}" ]] || die "RESOLUTION, OPERATOR and NOTE are required"
+  local found snapshot
+  found=$(compose run --rm --no-deps -T worker live-permit "$EXECUTION_ID") || die "live permit read failed: $found"
+  snapshot=$(docker_retirement_snapshot "$found") || die "retirement evidence could not be gathered from Docker"
+  printf 'retirement evidence: %s\n' "$snapshot" >&2
+  local args=(-execution "$EXECUTION_ID" -generation "$GENERATION" -resolution "$RESOLUTION" -operator "$OPERATOR" -note "$NOTE")
+  [[ -n "${EVIDENCE_REF:-}" ]] && args+=(-evidence-ref "$EVIDENCE_REF")
+  compose run --rm --no-deps -T worker resolve-permit "${args[@]}" <<<"$snapshot"
 }
 
 cmd_test_e2e() {
@@ -693,6 +742,8 @@ main() {
     test-maestro) cmd_test_maestro "$@" ;;
     test-observability) cmd_test_observability "$@" ;;
     reconcile-execution) cmd_reconcile_execution ;;
+    live-permit) cmd_live_permit ;;
+    resolve-live-permit) cmd_resolve_live_permit ;;
     test-entry) cmd_test_entry ;;
     compose) prepare_runtime; compose "$@" ;; # operator passthrough for the selected environment
     *) die "unknown command: $cmd (see make help)" ;;

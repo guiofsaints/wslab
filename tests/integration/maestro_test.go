@@ -21,6 +21,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
 )
 
 // RDV2-WS-P05 bounded Maestro tests on task-owned databases: the live
@@ -70,8 +71,19 @@ func (p *fakeLive) Generate(ctx context.Context, inp maestro.ModelInput) (maestr
 func liveTune(model maestro.ModelProvider) func(*customerservice.Journey) {
 	return func(j *customerservice.Journey) {
 		j.ModelMode, j.ModelID, j.Provider, j.Model = domain.ModeVertex, "gemini-synthetic", liveProvider, model
+		j.DispatchProcess = thisProcess
 	}
 }
+
+// thisProcess is the dispatch identity of the test process itself (the
+// in-process "workers"); claimant children record their own.
+var thisProcess = func() string {
+	id, err := procid.Current()
+	if err != nil {
+		return ""
+	}
+	return id.String()
+}()
 
 // process is a second, independent capability instance (own pool) on the
 // same database: another worker process for the permit's purposes.
@@ -242,34 +254,42 @@ func TestLivePermitStudyWide(t *testing.T) {
 	if err != nil || p == nil || p.State != "uncertain" {
 		t.Fatalf("permit read: %+v %v", p, err)
 	}
-	for _, bad := range []struct {
-		gen              int64
-		resolution, note string
-		actor            string
-	}{
-		{p.Generation + 1, "provider_evidence", "checked synthetic billing export", "it-operator"},
-		{p.Generation, "guessed", "checked synthetic billing export", "it-operator"},
-		{p.Generation, "provider_evidence", "short", "it-operator"},
-		{p.Generation, "provider_evidence", "checked synthetic billing export", ""},
+	// RDV2-WS-P05-CORRECTIONS F04: malformed or unsupported resolutions are
+	// refused before any check; simulated completion is not a resolution.
+	// The positive procedure needs the dispatching process retired, which
+	// the in-process "worker" never is: see TestPermitRecoveryProcedure.
+	base := ports.PermitResolution{EnvironmentID: "main", ExecutionID: acc4.ExecutionID, Generation: p.Generation,
+		Resolution: "provider_evidence", EvidenceRef: "fixture:synthetic-billing-export", Note: "checked synthetic billing export",
+		Actor: "it-operator", EngineStatus: "WORKFLOW_EXECUTION_STATUS_COMPLETED"}
+	for finding, mutate := range map[string]func(*ports.PermitResolution){
+		"generation_mismatch":    func(r *ports.PermitResolution) { r.Generation++ },
+		"unsupported_resolution": func(r *ports.PermitResolution) { r.Resolution = "guessed" },
+		"invalid_note":           func(r *ports.PermitResolution) { r.Note = "short" },
+		"invalid_operator":       func(r *ports.PermitResolution) { r.Actor = "" },
+		"evidence_ref_required":  func(r *ports.PermitResolution) { r.EvidenceRef = "" },
+		"invalid_evidence_ref":   func(r *ports.PermitResolution) { r.EvidenceRef = "see the console, trust me" },
+		"execution_absent":       func(r *ports.PermitResolution) { r.EnvironmentID = "local-other" },
+		"workflow_run_mismatch":  func(r *ports.PermitResolution) {},
 	} {
-		if err := store.ResolveLivePermit(ctx, "main", acc4.ExecutionID, bad.gen, bad.resolution, bad.note, bad.actor); err == nil {
-			t.Fatalf("invalid resolution accepted: %+v", bad)
+		r := base
+		mutate(&r)
+		if _, err := store.ResolveLivePermit(ctx, r); customerservice.PermitFinding(err) != finding {
+			t.Fatalf("%s: got %v", finding, err)
 		}
 	}
-	if err := store.ResolveLivePermit(ctx, "main", acc4.ExecutionID, p.Generation, "simulated_completion",
-		"synthetic fake provider; no request left the test", "it-operator"); err != nil {
-		t.Fatal(err)
+	sim := base
+	sim.Resolution = "simulated_completion"
+	if _, err := store.ResolveLivePermit(ctx, sim); customerservice.PermitFinding(err) != "unsupported_resolution" {
+		t.Fatalf("simulated completion: %v", err)
 	}
-	if f.permit(t, acc4.ExecutionID) != "released" || f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events
-		WHERE execution_id = $1 AND action = 'live.permit.resolved' AND actor_kind = 'operator'`, acc4.ExecutionID) != 1 {
-		t.Fatal("resolution must release the permit with an attributable event")
-	}
-	if err := store.ResolveLivePermit(ctx, "main", acc4.ExecutionID, p.Generation, "simulated_completion",
-		"synthetic fake provider; no request left the test", "it-operator"); err == nil {
-		t.Fatal("a released permit cannot be resolved twice")
+	if f.permit(t, acc4.ExecutionID) != "uncertain" {
+		t.Fatal("a refused resolution changed the permit")
 	}
 
-	// Admission race: many executions, two processes, one winner.
+	// Admission race on a fresh study: many executions, two processes, one winner.
+	model = &fakeLive{}
+	f = newJourneyAs(t, migrations.FS, envMain, liveTune(model))
+	f.bindLive(t)
 	model.block, model.started = make(chan struct{}), make(chan struct{}, 32)
 	procC := f.process(t, model)
 	var ids []string
@@ -299,8 +319,8 @@ func TestLivePermitStudyWide(t *testing.T) {
 		AND outcome_code = 'live_busy' AND execution_id = ANY($1::uuid[])`, ids); n != 9 {
 		t.Fatalf("race losers %d", n)
 	}
-	if model.calls.Load() != 3 {
-		t.Fatalf("race: %d provider calls (want one more)", model.calls.Load())
+	if model.calls.Load() != 1 {
+		t.Fatalf("race: %d provider calls (want one)", model.calls.Load())
 	}
 }
 
@@ -464,13 +484,19 @@ func TestDecisionAuditAndRevocation(t *testing.T) {
 // through4 returns migrations 1-4 exactly as integrated.
 func through4(t *testing.T) fs.FS {
 	t.Helper()
+	return through(t, "00005")
+}
+
+// through returns the migrations named below before, exactly as integrated.
+func through(t *testing.T, before string) fs.FS {
+	t.Helper()
 	set := fstest.MapFS{}
 	entries, err := fs.ReadDir(migrations.FS, ".")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".sql") || e.Name() >= "00005" {
+		if !strings.HasSuffix(e.Name(), ".sql") || e.Name() >= before {
 			continue
 		}
 		b, err := fs.ReadFile(migrations.FS, e.Name())
@@ -495,13 +521,9 @@ func TestMaestroMigrationOnRetainedRows(t *testing.T) {
 	}
 	// Run a real execution at v5, then exercise Down/Up on it.
 	acc, _ := f.prepared(t, 1100)
-	b, err := fs.ReadFile(migrations.FS, "00005_bounded_maestro_accounting.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	down := string(b)
-	down = down[strings.Index(down, "-- +goose Down")+len("-- +goose Down"):]
-	f.superExec(t, down+`; DELETE FROM public.goose_db_version WHERE version_id = 5`)
+	// Down runs newest first: 00006 (RDV2-WS-P05-CORRECTIONS), then 00005.
+	f.superExec(t, downOf(t, "00006_dispatch_identity_and_permit_evidence.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 6`)
+	f.superExec(t, downOf(t, "00005_bounded_maestro_accounting.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 5`)
 	if res, err := f.migrateAll(t); err != nil || res.Version != expected(t) {
 		t.Fatalf("migrate down/up: %+v %v", res, err)
 	}
@@ -513,6 +535,17 @@ func TestMaestroMigrationOnRetainedRows(t *testing.T) {
 		acc.ExecutionID); n != 1 {
 		t.Fatal("re-added rows must carry the P04 budget version")
 	}
+}
+
+// downOf returns the Down section of an embedded migration.
+func downOf(t *testing.T, name string) string {
+	t.Helper()
+	b, err := fs.ReadFile(migrations.FS, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	down := string(b)
+	return down[strings.Index(down, "-- +goose Down")+len("-- +goose Down"):]
 }
 
 // P05-A18: the usage read is tenant-authorized, record-scoped, bounded and

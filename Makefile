@@ -9,7 +9,7 @@ SHELL := /usr/bin/env bash
 ENV ?=
 export ENV
 # Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
-export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN EXECUTION_ID
+export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN EXECUTION_ID GENERATION RESOLUTION OPERATOR NOTE EVIDENCE_REF
 
 RUN := ./ops/rdv2.sh
 
@@ -95,6 +95,12 @@ test-observability: ## ENV=<id>: real LGTM ingestion, dashboards, investigation,
 
 reconcile-execution: ## ENV=<id> EXECUTION_ID=<uuid>: idempotent recovery of one closed run whose application projection was not finalized (no new run, effect or budget)
 	@$(RUN) reconcile-execution
+
+live-permit: ## ENV=<id> EXECUTION_ID=<uuid>: live permit, engine run and dispatch processes of one execution (read-only)
+	@$(RUN) live-permit
+
+resolve-live-permit: ## ENV=<id> EXECUTION_ID= GENERATION= RESOLUTION= OPERATOR= NOTE= [EVIDENCE_REF=]: evidence-bound release of an uncertain live permit (no force option; see the runbook)
+	@$(RUN) resolve-live-permit
 
 test-e2e: ## ENV=<id>: real browser against the production images with TLS verification enabled
 	@$(RUN) test-e2e

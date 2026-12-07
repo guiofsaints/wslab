@@ -15,6 +15,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
 )
 
 // Followups implements ports.Followups as short, explicitly ordered
@@ -808,27 +809,37 @@ func insertUsage(ctx context.Context, tx pgx.Tx, r execRow, u usageRow) error {
 // ConfirmDispatch is the last local authorization of a live model attempt,
 // immediately before transport: the attempt is still reserved by this
 // owner, inside its deadline, and the execution still holds its permit.
-// It narrows but cannot close the window between this check and the send;
-// that window is why an unresolved attempt keeps admission blocked.
-func (f Followups) ConfirmDispatch(ctx context.Context, ref ports.ExecutionRef, a ports.Attempt) error {
+// It records the confirming process and the database instant in the same
+// transaction (written once). It narrows but cannot close the window
+// between this check and the send; that window is why an unresolved
+// attempt keeps admission blocked until that process is proven retired
+// (RDV2-WS-P05-CORRECTIONS F01).
+func (f Followups) ConfirmDispatch(ctx context.Context, ref ports.ExecutionRef, a ports.Attempt, process string) error {
+	if _, err := procid.Parse(process); err != nil {
+		return fmt.Errorf("%w: no dispatch process identity", domain.ErrDispatchFenced)
+	}
 	return f.inTx(ctx, "confirm_dispatch", func(tx pgx.Tx) error {
 		r, err := lockRef(ctx, tx, ref)
 		if err != nil {
 			return err
 		}
-		var ok bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+schema+`.attempts WHERE execution_id = $1 AND kind = $2
-			AND ordinal = $3 AND owner_token = $4 AND state = 'reserved' AND clock_timestamp() < deadline)`,
-			r.ExecutionID, a.Kind, a.Ordinal, a.Owner).Scan(&ok); err != nil {
-			return err
-		}
-		if ok && r.ModelMode == domain.ModeVertex {
-			ok, err = livePermitHeld(ctx, tx, r)
-			if err != nil {
+		held := true
+		if r.ModelMode == domain.ModeVertex {
+			if held, err = livePermitHeld(ctx, tx, r); err != nil {
 				return err
 			}
 		}
-		if !ok || r.State != domain.StateRunning {
+		if !held || r.State != domain.StateRunning {
+			return domain.ErrDispatchFenced
+		}
+		tag, err := tx.Exec(ctx, `UPDATE `+schema+`.attempts SET dispatch_process = $5, dispatch_confirmed_at = clock_timestamp()
+			WHERE execution_id = $1 AND kind = $2 AND ordinal = $3 AND owner_token = $4 AND state = 'reserved'
+			  AND dispatch_tracked AND dispatch_process IS NULL AND clock_timestamp() < deadline`,
+			r.ExecutionID, a.Kind, a.Ordinal, a.Owner, process)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != 1 {
 			return domain.ErrDispatchFenced
 		}
 		return nil

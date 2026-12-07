@@ -237,4 +237,16 @@ var (
 	ErrDispatchFenced         = errors.New("attempt is no longer authorized for dispatch")
 	ErrConflictingObservation = errors.New("conflicting usage observation")
 	ErrLivePermit             = errors.New("live permit state does not allow this operation")
+	// RDV2-WS-P05-CORRECTIONS.
+	ErrPermitRefused = errors.New("live permit resolution refused")
 )
+
+// PermitRefusal is a refused permit resolution with its bounded finding
+// (for example dispatch_not_retired); it matches ErrPermitRefused.
+type PermitRefusal struct{ Finding string }
+
+func (r *PermitRefusal) Error() string        { return ErrPermitRefused.Error() + ": " + r.Finding }
+func (r *PermitRefusal) Is(target error) bool { return target == ErrPermitRefused }
+
+// Refuse returns a PermitRefusal with the finding.
+func Refuse(finding string) error { return &PermitRefusal{Finding: finding} }

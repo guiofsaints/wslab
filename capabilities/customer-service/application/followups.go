@@ -43,6 +43,9 @@ type Journey struct {
 	// BeforeDispatch is a test-only crash/pause boundary after the final
 	// local authorization and before transport (nil in production).
 	BeforeDispatch func(ctx context.Context, executionID string)
+	// DispatchProcess is this process's identity (procid), recorded with
+	// every live dispatch it confirms; live dispatch is refused without it.
+	DispatchProcess string
 }
 
 // FollowupRequest is the application input of RequestFollowup.
@@ -590,7 +593,7 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (o
 			return s.afterReserve(ctx, j, ref, err)
 		}
 		if e.ModelMode == domain.ModeVertex {
-			if err := j.Store.ConfirmDispatch(ctx, ref, att); err != nil {
+			if err := j.Store.ConfirmDispatch(ctx, ref, att, j.DispatchProcess); err != nil {
 				return s.afterReserve(ctx, j, ref, err)
 			}
 		}
@@ -809,6 +812,28 @@ func (s Service) ExecutionForRecovery(ctx context.Context, executionID string) (
 		return ports.Recovery{}, err
 	}
 	return j.Store.FindForRecovery(ctx, j.EnvironmentID, executionID)
+}
+
+// LivePermitCase reads the live permit, engine binding and model attempts
+// of one execution of this environment (operator recovery, read-only).
+func (s Service) LivePermitCase(ctx context.Context, executionID string) (ports.PermitCase, error) {
+	j, err := s.journey()
+	if err != nil {
+		return ports.PermitCase{}, err
+	}
+	return j.Store.LivePermitCase(ctx, j.EnvironmentID, executionID)
+}
+
+// ResolveLivePermit applies an operator resolution of an uncertain permit
+// of this environment with the facts the recovery procedure verified (see
+// ports.Followups.ResolveLivePermit).
+func (s Service) ResolveLivePermit(ctx context.Context, r ports.PermitResolution) (string, error) {
+	j, err := s.journey()
+	if err != nil {
+		return "", err
+	}
+	r.EnvironmentID = j.EnvironmentID
+	return j.Store.ResolveLivePermit(ctx, r)
 }
 
 // OpenExecutions lists up to limit nonterminal executions of this

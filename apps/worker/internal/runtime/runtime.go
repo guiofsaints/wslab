@@ -31,6 +31,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/telemetry"
 )
@@ -172,6 +173,14 @@ func (r *Runtime) openDatabase(ctx context.Context) error {
 		return err
 	}
 	mode, provider, modelID := r.Env.Model.ModelPins(agent.Provider)
+	// Every live dispatch records this process (RDV2-WS-P05-CORRECTIONS F01);
+	// a live worker that cannot name itself does not start.
+	var dispatchProcess string
+	if id, err := procid.Current(); err == nil {
+		dispatchProcess = id.String()
+	} else if mode == "vertex" {
+		return fmt.Errorf("dispatch process identity: %w", err)
+	}
 	authority := authz.Authority{Source: database.Memberships{Pool: pool}}
 	r.Capability = customerservice.NewWithJourney(authority, postgres.Contacts{Pool: pool}, customerservice.Journey{
 		Store: postgres.Followups{Pool: pool, ReleaseID: r.Build.ReleaseID}, EnvironmentID: r.Env.ID,
@@ -179,8 +188,9 @@ func (r *Runtime) openDatabase(ctx context.Context) error {
 		Provider: provider, WorkflowVersion: agent.Workflow, Model: model, ModelMode: mode, ModelID: modelID,
 		Prompt: followupassistant.Prompt(),
 		// No rate card is registered: live cost stays unknown, never zero.
-		Rates:          nil,
-		BeforeDispatch: r.TestBarrier("before-dispatch"),
+		Rates:           nil,
+		BeforeDispatch:  r.TestBarrier("before-dispatch"),
+		DispatchProcess: dispatchProcess,
 	})
 	return nil
 }

@@ -8,6 +8,7 @@ package customerservice
 
 import (
 	"context"
+	"errors"
 
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application"
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
@@ -54,6 +55,11 @@ type (
 	Execution = ports.Execution
 	// Recovery is an execution with its start command's delivery status.
 	Recovery = ports.Recovery
+	// Live permit recovery (RDV2-WS-P05-CORRECTIONS).
+	PermitCase       = ports.PermitCase
+	Dispatch         = ports.Dispatch
+	PermitResolution = ports.PermitResolution
+	RetirementFact   = ports.RetirementFact
 	// Journey configures the follow-up operations.
 	Journey = application.Journey
 	// StartPayload and DecisionPayload are the outbox payloads (version 1).
@@ -72,6 +78,8 @@ type Worker interface {
 	RecordWorkflowRun(ctx context.Context, ref ExecutionRef, workflowID, runID string) error
 	ExecutionForRecovery(ctx context.Context, executionID string) (Recovery, error)
 	OpenExecutions(ctx context.Context, limit int) ([]Recovery, error)
+	LivePermitCase(ctx context.Context, executionID string) (PermitCase, error)
+	ResolveLivePermit(ctx context.Context, r PermitResolution) (string, error)
 }
 
 // Step outcomes and states shared with the workflow adapter.
@@ -115,7 +123,18 @@ var (
 	ErrDueAtOutOfRange         = application.ErrDueAtOutOfRange
 	ErrApprovalClient          = application.ErrApprovalClient
 	ErrNonRetryable            = application.ErrNonRetryable
+	// ErrPermitRefused matches every refused permit resolution.
+	ErrPermitRefused = domain.ErrPermitRefused
 )
+
+// PermitFinding is the bounded finding of a refused permit resolution, or "".
+func PermitFinding(err error) string {
+	var r *domain.PermitRefusal
+	if errors.As(err, &r) {
+		return r.Finding
+	}
+	return ""
+}
 
 // New wires the contact-only service with its outbound ports (manual composition).
 func New(authority ports.Authority, contacts ports.Contacts) Service {
