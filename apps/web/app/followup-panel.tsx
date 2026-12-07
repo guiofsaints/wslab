@@ -5,6 +5,7 @@ import { Badge } from "@rdv2/ui/badge";
 import { Button } from "@rdv2/ui/button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SessionEndedError, currentEpoch, protectedApi, rejectedByApi } from "./auth/session";
+import { UsageSection } from "./usage-section";
 
 // RDV2-WS-P04 reference journey: request a synthetic follow-up proposal or
 // open an existing execution by its ID (for example one requested through
@@ -328,6 +329,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
                 </>
               )}
             </dl>
+            <UsageSection tenant={tenant} executionId={view.executionId} state={view.state} />
             {view.allowedActions.length > 0 && (
               <div className="flex gap-2">
                 {view.allowedActions.includes("approve") && (

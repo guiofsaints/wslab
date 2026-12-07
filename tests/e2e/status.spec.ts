@@ -80,7 +80,7 @@ test("status page shows environment and release identity over trusted HTTPS", as
   await expect(page.getByTestId("source")).toContainText(build("RDV2_SOURCE_STATE"));
   const revision = build("RDV2_SOURCE_REVISION");
   if (revision) await expect(page.getByTestId("source")).toContainText(revision);
-  await expect(page.getByTestId("contract-version")).toHaveText("0.3.0");
+  await expect(page.getByTestId("contract-version")).toHaveText("0.4.0");
 
   // The browser itself called the Go API through the entry (same origin).
   const version = apiCalls.find((c) => c.url === "/version");

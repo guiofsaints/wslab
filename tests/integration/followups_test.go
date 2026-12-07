@@ -39,7 +39,7 @@ const (
 )
 
 var journeyBound = []string{authz.ActionContactsRead, authz.ActionContactsReadSensitive, authz.ActionFollowupsRequest,
-	authz.ActionExecutionsRead, authz.ActionFollowupsApprove}
+	authz.ActionExecutionsRead, authz.ActionFollowupsApprove, authz.ActionUsageRead}
 
 type journeyFx struct {
 	pg        pgtest.Env
@@ -84,6 +84,17 @@ func newJourneyAs(t *testing.T, set fs.FS, owner database.Identity, tune func(*c
 	} {
 		if _, err := admin.Exec(ctx, q); err != nil {
 			t.Fatalf("journey fixture: %v", err)
+		}
+	}
+	// usage:read exists from 00005 on; older migration sets lack it.
+	var v5 bool
+	if err := admin.QueryRow(ctx, `SELECT to_regclass('rdv2_customer_service.usage_events') IS NOT NULL`).Scan(&v5); err != nil {
+		t.Fatal(err)
+	}
+	if v5 {
+		if _, err := admin.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions VALUES
+			('`+itTenantA+`', '`+itOpA+`', 'usage:read'), ('`+itTenantB+`', '`+itOpB+`', 'usage:read')`); err != nil {
+			t.Fatalf("usage fixture: %v", err)
 		}
 	}
 	def, err := followupassistant.Load()

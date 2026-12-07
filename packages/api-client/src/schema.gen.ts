@@ -225,6 +225,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the bounded study usage of the selected tenant
+         * @description Requires `usage:read` in the selected membership. Reads the durable
+         *     usage ledger of this environment and tenant, limited to executions
+         *     whose contact the caller may see under the current record policy
+         *     (`assigned` scope: own contacts only). Exactly one selector is
+         *     given: `executionId`, or a `[from, to)` window of execution creation
+         *     times no longer than 31 days. At most `limit` executions (default
+         *     50, maximum 200) are returned in creation order; `truncated` reports
+         *     that more exist. Deterministic and live usage are never added
+         *     together; cost is `not_applicable` (mock), `known`, `estimated`,
+         *     `partial` (a known subtotal plus unknown parts) or `unknown`. An
+         *     absent or foreign execution is `404 execution_not_found`.
+         */
+        get: operations["getUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -291,7 +321,7 @@ export interface components {
         };
         Uuid: string;
         /** @enum {string} */
-        Action: "contacts:read" | "contacts:read-sensitive" | "executions:read" | "followups:approve" | "followups:request";
+        Action: "contacts:read" | "contacts:read-sensitive" | "executions:read" | "followups:approve" | "followups:request" | "usage:read";
         AuthConfig: {
             environmentId: components["schemas"]["EnvironmentId"];
             /** @description Public Keycloak base URL, for example `https://localhost:8443/auth`. */
@@ -366,12 +396,87 @@ export interface components {
             /** Format: date-time */
             decidedAt: string;
         };
+        /**
+         * @description `mock`: deterministic provider, synthetic units, no inference; `vertex`: live Vertex AI profile (main only).
+         * @enum {string}
+         */
+        ModelMode: "mock" | "vertex";
+        /** @enum {string} */
+        CostStatus: "not_applicable" | "known" | "estimated" | "partial" | "unknown";
+        /** @enum {string} */
+        QuantitySource: "reserved_only" | "synthetic" | "provider_reported" | "not_reported" | "not_applicable";
+        UsageCost: {
+            status: components["schemas"]["CostStatus"];
+            /**
+             * Format: int64
+             * @description Sum of the known or estimated amounts in micro-units of `currency`; with `partial` it is not the complete cost.
+             */
+            knownSubtotalMicros?: number;
+            currency?: string;
+        };
+        UsageAttempt: {
+            /** @enum {string} */
+            kind: "model" | "tool";
+            ordinal: number;
+            /**
+             * @description `reserved`: no completion recorded yet; `unknown`: the request may have been processed.
+             * @enum {string}
+             */
+            outcome: "reserved" | "succeeded" | "failed" | "unknown";
+            quantitySource: components["schemas"]["QuantitySource"];
+            reservedInputUnits: number;
+            reservedOutputUnits: number;
+            /** @description Observed input units; omitted when unknown. */
+            inputUnits?: number;
+            /** @description Observed output units; omitted when unknown. */
+            outputUnits?: number;
+            reasoningUnits?: number;
+            costStatus: components["schemas"]["CostStatus"];
+            /** Format: int64 */
+            amountMicros?: number;
+            currency?: string;
+            rateVersion?: string;
+        };
+        UsageExecution: {
+            executionId: components["schemas"]["Uuid"];
+            state: components["schemas"]["ExecutionState"];
+            modelMode: components["schemas"]["ModelMode"];
+            provider: string;
+            modelId?: string;
+            attempts: components["schemas"]["UsageAttempt"][];
+            cost: components["schemas"]["UsageCost"];
+        };
+        UsageTotal: {
+            modelMode: components["schemas"]["ModelMode"];
+            executions: number;
+            /** @description Denominator of cost per success; zero means undefined, never zero cost. */
+            succeededExecutions: number;
+            modelAttempts: number;
+            toolAttempts: number;
+            unknownOutcomeAttempts: number;
+            reservedInputUnits: number;
+            reservedOutputUnits: number;
+            syntheticOutputUnits: number;
+            /** @description Provider-reported input units of the attempts that reported them. */
+            reportedInputUnits: number;
+            reportedOutputUnits: number;
+            /** @description Model attempts whose quantities are unknown (not reported, reservation only or unknown outcome). */
+            unreportedModelAttempts: number;
+            cost: components["schemas"]["UsageCost"];
+        };
+        UsageSummary: {
+            environmentId: components["schemas"]["EnvironmentId"];
+            tenantId: components["schemas"]["Uuid"];
+            truncated: boolean;
+            executions: components["schemas"]["UsageExecution"][];
+            /** @description One total per model mode present; mock and live usage are never summed. */
+            totals: components["schemas"]["UsageTotal"][];
+        };
         AgentInfo: {
             /** @description Versioned agent definition captured at acceptance, for example `followup-assistant@1`. */
             definition: string;
-            /** @enum {string} */
-            modelMode: "mock";
-            /** @description Versioned deterministic provider, for example `mock-followup@1`. */
+            modelMode: components["schemas"]["ModelMode"];
+            /** @description Versioned provider, for example `mock-followup@1` (deterministic) or `vertex-followup@1` (live profile). */
             provider: string;
         };
         ExecutionView: {
@@ -794,6 +899,41 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["ExecutionNotFound"];
             409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getUsage: {
+        parameters: {
+            query?: {
+                executionId?: components["schemas"]["Uuid"];
+                from?: string;
+                to?: string;
+                limit?: number;
+            };
+            header?: {
+                /** @description Optional selector among the caller's own active memberships. Never grants authority. */
+                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bounded usage summary. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ExecutionNotFound"];
             503: components["responses"]["ServiceUnavailable"];
             default: components["responses"]["Problem"];
         };

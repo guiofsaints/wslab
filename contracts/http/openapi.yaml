@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: RDV2 HTTP API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Canonical HTTP contract for the RDV2 foundation. P01 published the
     operational endpoints; RDV2-WS-P02 adds the public identity
@@ -11,6 +11,12 @@ info:
     (`POST /api/v1/followups`), the execution projection
     (`GET /api/v1/executions/{executionId}`) and the human decision on the
     exact immutable proposal (`POST /api/v1/executions/{executionId}/decision`).
+    RDV2-WS-P05 adds the bounded, tenant-authorized usage read
+    (`GET /api/v1/usage`, action `usage:read`) and the `vertex` model mode
+    label. The usage read separates deterministic (`mock`) and live
+    (`vertex`) usage, reserved, synthetic and provider-reported quantities,
+    and known, estimated and unknown cost; an absent value is unknown, never
+    zero. No live inference was executed in this study increment.
     Only implemented operations are published here.
 
     Commands (P04): both POST operations are idempotent under the scoped key
@@ -381,6 +387,76 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/usage:
+    get:
+      operationId: getUsage
+      summary: Read the bounded study usage of the selected tenant
+      description: |
+        Requires `usage:read` in the selected membership. Reads the durable
+        usage ledger of this environment and tenant, limited to executions
+        whose contact the caller may see under the current record policy
+        (`assigned` scope: own contacts only). Exactly one selector is
+        given: `executionId`, or a `[from, to)` window of execution creation
+        times no longer than 31 days. At most `limit` executions (default
+        50, maximum 200) are returned in creation order; `truncated` reports
+        that more exist. Deterministic and live usage are never added
+        together; cost is `not_applicable` (mock), `known`, `estimated`,
+        `partial` (a known subtotal plus unknown parts) or `unknown`. An
+        absent or foreign execution is `404 execution_not_found`.
+      tags: [usage]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: executionId
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Uuid"
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            maxLength: 40
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            maxLength: 40
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - $ref: "#/components/parameters/TenantSelector"
+      responses:
+        "200":
+          description: The bounded usage summary.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ExecutionNotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -637,7 +713,7 @@ components:
       maxLength: 36
     Action:
       type: string
-      enum: [contacts:read, contacts:read-sensitive, executions:read, followups:approve, followups:request]
+      enum: [contacts:read, contacts:read-sensitive, executions:read, followups:approve, followups:request, usage:read]
     AuthConfig:
       type: object
       additionalProperties: false
@@ -797,6 +873,175 @@ components:
           type: string
           format: date-time
           maxLength: 40
+    ModelMode:
+      type: string
+      enum: [mock, vertex]
+      description: "`mock`: deterministic provider, synthetic units, no inference; `vertex`: live Vertex AI profile (main only)."
+    CostStatus:
+      type: string
+      enum: [not_applicable, known, estimated, partial, unknown]
+    QuantitySource:
+      type: string
+      enum: [reserved_only, synthetic, provider_reported, not_reported, not_applicable]
+    UsageCost:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/CostStatus"
+        knownSubtotalMicros:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Sum of the known or estimated amounts in micro-units of `currency`; with `partial` it is not the complete cost.
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+          maxLength: 3
+    UsageAttempt:
+      type: object
+      additionalProperties: false
+      required: [kind, ordinal, outcome, quantitySource, reservedInputUnits, reservedOutputUnits, costStatus]
+      properties:
+        kind:
+          type: string
+          enum: [model, tool]
+        ordinal:
+          type: integer
+          minimum: 1
+          maximum: 3
+        outcome:
+          type: string
+          enum: [reserved, succeeded, failed, unknown]
+          description: "`reserved`: no completion recorded yet; `unknown`: the request may have been processed."
+        quantitySource:
+          $ref: "#/components/schemas/QuantitySource"
+        reservedInputUnits:
+          type: integer
+          minimum: 0
+          maximum: 18432
+        reservedOutputUnits:
+          type: integer
+          minimum: 0
+          maximum: 512
+        inputUnits:
+          type: integer
+          minimum: 0
+          description: Observed input units; omitted when unknown.
+        outputUnits:
+          type: integer
+          minimum: 0
+          description: Observed output units; omitted when unknown.
+        reasoningUnits:
+          type: integer
+          minimum: 0
+        costStatus:
+          $ref: "#/components/schemas/CostStatus"
+        amountMicros:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+          maxLength: 3
+        rateVersion:
+          type: string
+          maxLength: 64
+    UsageExecution:
+      type: object
+      additionalProperties: false
+      required: [executionId, state, modelMode, provider, attempts, cost]
+      properties:
+        executionId:
+          $ref: "#/components/schemas/Uuid"
+        state:
+          $ref: "#/components/schemas/ExecutionState"
+        modelMode:
+          $ref: "#/components/schemas/ModelMode"
+        provider:
+          type: string
+          maxLength: 64
+        modelId:
+          type: string
+          maxLength: 64
+        attempts:
+          type: array
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/UsageAttempt"
+        cost:
+          $ref: "#/components/schemas/UsageCost"
+    UsageTotal:
+      type: object
+      additionalProperties: false
+      required: [modelMode, executions, succeededExecutions, modelAttempts, toolAttempts, unknownOutcomeAttempts,
+        reservedInputUnits, reservedOutputUnits, syntheticOutputUnits, reportedInputUnits, reportedOutputUnits,
+        unreportedModelAttempts, cost]
+      properties:
+        modelMode:
+          $ref: "#/components/schemas/ModelMode"
+        executions:
+          type: integer
+          minimum: 0
+        succeededExecutions:
+          type: integer
+          minimum: 0
+          description: Denominator of cost per success; zero means undefined, never zero cost.
+        modelAttempts:
+          type: integer
+          minimum: 0
+        toolAttempts:
+          type: integer
+          minimum: 0
+        unknownOutcomeAttempts:
+          type: integer
+          minimum: 0
+        reservedInputUnits:
+          type: integer
+          minimum: 0
+        reservedOutputUnits:
+          type: integer
+          minimum: 0
+        syntheticOutputUnits:
+          type: integer
+          minimum: 0
+        reportedInputUnits:
+          type: integer
+          minimum: 0
+          description: Provider-reported input units of the attempts that reported them.
+        reportedOutputUnits:
+          type: integer
+          minimum: 0
+        unreportedModelAttempts:
+          type: integer
+          minimum: 0
+          description: Model attempts whose quantities are unknown (not reported, reservation only or unknown outcome).
+        cost:
+          $ref: "#/components/schemas/UsageCost"
+    UsageSummary:
+      type: object
+      additionalProperties: false
+      required: [environmentId, tenantId, truncated, executions, totals]
+      properties:
+        environmentId:
+          $ref: "#/components/schemas/EnvironmentId"
+        tenantId:
+          $ref: "#/components/schemas/Uuid"
+        truncated:
+          type: boolean
+        executions:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/UsageExecution"
+        totals:
+          type: array
+          maxItems: 2
+          description: One total per model mode present; mock and live usage are never summed.
+          items:
+            $ref: "#/components/schemas/UsageTotal"
     AgentInfo:
       type: object
       additionalProperties: false
@@ -807,11 +1052,10 @@ components:
           description: Versioned agent definition captured at acceptance, for example `followup-assistant@1`.
           maxLength: 64
         modelMode:
-          type: string
-          enum: [mock]
+          $ref: "#/components/schemas/ModelMode"
         provider:
           type: string
-          description: Versioned deterministic provider, for example `mock-followup@1`.
+          description: Versioned provider, for example `mock-followup@1` (deterministic) or `vertex-followup@1` (live profile).
           maxLength: 64
     ExecutionView:
       type: object

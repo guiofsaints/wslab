@@ -206,7 +206,7 @@ func run() error {
 			// The browser client's action ceiling; tenant grants are
 			// intersected with this bound on every call.
 			UpperBounds: map[string][]string{id.BrowserClientID: {authz.ActionContactsRead, authz.ActionContactsReadSensitive,
-				authz.ActionFollowupsRequest, authz.ActionExecutionsRead, authz.ActionFollowupsApprove}},
+				authz.ActionFollowupsRequest, authz.ActionExecutionsRead, authz.ActionFollowupsApprove, authz.ActionUsageRead}},
 			Logger: logger,
 		},
 		Version: httpgen.VersionInfo{

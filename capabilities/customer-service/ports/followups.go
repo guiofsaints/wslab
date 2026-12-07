@@ -162,20 +162,26 @@ type UsageQuery struct {
 
 // UsageAttempt is the latest knowledge of one logical attempt.
 type UsageAttempt struct {
-	ExecutionID, ExecutionState string
-	Kind, ModelMode, Outcome    string
-	QuantitySource              string
-	ReservedInput, ReservedOut  int
-	Input, Output, Reasoning    *int
-	CostStatus, Currency        string
-	RateVersion                 string
-	AmountMicros                *int64
+	Kind                       string
+	Ordinal                    int
+	Outcome, QuantitySource    string
+	ReservedInput, ReservedOut int
+	Input, Output, Reasoning   *int
+	CostStatus, Currency       string
+	RateVersion                string
+	AmountMicros               *int64
 }
 
-// UsageRows is the bounded result of a usage read.
+// UsageExecution is one execution of a usage read with its attempts.
+type UsageExecution struct {
+	ExecutionID, State           string
+	ModelMode, Provider, ModelID string
+	Attempts                     []UsageAttempt
+}
+
+// UsageRows is the bounded result of a usage read, in creation order.
 type UsageRows struct {
-	Attempts   []UsageAttempt
-	Executions map[string]string // execution ID -> state
+	Executions []UsageExecution
 	Truncated  bool
 }
 

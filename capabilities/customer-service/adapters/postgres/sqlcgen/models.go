@@ -51,6 +51,8 @@ type Rdv2CustomerServiceAttempt struct {
 	OutcomeCode          pgtype.Text
 	Result               []byte
 	SyntheticUnits       pgtype.Int4
+	ReservedInputUnits   int32
+	ProviderRequestID    pgtype.Text
 }
 
 type Rdv2CustomerServiceCommand struct {
@@ -118,6 +120,12 @@ type Rdv2CustomerServiceExecution struct {
 	OutputTokensReserved int32
 	CreatedAt            pgtype.Timestamptz
 	UpdatedAt            pgtype.Timestamptz
+	ModelID              pgtype.Text
+	BudgetVersion        string
+	PromptVersion        pgtype.Text
+	ToolAllowlist        []string
+	RateVersion          pgtype.Text
+	InputUnitsReserved   int32
 }
 
 type Rdv2CustomerServiceExecutionEvent struct {
@@ -135,6 +143,8 @@ type Rdv2CustomerServiceExecutionEvent struct {
 	ProposalRevision pgtype.Int4
 	OutcomeCode      pgtype.Text
 	OccurredAt       pgtype.Timestamptz
+	ReleaseID        pgtype.Text
+	AgentDefinition  pgtype.Text
 }
 
 type Rdv2CustomerServiceFollowup struct {
@@ -147,6 +157,20 @@ type Rdv2CustomerServiceFollowup struct {
 	ContentHash      string
 	DecisionID       pgtype.UUID
 	CreatedAt        pgtype.Timestamptz
+}
+
+type Rdv2CustomerServiceLivePermit struct {
+	Generation     int64
+	EnvironmentID  string
+	TenantID       pgtype.UUID
+	ExecutionID    pgtype.UUID
+	State          string
+	AcquiredAt     pgtype.Timestamptz
+	BlockedAt      pgtype.Timestamptz
+	ReleasedAt     pgtype.Timestamptz
+	Resolution     pgtype.Text
+	ResolutionNote pgtype.Text
+	ResolvedBy     pgtype.Text
 }
 
 type Rdv2CustomerServiceProposal struct {
@@ -163,6 +187,37 @@ type Rdv2CustomerServiceProposal struct {
 	ApprovalExpiresAt pgtype.Timestamptz
 }
 
+type Rdv2CustomerServiceUsageEvent struct {
+	UsageEventID        pgtype.UUID
+	EnvironmentID       string
+	TenantID            pgtype.UUID
+	ExecutionID         pgtype.UUID
+	AttemptKind         string
+	AttemptOrdinal      int32
+	Observation         string
+	Origin              string
+	Outcome             string
+	ModelMode           string
+	Provider            string
+	ModelID             pgtype.Text
+	BudgetVersion       string
+	Tool                pgtype.Text
+	ProviderRequestID   pgtype.Text
+	QuantitySource      string
+	ReservedInputUnits  int32
+	ReservedOutputUnits int32
+	InputUnits          pgtype.Int4
+	OutputUnits         pgtype.Int4
+	ReasoningUnits      pgtype.Int4
+	CachedInputUnits    pgtype.Int4
+	RateVersion         pgtype.Text
+	Currency            pgtype.Text
+	AmountMicros        pgtype.Int8
+	CostStatus          string
+	Note                pgtype.Text
+	RecordedAt          pgtype.Timestamptz
+}
+
 // Singleton, immutable ownership record. Written once by the serialized migration runner.
 type Rdv2FoundationEnvironmentOwnership struct {
 	Singleton            bool
@@ -172,6 +227,14 @@ type Rdv2FoundationEnvironmentOwnership struct {
 	CreatedByEvent       string
 	InitializedByRelease string
 	CreatedAt            pgtype.Timestamptz
+}
+
+type Rdv2FoundationLiveBinding struct {
+	Singleton         bool
+	RepositoryKey     string
+	LiveEnvironmentID string
+	RegisteredBy      string
+	RegisteredAt      pgtype.Timestamptz
 }
 
 type Rdv2TenancyMembership struct {

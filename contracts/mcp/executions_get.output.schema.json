@@ -130,12 +130,12 @@
         },
         "modelMode": {
           "type": "string",
-          "enum": ["mock"]
+          "enum": ["mock", "vertex"]
         },
         "provider": {
           "type": "string",
           "maxLength": 64,
-          "description": "Versioned deterministic provider, for example `mock-followup@1`."
+          "description": "Versioned provider, for example `mock-followup@1` (deterministic) or `vertex-followup@1` (live profile)."
         }
       },
       "required": ["definition", "modelMode", "provider"],

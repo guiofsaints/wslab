@@ -213,6 +213,15 @@ func TestLivePermitStudyWide(t *testing.T) {
 	if model.calls.Load() != 2 {
 		t.Fatalf("unknown outcome must not be retried: %d calls", model.calls.Load())
 	}
+	// The usage read keeps the unknown outcome unknown (never zero).
+	u, err := f.svc.GetUsage(ctx, web(itOpA), customerservice.UsageFilter{ExecutionID: acc4.ExecutionID})
+	if err != nil || len(u.Totals) != 1 {
+		t.Fatalf("live usage: %+v %v", u, err)
+	}
+	if tot := u.Totals[0]; tot.ModelMode != domain.ModeVertex || tot.UnknownOutcome != 1 || tot.UnreportedAttempts != 1 ||
+		tot.Cost.Status != "unknown" || tot.Cost.KnownSubtotal != nil || tot.SucceededExecutions != 0 {
+		t.Fatalf("live unknown usage: %+v", tot)
+	}
 	model.unknown.Store(false)
 	acc5 := f.request(t, web(itOpA), 606, "blocked by uncertainty", past())
 	if _, err := procB.PrepareProposal(ctx, f.ref(t, acc5.ExecutionID)); err != nil {
@@ -503,5 +512,75 @@ func TestMaestroMigrationOnRetainedRows(t *testing.T) {
 	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.executions WHERE execution_id = $1 AND budget_version = 'followup-budget@1'`,
 		acc.ExecutionID); n != 1 {
 		t.Fatal("re-added rows must carry the P04 budget version")
+	}
+}
+
+// P05-A18: the usage read is tenant-authorized, record-scoped, bounded and
+// truthful about synthetic, reserved and unknown values.
+func TestUsageRead(t *testing.T) {
+	f := newJourney(t)
+	ctx := context.Background()
+	acc, _ := f.prepared(t, 1200)
+	pending := f.request(t, web(itOpA), 1202, "accepted, not prepared", past())
+	now := time.Now()
+	from, to := now.Add(-time.Hour), now.Add(time.Hour)
+
+	u, err := f.svc.GetUsage(ctx, web(itOpA), customerservice.UsageFilter{From: &from, To: &to})
+	if err != nil || len(u.Executions) != 2 || len(u.Totals) != 1 || u.Truncated || u.TenantID != itTenantA {
+		t.Fatalf("operator window: %+v %v", u, err)
+	}
+	tot := u.Totals[0]
+	if tot.ModelMode != domain.ModeMock || tot.Executions != 2 || tot.ModelAttempts != 1 || tot.ToolAttempts != 1 ||
+		tot.SyntheticOutput < 1 || tot.ReportedInput != 0 || tot.Cost.Status != "not_applicable" || tot.Cost.KnownSubtotal != nil ||
+		tot.ReservedOutput != 512 || tot.ReservedInput < 256 {
+		t.Fatalf("mock totals: %+v", tot)
+	}
+	for _, e := range u.Executions {
+		if e.ExecutionID == pending.ExecutionID && len(e.Attempts) != 0 {
+			t.Fatalf("an unprepared execution has no attempts: %+v", e)
+		}
+	}
+	if u, err := f.svc.GetUsage(ctx, web(itOpA), customerservice.UsageFilter{From: &from, To: &to, Limit: 1}); err != nil ||
+		len(u.Executions) != 1 || !u.Truncated || u.Executions[0].ExecutionID != acc.ExecutionID {
+		t.Fatalf("bounded read: %+v %v", u, err)
+	}
+	// Invalid filters.
+	long := from.Add(-32 * 24 * time.Hour)
+	for _, bad := range []customerservice.UsageFilter{
+		{},
+		{ExecutionID: acc.ExecutionID, From: &from, To: &to},
+		{From: &from},
+		{From: &to, To: &from},
+		{From: &long, To: &to},
+		{ExecutionID: "not-a-uuid"},
+		{ExecutionID: acc.ExecutionID, Limit: 201},
+	} {
+		if _, err := f.svc.GetUsage(ctx, web(itOpA), bad); !errors.Is(err, customerservice.ErrInvalidInput) {
+			t.Fatalf("filter %+v: %v", bad, err)
+		}
+	}
+	// Viewer without the action; then with it, but only assigned contacts.
+	if _, err := f.svc.GetUsage(ctx, web(itViewerA), customerservice.UsageFilter{ExecutionID: acc.ExecutionID}); !errors.Is(err, customerservice.ErrActionForbidden) {
+		t.Fatalf("viewer without usage:read: %v", err)
+	}
+	if _, err := f.admin.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions VALUES ($1, $2, 'usage:read')`, itTenantA, itViewerA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.GetUsage(ctx, web(itViewerA), customerservice.UsageFilter{ExecutionID: acc.ExecutionID}); !errors.Is(err, customerservice.ErrExecutionNotFound) {
+		t.Fatalf("viewer on an unassigned contact: %v", err)
+	}
+	if u, err := f.svc.GetUsage(ctx, web(itViewerA), customerservice.UsageFilter{From: &from, To: &to}); err != nil || len(u.Executions) != 0 || len(u.Totals) != 0 {
+		t.Fatalf("viewer window: %+v %v", u, err)
+	}
+	// Foreign tenant with the action: nothing of tenant A.
+	if _, err := f.svc.GetUsage(ctx, web(itOpB), customerservice.UsageFilter{ExecutionID: acc.ExecutionID}); !errors.Is(err, customerservice.ErrExecutionNotFound) {
+		t.Fatalf("foreign tenant: %v", err)
+	}
+	// Revocation applies to the next read.
+	if _, err := f.admin.Exec(ctx, `DELETE FROM rdv2_tenancy.membership_actions WHERE subject_id = $1 AND action = 'usage:read'`, itOpA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.GetUsage(ctx, web(itOpA), customerservice.UsageFilter{ExecutionID: acc.ExecutionID}); !errors.Is(err, customerservice.ErrActionForbidden) {
+		t.Fatalf("revoked operator: %v", err)
 	}
 }

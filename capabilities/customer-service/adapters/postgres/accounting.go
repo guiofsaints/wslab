@@ -33,7 +33,7 @@ func (f Followups) RecordDenial(ctx context.Context, env, tenantID, executionID,
 // `reserved` one. Unknown values stay NULL.
 const usageAttempts = `
 WITH scoped AS (
-	SELECT e.execution_id, e.state FROM ` + schema + `.executions e
+	SELECT e.execution_id, e.state, e.model_mode, e.provider, e.model_id, e.created_at FROM ` + schema + `.executions e
 	JOIN ` + schema + `.contacts c ON c.tenant_id = e.tenant_id AND c.contact_id = e.contact_id
 	WHERE e.environment_id = $1 AND e.tenant_id = $2
 	  AND ($3::uuid IS NULL OR e.execution_id = $3::uuid)
@@ -47,7 +47,8 @@ WITH scoped AS (
 	ORDER BY u.execution_id, u.attempt_kind, u.attempt_ordinal,
 	  CASE u.observation WHEN 'reconciled' THEN 1 WHEN 'late' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END
 )
-SELECT s.execution_id::text, s.state, coalesce(l.attempt_kind, ''), coalesce(l.model_mode, ''), coalesce(l.outcome, ''),
+SELECT s.execution_id::text, s.state, s.model_mode, s.provider, coalesce(s.model_id, ''), coalesce(l.attempt_kind, ''),
+	coalesce(l.attempt_ordinal, 0), coalesce(l.outcome, ''),
 	coalesce(l.quantity_source, ''),
 	coalesce(r.reserved_input_units, 0), coalesce(r.reserved_output_units, 0), l.input_units, l.output_units, l.reasoning_units,
 	coalesce(l.cost_status, ''), coalesce(l.currency, ''), coalesce(l.rate_version, ''), l.amount_micros
@@ -55,12 +56,12 @@ FROM scoped s
 LEFT JOIN latest l ON l.execution_id = s.execution_id
 LEFT JOIN ` + schema + `.usage_events r ON r.execution_id = l.execution_id AND r.attempt_kind = l.attempt_kind
 	AND r.attempt_ordinal = l.attempt_ordinal AND r.observation = 'reserved'
-ORDER BY s.execution_id, l.attempt_kind, l.attempt_ordinal`
+ORDER BY s.created_at, s.execution_id, l.attempt_kind, l.attempt_ordinal`
 
 // Usage reads the bounded, tenant-scoped ledger projection. Executions are
 // limited to q.Limit (+1 to detect truncation); each has at most six attempts.
 func (f Followups) Usage(ctx context.Context, q ports.UsageQuery) (ports.UsageRows, error) {
-	out := ports.UsageRows{Executions: map[string]string{}}
+	var out ports.UsageRows
 	if q.Limit <= 0 || q.Limit > 200 {
 		return out, errors.New("usage limit out of range")
 	}
@@ -85,19 +86,24 @@ func (f Followups) Usage(ctx context.Context, q ports.UsageQuery) (ports.UsageRo
 		}
 		defer rows.Close()
 		for rows.Next() {
+			var e ports.UsageExecution
 			var a ports.UsageAttempt
-			if err := rows.Scan(&a.ExecutionID, &a.ExecutionState, &a.Kind, &a.ModelMode, &a.Outcome, &a.QuantitySource,
-				&a.ReservedInput, &a.ReservedOut, &a.Input, &a.Output, &a.Reasoning, &a.CostStatus, &a.Currency, &a.RateVersion,
-				&a.AmountMicros); err != nil {
+			if err := rows.Scan(&e.ExecutionID, &e.State, &e.ModelMode, &e.Provider, &e.ModelID, &a.Kind, &a.Ordinal, &a.Outcome,
+				&a.QuantitySource, &a.ReservedInput, &a.ReservedOut, &a.Input, &a.Output, &a.Reasoning, &a.CostStatus, &a.Currency,
+				&a.RateVersion, &a.AmountMicros); err != nil {
 				return err
 			}
-			if _, seen := out.Executions[a.ExecutionID]; !seen && len(out.Executions) == q.Limit {
-				out.Truncated = true
-				continue
+			n := len(out.Executions)
+			if n == 0 || out.Executions[n-1].ExecutionID != e.ExecutionID {
+				if n == q.Limit {
+					out.Truncated = true
+					continue
+				}
+				out.Executions = append(out.Executions, e)
+				n++
 			}
-			out.Executions[a.ExecutionID] = a.ExecutionState
 			if a.Kind != "" {
-				out.Attempts = append(out.Attempts, a)
+				out.Executions[n-1].Attempts = append(out.Executions[n-1].Attempts, a)
 			}
 		}
 		return rows.Err()

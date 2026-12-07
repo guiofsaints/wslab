@@ -100,6 +100,22 @@
           "actions": ["followups:request", "executions:read", "followups:approve"]
         }
       ]
+    },
+    {
+      "name": "p05-usage",
+      "description": "RDV2-WS-P05 study usage read for the synthetic operators, added once per membership; a later revocation is never reinstated by a re-seed.",
+      "grants": [
+        {
+          "tenantId": "0a000000-0000-4000-8000-00000000000a",
+          "username": "tenant-a-operator",
+          "actions": ["usage:read"]
+        },
+        {
+          "tenantId": "0b000000-0000-4000-8000-00000000000b",
+          "username": "tenant-b-operator",
+          "actions": ["usage:read"]
+        }
+      ]
     }
   ],
   "contacts": [

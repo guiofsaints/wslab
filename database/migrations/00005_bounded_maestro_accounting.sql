@@ -267,6 +267,7 @@ ALTER TABLE rdv2_customer_service.executions DROP CONSTRAINT executions_vertex_m
     DROP CONSTRAINT executions_model_mode_check, DROP COLUMN input_units_reserved, DROP COLUMN rate_version,
     DROP COLUMN tool_allowlist, DROP COLUMN prompt_version, DROP COLUMN budget_version, DROP COLUMN model_id;
 ALTER TABLE rdv2_customer_service.executions ADD CONSTRAINT executions_model_mode_check CHECK (model_mode = 'mock');
+DELETE FROM rdv2_tenancy.seed_grant_sets WHERE grant_set = 'p05-usage';
 DELETE FROM rdv2_tenancy.membership_actions WHERE action = 'usage:read';
 ALTER TABLE rdv2_tenancy.membership_actions DROP CONSTRAINT membership_actions_action_check;
 ALTER TABLE rdv2_tenancy.membership_actions ADD CONSTRAINT membership_actions_action_check CHECK (

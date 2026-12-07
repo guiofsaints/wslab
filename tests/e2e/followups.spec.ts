@@ -52,7 +52,38 @@ test.describe("P04 follow-up journey", () => {
     await awaitState(page, "succeeded");
     await expect(page.getByTestId("followup-id")).toHaveText(/^[0-9a-f-]{36}$/);
     await expect(page.getByTestId("approval-expires")).toHaveText(expires ?? "");
+    // P05: usage from the ledger; deterministic usage is never priced.
+    await expect(page.getByTestId("usage-mode")).toHaveText("mock");
+    await expect(page.getByTestId("usage-cost")).toContainText("not applicable");
+    await expect(page.getByTestId("usage-attempts")).toContainText("model #1 · succeeded");
+    await expect(page.getByTestId("usage-attempts")).toContainText("synthetic: in");
     expect(errors).toEqual([]);
+  });
+
+  test("usage is shown only with usage:read; the viewer sees the execution without it", async ({
+    browser,
+  }) => {
+    const operator = await browser.newPage();
+    await signIn(operator, "tenant-a-operator");
+    const resp = await request(operator);
+    const { executionId } = (await resp.json()) as { executionId: string };
+    await awaitState(operator, "awaiting_approval");
+    await expect(operator.getByTestId("usage-mode")).toHaveText("mock");
+    const viewer = await browser.newPage();
+    await signIn(viewer, "tenant-a-viewer");
+    const [usage] = await Promise.all([
+      viewer.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/usage"),
+      (async () => {
+        await viewer.getByTestId("open-execution-id").fill(executionId);
+        await viewer.getByTestId("open-execution").click();
+      })(),
+    ]);
+    expect(usage.status()).toBe(403);
+    await expect(viewer.getByTestId("execution-id")).toHaveText(executionId);
+    await expect(viewer.getByTestId("usage-unavailable")).toBeVisible();
+    await expect(viewer.getByTestId("usage-mode")).toHaveCount(0);
+    await operator.getByTestId("reject").click();
+    await awaitState(operator, "rejected");
   });
 
   test("rejection ends rejected with no follow-up", async ({ page }) => {

@@ -160,7 +160,7 @@ func executionViewOf(v customerservice.ExecutionView) httpgen.ExecutionView {
 		ExecutionId: v.ExecutionID, EnvironmentId: v.EnvironmentID, ContactId: v.ContactID,
 		State: httpgen.ExecutionState(v.State), DueAt: v.DueAt.UTC(), CreatedAt: v.CreatedAt.UTC(),
 		AllowedActions:  make([]httpgen.Decision, 0, len(v.AllowedActions)),
-		Agent:           httpgen.AgentInfo{Definition: v.AgentDefinition, ModelMode: httpgen.AgentInfoModelMode(v.ModelMode), Provider: v.Provider},
+		Agent:           httpgen.AgentInfo{Definition: v.AgentDefinition, ModelMode: httpgen.ModelMode(v.ModelMode), Provider: v.Provider},
 		WorkflowVersion: v.WorkflowVersion,
 	}
 	for _, a := range v.AllowedActions {

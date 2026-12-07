@@ -19,7 +19,7 @@ var (
 	// OpenAPIPaths is the complete operation set; other business endpoints
 	// are out of scope until a later prompt changes this list.
 	OpenAPIPaths = []string{"/api/v1/auth/config", "/api/v1/contacts/{contactId}", "/api/v1/executions/{executionId}",
-		"/api/v1/executions/{executionId}/decision", "/api/v1/followups", "/api/v1/me", "/health/live", "/health/ready", "/version"}
+		"/api/v1/executions/{executionId}/decision", "/api/v1/followups", "/api/v1/me", "/api/v1/usage", "/health/live", "/health/ready", "/version"}
 	// CommandPaths are the only POST operations (RDV2-WS-P04): idempotent
 	// commands answered with 202 and a Location header.
 	CommandPaths = []string{"/api/v1/executions/{executionId}/decision", "/api/v1/followups"}

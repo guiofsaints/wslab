@@ -19,6 +19,8 @@ const (
 	ActionFollowupsRequest = "followups:request"
 	ActionExecutionsRead   = "executions:read"
 	ActionFollowupsApprove = "followups:approve"
+	// RDV2-WS-P05 study usage read (operator).
+	ActionUsageRead = "usage:read"
 )
 
 // Record scopes.

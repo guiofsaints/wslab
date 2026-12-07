@@ -28,6 +28,7 @@ type Service interface {
 	RequestFollowup(ctx context.Context, auth AuthContext, input FollowupRequest) (ExecutionAccepted, error)
 	GetExecution(ctx context.Context, auth AuthContext, executionID string) (ExecutionView, error)
 	DecideFollowup(ctx context.Context, auth AuthContext, input FollowupDecision) (ExecutionAccepted, error)
+	GetUsage(ctx context.Context, auth AuthContext, filter UsageFilter) (UsageSummary, error)
 }
 
 // Application types of the follow-up journey (not wire DTOs).
@@ -38,6 +39,12 @@ type (
 	ExecutionView     = application.ExecutionView
 	ProposalView      = application.ProposalView
 	DecisionView      = application.DecisionView
+	// RDV2-WS-P05 usage read.
+	UsageFilter    = application.UsageFilter
+	UsageSummary   = application.UsageSummary
+	UsageExecution = application.UsageExecution
+	UsageTotal     = application.UsageTotal
+	UsageCost      = application.UsageCost
 	// ExecutionRef is the validated reference carried by workflow inputs and
 	// outbox payloads.
 	ExecutionRef = ports.ExecutionRef
