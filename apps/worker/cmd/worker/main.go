@@ -168,12 +168,16 @@ func permitRequest(args []string) (temporaladapter.PermitRequest, error) {
 	return rq, nil
 }
 
-// report prints the outcome as JSON when there is one and returns err.
+// report prints the outcome as JSON when there is one and returns err; a
+// refusal is named as a permit refusal (its finding is in the outcome).
 func report(out any, print bool, err error) error {
 	if print {
 		if perr := json.NewEncoder(os.Stdout).Encode(out); perr != nil {
 			return perr
 		}
+	}
+	if errors.Is(err, temporaladapter.ErrRefused) {
+		return errors.New("live permit command refused (see the finding)")
 	}
 	return err
 }
