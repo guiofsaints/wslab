@@ -316,8 +316,8 @@ func TestPermitRecoveryProcedure(t *testing.T) {
 // procedure refuses to treat it as unsent or to name a process for it
 // (dispatch_untracked). After 00007 an attempt is tracked only when the
 // current runtime says so: a worker built before 00006 that still runs
-// during the upgrade inserts untracked attempts. Down and Up of both keep
-// that classification.
+// during the upgrade inserts untracked attempts. Down and Up of 00006-00008
+// keep that classification.
 func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 	model := &fakeLive{}
 	f := newJourneyAs(t, through(t, "00006"), envMain, liveTune(model))
@@ -353,7 +353,7 @@ func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 			t.Fatalf("%s: %+v %v", step, res, err)
 		}
 	}
-	migrate("5 -> 7")
+	migrate("5 -> latest")
 	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
 		AND dispatch_process IS NULL`, e); n != 1 {
 		t.Fatalf("retained attempts untracked: %d of 1", n)
@@ -372,9 +372,10 @@ func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 		}
 	}
 	check("after 00006 and 00007")
+	f.superExec(t, downOf(t, "00008_untrack_schema6_reservations.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 8`)
 	f.superExec(t, downOf(t, "00007_dispatch_identity_guards.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 7`)
 	f.superExec(t, downOf(t, "00006_dispatch_identity_and_permit_evidence.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 6`)
-	migrate("7 and 6 down, then up")
+	migrate("8, 7 and 6 down, then up")
 	check("after 00006 and 00007 down and up")
 	if f.permit(t, e) != "uncertain" {
 		t.Fatal("the legacy permit stays blocked")
