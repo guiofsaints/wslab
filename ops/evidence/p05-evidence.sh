@@ -38,9 +38,9 @@ OTEL_FILE="$PRIV/environments/$ENV_ID/otel/traces.jsonl"
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
-# Documented additive upgrade differences (P03 -> P04 -> P05); everything
+# Documented additive upgrade differences (P03 -> P04 -> P05 -> P05 corrections); everything
 # else, including any removal, is an unexpected change.
-ADD_MIGRATIONS="3 4 5" # 00003 durable follow-ups, 00004 decision-binding repair, 00005 bounded Maestro accounting
+ADD_MIGRATIONS="3 4 5 6 7" # 00003 durable follow-ups, 00004 decision-binding repair, 00005 bounded Maestro accounting, 00006 dispatch identity and permit evidence, 00007 its guards
 # Seed grant sets p04-journey and p05-usage: "<tenant> <username> <action>" per grant.
 ADD_GRANTS="$(jq -r '.grantSets[] | select(.name == "p04-journey" or .name == "p05-usage") | .grants[] | .tenantId as $t | .username as $u | .actions[] | "\($t) \($u) \(.)"' database/seeds/p02-fixtures.json)"
 grep -q ' usage:read$' <<<"$ADD_GRANTS" || { echo "cannot read the p04-journey/p05-usage grant sets"; exit 2; }
@@ -442,7 +442,7 @@ if [[ "${2:-}" == "--self-test" ]]; then
   expect_filter pass "documented MCP scope" '/rdv2-mcp-cli-e /s/$/,followups:request(optional)/'
   expect_filter fail "removed migration record" 's/^migrations 1,2,3$/migrations 1,2/'
   expect_filter fail "replaced migration record" 's/^migrations 1,2,3$/migrations 1,2,4/'
-  expect_filter fail "undocumented migration" 's/^migrations 1,2,3$/migrations 1,2,3,6/'
+  expect_filter fail "undocumented migration" 's/^migrations 1,2,3$/migrations 1,2,3,8/'
   expect_filter fail "renumbered last migration" 's/^migrations 1,2,3$/migrations 1,2,34/'
   expect_filter fail "repeated documented migration" 's/^migrations 1,2,3$/migrations 1,2,3,4,4/; s/rows=3 md5=g1/rows=5 md5=g2/'
   expect_filter fail "migration table changed without a new migration" 's/rows=3 md5=g1/rows=3 md5=g9/'
