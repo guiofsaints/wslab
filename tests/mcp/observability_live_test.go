@@ -148,15 +148,20 @@ func lines(streams []map[string]any) int {
 // tempoSearch runs a TraceQL search over the test window.
 func tempoSearch(t *testing.T, s stack, name, traceql string) []map[string]any {
 	t.Helper()
-	p := url.Values{"q": {traceql}, "limit": {"50"}, "start": {fmt.Sprint(obsStarted.Add(-time.Hour).Unix())},
+	const limit = 500
+	p := url.Values{"q": {traceql}, "limit": {fmt.Sprint(limit)}, "start": {fmt.Sprint(obsStarted.Add(-time.Hour).Unix())},
 		"end": {fmt.Sprint(time.Now().Add(time.Minute).Unix())}}
 	b := backend(t, "3200", "/api/search", p)
 	evidence(t, s, name, traceql, b)
 	var r struct {
 		Traces []map[string]any `json:"traces"`
 	}
-	if err := json.Unmarshal(b, &r); err != nil {
-		t.Fatalf("tempo %s: %v %s", name, err, b)
+	if err := json.Unmarshal(b, &r); err != nil || r.Traces == nil {
+		t.Fatalf("tempo %s: no trace list: %v %s", name, err, b)
+	}
+	// F03: a truncated answer cannot prove which spans the execution has.
+	if len(r.Traces) >= limit {
+		t.Fatalf("tempo %s: %d traces, the search limit; result truncated", name, len(r.Traces))
 	}
 	return r.Traces
 }
