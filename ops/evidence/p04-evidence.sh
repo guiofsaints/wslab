@@ -181,12 +181,17 @@ dc() { ./ops/rdv2.sh compose "$@"; }
 
 # ---------------------------------------------------------------- scenarios
 
-# The environment is fresh only when its application volume does not exist;
-# retained storage is snapshotted from its own database server (started if
-# stopped), and a failed snapshot fails the step.
+# The environment is fresh only when a successful volume query finds no
+# application volume; a failed query fails the step with the storage state
+# unknown (never absent). Retained storage is snapshotted from its own
+# database server (started if stopped), and a failed snapshot fails the step.
 pre_snapshot() {
-  if [[ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=rdv2-$ENV_ID" --filter label=com.docker.compose.volume=pgdata)" ]]; then
-    : >"$OUT/snapshot-before.txt"; echo absent >"$OUT/storage-before.txt"
+  local volumes
+  : >"$OUT/snapshot-before.txt"; echo unknown >"$OUT/storage-before.txt"
+  volumes="$(docker volume ls -q --filter "label=com.docker.compose.project=rdv2-$ENV_ID" --filter label=com.docker.compose.volume=pgdata)" ||
+    { echo "FAIL: the volume query failed; the storage state is unknown, not absent"; return 1; }
+  if [[ -z "$volumes" ]]; then
+    echo absent >"$OUT/storage-before.txt"
     echo "no application volume for $ENV_ID: fresh environment start"
     return 0
   fi
@@ -425,6 +430,24 @@ if [[ "${2:-}" == "--self-test" ]]; then
   compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" absent >/dev/null || { echo "self-test FAIL: an absent environment failed"; exit 1; }
   echo retained >"$OUT/storage-before.txt"
   compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" retained >/dev/null && { echo "self-test FAIL: a failed retained snapshot passed"; exit 1; }
+  echo unknown >"$OUT/storage-before.txt"
+  compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" unknown >/dev/null && { echo "self-test FAIL: an unknown storage state passed"; exit 1; }
+
+  # Storage detection (docker, the database start and the snapshot are
+  # replaced inside a subshell): a failed volume query is never a fresh start.
+  expect_pre() { # expect_pre <pass|fail> <storage state> <label> <volume query body> <snapshot body>
+    local rc state
+    ( eval "docker() { $4; }; dc() { :; }; snapshot() { $5; }"; pre_snapshot ) >"$SCRATCH/pre.log" 2>&1
+    rc=$?; state="$(cat "$OUT/storage-before.txt")"
+    if [[ "$1" == pass && $rc != 0 ]] || [[ "$1" == fail && $rc == 0 ]] || [[ "$state" != "$2" ]] ||
+      { [[ "$2" != absent ]] && grep -q fresh "$SCRATCH/pre.log"; }; then
+      echo "self-test FAIL: storage detection, $3 (expected $1/$2, got exit $rc/$state): $(cat "$SCRATCH/pre.log")"; exit 1
+    fi
+  }
+  expect_pre fail unknown "volume query error" 'echo "Cannot connect to the Docker daemon" >&2; return 1' 'echo x'
+  expect_pre pass absent "successful query without a volume" 'return 0' 'echo x'
+  expect_pre fail retained "existing volume, failed snapshot" 'echo rdv2-e_pgdata' 'return 1'
+  expect_pre pass retained "existing volume, snapshot taken" 'echo rdv2-e_pgdata' 'echo snapshot-format p04d'
 
   # Down/up assertion and source freeze.
   same_state "execution x state=succeeded effects=1" "execution x state=succeeded effects=0" && { echo "self-test FAIL: changed state after down/up passed"; exit 1; }
@@ -432,7 +455,7 @@ if [[ "${2:-}" == "--self-test" ]]; then
   same_state "execution x state=succeeded effects=1" "execution x state=succeeded effects=1" || { echo "self-test FAIL: equal state failed"; exit 1; }
   FREEZE="changed"
   ( step after-change true ) >/dev/null; [[ $? == 98 ]] || { echo "self-test FAIL: a changed source did not end the attempt"; exit 1; }
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); absent and failed snapshots differ; down/up state and the source freeze are asserted"
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; down/up state and the source freeze are asserted"
   exit 0
 fi
 
