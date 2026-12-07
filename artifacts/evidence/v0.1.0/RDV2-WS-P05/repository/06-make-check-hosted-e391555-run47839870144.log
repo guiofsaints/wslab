@@ -1,0 +1,777 @@
+﻿2026-12-07T14:16:19.3705023Z Current runner version: '2.338.2'
+2026-12-07T14:16:19.3732037Z ##[group]Runner Image Provisioner
+2026-12-07T14:16:19.3732852Z Hosted Compute Agent
+2026-12-07T14:16:19.3733482Z Version: 20261111.635
+2026-12-07T14:16:19.3734115Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-07T14:16:19.3734781Z Build Date: 2026-11-11T01:49:01Z
+2026-12-07T14:16:19.3735780Z Worker ID: {a542f398-f6bb-46ce-b29e-b6f39c60753f}
+2026-12-07T14:16:19.3736475Z Region: us-east-1
+2026-12-07T14:16:19.3737029Z Cloud: AWS
+2026-12-07T14:16:19.3737527Z ##[endgroup]
+2026-12-07T14:16:19.3739006Z ##[group]Operating System
+2026-12-07T14:16:19.3739660Z Ubuntu
+2026-12-07T14:16:19.3740145Z 24.04.5
+2026-12-07T14:16:19.3740637Z LTS
+2026-12-07T14:16:19.3741513Z ##[endgroup]
+2026-12-07T14:16:19.3742027Z ##[group]Runner Image
+2026-12-07T14:16:19.3742617Z Image: ubuntu-24.04
+2026-12-07T14:16:19.3743094Z Version: 20261129.29.1
+2026-12-07T14:16:19.3744407Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-07T14:16:19.3745857Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-07T14:16:19.3746833Z ##[endgroup]
+2026-12-07T14:16:19.3747900Z ##[group]GITHUB_TOKEN Permissions
+2026-12-07T14:16:19.3750409Z Contents: read
+2026-12-07T14:16:19.3750962Z Metadata: read
+2026-12-07T14:16:19.3751908Z ##[endgroup]
+2026-12-07T14:16:19.3754242Z Secret source: Actions
+2026-12-07T14:16:19.3755192Z Cache mode: write
+2026-12-07T14:16:19.3756013Z Prepare workflow directory
+2026-12-07T14:16:19.4136682Z Prepare all required actions
+2026-12-07T14:16:19.4187536Z Getting action download info
+2026-12-07T14:16:19.6322476Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-07T14:16:21.3868582Z Download action repository 'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5' (SHA:d8cbb8045d7f43706b9177cceb36c1f91a6644d5)
+2026-12-07T14:16:21.5397619Z Download action repository 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-07T14:16:21.6684404Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-07T14:16:21.9940059Z Complete job name: check
+2026-12-07T14:16:22.0686455Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-07T14:16:22.0687934Z with:
+2026-12-07T14:16:22.0688735Z   ref: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:22.0689720Z   fetch-depth: 0
+2026-12-07T14:16:22.0690508Z   persist-credentials: false
+2026-12-07T14:16:22.0691672Z   repository: guiofsaints/rdv2-lab
+2026-12-07T14:16:22.0698511Z   token: ***
+2026-12-07T14:16:22.0699272Z   ssh-strict: true
+2026-12-07T14:16:22.0700041Z   ssh-user: git
+2026-12-07T14:16:22.0700877Z   clean: true
+2026-12-07T14:16:22.0701814Z   sparse-checkout-cone-mode: true
+2026-12-07T14:16:22.0702756Z   fetch-tags: false
+2026-12-07T14:16:22.0703565Z   show-progress: true
+2026-12-07T14:16:22.0704337Z   lfs: false
+2026-12-07T14:16:22.0705068Z   submodules: false
+2026-12-07T14:16:22.0705855Z   set-safe-directory: true
+2026-12-07T14:16:22.0706766Z   allow-unsafe-pr-checkout: false
+2026-12-07T14:16:22.0707886Z env:
+2026-12-07T14:16:22.0708579Z   CI: true
+2026-12-07T14:16:22.0709375Z   GOTOOLCHAIN: local
+2026-12-07T14:16:22.0710359Z   BRANCH_NAME: feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:22.0711739Z   HEAD_REF: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:22.0712968Z   BASE_REF: 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:16:22.0713970Z ##[endgroup]
+2026-12-07T14:16:25.8310274Z Syncing repository: guiofsaints/rdv2-lab
+2026-12-07T14:16:25.8312072Z ##[group]Getting Git version info
+2026-12-07T14:16:25.8312608Z Working directory is '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-07T14:16:25.8313356Z [command]/usr/bin/git version
+2026-12-07T14:16:26.1292182Z git version 2.56.1
+2026-12-07T14:16:26.1309154Z ##[endgroup]
+2026-12-07T14:16:26.1320147Z Temporarily overriding HOME='/home/runner/work/_temp/a067c6e3-56c8-4dad-bd92-e9b47dd4b793' before making global git config changes
+2026-12-07T14:16:26.1321604Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-07T14:16:26.1327372Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-07T14:16:26.1706854Z Deleting the contents of '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-07T14:16:26.1709859Z ##[group]Determining repository object format
+2026-12-07T14:16:26.1712417Z ##[endgroup]
+2026-12-07T14:16:26.1713068Z ##[group]Initializing the repository
+2026-12-07T14:16:26.1715231Z [command]/usr/bin/git init /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-07T14:16:26.2722871Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-07T14:16:26.2723407Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-07T14:16:26.2723896Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-07T14:16:26.2724212Z hint: call:
+2026-12-07T14:16:26.2724399Z hint:
+2026-12-07T14:16:26.2724649Z hint: 	git config --global init.defaultBranch <name>
+2026-12-07T14:16:26.2724896Z hint:
+2026-12-07T14:16:26.2725154Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-07T14:16:26.2725639Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-07T14:16:26.2725940Z hint:
+2026-12-07T14:16:26.2726137Z hint: 	git branch -m <name>
+2026-12-07T14:16:26.2726353Z hint:
+2026-12-07T14:16:26.2726627Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-07T14:16:26.2736280Z Initialized empty Git repository in /home/runner/work/rdv2-lab/rdv2-lab/.git/
+2026-12-07T14:16:26.2745701Z [command]/usr/bin/git remote add origin https://github.com/guiofsaints/rdv2-lab
+2026-12-07T14:16:26.2785232Z ##[endgroup]
+2026-12-07T14:16:26.2785956Z ##[group]Disabling automatic garbage collection
+2026-12-07T14:16:26.2786567Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-07T14:16:26.2806206Z ##[endgroup]
+2026-12-07T14:16:26.2806889Z ##[group]Setting up auth
+2026-12-07T14:16:26.2807501Z Removing SSH command configuration
+2026-12-07T14:16:26.2812192Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-07T14:16:26.2838122Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-07T14:16:26.7133792Z Removing HTTP extra header
+2026-12-07T14:16:26.7134305Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-07T14:16:26.7158655Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-07T14:16:26.7290788Z Removing includeIf entries pointing to credentials config files
+2026-12-07T14:16:26.7293882Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-07T14:16:26.7321753Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-07T14:16:26.7457312Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-07T14:16:26.7482307Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path /home/runner/work/_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:26.7501561Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:26.7521468Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:26.7542605Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:26.7560358Z ##[endgroup]
+2026-12-07T14:16:26.7561004Z ##[group]Fetching the repository
+2026-12-07T14:16:26.7565659Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-07T14:16:27.4746251Z From https://github.com/guiofsaints/rdv2-lab
+2026-12-07T14:16:27.4747048Z  * [new branch]      ci/rdv2-ws-p02-a-corrected-source-check -> origin/ci/rdv2-ws-p02-a-corrected-source-check
+2026-12-07T14:16:27.4747762Z  * [new branch]      ci/rdv2-ws-p02-closeout-maintenance-check -> origin/ci/rdv2-ws-p02-closeout-maintenance-check
+2026-12-07T14:16:27.4748505Z  * [new branch]      ci/rdv2-ws-p02-fixed-source-check -> origin/ci/rdv2-ws-p02-fixed-source-check
+2026-12-07T14:16:27.4749138Z  * [new branch]      ci/rdv2-ws-p03-mcp-source-check -> origin/ci/rdv2-ws-p03-mcp-source-check
+2026-12-07T14:16:27.4749795Z  * [new branch]      ci/rdv2-ws-p04-corrections-source-check -> origin/ci/rdv2-ws-p04-corrections-source-check
+2026-12-07T14:16:27.4750596Z  * [new branch]      ci/rdv2-ws-p04-durable-journey-source-check -> origin/ci/rdv2-ws-p04-durable-journey-source-check
+2026-12-07T14:16:27.4751647Z  * [new branch]      ci/rdv2-ws-p05-source-check -> origin/ci/rdv2-ws-p05-source-check
+2026-12-07T14:16:27.4752230Z  * [new branch]      docs/rdv2-ws-p02-closeout-integration-record -> origin/docs/rdv2-ws-p02-closeout-integration-record
+2026-12-07T14:16:27.4752916Z  * [new branch]      docs/rdv2-ws-p04-integration-record -> origin/docs/rdv2-ws-p04-integration-record
+2026-12-07T14:16:27.4753557Z  * [new branch]      feat/rdv2-ws-p02-identity-authorization -> origin/feat/rdv2-ws-p02-identity-authorization
+2026-12-07T14:16:27.4754162Z  * [new branch]      feat/rdv2-ws-p03-mcp-contracts -> origin/feat/rdv2-ws-p03-mcp-contracts
+2026-12-07T14:16:27.4754731Z  * [new branch]      feat/rdv2-ws-p04-durable-journey -> origin/feat/rdv2-ws-p04-durable-journey
+2026-12-07T14:16:27.4755742Z  * [new branch]      feat/rdv2-ws-p05-bounded-maestro-observability -> origin/feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:27.4756469Z  * [new branch]      fix/rdv2-ws-p02-a-closeout-corrections -> origin/fix/rdv2-ws-p02-a-closeout-corrections
+2026-12-07T14:16:27.4757062Z  * [new branch]      fix/rdv2-ws-p02-build-ref-safety -> origin/fix/rdv2-ws-p02-build-ref-safety
+2026-12-07T14:16:27.4757485Z  * [new branch]      main                 -> origin/main
+2026-12-07T14:16:27.4757814Z  * [new branch]      p01/local-foundation -> origin/p01/local-foundation
+2026-12-07T14:16:27.4758258Z  * [new branch]      verification/p01-check-4ade523 -> origin/verification/p01-check-4ade523
+2026-12-07T14:16:27.4759809Z [command]/usr/bin/git rev-parse --verify --quiet e3915554958d502605dddc743288e9dc135b36f3^{object}
+2026-12-07T14:16:27.4780586Z e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:27.4781929Z ##[endgroup]
+2026-12-07T14:16:27.4782291Z ##[group]Determining the checkout info
+2026-12-07T14:16:27.4782845Z ##[endgroup]
+2026-12-07T14:16:27.4783089Z [command]/usr/bin/git sparse-checkout disable
+2026-12-07T14:16:27.4891418Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-07T14:16:27.4910812Z ##[group]Checking out the ref
+2026-12-07T14:16:27.4925235Z [command]/usr/bin/git checkout --progress --force e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:27.5313198Z Note: switching to 'e3915554958d502605dddc743288e9dc135b36f3'.
+2026-12-07T14:16:27.5313569Z 
+2026-12-07T14:16:27.5313910Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-07T14:16:27.5314379Z changes and commit them, and you can discard any commits you make in this
+2026-12-07T14:16:27.5314996Z state without impacting any branches by switching back to a branch.
+2026-12-07T14:16:27.5315368Z 
+2026-12-07T14:16:27.5315612Z If you want to create a new branch to retain commits you create, you may
+2026-12-07T14:16:27.5316095Z do so (now or later) by using -c with the switch command. Example:
+2026-12-07T14:16:27.5316399Z 
+2026-12-07T14:16:27.5316602Z   git switch -c <new-branch-name>
+2026-12-07T14:16:27.5316785Z 
+2026-12-07T14:16:27.5316877Z Or undo this operation with:
+2026-12-07T14:16:27.5317064Z 
+2026-12-07T14:16:27.5317146Z   git switch -
+2026-12-07T14:16:27.5317235Z 
+2026-12-07T14:16:27.5317397Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-07T14:16:27.5317602Z 
+2026-12-07T14:16:27.5317788Z HEAD is now at e391555 test(platform): refuse a fourth tool call and oversized reservations
+2026-12-07T14:16:27.5328908Z ##[endgroup]
+2026-12-07T14:16:27.5361845Z [command]/usr/bin/git log -1 --format=%H
+2026-12-07T14:16:27.5373883Z e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:27.5382865Z ##[group]Removing auth
+2026-12-07T14:16:27.5383416Z Removing SSH command configuration
+2026-12-07T14:16:27.5383937Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-07T14:16:27.5404967Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-07T14:16:27.5549923Z Removing HTTP extra header
+2026-12-07T14:16:27.5550913Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-07T14:16:27.5572610Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-07T14:16:27.5705046Z Removing includeIf entries pointing to credentials config files
+2026-12-07T14:16:27.5707189Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-07T14:16:27.5726698Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-07T14:16:27.5737596Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-07T14:16:27.5738500Z includeif.gitdir:/github/workspace/.git.path
+2026-12-07T14:16:27.5738975Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-07T14:16:27.5744132Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-07T14:16:27.5758746Z /home/runner/work/_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:27.5767281Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-ea87b340\-3d6e\-412b\-bf96\-f247f699fdd7\.config
+2026-12-07T14:16:27.5789388Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-07T14:16:27.5807107Z /home/runner/work/_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:27.5814311Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-ea87b340\-3d6e\-412b\-bf96\-f247f699fdd7\.config
+2026-12-07T14:16:27.5844979Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-07T14:16:27.5860695Z /github/runner_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:27.5866094Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ea87b340\-3d6e\-412b\-bf96\-f247f699fdd7\.config
+2026-12-07T14:16:27.5888393Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-07T14:16:27.5903789Z /github/runner_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config
+2026-12-07T14:16:27.5908985Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ea87b340\-3d6e\-412b\-bf96\-f247f699fdd7\.config
+2026-12-07T14:16:27.5930257Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-07T14:16:27.6146643Z Removing credentials config '/home/runner/work/_temp/git-credentials-ea87b340-3d6e-412b-bf96-f247f699fdd7.config'
+2026-12-07T14:16:27.6152475Z ##[endgroup]
+2026-12-07T14:16:27.6332104Z ##[group]Run test "$(git rev-parse HEAD)" = "$HEAD_REF"
+2026-12-07T14:16:27.6332616Z [36;1mtest "$(git rev-parse HEAD)" = "$HEAD_REF"[0m
+2026-12-07T14:16:27.6332931Z [36;1mtest -z "$(git status --porcelain)"[0m
+2026-12-07T14:16:27.6333192Z [36;1m{[0m
+2026-12-07T14:16:27.6333413Z [36;1m  date -u[0m
+2026-12-07T14:16:27.6333658Z [36;1m  git rev-parse HEAD[0m
+2026-12-07T14:16:27.6333962Z [36;1m  printf 'source_branch=%s\n' "$BRANCH_NAME"[0m
+2026-12-07T14:16:27.6334270Z [36;1m  printf 'head_ref=%s\n' "$HEAD_REF"[0m
+2026-12-07T14:16:27.6334578Z [36;1m  printf 'base_ref=%s\n' "$BASE_REF"[0m
+2026-12-07T14:16:27.6334876Z [36;1m  printf 'workflow_commit=%s\n' "$GITHUB_SHA"[0m
+2026-12-07T14:16:27.6335193Z [36;1m} | tee "$RUNNER_TEMP/P05-make-check-e391555.log"[0m
+2026-12-07T14:16:28.3549236Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-07T14:16:28.3549589Z env:
+2026-12-07T14:16:28.3550069Z   CI: true
+2026-12-07T14:16:28.3550292Z   GOTOOLCHAIN: local
+2026-12-07T14:16:28.3550729Z   BRANCH_NAME: feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:28.3551254Z   HEAD_REF: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:28.3551619Z   BASE_REF: 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:16:28.3551914Z ##[endgroup]
+2026-12-07T14:16:28.3844220Z Mon Dec  7 14:16:28 UTC 2026
+2026-12-07T14:16:28.3854363Z e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:28.3855697Z source_branch=feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:28.3856312Z head_ref=e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:28.3857671Z base_ref=2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:16:28.3858292Z workflow_commit=4ea9942693c4af92b93e658a7793a4ab15d0de3a
+2026-12-07T14:16:28.3928078Z ##[group]Run actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+2026-12-07T14:16:28.3928354Z with:
+2026-12-07T14:16:28.3928511Z   go-version: 1.26.11
+2026-12-07T14:16:28.3928674Z   cache: false
+2026-12-07T14:16:28.3928831Z   check-latest: false
+2026-12-07T14:16:28.3930641Z   token: ***
+2026-12-07T14:16:28.3930788Z env:
+2026-12-07T14:16:28.3930930Z   CI: true
+2026-12-07T14:16:28.3931281Z   GOTOOLCHAIN: local
+2026-12-07T14:16:28.3931509Z   BRANCH_NAME: feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:28.3931787Z   HEAD_REF: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:28.3932047Z   BASE_REF: 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:16:28.3932256Z ##[endgroup]
+2026-12-07T14:16:28.4790534Z ##[group]Installed version
+2026-12-07T14:16:28.4791302Z Setup go version spec 1.26.11
+2026-12-07T14:16:28.4796748Z Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+2026-12-07T14:16:28.4797556Z Added go to the path
+2026-12-07T14:16:28.4798740Z Successfully set up Go version 1.26.11
+2026-12-07T14:16:28.4799372Z ##[endgroup]
+2026-12-07T14:16:31.0164937Z go version go1.26.11 linux/amd64
+2026-12-07T14:16:31.0166306Z 
+2026-12-07T14:16:31.0166623Z ##[group]go env
+2026-12-07T14:16:31.0203936Z AR='ar'
+2026-12-07T14:16:31.0204149Z CC='gcc'
+2026-12-07T14:16:31.0204341Z CGO_CFLAGS='-O2 -g'
+2026-12-07T14:16:31.0204554Z CGO_CPPFLAGS=''
+2026-12-07T14:16:31.0204759Z CGO_CXXFLAGS='-O2 -g'
+2026-12-07T14:16:31.0204963Z CGO_ENABLED='1'
+2026-12-07T14:16:31.0205141Z CGO_FFLAGS='-O2 -g'
+2026-12-07T14:16:31.0205328Z CGO_LDFLAGS='-O2 -g'
+2026-12-07T14:16:31.0205544Z CXX='g++'
+2026-12-07T14:16:31.0205956Z GCCGO='gccgo'
+2026-12-07T14:16:31.0206151Z GO111MODULE=''
+2026-12-07T14:16:31.0206349Z GOAMD64='v1'
+2026-12-07T14:16:31.0206562Z GOARCH='amd64'
+2026-12-07T14:16:31.0206762Z GOAUTH='netrc'
+2026-12-07T14:16:31.0206964Z GOBIN=''
+2026-12-07T14:16:31.0207194Z GOCACHE='/home/runner/.cache/go-build'
+2026-12-07T14:16:31.0207490Z GOCACHEPROG=''
+2026-12-07T14:16:31.0207694Z GODEBUG=''
+2026-12-07T14:16:31.0207932Z GOENV='/home/runner/.config/go/env'
+2026-12-07T14:16:31.0208185Z GOEXE=''
+2026-12-07T14:16:31.0208372Z GOEXPERIMENT=''
+2026-12-07T14:16:31.0208577Z GOFIPS140='off'
+2026-12-07T14:16:31.0208757Z GOFLAGS=''
+2026-12-07T14:16:31.0209416Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2221390251=/tmp/go-build -gno-record-gcc-switches'
+2026-12-07T14:16:31.0210036Z GOHOSTARCH='amd64'
+2026-12-07T14:16:31.0210219Z GOHOSTOS='linux'
+2026-12-07T14:16:31.0210400Z GOINSECURE=''
+2026-12-07T14:16:31.0210643Z GOMOD='/home/runner/work/rdv2-lab/rdv2-lab/go.mod'
+2026-12-07T14:16:31.0210968Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-12-07T14:16:31.0211486Z GONOPROXY=''
+2026-12-07T14:16:31.0211684Z GONOSUMDB=''
+2026-12-07T14:16:31.0211891Z GOOS='linux'
+2026-12-07T14:16:31.0212089Z GOPATH='/home/runner/go'
+2026-12-07T14:16:31.0212309Z GOPRIVATE=''
+2026-12-07T14:16:31.0212613Z GOPROXY='https://proxy.golang.org,direct'
+2026-12-07T14:16:31.0212961Z GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+2026-12-07T14:16:31.0213246Z GOSUMDB='sum.golang.org'
+2026-12-07T14:16:31.0213463Z GOTELEMETRY='local'
+2026-12-07T14:16:31.0213713Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-12-07T14:16:31.0213992Z GOTMPDIR=''
+2026-12-07T14:16:31.0214187Z GOTOOLCHAIN='local'
+2026-12-07T14:16:31.0214515Z GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+2026-12-07T14:16:31.0214867Z GOVCS=''
+2026-12-07T14:16:31.0215061Z GOVERSION='go1.26.11'
+2026-12-07T14:16:31.0215272Z GOWORK=''
+2026-12-07T14:16:31.0215467Z PKG_CONFIG='pkg-config'
+2026-12-07T14:16:31.0215609Z 
+2026-12-07T14:16:31.0215921Z ##[endgroup]
+2026-12-07T14:16:31.0317202Z ##[group]Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+2026-12-07T14:16:31.0317510Z with:
+2026-12-07T14:16:31.0317665Z   node-version: 24.23.0
+2026-12-07T14:16:31.0317851Z   package-manager-cache: false
+2026-12-07T14:16:31.0318040Z   check-latest: false
+2026-12-07T14:16:31.0318202Z   allow-alpha: false
+2026-12-07T14:16:31.0320013Z   token: ***
+2026-12-07T14:16:31.0320163Z env:
+2026-12-07T14:16:31.0320306Z   CI: true
+2026-12-07T14:16:31.0320452Z   GOTOOLCHAIN: local
+2026-12-07T14:16:31.0320674Z   BRANCH_NAME: feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:31.0320953Z   HEAD_REF: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:31.0321429Z   BASE_REF: 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:16:31.0321655Z ##[endgroup]
+2026-12-07T14:16:31.1979931Z Attempting to download 24.23.0...
+2026-12-07T14:16:31.8364887Z Acquiring 24.23.0 - x64 from https://github.com/actions/node-versions/releases/download/24.23.0-46561907900/node-24.23.0-linux-x64.tar.gz
+2026-12-07T14:16:33.0056897Z Extracting ...
+2026-12-07T14:16:33.0165502Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/d79d7756-2cd5-4fd8-a68c-699adc89c639 -f /home/runner/work/_temp/a2abc589-93ee-4c08-b3e5-44a2fa604b54
+2026-12-07T14:16:34.1136398Z Adding to the cache ...
+2026-12-07T14:16:35.5056836Z ##[group]Environment details
+2026-12-07T14:16:36.0933575Z node: v24.23.0
+2026-12-07T14:16:36.0934134Z npm: 11.21.3
+2026-12-07T14:16:36.0934531Z yarn: 1.22.22
+2026-12-07T14:16:36.0935105Z ##[endgroup]
+2026-12-07T14:16:36.1039495Z ##[group]Run docker version
+2026-12-07T14:16:36.1039721Z [36;1mdocker version[0m
+2026-12-07T14:16:36.1039899Z [36;1mdocker compose version[0m
+2026-12-07T14:16:36.1040186Z [36;1mnpm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9[0m
+2026-12-07T14:16:36.1040470Z [36;1mgo mod download[0m
+2026-12-07T14:16:36.1040644Z [36;1mgo mod verify[0m
+2026-12-07T14:16:36.1040925Z [36;1mpnpm install --frozen-lockfile[0m
+2026-12-07T14:16:36.1069114Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-07T14:16:36.1069373Z env:
+2026-12-07T14:16:36.1069524Z   CI: true
+2026-12-07T14:16:36.1069681Z   GOTOOLCHAIN: local
+2026-12-07T14:16:36.1069908Z   BRANCH_NAME: feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:36.1070180Z   HEAD_REF: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:36.1070422Z   BASE_REF: 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:16:36.1070640Z ##[endgroup]
+2026-12-07T14:16:37.3375778Z Client: Docker Engine - Community
+2026-12-07T14:16:37.3376469Z  Version:           28.0.4
+2026-12-07T14:16:37.3377222Z  API version:       1.48
+2026-12-07T14:16:37.3385394Z  Go version:        go1.23.7
+2026-12-07T14:16:37.3385631Z  Git commit:        b8034c0
+2026-12-07T14:16:37.3385883Z  Built:             Tue Mar 25 15:07:16 2025
+2026-12-07T14:16:37.3386154Z  OS/Arch:           linux/amd64
+2026-12-07T14:16:37.3386382Z  Context:           default
+2026-12-07T14:16:37.3386502Z 
+2026-12-07T14:16:37.3386624Z Server: Docker Engine - Community
+2026-12-07T14:16:37.3386819Z  Engine:
+2026-12-07T14:16:37.3387015Z   Version:          28.0.4
+2026-12-07T14:16:37.3387261Z   API version:      1.48 (minimum version 1.24)
+2026-12-07T14:16:37.3387499Z   Go version:       go1.23.7
+2026-12-07T14:16:37.3387696Z   Git commit:       6430e49
+2026-12-07T14:16:37.3387922Z   Built:            Tue Mar 25 15:07:16 2025
+2026-12-07T14:16:37.3388157Z   OS/Arch:          linux/amd64
+2026-12-07T14:16:37.3388370Z   Experimental:     false
+2026-12-07T14:16:37.3388560Z  containerd:
+2026-12-07T14:16:37.3388730Z   Version:          v2.4.2
+2026-12-07T14:16:37.3388999Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-07T14:16:37.3389239Z  runc:
+2026-12-07T14:16:37.3389401Z   Version:          1.5.3
+2026-12-07T14:16:37.3389619Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-07T14:16:37.3389891Z  docker-init:
+2026-12-07T14:16:37.3390065Z   Version:          0.19.0
+2026-12-07T14:16:37.3390259Z   GitCommit:        de40ad0
+2026-12-07T14:16:39.9259210Z Docker Compose version v2.38.2
+2026-12-07T14:16:40.7071816Z 
+2026-12-07T14:16:40.7072499Z added 1 package in 739ms
+2026-12-07T14:16:44.7416035Z all modules verified
+2026-12-07T14:16:45.0612853Z Scope: all 5 workspace projects
+2026-12-07T14:16:45.1112601Z Lockfile is up to date, resolution step is skipped
+2026-12-07T14:16:45.1822326Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-07T14:16:45.2346814Z Packages: +464
+2026-12-07T14:16:45.2347591Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-07T14:16:46.1832070Z Progress: resolved 464, reused 0, downloaded 15, added 0
+2026-12-07T14:16:47.4022394Z Progress: resolved 464, reused 0, downloaded 16, added 0
+2026-12-07T14:16:48.4036959Z Progress: resolved 464, reused 0, downloaded 74, added 19
+2026-12-07T14:16:49.4062497Z Progress: resolved 464, reused 0, downloaded 131, added 42
+2026-12-07T14:16:50.4056497Z Progress: resolved 464, reused 0, downloaded 343, added 130
+2026-12-07T14:16:51.4092705Z Progress: resolved 464, reused 0, downloaded 428, added 188
+2026-12-07T14:16:52.1786954Z Progress: resolved 464, reused 0, downloaded 464, added 464, done
+2026-12-07T14:16:52.5399771Z 
+2026-12-07T14:16:52.5400637Z devDependencies:
+2026-12-07T14:16:52.5402440Z + @commitlint/cli 21.3.0
+2026-12-07T14:16:52.5403214Z + @commitlint/config-conventional 21.3.0
+2026-12-07T14:16:52.5403651Z + prettier 3.10.2
+2026-12-07T14:16:52.5403996Z + typescript 6.0.3
+2026-12-07T14:16:52.5404189Z 
+2026-12-07T14:16:52.5612504Z Done in 7.8s using pnpm v10.34.9
+2026-12-07T14:16:52.5925191Z ##[group]Run {
+2026-12-07T14:16:52.5925471Z [36;1m{[0m
+2026-12-07T14:16:52.5925690Z [36;1m  go version[0m
+2026-12-07T14:16:52.5925957Z [36;1m  node --version[0m
+2026-12-07T14:16:52.5926225Z [36;1m  pnpm --version[0m
+2026-12-07T14:16:52.5926554Z [36;1m} | tee -a "$RUNNER_TEMP/P05-make-check-e391555.log"[0m
+2026-12-07T14:16:52.5926878Z [36;1mset +e[0m
+2026-12-07T14:16:52.5927397Z [36;1mmake check 2>&1 | tee -a "$RUNNER_TEMP/P05-make-check-e391555.log"[0m
+2026-12-07T14:16:52.5927817Z [36;1mresult="${PIPESTATUS[0]}"[0m
+2026-12-07T14:16:52.5928276Z [36;1mprintf '\nmake_check_exit=%s\n' "$result" | tee -a "$RUNNER_TEMP/P05-make-check-e391555.log"[0m
+2026-12-07T14:16:52.5928681Z [36;1mexit "$result"[0m
+2026-12-07T14:16:52.5970953Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-07T14:16:52.5971390Z env:
+2026-12-07T14:16:52.5971543Z   CI: true
+2026-12-07T14:16:52.5971693Z   GOTOOLCHAIN: local
+2026-12-07T14:16:52.5971965Z   BRANCH_NAME: feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:16:52.5972249Z   HEAD_REF: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:16:52.5972492Z   BASE_REF: 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:16:52.5972701Z ##[endgroup]
+2026-12-07T14:16:52.6109621Z go version go1.26.11 linux/amd64
+2026-12-07T14:16:52.6132805Z v24.23.0
+2026-12-07T14:16:52.8496246Z 10.34.9
+2026-12-07T14:16:52.8975174Z [1m==>[0m contracts
+2026-12-07T14:17:23.5013448Z ok  	github.com/guiofsaints/rdv2-lab/contracts	0.246s
+2026-12-07T14:17:23.5417221Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.050s
+2026-12-07T14:17:29.5015867Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.084s
+2026-12-07T14:17:29.5422462Z [1m==>[0m Go formatting
+2026-12-07T14:17:29.7040490Z [1m==>[0m go vet
+2026-12-07T14:18:23.5938493Z [1m==>[0m golangci-lint
+2026-12-07T14:18:23.6079560Z Unable to find image 'golangci/golangci-lint:v2.15.0-alpine@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf' locally
+2026-12-07T14:18:23.7457579Z docker.io/golangci/golangci-lint@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf: Pulling from golangci/golangci-lint
+2026-12-07T14:18:23.8504814Z e2de96513ba9: Already exists
+2026-12-07T14:18:23.8922503Z e2443a591f62: Pulling fs layer
+2026-12-07T14:18:23.8924378Z b2b6413ae8f3: Pulling fs layer
+2026-12-07T14:18:23.8925723Z 6ff05f868da7: Pulling fs layer
+2026-12-07T14:18:23.8926087Z 4f4fb700ef54: Pulling fs layer
+2026-12-07T14:18:23.8926870Z 7320965ea60b: Pulling fs layer
+2026-12-07T14:18:23.8927171Z e9759dbf8e4e: Pulling fs layer
+2026-12-07T14:18:23.8927388Z 97da82dfdfff: Pulling fs layer
+2026-12-07T14:18:23.8927577Z 4f4fb700ef54: Waiting
+2026-12-07T14:18:23.8927783Z 7320965ea60b: Waiting
+2026-12-07T14:18:23.8928043Z e9759dbf8e4e: Waiting
+2026-12-07T14:18:23.8928293Z 97da82dfdfff: Waiting
+2026-12-07T14:18:23.9355693Z 6ff05f868da7: Verifying Checksum
+2026-12-07T14:18:23.9356102Z 6ff05f868da7: Download complete
+2026-12-07T14:18:23.9429592Z e2443a591f62: Verifying Checksum
+2026-12-07T14:18:23.9432302Z e2443a591f62: Download complete
+2026-12-07T14:18:23.9888424Z 4f4fb700ef54: Verifying Checksum
+2026-12-07T14:18:23.9890164Z 4f4fb700ef54: Download complete
+2026-12-07T14:18:24.0349534Z e9759dbf8e4e: Verifying Checksum
+2026-12-07T14:18:24.0355532Z e9759dbf8e4e: Download complete
+2026-12-07T14:18:24.0444409Z e2443a591f62: Pull complete
+2026-12-07T14:18:24.2639514Z 97da82dfdfff: Verifying Checksum
+2026-12-07T14:18:24.2639842Z 97da82dfdfff: Download complete
+2026-12-07T14:18:24.6240263Z b2b6413ae8f3: Verifying Checksum
+2026-12-07T14:18:24.6240756Z b2b6413ae8f3: Download complete
+2026-12-07T14:18:25.1132848Z 7320965ea60b: Verifying Checksum
+2026-12-07T14:18:25.1135090Z 7320965ea60b: Download complete
+2026-12-07T14:18:26.7814619Z b2b6413ae8f3: Pull complete
+2026-12-07T14:18:26.7847244Z 6ff05f868da7: Pull complete
+2026-12-07T14:18:26.7896992Z 4f4fb700ef54: Pull complete
+2026-12-07T14:18:28.2613378Z 7320965ea60b: Pull complete
+2026-12-07T14:18:28.2670658Z e9759dbf8e4e: Pull complete
+2026-12-07T14:18:28.4484502Z 97da82dfdfff: Pull complete
+2026-12-07T14:18:28.4512246Z Digest: sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf
+2026-12-07T14:18:28.4515281Z Status: Downloaded newer image for golangci/golangci-lint@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf
+2026-12-07T14:19:56.7809231Z 0 issues.
+2026-12-07T14:19:57.3467225Z [1m==>[0m golangci-lint (tagged tests)
+2026-12-07T14:20:34.8626016Z 0 issues.
+2026-12-07T14:20:35.0842066Z [1m==>[0m go test (unit, contract, architecture)
+2026-12-07T14:20:35.2365361Z ?   	github.com/guiofsaints/rdv2-lab/agents/followup-assistant	[no test files]
+2026-12-07T14:20:38.8777960Z ?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/api	[no test files]
+2026-12-07T14:20:38.9084825Z ?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/migrate	[no test files]
+2026-12-07T14:20:38.9085768Z ?   	github.com/guiofsaints/rdv2-lab/apps/api/internal/config	[no test files]
+2026-12-07T14:20:39.4912735Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	0.124s
+2026-12-07T14:20:39.5304407Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.038s
+2026-12-07T14:20:39.8156764Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.161s
+2026-12-07T14:20:43.7997584Z ?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/dispatcher	[no test files]
+2026-12-07T14:20:43.8690509Z ?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/worker	[no test files]
+2026-12-07T14:20:44.6749119Z ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	0.013s
+2026-12-07T14:20:44.6760347Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+2026-12-07T14:20:44.6762453Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+2026-12-07T14:20:44.6763461Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+2026-12-07T14:20:45.3847763Z ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	0.063s
+2026-12-07T14:20:45.3860252Z ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.003s
+2026-12-07T14:20:45.4940574Z ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	0.002s
+2026-12-07T14:20:45.4958917Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+2026-12-07T14:20:45.9562953Z ok  	github.com/guiofsaints/rdv2-lab/contracts	0.240s
+2026-12-07T14:20:45.9582436Z ok  	github.com/guiofsaints/rdv2-lab/database/migrations	0.005s
+2026-12-07T14:20:45.9642301Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/authz	[no test files]
+2026-12-07T14:20:45.9675493Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo	[no test files]
+2026-12-07T14:20:45.9681861Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/database	[no test files]
+2026-12-07T14:20:45.9722141Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen	[no test files]
+2026-12-07T14:20:45.9751936Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/deployment	0.005s
+2026-12-07T14:20:46.1357711Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/environment	0.012s
+2026-12-07T14:20:48.4907895Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/identity	2.100s
+2026-12-07T14:20:48.4909162Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	0.002s
+2026-12-07T14:20:48.4910086Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	0.261s
+2026-12-07T14:20:48.4910800Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/outbox	[no test files]
+2026-12-07T14:20:48.4911616Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/readiness	[no test files]
+2026-12-07T14:20:48.4912351Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/release	0.003s
+2026-12-07T14:20:48.5224685Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	0.213s
+2026-12-07T14:20:48.5593125Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest	[no test files]
+2026-12-07T14:20:50.4982095Z ok  	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	1.665s
+2026-12-07T14:20:50.4983333Z ?   	github.com/guiofsaints/rdv2-lab/ops/rdv2seed	[no test files]
+2026-12-07T14:20:52.3311528Z ok  	github.com/guiofsaints/rdv2-lab/tests/architecture	3.150s
+2026-12-07T14:20:52.3322214Z ?   	github.com/guiofsaints/rdv2-lab/tests/entry/echoupstream	[no test files]
+2026-12-07T14:20:52.3543452Z [1m==>[0m govulncheck
+2026-12-07T14:20:52.3782133Z go: downloading golang.org/x/vuln v1.10.0
+2026-12-07T14:20:52.5028487Z go: downloading golang.org/x/telemetry v0.0.0-20261116191925-e77a43154acb
+2026-12-07T14:21:14.6822441Z === Symbol Results ===
+2026-12-07T14:21:14.6822792Z 
+2026-12-07T14:21:14.6831578Z No vulnerabilities found.
+2026-12-07T14:21:14.6831854Z 
+2026-12-07T14:21:14.6832104Z Your code is affected by 0 vulnerabilities.
+2026-12-07T14:21:14.6832576Z This scan also found 1 vulnerability in packages you import and 0
+2026-12-07T14:21:14.6833180Z vulnerabilities in modules you require, but your code doesn't appear to call
+2026-12-07T14:21:14.6833616Z these vulnerabilities.
+2026-12-07T14:21:14.6833920Z Use '-show verbose' for more details.
+2026-12-07T14:21:14.7985659Z [1m==>[0m records and proposals
+2026-12-07T14:21:15.0266942Z [1m==>[0m prettier
+2026-12-07T14:21:15.2485582Z 
+2026-12-07T14:21:15.2486672Z > rdv2-lab@ format:check /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-07T14:21:15.2487583Z > prettier --check "**/*.{ts,tsx,mjs,css,json}"
+2026-12-07T14:21:15.2488271Z 
+2026-12-07T14:21:15.3179543Z Checking formatting...
+2026-12-07T14:21:16.2527011Z All matched files use Prettier code style!
+2026-12-07T14:21:16.2733109Z [1m==>[0m eslint
+2026-12-07T14:21:16.4998188Z 
+2026-12-07T14:21:16.4999526Z > rdv2-lab@ lint /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-07T14:21:16.5000225Z > pnpm -r --if-present lint
+2026-12-07T14:21:16.5000611Z 
+2026-12-07T14:21:16.7373048Z Scope: 4 of 5 workspace projects
+2026-12-07T14:21:16.7405784Z apps/web lint$ eslint .
+2026-12-07T14:21:19.0698072Z apps/web lint: Done
+2026-12-07T14:21:19.0840529Z [1m==>[0m tsc
+2026-12-07T14:21:19.3142376Z 
+2026-12-07T14:21:19.3143878Z > rdv2-lab@ typecheck /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-07T14:21:19.3144862Z > pnpm -r --if-present typecheck
+2026-12-07T14:21:19.3145212Z 
+2026-12-07T14:21:19.5519597Z Scope: 4 of 5 workspace projects
+2026-12-07T14:21:19.5555386Z packages/api-client typecheck$ tsc --noEmit -p .
+2026-12-07T14:21:19.5560984Z packages/ui typecheck$ tsc --noEmit -p .
+2026-12-07T14:21:20.4831560Z packages/api-client typecheck: Done
+2026-12-07T14:21:20.4856175Z tests/e2e typecheck$ tsc --noEmit -p .
+2026-12-07T14:21:21.1545787Z packages/ui typecheck: Done
+2026-12-07T14:21:22.2007009Z tests/e2e typecheck: Done
+2026-12-07T14:21:22.2013019Z apps/web typecheck$ tsc --noEmit -p .
+2026-12-07T14:21:24.4788543Z apps/web typecheck: Done
+2026-12-07T14:21:24.4920989Z [1m==>[0m web unit tests
+2026-12-07T14:21:24.7271990Z 
+2026-12-07T14:21:24.7273390Z > @rdv2/web@0.1.0 test /home/runner/work/rdv2-lab/rdv2-lab/apps/web
+2026-12-07T14:21:24.7274354Z > node --test "app/**/*.test.ts"
+2026-12-07T14:21:24.7274735Z 
+2026-12-07T14:21:24.8309412Z ✔ a refresh released after logout cannot leave tokens on the retired adapter (3.668169ms)
+2026-12-07T14:21:24.8317850Z ✔ a late refresh of the old adapter never touches a replacement session (0.502564ms)
+2026-12-07T14:21:24.8327523Z ✔ a late refresh failure of the old adapter does not end the new session (0.467653ms)
+2026-12-07T14:21:24.8330702Z ✔ concurrent callers share one refresh of the current session (0.880999ms)
+2026-12-07T14:21:24.8334610Z ✔ a refresh failure of the current session ends it exactly once (0.650709ms)
+2026-12-07T14:21:24.8337592Z ✔ retire can keep the logout hint until the protocol request is prepared (0.448982ms)
+2026-12-07T14:21:24.8340938Z ✔ an adapter retired during initialization is scrubbed when its result arrives (0.288297ms)
+2026-12-07T14:21:24.9064366Z ✔ stripQuery drops query and fragment only (0.5529ms)
+2026-12-07T14:21:24.9066138Z ✔ exported spans carry no query value in names or attributes (0.412749ms)
+2026-12-07T14:21:24.9126799Z ℹ tests 9
+2026-12-07T14:21:24.9127578Z ℹ suites 0
+2026-12-07T14:21:24.9128174Z ℹ pass 9
+2026-12-07T14:21:24.9128564Z ℹ fail 0
+2026-12-07T14:21:24.9128985Z ℹ cancelled 0
+2026-12-07T14:21:24.9129351Z ℹ skipped 0
+2026-12-07T14:21:24.9129685Z ℹ todo 0
+2026-12-07T14:21:24.9130136Z ℹ duration_ms 160.035878
+2026-12-07T14:21:24.9226757Z [1m==>[0m web boundary
+2026-12-07T14:21:24.9261839Z web boundary: OK
+2026-12-07T14:21:24.9264225Z [1m==>[0m generated outputs
+2026-12-07T14:21:28.2317485Z Unable to find image 'sqlc/sqlc:1.31.1@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537' locally
+2026-12-07T14:21:28.3630910Z docker.io/sqlc/sqlc@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537: Pulling from sqlc/sqlc
+2026-12-07T14:21:28.4277005Z 526604835308: Pulling fs layer
+2026-12-07T14:21:28.4277607Z 990a9c434e5e: Pulling fs layer
+2026-12-07T14:21:28.4278282Z ef49c20a7b35: Pulling fs layer
+2026-12-07T14:21:28.4281886Z bf7a4185f015: Pulling fs layer
+2026-12-07T14:21:28.4282425Z 2780920e5dbf: Pulling fs layer
+2026-12-07T14:21:28.4282814Z 7c12895b777b: Pulling fs layer
+2026-12-07T14:21:28.4283166Z 3214acf345c0: Pulling fs layer
+2026-12-07T14:21:28.4283514Z 52630fc75a18: Pulling fs layer
+2026-12-07T14:21:28.4283822Z dd64bf2dd177: Pulling fs layer
+2026-12-07T14:21:28.4284125Z b839dfae01f6: Pulling fs layer
+2026-12-07T14:21:28.4284416Z dcaa5a89b0cc: Pulling fs layer
+2026-12-07T14:21:28.4284718Z 069d1e267530: Pulling fs layer
+2026-12-07T14:21:28.4285019Z c65bb0c25578: Pulling fs layer
+2026-12-07T14:21:28.4285291Z 09a293e23ad4: Pulling fs layer
+2026-12-07T14:21:28.4285572Z f30d2a71c277: Pulling fs layer
+2026-12-07T14:21:28.4285822Z dd64bf2dd177: Waiting
+2026-12-07T14:21:28.4286089Z b839dfae01f6: Waiting
+2026-12-07T14:21:28.4286457Z dcaa5a89b0cc: Waiting
+2026-12-07T14:21:28.4286693Z 069d1e267530: Waiting
+2026-12-07T14:21:28.4286945Z c65bb0c25578: Waiting
+2026-12-07T14:21:28.4287174Z 09a293e23ad4: Waiting
+2026-12-07T14:21:28.4287410Z f30d2a71c277: Waiting
+2026-12-07T14:21:28.4287812Z bf7a4185f015: Waiting
+2026-12-07T14:21:28.4288045Z 2780920e5dbf: Waiting
+2026-12-07T14:21:28.4288299Z 7c12895b777b: Waiting
+2026-12-07T14:21:28.4288558Z 3214acf345c0: Waiting
+2026-12-07T14:21:28.4288773Z 52630fc75a18: Waiting
+2026-12-07T14:21:28.4673262Z 990a9c434e5e: Verifying Checksum
+2026-12-07T14:21:28.4674959Z 990a9c434e5e: Download complete
+2026-12-07T14:21:28.4754312Z ef49c20a7b35: Download complete
+2026-12-07T14:21:28.5125806Z bf7a4185f015: Verifying Checksum
+2026-12-07T14:21:28.5126295Z bf7a4185f015: Download complete
+2026-12-07T14:21:28.5154632Z 526604835308: Verifying Checksum
+2026-12-07T14:21:28.5155277Z 526604835308: Download complete
+2026-12-07T14:21:28.5171670Z 2780920e5dbf: Verifying Checksum
+2026-12-07T14:21:28.5175539Z 2780920e5dbf: Download complete
+2026-12-07T14:21:28.5269441Z 526604835308: Pull complete
+2026-12-07T14:21:28.5362616Z 990a9c434e5e: Pull complete
+2026-12-07T14:21:28.5587297Z 52630fc75a18: Verifying Checksum
+2026-12-07T14:21:28.5589560Z 52630fc75a18: Download complete
+2026-12-07T14:21:28.5616348Z 3214acf345c0: Verifying Checksum
+2026-12-07T14:21:28.5617556Z 3214acf345c0: Download complete
+2026-12-07T14:21:28.5664448Z 7c12895b777b: Verifying Checksum
+2026-12-07T14:21:28.5665308Z 7c12895b777b: Download complete
+2026-12-07T14:21:28.6074105Z dd64bf2dd177: Verifying Checksum
+2026-12-07T14:21:28.6076928Z dd64bf2dd177: Download complete
+2026-12-07T14:21:28.6102562Z dcaa5a89b0cc: Verifying Checksum
+2026-12-07T14:21:28.6104009Z dcaa5a89b0cc: Download complete
+2026-12-07T14:21:28.6181694Z b839dfae01f6: Verifying Checksum
+2026-12-07T14:21:28.6184747Z b839dfae01f6: Download complete
+2026-12-07T14:21:28.6361376Z ef49c20a7b35: Pull complete
+2026-12-07T14:21:28.6401176Z bf7a4185f015: Pull complete
+2026-12-07T14:21:28.6459076Z 2780920e5dbf: Pull complete
+2026-12-07T14:21:28.6486882Z 7c12895b777b: Pull complete
+2026-12-07T14:21:28.6519330Z 3214acf345c0: Pull complete
+2026-12-07T14:21:28.6586030Z 069d1e267530: Verifying Checksum
+2026-12-07T14:21:28.6611331Z 069d1e267530: Download complete
+2026-12-07T14:21:28.6619397Z 52630fc75a18: Pull complete
+2026-12-07T14:21:28.6650632Z 09a293e23ad4: Verifying Checksum
+2026-12-07T14:21:28.6651393Z 09a293e23ad4: Download complete
+2026-12-07T14:21:28.6699950Z dd64bf2dd177: Pull complete
+2026-12-07T14:21:28.6743045Z b839dfae01f6: Pull complete
+2026-12-07T14:21:28.6802737Z dcaa5a89b0cc: Pull complete
+2026-12-07T14:21:28.6821358Z c65bb0c25578: Verifying Checksum
+2026-12-07T14:21:28.6821982Z c65bb0c25578: Download complete
+2026-12-07T14:21:28.6863895Z 069d1e267530: Pull complete
+2026-12-07T14:21:28.7610423Z c65bb0c25578: Pull complete
+2026-12-07T14:21:28.7922178Z 09a293e23ad4: Pull complete
+2026-12-07T14:21:29.2683570Z f30d2a71c277: Verifying Checksum
+2026-12-07T14:21:29.2684309Z f30d2a71c277: Download complete
+2026-12-07T14:21:29.5380505Z f30d2a71c277: Pull complete
+2026-12-07T14:21:29.5400049Z Digest: sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537
+2026-12-07T14:21:29.5405733Z Status: Downloaded newer image for sqlc/sqlc@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537
+2026-12-07T14:21:32.0248371Z check-generated: 8 declared outputs match two isolated regenerations
+2026-12-07T14:21:32.0261964Z [1m==>[0m convention fixtures
+2026-12-07T14:21:52.8932449Z ✔ valid branch names pass (132.543691ms)
+2026-12-07T14:21:52.8979700Z ✔ invalid branch names fail (382.009328ms)
+2026-12-07T14:21:52.8986957Z ✔ compliant messages pass (841.037097ms)
+2026-12-07T14:21:52.8987976Z ✔ a missing commitlint install fails with the install command, not a TypeError (26.608341ms)
+2026-12-07T14:21:52.8988835Z ✔ invalid type, scope, trailer and header fail (2512.199197ms)
+2026-12-07T14:21:52.8989546Z ✔ malformed breaking markers fail (557.779343ms)
+2026-12-07T14:21:52.8990253Z ✔ merge, revert, version-only and fixup messages are not ignored (1923.453244ms)
+2026-12-07T14:21:52.8990998Z ✔ message mode also validates the intended branch (300.692036ms)
+2026-12-07T14:21:52.8992200Z ✔ every introduced commit is validated; one invalid commit between valid ones fails (872.685246ms)
+2026-12-07T14:21:52.8993285Z ✔ hook bypass (--no-verify) is still rejected by the authoritative checker (306.240416ms)
+2026-12-07T14:21:52.8994072Z ✔ merge commits fail even with a compliant message (578.440232ms)
+2026-12-07T14:21:52.8994794Z ✔ detached CI head uses the given source branch, never HEAD (440.714803ms)
+2026-12-07T14:21:52.8995591Z ✔ empty, truncated, unrelated and narrowed ranges fail (242.835076ms)
+2026-12-07T14:21:52.8996337Z ✔ frozen historical exception passes only at its exact SHA (64.306638ms)
+2026-12-07T14:21:52.8997275Z ✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (1693.717934ms)
+2026-12-07T14:21:52.8998213Z ✔ contract path changes require an entry; docs-only changes do not (876.398257ms)
+2026-12-07T14:21:52.8998980Z ✔ an invented released section without its tag fails (310.209715ms)
+2026-12-07T14:21:52.8999649Z ✔ release version policy (283.138531ms)
+2026-12-07T14:21:52.9000327Z ✔ a pending template is valid but never publication-ready (141.811811ms)
+2026-12-07T14:21:52.9001329Z ✔ G01 a declared prepared stable release passes before its tag exists (1312.793491ms)
+2026-12-07T14:21:52.9002238Z ✔ G01 untagged historical or undeclared extra sections still fail (943.042726ms)
+2026-12-07T14:21:52.9003130Z ✔ G02 release candidates and stable versions follow SemVer precedence (365.239991ms)
+2026-12-07T14:21:52.9004041Z ✔ G03 consecutive main pushes each need their own CHANGELOG entry (1501.195163ms)
+2026-12-07T14:21:52.9004803Z ✔ G03 trusted inputs are required and consistent (514.306682ms)
+2026-12-07T14:21:52.9005567Z ✔ G03 first push and rebased work branches use the increment main lacks (3055.188092ms)
+2026-12-07T14:21:52.9006400Z ✔ G03 pull requests use the trusted base and its merge base (620.145567ms)
+2026-12-07T14:21:52.9198711Z ℹ tests 26
+2026-12-07T14:21:52.9204660Z ℹ suites 0
+2026-12-07T14:21:52.9205108Z ℹ pass 26
+2026-12-07T14:21:52.9207565Z ℹ fail 0
+2026-12-07T14:21:52.9208378Z ℹ cancelled 0
+2026-12-07T14:21:52.9208811Z ℹ skipped 0
+2026-12-07T14:21:52.9209248Z ℹ todo 0
+2026-12-07T14:21:52.9209708Z ℹ duration_ms 20869.21709
+2026-12-07T14:21:52.9236657Z [1m==>[0m repository conventions
+2026-12-07T14:21:52.9619393Z skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+2026-12-07T14:22:09.8292588Z check-conventions: branch feat/rdv2-ws-p05-bounded-maestro-observability OK; 66 commit(s) after adoption baseline 304864cefbc0 validated:
+2026-12-07T14:22:09.8302510Z   ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+2026-12-07T14:22:09.8307890Z   ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+2026-12-07T14:22:09.8308541Z   7d4228d4eec732bdb98c954295bdccbb7313122a
+2026-12-07T14:22:09.8309068Z   290a7337574ef3d1e879225b903aad0fb4419149
+2026-12-07T14:22:09.8309602Z   629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+2026-12-07T14:22:09.8310158Z   717cd5f56da339b42b3082ac8d98ee160fd839be
+2026-12-07T14:22:09.8310680Z   df6422e73c640e7c7d85245887e96c09321ffac4
+2026-12-07T14:22:09.8311365Z   3dc225dcb7a8cdff3032e93123037958b44104ad
+2026-12-07T14:22:09.8311886Z   837004910ecc331dc5694b4bbbd48ac0facf749e
+2026-12-07T14:22:09.8312417Z   1b6d40c5bb585321fed3554502ec690ad125ec2a
+2026-12-07T14:22:09.8312867Z   471170f1572c119de95cab7826b71d3bf8044c92
+2026-12-07T14:22:09.8313300Z   183a8254ba8031c5dd811bc52e7628e9665e99af
+2026-12-07T14:22:09.8313819Z   d92e3a72df6e46f69024ded23da2d7c8a9288f90
+2026-12-07T14:22:09.8314283Z   3ce118d8459d01385a2cd1bb8a6db316b542c4f9
+2026-12-07T14:22:09.8314801Z   468b4eb114324c6d512c325262df40d5d70d5e42
+2026-12-07T14:22:09.8315246Z   6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-07T14:22:09.8315672Z   a8404d691189242dcf3718236b0a833ce1bb5018
+2026-12-07T14:22:09.8316161Z   9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f
+2026-12-07T14:22:09.8316661Z   0524687f2d0af0e4d528c623e3b32f3afe65cfb1
+2026-12-07T14:22:09.8317147Z   42a04a9a5b61d84153172c29b7de0dd291e288d3
+2026-12-07T14:22:09.8317605Z   d0adfdbdc7454fdd299e6957734fa5b0c1cafb20
+2026-12-07T14:22:09.8318077Z   d4ae02328ed8e9b69a00e586f7ee506c50a19866
+2026-12-07T14:22:09.8318652Z   2c46258e30f5f25102da027432636c9e9eb25186
+2026-12-07T14:22:09.8319134Z   cfe26c737be7ecb099e7f27b58cddfbe873bfe25
+2026-12-07T14:22:09.8319617Z   6b81d6ace27c05d10a11a62565bd446e15b6fead
+2026-12-07T14:22:09.8320074Z   323432bf510a8b7dba510257662b497cef677685
+2026-12-07T14:22:09.8320563Z   59efe76a18983f19c714671a6958f4d6a18ec602
+2026-12-07T14:22:09.8321013Z   ae519711284e741dcefe3c4c89ee3ce593c792fe
+2026-12-07T14:22:09.8321706Z   ef407076692cc29b2108c0b99cf5709c6f0f2f5e
+2026-12-07T14:22:09.8322183Z   4aaefde7783f6ab99638bc803d6f8426422a07e8
+2026-12-07T14:22:09.8325150Z   7aaa9c367f9b920feee98832ba60eec40caeb32a
+2026-12-07T14:22:09.8325748Z   ec8a0a53431bc7072d9c978b57aba97f3c1ff821
+2026-12-07T14:22:09.8326253Z   7e9bdc5db6bca73d99c9a588ffc3e62ea4bb6194
+2026-12-07T14:22:09.8326738Z   5c316760998316d7a1d66319921023531a96e6eb
+2026-12-07T14:22:09.8327243Z   3381411a332e75d8d1c1ead8d3575560eadc665c
+2026-12-07T14:22:09.8332446Z   542af6c93fdf1bdf13485fe65a8503dce75a09cb
+2026-12-07T14:22:09.8333106Z   bc4ca9ca59b8b0f96fbc042b8941bbdfecab7670
+2026-12-07T14:22:09.8333642Z   95a93958815a11d42bcf42ecea0a17869a9308bc
+2026-12-07T14:22:09.8334115Z   f911ff872f751d07bafd69c29ce5e9926535cf49
+2026-12-07T14:22:09.8334641Z   24511fbdf1229e1d402b41a64f16e41cc16f08ae
+2026-12-07T14:22:09.8335156Z   fd6ed6c80b4454064a80c8e2652d6d15318c4a0b
+2026-12-07T14:22:09.8335625Z   9d4d1544811792bae67919fb82619c0c86694291
+2026-12-07T14:22:09.8336119Z   ee10a72e81df7dd490f6ab085de0de6d1bf4319d
+2026-12-07T14:22:09.8336618Z   04d888971c608d13608c170dd665fb8c29d81cc5
+2026-12-07T14:22:09.8337110Z   381d608a3dc9c3892717e91846ae0e668ea772c0
+2026-12-07T14:22:09.8337597Z   f8c3929455544d0e88509c67e1d595e6f08d6d13
+2026-12-07T14:22:09.8338054Z   7807892bf42486c749bf47b5a9d00f96408e62f8
+2026-12-07T14:22:09.8340229Z   0eaa0f2a1cc704415e194281b0711ae384acfa31
+2026-12-07T14:22:09.8340688Z   85cd47cd4d3427d831c718f923ad96f92cb5308b
+2026-12-07T14:22:09.8341569Z   b29d2d59428f772d14fa2ff5fc055d3e6f2bf0ed
+2026-12-07T14:22:09.8342092Z   cda0c0e257d77c53575bccaf98c7ae0db77c2d41
+2026-12-07T14:22:09.8342622Z   53b4cf91d29aed2822657e3cd758f9b96da6ce02
+2026-12-07T14:22:09.8343059Z   d07e17ff45668439375eb89f9e6913c4bf00c00b
+2026-12-07T14:22:09.8343475Z   13a66e36f93ce8fae4d9f8a235e6056acb41a030
+2026-12-07T14:22:09.8344078Z   2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:22:09.8344626Z   0496ba7182a1de5da7a009eb65850937868d7b4e
+2026-12-07T14:22:09.8345193Z   eb81fa830054920c4b9e3dcc352fe47208e7d294
+2026-12-07T14:22:09.8345635Z   8d72ce8e90f47a8320d533173c43b98d47717153
+2026-12-07T14:22:09.8346063Z   721468fe38d9aa897886425c74deda7149538e35
+2026-12-07T14:22:09.8346505Z   b7f86c2854d1c0a66a440e9506d78e79119ce417
+2026-12-07T14:22:09.8346966Z   9993fd7bc8f33ebed4c85d91be4e9e71a5631642
+2026-12-07T14:22:09.8347384Z   333f79740b7525485552d3004628d8035df0f5a3
+2026-12-07T14:22:09.8347783Z   9576ea93930b3d303b03518ebf9df56ecaec5e6d
+2026-12-07T14:22:09.8348216Z   b572052f21cf4c3064317fc758eec68f81bec468
+2026-12-07T14:22:09.8348759Z   8edfd9154f2937d6040fe53f2c37d651f349072f
+2026-12-07T14:22:09.8349240Z   e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:22:09.8349909Z check-conventions: CHANGELOG entry present for 2e0f8f4d34eb..e3915554958d (6 trigger(s))
+2026-12-07T14:22:09.8350533Z check: OK
+2026-12-07T14:22:09.8350762Z 
+2026-12-07T14:22:09.8351042Z make_check_exit=0
+2026-12-07T14:22:09.8413183Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+2026-12-07T14:22:09.8413528Z with:
+2026-12-07T14:22:09.8413738Z   name: P05-make-check-e391555
+2026-12-07T14:22:09.8414045Z   path: /home/runner/work/_temp/P05-make-check-e391555.log
+2026-12-07T14:22:09.8414356Z   retention-days: 14
+2026-12-07T14:22:09.8414578Z   if-no-files-found: error
+2026-12-07T14:22:09.8414836Z   compression-level: 6
+2026-12-07T14:22:09.8415040Z   overwrite: false
+2026-12-07T14:22:09.8415271Z   include-hidden-files: false
+2026-12-07T14:22:09.8415512Z   archive: true
+2026-12-07T14:22:09.8415723Z env:
+2026-12-07T14:22:09.8415920Z   CI: true
+2026-12-07T14:22:09.8416116Z   GOTOOLCHAIN: local
+2026-12-07T14:22:09.8416388Z   BRANCH_NAME: feat/rdv2-ws-p05-bounded-maestro-observability
+2026-12-07T14:22:09.8416726Z   HEAD_REF: e3915554958d502605dddc743288e9dc135b36f3
+2026-12-07T14:22:09.8417047Z   BASE_REF: 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-07T14:22:09.8417328Z ##[endgroup]
+2026-12-07T14:22:09.9507771Z With the provided path, there will be 1 file uploaded
+2026-12-07T14:22:09.9510992Z Artifact name is valid!
+2026-12-07T14:22:09.9512032Z Root directory input is valid!
+2026-12-07T14:22:10.4110127Z Uploading artifact: P05-make-check-e391555.zip
+2026-12-07T14:22:10.4112322Z Beginning upload of artifact content to blob storage
+2026-12-07T14:22:10.4191809Z Uploaded bytes 5664
+2026-12-07T14:22:10.4384407Z Finished uploading artifact content to blob storage!
+2026-12-07T14:22:10.4385662Z SHA256 digest of uploaded artifact is 7abd37a30579502e3d4c5bc25dc2680dab2ac38ef2d34dd64cf95909eac5e07d
+2026-12-07T14:22:10.4387209Z Finalizing artifact upload
+2026-12-07T14:22:10.8706837Z Artifact P05-make-check-e391555 successfully finalized. Artifact ID 16067758751
+2026-12-07T14:22:10.8707887Z Artifact P05-make-check-e391555 has been successfully uploaded! Final size is 5664 bytes. Artifact ID is 16067758751
+2026-12-07T14:22:10.8710310Z Artifact download URL: https://github.com/guiofsaints/rdv2-lab/actions/runs/47839870144/artifacts/16067758751
+2026-12-07T14:22:10.8847221Z Post job cleanup.
+2026-12-07T14:22:10.9823382Z Post job cleanup.
+2026-12-07T14:22:11.0767229Z Post job cleanup.
+2026-12-07T14:22:11.1459720Z [command]/usr/bin/git version
+2026-12-07T14:22:11.1491820Z git version 2.56.1
+2026-12-07T14:22:11.1519913Z Temporarily overriding HOME='/home/runner/work/_temp/35d6347e-10ec-4c0a-a271-cd965650a4ac' before making global git config changes
+2026-12-07T14:22:11.1527357Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-07T14:22:11.1528278Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-07T14:22:11.1551450Z Removing SSH command configuration
+2026-12-07T14:22:11.1552393Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-07T14:22:11.1578461Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-07T14:22:11.1743245Z Removing HTTP extra header
+2026-12-07T14:22:11.1744475Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-07T14:22:11.1771854Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-07T14:22:11.1910302Z Removing includeIf entries pointing to credentials config files
+2026-12-07T14:22:11.1911325Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-07T14:22:11.1927017Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-07T14:22:11.2178773Z Cleaning up orphan processes

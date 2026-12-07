@@ -1,0 +1,16 @@
+### 2026-12-07T10:45:00-0300 $ bash -c git rev-parse HEAD; git status --porcelain | wc -l | sed 's/^/dirty files: /'; cat artifacts/private/build/build.env; sha256sum artifacts/private/build/build.env
+8edfd9154f2937d6040fe53f2c37d651f349072f
+dirty files: 1
+RDV2_RELEASE_ID=local-8a7612c9cfcc
+RDV2_SOURCE_REVISION=8edfd9154f2937d6040fe53f2c37d651f349072f
+RDV2_SOURCE_REF=refs/heads/feat/rdv2-ws-p05-bounded-maestro-observability
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:8a7612c9cfcc0c34fd3642fb9da720f347cf5402d578e6f88e4bdcc2258ffeb4
+RDV2_SOURCE_FILE_COUNT=363
+RDV2_API_IMAGE_ID=sha256:e4011dd92967d9d63bbca1efb3cfa59bdc906afe0d1bff2bd78825e567f8ab1a
+RDV2_WEB_IMAGE_ID=sha256:f812e2370aba72b42b3d5c3014eea0d900f48b7f243385c5eb148152653d9fd2
+RDV2_ENTRY_IMAGE_ID=sha256:13f898d89e4fb1f234e1d90374a42f7a8160be9047a5f23cdf491bd875e103de
+RDV2_WORKER_IMAGE_ID=sha256:eb8150086d929e487f5e22a11c591f688a70fd420244041f2c31f23befef032d
+RDV2_BUILT_AT=2026-12-07T13:17:05Z
+da0b59e79157a1038f3b4c0f63fcc74440a1f28f8b0ff6f398f671ad220e576b  artifacts/private/build/build.env
+### exit=0

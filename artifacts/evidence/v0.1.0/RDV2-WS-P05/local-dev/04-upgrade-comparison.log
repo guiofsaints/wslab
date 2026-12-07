@@ -1,0 +1,28 @@
+### 2026-12-07T10:46:42-0300 $ post_snapshot
+decision binding present and valid: constraint rdv2_customer_service.decisions decisions_execution_id_decision_id_key UNIQUE (execution_id, decision_id) valid=true
+decision binding present and valid: constraint rdv2_customer_service.commands commands_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
+decision binding present and valid: constraint rdv2_customer_service.followups followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
+  4c4
+  < app rdv2_tenancy.membership_actions rows=19 md5=7ece1ce7b095b3a54d2b1e3f73b1b69d
+  ---
+  > app rdv2_tenancy.membership_actions rows=21 md5=4baf40e6ce51765dabaf6dfd4e4a6533
+  7c7
+  < app public.goose_db_version rows=5 md5=b18dd4b3f5ae776cb4dadd3952748eca
+  ---
+  > app public.goose_db_version rows=6 md5=0313644c9550e18e6778ff237c6cc1e7
+  15a16
+  > owner rdv2_customer_service.live_permits rdv2_migrator
+  16a18
+  > owner rdv2_customer_service.usage_events rdv2_migrator
+  17a20
+  > owner rdv2_foundation.live_binding rdv2_migrator
+  22c25
+  < migrations 1,2,3,4
+  ---
+  > migrations 1,2,3,4,5
+  57a61
+  > action 0a000000-0000-4000-8000-00000000000a tenant-a-operator usage:read
+  69a74
+  > action 0b000000-0000-4000-8000-00000000000b tenant-b-operator usage:read
+PASS before/after make up+seed: tenants, memberships, contacts, ownership record, Keycloak users, browser clients, realm default scopes and the application volume unchanged; only documented additive lines differ
+### exit=0

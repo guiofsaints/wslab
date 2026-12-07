@@ -1,0 +1,11 @@
+### 2026-12-07T10:41:00-0300 $ investigation
+PASS non-empty: execution traces
+PASS non-empty: execution logs (go)
+PASS non-empty: execution logs (entry)
+PASS non-empty: succeeded executions
+PASS non-empty: usage attempts
+PASS non-empty: model calls
+trace 97198dc0454c97fa8dc1ceb596d13f90
+trace 7d19cbf54b5861488eae2db5c4fca59
+trace a2e661ddff867f9ab837992d2cce07e0
+### exit=0

@@ -1,0 +1,2 @@
+self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted
+exit=0

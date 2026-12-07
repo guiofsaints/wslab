@@ -1,0 +1,50 @@
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	0.008s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	0.266s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	0.071s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.007s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	0.003s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	0.018s
+ Container rdv2-local-p05-verify-postgres-1 Running 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-tester-run-98a051fbd0a0 Creating 
+ Container rdv2-local-p05-verify-tester-run-98a051fbd0a0 Created 
+=== RUN   TestPreparationProposalAndBudgets
+--- PASS: TestPreparationProposalAndBudgets (0.49s)
+=== RUN   TestLivePermitStudyWide
+--- PASS: TestLivePermitStudyWide (1.15s)
+=== RUN   TestLastSlotContention
+--- PASS: TestLastSlotContention (0.40s)
+=== RUN   TestUsageLedgerIntegrity
+--- PASS: TestUsageLedgerIntegrity (0.35s)
+=== RUN   TestToolAuthorityAtPreparation
+--- PASS: TestToolAuthorityAtPreparation (0.36s)
+=== RUN   TestDecisionAuditAndRevocation
+--- PASS: TestDecisionAuditAndRevocation (0.43s)
+=== RUN   TestMaestroMigrationOnRetainedRows
+--- PASS: TestMaestroMigrationOnRetainedRows (0.56s)
+=== RUN   TestUsageRead
+--- PASS: TestUsageRead (0.45s)
+=== RUN   TestDatabaseOutageBeforeReservation
+--- PASS: TestDatabaseOutageBeforeReservation (0.40s)
+=== RUN   TestToolLimitAndExcessReservation
+--- PASS: TestToolLimitAndExcessReservation (0.40s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/integration	5.004s
+=== RUN   TestMaestroWorkerCrashAfterReservation
+    maestro_live_test.go:99: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    maestro_live_test.go:104: 2026-12-07T14:19:29Z TestMaestroWorkerCrashAfterReservation: P05-A04 execution b3efb49b-8508-4c45-bd88-3ffd5755b86b: worker b961e3ffa8f5 killed (SIGKILL) at before-dispatch with model attempt 1 reserved
+    maestro_live_test.go:105: 2026-12-07T14:20:40Z TestMaestroWorkerCrashAfterReservation: budgets before 1|1|2|512|2026-12-07 14:20:50.821766+00, after 2|1|3|1024|2026-12-07 14:20:50.821766+00; attempt 1 a20c864c-1a13-4966-9a90-45209ca6e6e5|2026-12-07 14:19:20.852254+00|2026-12-07 14:19:50.852254+00|unknown|superseded; attempt 1 ledger reserved:reserved:reserved_only:null,completed:unknown:not_reported:null
+--- PASS: TestMaestroWorkerCrashAfterReservation (85.95s)
+=== RUN   TestMaestroDatabaseOutageAfterReservation
+    maestro_live_test.go:113: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    maestro_live_test.go:129: 2026-12-07T14:21:13Z TestMaestroDatabaseOutageAfterReservation: P05-A17 execution 79a92ecc-7143-4724-b064-0dfd3996d4b0: database stopped with model attempt 1 reserved, worker killed and restarted during the outage
+    maestro_live_test.go:130: 2026-12-07T14:22:03Z TestMaestroDatabaseOutageAfterReservation: budgets before 1|1|2|512|2026-12-07 14:22:14.828738+00, after 2|1|3|1024|2026-12-07 14:22:14.828738+00; attempt 1 14395a30-c4f4-4817-9323-39d1fa894eae|2026-12-07 14:20:44.854459+00|2026-12-07 14:21:14.854459+00|unknown|superseded; attempt 1 ledger reserved:reserved:reserved_only:null,completed:unknown:not_reported:null
+--- PASS: TestMaestroDatabaseOutageAfterReservation (83.53s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	169.505s
+make_test_maestro_exit=0

@@ -1,0 +1,50 @@
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	0.008s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	0.270s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	0.068s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.007s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	0.003s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	0.027s
+ Container rdv2-local-p05-verify-postgres-1 Running 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-tester-run-b34c76bbace8 Creating 
+ Container rdv2-local-p05-verify-tester-run-b34c76bbace8 Created 
+=== RUN   TestPreparationProposalAndBudgets
+--- PASS: TestPreparationProposalAndBudgets (0.44s)
+=== RUN   TestLivePermitStudyWide
+--- PASS: TestLivePermitStudyWide (1.15s)
+=== RUN   TestLastSlotContention
+--- PASS: TestLastSlotContention (0.43s)
+=== RUN   TestUsageLedgerIntegrity
+--- PASS: TestUsageLedgerIntegrity (0.42s)
+=== RUN   TestToolAuthorityAtPreparation
+--- PASS: TestToolAuthorityAtPreparation (0.36s)
+=== RUN   TestDecisionAuditAndRevocation
+--- PASS: TestDecisionAuditAndRevocation (0.48s)
+=== RUN   TestMaestroMigrationOnRetainedRows
+--- PASS: TestMaestroMigrationOnRetainedRows (0.60s)
+=== RUN   TestUsageRead
+--- PASS: TestUsageRead (0.41s)
+=== RUN   TestDatabaseOutageBeforeReservation
+--- PASS: TestDatabaseOutageBeforeReservation (0.40s)
+=== RUN   TestToolLimitAndExcessReservation
+--- PASS: TestToolLimitAndExcessReservation (0.39s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/integration	5.110s
+=== RUN   TestMaestroWorkerCrashAfterReservation
+    maestro_live_test.go:99: browser (tenant-a-operator): mcp-browser-login: TimeoutError before the redirect was reached
+    maestro_live_test.go:99: browser login for tenant-a-operator did not reach the redirect: exit status 1
+--- FAIL: TestMaestroWorkerCrashAfterReservation (31.52s)
+=== RUN   TestMaestroDatabaseOutageAfterReservation
+    maestro_live_test.go:113: browser (tenant-a-operator): mcp-browser-login: TimeoutError before the redirect was reached
+    maestro_live_test.go:113: browser login for tenant-a-operator did not reach the redirect: exit status 1
+--- FAIL: TestMaestroDatabaseOutageAfterReservation (30.97s)
+FAIL
+FAIL	github.com/guiofsaints/rdv2-lab/tests/mcp	62.503s
+FAIL
+make: *** [Makefile:91: test-maestro] Error 1
+make_test_maestro_exit=2

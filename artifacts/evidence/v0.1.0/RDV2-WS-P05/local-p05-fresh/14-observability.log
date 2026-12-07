@@ -1,0 +1,28 @@
+### 2026-12-07T10:36:10-0300 $ observability_suite
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	0.211s
+=== RUN   TestObservabilitySignals
+    observability_live_test.go:260: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:300: 2026-12-07T13:37:22Z TestObservabilitySignals: P05-A19/A20 execution cb13ab6e-8dca-4425-8dd7-1480aed095bd: request trace 97198dc0454c97fa8dc1ceb596d13f90; execution spans api=169 dispatcher=5 worker=19 with namespace rdv2.local-p05-fresh release local-8a7612c9cfcc
+    observability_live_test.go:320: 2026-12-07T13:37:28Z TestObservabilitySignals: P05-A19 Loki: records for api/worker/dispatcher (OTLP bridge) and web/entry (fluentd forward); execution cb13ab6e-8dca-4425-8dd7-1480aed095bd: 2 Go records by execution_id, 35 entry records
+    observability_live_test.go:340: 2026-12-07T13:37:33Z TestObservabilitySignals: P05-A19 Prometheus: journey, outbox, usage, route, model, approval, dispatcher and process series present for rdv2.local-p05-fresh
+--- PASS: TestObservabilitySignals (79.60s)
+=== RUN   TestObservabilityDashboards
+    observability_live_test.go:430: 2026-12-07T13:37:40Z TestObservabilityDashboards: P05-A21 dashboard rdv2-reference-journey: 10 of 10 query panels populated for rdv2.local-p05-fresh / execution cb13ab6e-8dca-4425-8dd7-1480aed095bd
+    observability_live_test.go:430: 2026-12-07T13:37:48Z TestObservabilityDashboards: P05-A21 dashboard rdv2-platform-health: 11 of 13 query panels populated for rdv2.local-p05-fresh / execution cb13ab6e-8dca-4425-8dd7-1480aed095bd
+    observability_live_test.go:430: 2026-12-07T13:37:52Z TestObservabilityDashboards: P05-A21 dashboard rdv2-study-cost-usage: 6 of 8 query panels populated for rdv2.local-p05-fresh / execution cb13ab6e-8dca-4425-8dd7-1480aed095bd
+--- PASS: TestObservabilityDashboards (19.58s)
+=== RUN   TestObservabilityCollectorOutage
+    observability_live_test.go:441: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:461: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:484: 2026-12-07T13:38:41Z TestObservabilityCollectorOutage: P05-A22 execution 8e48a7b8-1788-4eca-bda6-39141e0f7bf6 succeeded with the collector stopped and api+worker recreated (7s): succeeded|1|1|2|5|4|model1:reserved:reserved,model1:completed:succeeded,tool1:reserved:reserved,tool1:completed:succeeded|1|2
+    observability_live_test.go:512: 2026-12-07T13:39:44Z TestObservabilityCollectorOutage: P05-A22 unsampled execution f90f776e-5cc8-4306-9f12-a111d08fb4d7 (trace da67cc781a5b4936bc3428bb1cc165b7) succeeded with the same durable record and no exported trace; telemetry resumed and export errors are queryable
+--- PASS: TestObservabilityCollectorOutage (111.80s)
+=== RUN   TestObservabilityRedactionAndCardinality
+    observability_live_test.go:520: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:589: 2026-12-07T13:40:56Z TestObservabilityRedactionAndCardinality: P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export, Loki, Prometheus label values and API errors: none found; control present in executions.instruction and contacts.display_name
+    observability_live_test.go:629: 2026-12-07T13:40:58Z TestObservabilityRedactionAndCardinality: P05-A23 425 rdv2/http series for rdv2.local-p05-fresh; metric labels [__name__ deployment_environment_name http_request_method http_response_status_code http_route job le network_protocol_name network_protocol_version rdv2_attempt_kind rdv2_cost_status rdv2_decision rdv2_error_code rdv2_execution_state rdv2_measure rdv2_model_mode rdv2_operation rdv2_outbox_kind rdv2_outbox_status rdv2_outcome rdv2_permit_state rdv2_quantity_source service_name service_namespace service_version url_scheme]; Loki index labels [deployment_environment_name service_name service_namespace]
+    observability_live_test.go:646: 2026-12-07T13:40:59Z TestObservabilityRedactionAndCardinality: P05-A23 collector unprivileged without Docker socket or host PID; OTLP not published; entry /v1/traces 404
+--- PASS: TestObservabilityRedactionAndCardinality (75.85s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	286.837s
+### exit=0
