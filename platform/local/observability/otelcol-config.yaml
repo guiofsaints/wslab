@@ -74,9 +74,15 @@ processors:
 
 exporters:
   # P01-P04 fixture contract: tests read exported spans from this file.
+  # append: the exporter truncates the file at every collector start by
+  # default, so a reader that remembers the byte offset of its run start
+  # would lose the spans written before a restart (RDV2-WS-P05-CORRECTIONS
+  # F03). The file grows until the environment's private directory is
+  # cleaned.
   file/traces:
     path: /otel-data/traces.jsonl
     format: json
+    append: true
   otlp_http/traces:
     endpoint: http://127.0.0.1:4418
     tls: { insecure: true }

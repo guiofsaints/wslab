@@ -388,7 +388,7 @@ OTEL_OFFSET=$( [[ -f "$OTEL_FILE" ]] && stat -c %s "$OTEL_FILE" || echo 0)
 redaction() {
   local bad=0 src n
   for svc in api entry keycloak web worker dispatcher temporal otel-collector; do dc logs --no-color --since "$RUN_START" "$svc" >"$SCRATCH/$svc.log" 2>&1; done
-  tail -c +"$((OTEL_OFFSET + 1))" "$OTEL_FILE" >"$SCRATCH/collector-run.jsonl"
+  run_export "$OTEL_FILE" "$OTEL_OFFSET" "$SCRATCH/collector-run.jsonl" || bad=1
   cat "$PRIV/environments/$ENV_ID/identity-fixtures/"* "$PRIV/environments/$ENV_ID/secrets/"* >"$SCRATCH/secrets"
   printf '%s\n' '@tenant-a.rdv2.test' '@tenant-b.rdv2.test' 'code_verifier=' 'client_secret=' 'access_token=' 'RDV2-P04-SENTINEL-' 'rdv2p05marker' >"$SCRATCH/literals"
   for src in "$SCRATCH"/{api,entry,keycloak,web,worker,dispatcher,temporal}.log "$SCRATCH/collector-run.jsonl" "$OUT"/*.log "$OUT"/*.txt "$OUT"/mcp/* "$OUT"/workflows/* "$OUT"/maestro/* "$OUT"/observability/*; do
@@ -397,15 +397,45 @@ redaction() {
     printf '%-60s sensitive-marker lines: %s\n' "${src#"$SCRATCH/"}" "$n"
     ((n == 0)) || bad=1
   done
-  echo "--- identity attribute keys in this run's spans (subject/tenant/email never labels)"
-  n=$(jq -r '.. | objects | select(has("key")) | .key' "$SCRATCH/collector-run.jsonl" | grep -ciE 'subject|tenant|email|user\.(id|name)|enduser' || true)
-  echo "identity-bearing attribute keys: $n"
-  ((n == 0)) || bad=1
-  echo "--- query strings in exported web span names/attributes (P03 F02 residual)"
-  n=$(jq -r '.resourceSpans[]? | select(any(.resource.attributes[]?; .key == "service.name" and .value.stringValue == "rdv2-web")) | .scopeSpans[].spans[] | .name, (.attributes[]? | .value.stringValue // empty)' "$SCRATCH/collector-run.jsonl" | grep -c '?' || true)
-  echo "web span names/attribute values containing '?': $n"
-  ((n == 0)) || bad=1
+  export_checks "$SCRATCH/collector-run.jsonl" || bad=1
   return "$bad"
+}
+
+# The run's part of the collector's trace export: the bytes after the offset
+# recorded at the run start. A partial first record (the offset fell inside a
+# line) is dropped, so every remaining line is a whole record; the marker scan
+# above still reads the raw bytes. A file shorter than the offset (truncated
+# or replaced) fails instead of yielding nothing.
+run_export() { # run_export <file> <offset> <out>
+  local size prev
+  [[ -f "$1" ]] || { echo "FAIL: trace export $1 is missing"; return 1; }
+  size=$(stat -c %s "$1") || return 1
+  ((size > $2)) || { echo "FAIL: trace export has $size bytes, not more than the run-start offset $2 (truncated, replaced or empty)"; return 1; }
+  tail -c +"$(($2 + 1))" "$1" >"$3.raw" || return 1
+  prev=$( (($2 == 0)) && echo 0a || tail -c +"$2" "$1" | head -c 1 | od -An -tx1 | tr -d ' \n')
+  if [[ "$prev" == 0a ]]; then cp "$3.raw" "$3"; else tail -n +2 "$3.raw" >"$3"; fi
+  echo "trace export of this run: $((size - $2)) bytes from offset $2, $(wc -l <"$3") whole records"
+}
+
+# Identity-bearing attribute keys and query strings in web spans. A decode
+# error, or an export without attribute keys or web spans, fails: an empty
+# result is evidence only when the input was read (RDV2-WS-P05-CORRECTIONS
+# F03).
+export_checks() { # export_checks <jsonl>
+  local keys web n
+  echo "--- identity attribute keys in this run's spans (subject/tenant/email never labels)"
+  keys=$(jq -r '.. | objects | select(has("key")) | .key' "$1") || { echo "FAIL: the run's trace export could not be decoded"; return 1; }
+  [[ -n "$keys" ]] || { echo "FAIL: no attribute keys in the run's trace export (nothing inspected)"; return 1; }
+  n=$(grep -ciE 'subject|tenant|email|user\.(id|name)|enduser' <<<"$keys" || true)
+  echo "attribute keys inspected: $(wc -l <<<"$keys"); identity-bearing attribute keys: $n"
+  ((n == 0)) || return 1
+  echo "--- query strings in exported web span names/attributes (P03 F02 residual)"
+  web=$(jq -r '.resourceSpans[]? | select(any(.resource.attributes[]?; .key == "service.name" and .value.stringValue == "rdv2-web")) | .scopeSpans[].spans[] | .name, (.attributes[]? | .value.stringValue // empty)' "$1") ||
+    { echo "FAIL: the run's trace export could not be decoded"; return 1; }
+  [[ -n "$web" ]] || { echo "FAIL: no rdv2-web spans in the run's trace export (nothing inspected)"; return 1; }
+  n=$(grep -c '?' <<<"$web" || true)
+  echo "web span names/attribute values inspected: $(wc -l <<<"$web"); containing '?': $n"
+  ((n == 0))
 }
 
 if [[ "${2:-}" == "--self-test" ]]; then
@@ -504,7 +534,28 @@ if [[ "${2:-}" == "--self-test" ]]; then
   same_state "execution x state=succeeded effects=1" "execution x state=succeeded effects=1" || { echo "self-test FAIL: equal state failed"; exit 1; }
   FREEZE="changed"
   ( step after-change true ) >/dev/null; [[ $? == 98 ]] || { echo "self-test FAIL: a changed source did not end the attempt"; exit 1; }
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted"
+  # Trace export of the run: aligned to whole records, decode errors and
+  # empty inspections fail, findings fail.
+  span() { printf '{"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"%s"}}]},"scopeSpans":[{"spans":[{"name":"%s","attributes":[{"key":"%s","value":{"stringValue":"v"}}]}]}]}]}\n' "$@"; }
+  { span rdv2-api "GET /old" http.route; span rdv2-web "GET /cut?q=1" enduser.id; span rdv2-web "GET /" http.route; } >"$SCRATCH/otel.jsonl"
+  off=$(( $(head -1 "$SCRATCH/otel.jsonl" | wc -c) + 7 ))
+  run_export "$SCRATCH/otel.jsonl" "$off" "$SCRATCH/run.jsonl" >/dev/null && export_checks "$SCRATCH/run.jsonl" >/dev/null ||
+    { echo "self-test FAIL: an offset inside a record was not aligned to whole records"; exit 1; }
+  [[ "$(wc -l <"$SCRATCH/run.jsonl")" == 1 ]] || { echo "self-test FAIL: the partial first record was kept or the next one lost"; exit 1; }
+  run_export "$SCRATCH/otel.jsonl" "$(stat -c %s "$SCRATCH/otel.jsonl")" "$SCRATCH/run.jsonl" >/dev/null &&
+    { echo "self-test FAIL: an export no longer than the offset passed"; exit 1; }
+  run_export "$SCRATCH/missing.jsonl" 0 "$SCRATCH/run.jsonl" >/dev/null && { echo "self-test FAIL: a missing export passed"; exit 1; }
+  printf 'not json\n' >>"$SCRATCH/run.jsonl"
+  export_checks "$SCRATCH/run.jsonl" >/dev/null 2>&1 && { echo "self-test FAIL: an undecodable export passed"; exit 1; }
+  span rdv2-api "GET /x" http.route >"$SCRATCH/run.jsonl"
+  export_checks "$SCRATCH/run.jsonl" >/dev/null 2>&1 && { echo "self-test FAIL: an export without web spans passed"; exit 1; }
+  : >"$SCRATCH/run.jsonl"
+  export_checks "$SCRATCH/run.jsonl" >/dev/null 2>&1 && { echo "self-test FAIL: an empty export passed"; exit 1; }
+  { span rdv2-web "GET /" enduser.id; } >"$SCRATCH/run.jsonl"
+  export_checks "$SCRATCH/run.jsonl" >/dev/null 2>&1 && { echo "self-test FAIL: an identity-bearing key passed"; exit 1; }
+  { span rdv2-web "GET /?q=1" http.route; } >"$SCRATCH/run.jsonl"
+  export_checks "$SCRATCH/run.jsonl" >/dev/null 2>&1 && { echo "self-test FAIL: a web query string passed"; exit 1; }
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases)"
   exit 0
 fi
 
