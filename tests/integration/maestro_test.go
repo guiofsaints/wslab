@@ -584,3 +584,42 @@ func TestUsageRead(t *testing.T) {
 		t.Fatalf("revoked operator: %v", err)
 	}
 }
+
+// P05-A17 (before reservation): with the application database unreachable
+// the worker cannot reserve, so it calls nothing; after recovery the same
+// execution is admitted once and calls once.
+func TestDatabaseOutageBeforeReservation(t *testing.T) {
+	model := &fakeLive{}
+	f := newJourneyAs(t, migrations.FS, envMain, liveTune(model))
+	f.bindLive(t)
+	ctx := context.Background()
+	acc := f.request(t, web(itOpA), 950, "outage before reservation", past())
+	ref := f.ref(t, acc.ExecutionID)
+
+	down := f.pg.RuntimeConn(f.db)
+	down.Port, down.ConnectTimeout = 1, time.Second // nothing listens: an unavailable database
+	pool, err := database.NewPool(ctx, down)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	j := f.journey
+	j.Store = postgres.Followups{Pool: pool, ReleaseID: "it-release-down"}
+	j.Model = model
+	outage := customerservice.NewWithJourney(authz.Authority{Source: database.Memberships{Pool: pool}}, postgres.Contacts{Pool: pool}, j)
+	for range 3 { // activity retries during the outage
+		if _, err := outage.PrepareProposal(ctx, ref); err == nil {
+			t.Fatal("preparation must fail while the database is unavailable")
+		}
+	}
+	if model.calls.Load() != 0 || f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1`, acc.ExecutionID) != 0 {
+		t.Fatal("no call and no ledger row may exist before a reservation")
+	}
+	r, err := f.svc.PrepareProposal(ctx, ref)
+	if err != nil || r.State != domain.StateAwaitingApproval {
+		t.Fatalf("after recovery: %+v %v", r, err)
+	}
+	if model.calls.Load() != 1 {
+		t.Fatalf("calls after recovery %d", model.calls.Load())
+	}
+}
