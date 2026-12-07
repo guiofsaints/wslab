@@ -57,4 +57,4 @@ Each execution transition writes a row in `rdv2_customer_service.execution_event
 
 **Dashboards.** Three provisioned dashboards (reference journey, platform health, study cost and usage) read real series; cloud billing panels state "not provisioned, not measured".
 
-Verified locally; see the [P05 evidence](../../execution/evidence-index.md).
+Verified locally; see the [P05 evidence](../../execution/evidence-index.md). Verification of the redaction and cardinality evidence (P05-A23/A25) was reopened on 2026-12-07 by the P05 review (finding F03).

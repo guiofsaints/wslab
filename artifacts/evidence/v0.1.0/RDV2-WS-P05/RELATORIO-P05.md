@@ -4,7 +4,9 @@ Prompt: [prompts/RDV2-WS-P05.md](../../../../prompts/RDV2-WS-P05.md), revisão 1
 
 ## 1. Resultado
 
-**P05 está `verified` no escopo local, sem integração em `main`.** Os 26 gates P05-A01..A26 têm evidência local atribuível ([índice de evidência](../../../../docs/execution/evidence-index.md#rdv2-ws-p05--bounded-maestro-otellgtm-auditusage-and-failure-behavior-local--github-actions-2026-12-07)).
+**Estado atual (reavaliação de 2026-12-07, 15:27 -03:00): P05 está integrado em `main` (`2428e3a`, PR #8) e a verificação local foi reaberta para os gates afetados pela revisão:** F01 → A10, F02 → A09, F03 → A23/A25, F04 → §6 e a evidência de A09/A10/A26 (detalhes no §12). Os demais gates mantêm a evidência e as limitações abaixo.
+
+Registro histórico (11:25 -03:00, antes da integração e da revisão): o P05 foi declarado `verified` no escopo local e ainda não integrado. Os 26 gates P05-A01..A26 tinham evidência local atribuível ([índice de evidência](../../../../docs/execution/evidence-index.md#rdv2-ws-p05--bounded-maestro-otellgtm-auditusage-and-failure-behavior-local--github-actions-2026-12-07)).
 
 - `ops/evidence/p05-evidence.sh` passou 19/19 passos com exit 0 em dois ambientes. O primeiro é o fresco `local-p05-fresh`. O segundo é o retido `local-dev`, com upgrade P04 → P05 que só adicionou linhas documentadas.
 - `make check` completo passou com exit 0 no GitHub Actions nas duas fontes, com `No vulnerabilities found.`:
@@ -136,9 +138,10 @@ Mantidos como evidência: `local-dev` e `artifacts/evidence/v0.1.0/RDV2-WS-P05/`
 
 ## 10. PR e próxima ação
 
-- O PR do P05 está aberto para revisão. A integração em `main` depende da sua aprovação explícita.
-- O P06 não foi iniciado.
-- A limpeza é uma decisão separada.
+- Estado atual: o [PR #8](https://github.com/guiofsaints/rdv2-lab/pull/8) foi integrado às 11:32:31 (-03:00). O registro de integração está no [PR #9](https://github.com/guiofsaints/rdv2-lab/pull/9), que continua aberto e só tem documentação e evidência.
+- Próxima ação: executar RDV2-WS-P05-CORRECTIONS (F01–F04, gates P05-C01..C10). O status `verified` só volta quando esses gates passarem.
+- O P06 não foi iniciado. A limpeza continua sendo uma decisão separada.
+- Histórico: na entrega, o PR #8 estava aberto para revisão e a integração dependia da sua aprovação explícita.
 
 ## 11. Integração (2026-12-07)
 
@@ -159,3 +162,24 @@ Mantidos como evidência: `local-dev` e `artifacts/evidence/v0.1.0/RDV2-WS-P05/`
   - A cabeça integrada é `2428e3a`.
 - **Ressalva:** os hooks do repositório não estavam instalados neste clone do agente, então nenhum hook rodou nos pushes. Nada foi contornado. Depois do seu pedido, rodei a checagem do pre-push nos intervalos exatos que foram enviados, e ela passou. O `make hooks` agora está instalado.
 - **Registro:** `integration/01-preflight-and-integration.log`.
+
+## 12. Reavaliação após a revisão (2026-12-07, 15:27 -03:00)
+
+Depois da integração, a sua revisão mostrou que parte da evidência acima não prova o que afirmava. A integração continua valendo. A verificação local foi reaberta só para os gates afetados:
+
+| Achado | O que falta provar | Gate afetado |
+| --- | --- | --- |
+| F01 | Um dono antigo pausado depois da última autorização local e antes do envio real. O `fakeLive` conta a chamada antes de bloquear, então nenhuma barreira no nível do transporte foi exercitada. Além disso, o prazo expirado da tentativa basta hoje para o `ResolveLivePermit` liberar o permit. | A10 |
+| F02 | Os concorrentes rodam no mesmo processo de teste, com pools separados. A espera de um `dueAt` futuro depois de uma aprovação válida não foi exercitada. | A09 |
+| F03 | `TestObservabilityRedactionAndCardinality` ignora o erro de leitura do arquivo de traces e vários erros de decodificação JSON. Evidência ausente ou inválida pode passar como "nenhum vazamento". | A23, A25 |
+| F04 | Não há procedimento de recuperação do permit utilizável e exercitado. O método atual não confere o estado da engine, a retirada do caminho de envio nem a conclusão no provedor. | §6, A09, A10, A26 |
+
+Identidades preservadas:
+- O runtime foi testado em `8edfd91` (release `local-8a7612c9cfcc`).
+- `e391555` só adiciona o teste do A03 e a seleção dele no `test-maestro`.
+- `e391555..2428e3a` é só documentação e evidência. Não houve `make check` completo em `2428e3a`; o run 47843131834 é só o check de convenções do push em `main`.
+- Os helpers `13881e2` e `4ea9942` não fazem parte da fonte do produto.
+- Os hooks do repositório não estavam instalados no clone do agente durante os pushes do P05. A checagem do pre-push passou depois, nos intervalos enviados, e os hooks estão instalados para o trabalho novo.
+- O `local-dev` retido usa um baseline do P04 reconstruído.
+
+As correções seguem em RDV2-WS-P05-CORRECTIONS, com relatório próprio em `corrections/RELATORIO-P05-CORRECTIONS.md`.

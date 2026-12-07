@@ -60,4 +60,4 @@ The `followup-assistant@1` definition (`agents/followup-assistant/`) runs a fixe
 
 **Vertex adapter.** `internal/platform/maestro/vertex` uses `google.golang.org/genai` v1.80.0 with backend, project, location, API version and base URL set explicitly (environment variables cannot redirect it), one request per attempt (no SDK retries, no automatic function calling or continuation, redirects refused) and the output limit as `MaxOutputTokens`. Only `apps/worker/internal/runtime` may import it (architecture test). It is verified against a controlled local transport with a fake token source: success, 429/5xx, malformed output, timeout and cancellation, with exact send counts. **Live Vertex was not executed**; no GCP project exists.
 
-Implemented and verified locally in deterministic mode; see the [P05 evidence](../../execution/evidence-index.md).
+Implemented and verified locally in deterministic mode; see the [P05 evidence](../../execution/evidence-index.md). Verification of the live-admission and recovery claims (P05-A09/A10) was reopened on 2026-12-07 by the P05 review (findings F01, F02, F04).
