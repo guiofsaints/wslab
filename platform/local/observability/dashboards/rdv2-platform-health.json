@@ -2,10 +2,7 @@
   "uid": "rdv2-platform-health",
   "title": "RDV2 / Platform health",
   "description": "Process state, outbox backlog, dispatcher and worker behavior, telemetry export and available resource measurements.",
-  "tags": [
-    "rdv2",
-    "rdv2-ws-p05"
-  ],
+  "tags": ["rdv2", "rdv2-ws-p05"],
   "timezone": "browser",
   "schemaVersion": 41,
   "version": 1,

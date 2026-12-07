@@ -2,10 +2,7 @@
   "uid": "rdv2-study-cost-usage",
   "title": "RDV2 / Study cost and usage",
   "description": "Durable-ledger projection: synthetic and live usage separated, reserved/known/uncertain quantities and cost status. Billable totals come from the ledger, not from metrics.",
-  "tags": [
-    "rdv2",
-    "rdv2-ws-p05"
-  ],
+  "tags": ["rdv2", "rdv2-ws-p05"],
   "timezone": "browser",
   "schemaVersion": 41,
   "version": 1,

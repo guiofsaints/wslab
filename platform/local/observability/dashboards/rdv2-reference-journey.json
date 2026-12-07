@@ -2,10 +2,7 @@
   "uid": "rdv2-reference-journey",
   "title": "RDV2 / Reference journey",
   "description": "Follow-up journey: requests, outcomes, preparation and model latency, attempts, approval waits and correlated records of one execution.",
-  "tags": [
-    "rdv2",
-    "rdv2-ws-p05"
-  ],
+  "tags": ["rdv2", "rdv2-ws-p05"],
   "timezone": "browser",
   "schemaVersion": 41,
   "version": 1,
