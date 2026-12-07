@@ -20,6 +20,7 @@ import (
 	"go.temporal.io/sdk/workflow"
 
 	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence"
 )
 
 // RDV2-WS-P04 workflow suite (`make test-workflows ENV=<id>`): the real
@@ -330,7 +331,10 @@ func TestWorkflowHistoryReplayAndSentinels(t *testing.T) {
 	milestone(t, "P04-A18 real history of the approved execution (%d bytes) replayed with the final workflow code", len(hist))
 
 	logs := compose(t, "logs", "--no-color", "api", "worker", "dispatcher", "temporal", "entry", "web")
-	traces, _ := os.ReadFile(s.otelFile)
+	traces, err := obsevidence.ReadExport(s.otelFile) // RDV2-WS-P05-CORRECTIONS F03: unreadable or empty is a failure
+	if err != nil {
+		t.Fatalf("trace export: %v", err)
+	}
 	secrets, _ := filepath.Glob(filepath.Join(filepath.Dir(s.pwDir), "secrets", "*"))
 	needles := map[string]string{"instruction sentinel": sentinel}
 	for _, f := range secrets {

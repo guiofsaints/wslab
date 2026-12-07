@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -19,6 +20,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence"
 )
 
 // RDV2-WS-P05 observability checks on the selected environment's real
@@ -44,7 +47,6 @@ func evidence(t *testing.T, s stack, name, query string, data []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = f.Close() }()
 	if obsMarker != "" {
 		query = strings.ReplaceAll(query, obsMarker, "<marker>")
 		data = bytes.ReplaceAll(data, []byte(obsMarker), []byte("<marker>"))
@@ -52,9 +54,17 @@ func evidence(t *testing.T, s stack, name, query string, data []byte) {
 	if len(data) > 64<<10 {
 		data = append(data[:64<<10:64<<10], []byte("...(truncated)")...)
 	}
-	line, _ := json.Marshal(map[string]any{"at": time.Now().UTC().Format(time.RFC3339), "test": t.Name(), "name": name, "query": query,
+	line, err := json.Marshal(map[string]any{"at": time.Now().UTC().Format(time.RFC3339), "test": t.Name(), "name": name, "query": query,
 		"result": string(data)})
-	_, _ = f.Write(append(line, '\n'))
+	if err == nil {
+		_, err = f.Write(append(line, '\n'))
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		t.Fatalf("evidence %q not written: %v", name, err)
+	}
 }
 
 // backend runs a GET against a backend inside the collector container and
@@ -89,6 +99,9 @@ func prom(t *testing.T, s stack, name, expr string) []map[string]any {
 	t.Helper()
 	b := backend(t, "9090", "/api/v1/query", url.Values{"query": {expr}})
 	evidence(t, s, name, expr, b)
+	if _, err := obsevidence.Vector(b); err != nil {
+		t.Fatalf("prometheus %s: %v %s", name, err, b)
+	}
 	var r struct {
 		Status string `json:"status"`
 		Data   struct {
@@ -108,6 +121,9 @@ func loki(t *testing.T, s stack, name, expr string) []map[string]any {
 		"end": {fmt.Sprint(time.Now().Add(time.Minute).UnixNano())}}
 	b := backend(t, "3100", "/loki/api/v1/query_range", p)
 	evidence(t, s, name, expr, b)
+	if _, err := obsevidence.Streams(b); err != nil {
+		t.Fatalf("loki %s: %v %s", name, err, b)
+	}
 	var r struct {
 		Status string `json:"status"`
 		Data   struct {
@@ -509,6 +525,11 @@ func TestObservabilityCollectorOutage(t *testing.T) {
 	if terr == nil {
 		t.Fatalf("unsampled trace %s was exported", unsampled)
 	}
+	// F03: only Tempo's own 404 proves absence; a failed query does not.
+	var xe *exec.ExitError
+	if !errors.As(terr, &xe) || xe.ExitCode() != 22 || !strings.Contains(string(xe.Stderr), "404") {
+		t.Fatalf("unsampled trace lookup did not return 404: %v %s", terr, tb)
+	}
 	milestone(t, "P05-A22 unsampled execution %s (trace %s) succeeded with the same durable record and no exported trace; telemetry resumed and export errors are queryable", id2, unsampled)
 }
 
@@ -559,22 +580,40 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 	wid, run := workflowID(t, id)
 	hist := withDecodedPayloads(t, temporalCLI(t, "workflow", "show", "-w", wid, "-r", run, "-o", "json"))
 	logs := compose(t, "logs", "--no-color", "api", "worker", "dispatcher", "web", "entry", "temporal", "otel-collector")
-	traces, _ := os.ReadFile(s.otelFile)
+	// F03: every source must be readable, well-formed and hold the known
+	// execution's telemetry (positive control) before an absence counts.
+	traces, err := obsevidence.ReadExport(s.otelFile)
+	if err != nil {
+		t.Fatalf("trace export: %v", err)
+	}
 	lokiHits := lines(loki(t, s, "marker in loki", fmt.Sprintf(`{service_name=~".+"} |= %q`, marker)))
+	lokiControl := lines(loki(t, s, "loki control: execution logs", fmt.Sprintf(`{service_namespace=%q} | execution_id=%q`, ns(s), id)))
+	if lokiControl == 0 {
+		t.Fatalf("loki control: no records of execution %s in the window", id)
+	}
+	labelNames, err := obsevidence.Strings(backend(t, "9090", "/api/v1/labels", nil))
+	if err != nil {
+		t.Fatalf("prometheus label names: %v", err)
+	}
+	if !slices.Contains(labelNames, "http_route") {
+		t.Fatalf("prometheus control: label http_route absent from %v", labelNames)
+	}
 	var labelValues bytes.Buffer
-	var names struct {
-		Data []string `json:"data"`
-	}
-	_ = json.Unmarshal(backend(t, "9090", "/api/v1/labels", nil), &names)
-	for _, l := range names.Data {
-		labelValues.Write(backend(t, "9090", "/api/v1/label/"+l+"/values", nil))
-	}
-	found := []string{}
-	for src, hay := range map[string][]byte{"workflow history": hist, "service logs": []byte(logs), "trace export": traces,
-		"metric labels": labelValues.Bytes()} {
-		if bytes.Contains(hay, []byte(marker)) {
-			found = append(found, src)
+	for _, l := range labelNames {
+		vals, err := obsevidence.Strings(backend(t, "9090", "/api/v1/label/"+l+"/values", nil))
+		if err != nil {
+			t.Fatalf("prometheus values of %s: %v", l, err)
 		}
+		labelValues.WriteString(strings.Join(vals, "\n") + "\n")
+	}
+	found, err := obsevidence.Scan(marker, []obsevidence.Source{
+		{Name: "workflow history", Data: hist, Control: id},
+		{Name: "service logs", Data: []byte(logs), Control: id},
+		{Name: "trace export", Data: traces, Control: id},
+		{Name: "metric labels", Data: labelValues.Bytes(), Control: "/api/v1/followups"},
+	})
+	if err != nil {
+		t.Fatalf("redaction evidence: %v", err)
 	}
 	if lokiHits != 0 {
 		found = append(found, "loki")
@@ -586,7 +625,8 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 		q(t, "SELECT count(*) FROM rdv2_customer_service.contacts WHERE contact_id = '%s' AND display_name LIKE '%%%s%%'", contactAViewer, marker) != "1" {
 		t.Fatal("control: the marker is not in the governed instruction and contact columns")
 	}
-	milestone(t, "P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export, Loki, Prometheus label values and API errors: none found; control present in executions.instruction and contacts.display_name")
+	milestone(t, "P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export (%d bytes), Loki and %d Prometheus label names' values and API errors: none found; positive controls: execution %s in workflow history %s, service logs and trace export, %d Loki records, route /api/v1/followups among label values; marker present in executions.instruction and contacts.display_name",
+		len(traces), len(labelNames), id, wid, lokiControl)
 
 	// Cardinality: finite metric label names and Loki index labels.
 	allowedMetric := regexp.MustCompile(`^(__name__|job|instance|service_name|service_namespace|service_version|deployment_environment_name|` +
@@ -595,30 +635,54 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 		`service_instance_id|telemetry_sdk_[a-z_]+|host_[a-z_]+|os_[a-z_]+|process_[a-z_]+|container_[a-z_]+|exported_[a-z_]+|` +
 		`failure|error_type|otel_signal|otel_component_[a-z_]+|inserted|server_address|server_port|rdv2_[a-z_]+)$`)
 	forbidden := regexp.MustCompile(`(execution|tenant|subject|contact|trace|command|request_id|attempt_id|instance_id|user)`)
-	series := prom(t, s, "rdv2 series", fmt.Sprintf(`count by (__name__) ({__name__=~"rdv2_.+|http_server_.+", service_namespace=%q})`, ns(s)))
+	sexpr := fmt.Sprintf(`count by (__name__) ({__name__=~"rdv2_.+|http_server_.+", service_namespace=%q})`, ns(s))
+	sb := backend(t, "9090", "/api/v1/query", url.Values{"query": {sexpr}})
+	evidence(t, s, "rdv2 series", sexpr, sb)
+	series, err := obsevidence.Vector(sb)
+	if err != nil {
+		t.Fatalf("series count: %v", err)
+	}
+	if len(series) == 0 {
+		t.Fatalf("series control: no rdv2/http series for %s", ns(s))
+	}
 	total := 0
 	for _, r := range series {
-		v := r["value"].([]any)[1].(string)
-		var n int
-		_, _ = fmt.Sscanf(v, "%d", &n)
+		n, err := obsevidence.Count(r.Value)
+		if err != nil {
+			t.Fatalf("series count of %v: %v", r.Metric, err)
+		}
 		total += n
 		if n > 300 {
-			t.Errorf("metric %v has %d series", r["metric"], n)
+			t.Errorf("metric %v has %d series", r.Metric, n)
 		}
 	}
-	var mlabels struct {
-		Data []string `json:"data"`
+	var mlabels, llabels struct{ Data []string }
+	mlabels.Data, err = obsevidence.Strings(backend(t, "9090", "/api/v1/labels", url.Values{"match[]": {fmt.Sprintf(`{__name__=~"rdv2_.+|http_server_.+", service_namespace=%q}`, ns(s))}}))
+	if err != nil {
+		t.Fatalf("metric label names: %v", err)
 	}
-	_ = json.Unmarshal(backend(t, "9090", "/api/v1/labels", url.Values{"match[]": {fmt.Sprintf(`{__name__=~"rdv2_.+|http_server_.+", service_namespace=%q}`, ns(s))}}), &mlabels)
+	if !slices.Contains(mlabels.Data, "http_route") || !slices.Contains(mlabels.Data, "service_namespace") {
+		t.Fatalf("metric label control: %v", mlabels.Data)
+	}
 	for _, l := range mlabels.Data {
 		if !allowedMetric.MatchString(l) || (forbidden.MatchString(l) && !strings.HasPrefix(l, "rdv2_execution_state")) {
 			t.Errorf("unexpected metric label %q", l)
 		}
 	}
-	var llabels struct {
-		Data []string `json:"data"`
+	// Index labels of every stream with data in the test window (the series
+	// endpoint filters by time; the label-names endpoint may also answer
+	// from index periods outside the window).
+	lb := backend(t, "3100", "/loki/api/v1/series", url.Values{"match[]": {`{service_name=~".+"}`},
+		"start": {fmt.Sprint(obsStarted.Add(-time.Hour).UnixNano())}, "end": {fmt.Sprint(time.Now().Add(time.Minute).UnixNano())}})
+	evidence(t, s, "loki series", "index label sets of the streams in the window", lb)
+	var streams int
+	llabels.Data, streams, err = obsevidence.SeriesLabels(lb)
+	if err != nil {
+		t.Fatalf("loki series: %v", err)
 	}
-	_ = json.Unmarshal(backend(t, "3100", "/loki/api/v1/labels", url.Values{"start": {fmt.Sprint(obsStarted.Add(-time.Hour).UnixNano())}}), &llabels)
+	if streams == 0 || !slices.Contains(llabels.Data, "service_name") || !slices.Contains(llabels.Data, "service_namespace") {
+		t.Fatalf("loki series control: %d streams, labels %v", streams, llabels.Data)
+	}
 	for _, l := range llabels.Data {
 		if forbidden.MatchString(l) {
 			t.Errorf("high-cardinality Loki index label %q", l)
@@ -626,7 +690,8 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 	}
 	evidence(t, s, "metric labels", "rdv2_* and http_server_* label names", mustJSON(mlabels.Data))
 	evidence(t, s, "loki labels", "index label names", mustJSON(llabels.Data))
-	milestone(t, "P05-A23 %d rdv2/http series for %s; metric labels %v; Loki index labels %v", total, ns(s), mlabels.Data, llabels.Data)
+	milestone(t, "P05-A23 %d rdv2/http series for %s; metric labels %v; Loki index labels of %d streams in the window %v", total, ns(s),
+		mlabels.Data, streams, llabels.Data)
 
 	// No public OTLP path and no privileged collector.
 	published, err := exec.Command("docker", "port", containerID(t, "otel-collector")).Output()
