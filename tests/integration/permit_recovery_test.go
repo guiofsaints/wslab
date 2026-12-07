@@ -417,9 +417,25 @@ func TestOldWorkerReservationAtSchema6(t *testing.T) {
 		FROM rdv2_customer_service.executions WHERE execution_id = $1`, e, uuidN(1502), cur.Ordinal+1); err != nil {
 		t.Fatalf("P05 reservation at schema 6: %v", err)
 	}
+	// A third P05 attempt whose outcome became unknown at schema 6 (P05
+	// fenced a superseded reservation this way). Retained data has such
+	// rows, and the guard of 00003 refuses any update of a non-reserved
+	// attempt.
+	if _, err := f.pool.Exec(ctx, `INSERT INTO rdv2_customer_service.attempts
+		(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
+		 reserved_input_units)
+		SELECT environment_id, tenant_id, execution_id, 'model', $3, steps + 2, $2, 'reserved', 512, clock_timestamp(),
+		  least(clock_timestamp() + interval '30 seconds', preparation_deadline), 1000
+		FROM rdv2_customer_service.executions WHERE execution_id = $1`, e, uuidN(1503), cur.Ordinal+2); err != nil {
+		t.Fatalf("second P05 reservation at schema 6: %v", err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE rdv2_customer_service.attempts SET state = 'unknown', completed_at = clock_timestamp(),
+		outcome_code = 'superseded' WHERE execution_id = $1 AND kind = 'model' AND ordinal = $2`, e, cur.Ordinal+2); err != nil {
+		t.Fatalf("P05 unknown outcome at schema 6: %v", err)
+	}
 	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND dispatch_tracked
-		AND dispatch_process IS NULL`, e); n != 2 {
-		t.Fatalf("precondition: at schema 6 both reservations read as tracked and unconfirmed, got %d", n)
+		AND dispatch_process IS NULL`, e); n != 3 {
+		t.Fatalf("precondition: at schema 6 the three attempts read as tracked and unconfirmed, got %d", n)
 	}
 	migrate := func(step string) {
 		t.Helper()
@@ -429,8 +445,8 @@ func TestOldWorkerReservationAtSchema6(t *testing.T) {
 	}
 	migrate("6 -> latest")
 	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
-		AND dispatch_process IS NULL`, e); n != 2 {
-		t.Fatalf("reservations of the schema-6 era left tracked: %d of 2 untracked", n)
+		AND dispatch_process IS NULL`, e); n != 3 {
+		t.Fatalf("attempts of the schema-6 era left tracked: %d of 3 untracked", n)
 	}
 	self, err := procid.Current()
 	if err != nil {
