@@ -1,0 +1,4 @@
+### 2026-12-07T18:26:10-0300 $ diagnose
+{"environmentId":"local-dev","outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"executions":[{"executionId":"876974c6-a245-4f86-9d96-0a0eb9872bb6","state":"awaiting_approval","workflowRunId":"01a25260-bac7-78c7-b81f-c3ed94048d22","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","finding":"active_run"}]}
+PASS: no open/dead outbox command; every open execution has a running engine run
+### exit=0

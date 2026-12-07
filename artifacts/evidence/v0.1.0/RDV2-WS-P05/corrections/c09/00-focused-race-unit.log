@@ -1,0 +1,18 @@
+### RDV2-WS-P05-CORRECTIONS P05-C09: focused Go race detector on the changed unit packages
+### 2026-12-07T17:18:18-0300; source 182fcf9160a5677b1d35a2e36fdd99966fb96ac8 (0 dirty files outside artifacts/); go version go1.26.11 linux/amd64; CGO_ENABLED=1 gcc 13
+### scope: in-process unit tests only (Maestro bounds, Vertex transport fixtures, process identity, the permit-recovery preconditions with fake workers, the Docker snapshot rules and the evidence readers). It does not cover the integration suite where the barrier and the counting transport run (its tester image has no C toolchain, so -race is unavailable there), database serialization or the containerized suites.
+$ go test -race -count=1 ./internal/platform/maestro/... ./internal/platform/procid/ ./capabilities/customer-service/... ./apps/worker/internal/runtime/ ./apps/worker/cmd/worker/ ./tests/mcp/obsevidence/
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	1.025s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	1.370s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/procid	1.023s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	1.176s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	1.024s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	1.022s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	1.051s
+?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/worker	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence	1.022s
+exit=0

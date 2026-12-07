@@ -1,0 +1,68 @@
+2026-12-07T20:30:51Z TestMCPRequestApprovedInBrowser: F03 MCP followups_request accepted 0961fb92-ac84-4a31-bfca-68ece42f6b7c; awaiting_approval, approval closes 2026-12-07T20:35:51.491084Z
+2026-12-07T20:30:58Z TestMCPRequestApprovedInBrowser: F03 MCP-created 0961fb92-ac84-4a31-bfca-68ece42f6b7c opened, reloaded, relogged and approved in the browser -> succeeded with one follow-up; requested by the MCP client, decided by the web client; foreign tenant saw 404
+2026-12-07T20:30:59Z TestRealClientFollowupJourney: P04 tools/list with followups scopes: [contacts_get executions_get followups_request]; published schemas equal contracts/mcp; no approval tool
+2026-12-07T20:31:00Z TestRealClientFollowupJourney: P04 MCP followups_request accepted (state=requested) and exact replay returned the same execution; one start command
+2026-12-07T20:31:01Z TestRealClientFollowupJourney: P04 awaiting_approval with proposal revision 1 (hash and expiry identical over HTTP and MCP); MCP allowedActions=[]
+2026-12-07T20:31:04Z TestRealClientFollowupJourney: P04 MCP request + human API decision -> succeeded with exactly one follow-up bound to revision 1; MCP token decision -> 401
+2026-12-07T20:31:04Z TestRealClientJourney: 1 /version over verified TLS: environment=local-p05c-fresh2 release=local-f618ed34eadb source=320b42298153eef9ce1f298a9e4cd27d2ca83c59
+2026-12-07T20:31:05Z TestRealClientJourney: 2 token-free POST /mcp (server/discover) -> 401 Unauthorized; challenge=Bearer resource_metadata="https://localhost:8443/.well-known/oauth-protected-resource/mcp", scope="contacts:read"
+2026-12-07T20:31:05Z TestRealClientJourney: 3 discovery through the entry: GET /.well-known/oauth-protected-resource/mcp -> 200 OK; GET /.well-known/oauth-authorization-server/auth/realms/rdv2-local-p05c-fresh2 -> 200 OK
+2026-12-07T20:31:05Z TestRealClientJourney: 4 browser Code+PKCE: endpoint=https://localhost:8443/auth/realms/rdv2-local-p05c-fresh2/protocol/openid-connect/auth client_id=rdv2-mcp-cli-local-p05c-fresh2 redirect_uri=http://127.0.0.1:8765/oauth/callback code_challenge_method=S256 state=present resource(auth)=https://localhost:8443/mcp resource(token)=present code_verifier(token)=present callback iss=present+validated; token iss=https://localhost:8443/auth/realms/rdv2-local-p05c-fresh2 azp=rdv2-mcp-cli-local-p05c-fresh2 aud=[https://localhost:8443/mcp] scopes=[contacts:read-sensitive profile email contacts:read]
+2026-12-07T20:31:05Z TestRealClientJourney: 5 handshake: [server/discover=401 server/discover=200]; negotiated protocol=2026-07-28 server=rdv2-api/local-f618ed34eadb; no initialize, no session id, no GET stream, JSON responses
+2026-12-07T20:31:05Z TestRealClientJourney: 6 tools/list: [contacts_get]; published input/output schemas equal contracts/mcp files; annotations readOnly+idempotent
+2026-12-07T20:31:05Z TestRealClientJourney: 7 tools/call contacts_get: isError=false keys=[contactId displayName email] (email present: sensitive scope + membership); text == structuredContent; output schema valid; Mcp-Method/Mcp-Name/MCP-Protocol-Version headers agree
+2026-12-07T20:31:05Z TestRealClientJourney: 7 foreign-tenant contact -> isError=true contact_not_found, no structuredContent
+2026-12-07T20:31:05Z TestRealClientJourney: 8 journey complete in 1.16s; callback listener closed
+2026-12-07T20:31:16Z TestTokenBoundaries: real tokens: MCP aud=[https://localhost:8443/mcp] azp=rdv2-mcp-cli-local-p05c-fresh2 | API aud=[rdv2-api-local-p05c-fresh2] azp=rdv2-web-local-p05c-fresh2 (no cross audience)
+2026-12-07T20:31:16Z TestTokenBoundaries: foreign realm MCP token verified under its own issuer=https://localhost:8443/auth/realms/rdv2-local-foreign azp=rdv2-mcp-cli-local-foreign aud=[https://localhost:8443/mcp]
+2026-12-07T20:31:16Z TestTokenBoundaries: not a JWT -> 401 invalid_token, challenge carries resource_metadata
+2026-12-07T20:31:16Z TestTokenBoundaries: API-audience token (web client) at /mcp -> 401 invalid_token, challenge carries resource_metadata
+2026-12-07T20:31:16Z TestTokenBoundaries: foreign-environment MCP token (same aud) -> 401 invalid_token, challenge carries resource_metadata
+2026-12-07T20:31:16Z TestTokenBoundaries: MCP refresh token used as bearer -> 401 invalid_token, challenge carries resource_metadata
+2026-12-07T20:31:16Z TestTokenBoundaries: tampered signature -> 401 invalid_token, challenge carries resource_metadata
+2026-12-07T20:31:16Z TestTokenBoundaries: MCP token at /api/v1/contacts -> 401 invalid_token; API token at API -> 200
+2026-12-07T20:31:16Z TestTokenBoundaries: MCP token without business scopes (aud ok) -> 403 insufficient_scope scope=contacts:read
+2026-12-07T20:31:16Z TestTokenBoundaries: no credentials -> 401 unauthenticated (no error param); query/cookie token -> 401
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: operator read+sensitive: MCP structuredContent == HTTP ContactView for 2 contacts (email present in both)
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: operator token limited to contacts:read -> keys=[contactId displayName] (email absent)
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: viewer with sensitive scope in token: assigned contact keys=[contactId displayName] == HTTP; email absent (membership)
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: concealment absent:                MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: concealment foreign tenant:        MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: concealment unassigned (viewer):   MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: concealment unauthorized selector: MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: concealment: the 4 MCP tool results are byte-identical
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: multi-tenant: no selector -> tools [] + tenant_selection_required (== HTTP); selector A -> keys=[contactId displayName]; selector B -> keys=[contactId displayName email] (== HTTP)
+2026-12-07T20:31:16Z TestPolicyParityAndConcealment: unauthorized selector -> tools []
+2026-12-07T20:31:16Z TestRevocationAndMissingAction: viewer without contacts:read action (same token) -> tools [] and direct call action_forbidden
+2026-12-07T20:31:18Z TestRevocationAndMissingAction: membership suspended between calls (same token): tools [] and call -> contact_not_found (no-membership concealment)
+2026-12-07T20:31:19Z TestRevocationAndMissingAction: fixture restored: viewer call succeeds again
+2026-12-07T20:31:20Z TestForgedAuthorityAndApproval: 10 forged/invalid argument cases -> isError invalid_request (closed input schema)
+2026-12-07T20:31:20Z TestForgedAuthorityAndApproval: forged _meta authority + X-Rdv2-Actions/X-Rdv2-Subject headers -> ignored; viewer still keys=[contactId displayName]
+2026-12-07T20:31:20Z TestForgedAuthorityAndApproval: tools/list == [contacts_get]; tools/call contacts_approve -> HTTP 400 JSON-RPC -32602, no result
+2026-12-07T20:31:21Z TestConcurrentPrincipals: 80 concurrent calls (operator/viewer/multi A/multi B): projections never crossed principals
+2026-12-07T20:31:21Z TestProtocolAndEdge: server/discover: supportedVersions=[2026-07-28] ttlMs=0 cacheScope=private, no Mcp-Session-Id; tools/list ttlMs=0 cacheScope=private
+2026-12-07T20:31:21Z TestProtocolAndEdge: missing Mcp-Method -> HTTP 400 JSON-RPC -32020, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: mismatched Mcp-Name -> HTTP 400 JSON-RPC -32020, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: header/_meta version mismatch -> HTTP 400 JSON-RPC -32020, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: unsupported modern version 2099-01-01 -> HTTP 400 JSON-RPC -32022, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: unknown RPC method -> HTTP 404 JSON-RPC -32601, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: legacy initialize -> HTTP 400 JSON-RPC -32022, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: malformed JSON -> HTTP 400 JSON-RPC 0, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: unsupported media type -> HTTP 415 JSON-RPC 0, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: oversized body (128 KiB > 64 KiB MCP limit) -> HTTP 400 JSON-RPC 0, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: over the 1 MiB edge limit -> HTTP 413 JSON-RPC 0, no result, no session
+2026-12-07T20:31:21Z TestProtocolAndEdge: GET and DELETE /mcp -> 405 Allow: POST
+2026-12-07T20:31:21Z TestProtocolAndEdge: Origin exact -> 200; foreign, null, suffix-spoofed, http-scheme, malformed -> 403 origin_forbidden
+2026-12-07T20:31:21Z TestProtocolAndEdge: RFC 8414 alias == native OIDC metadata on issuer/authorization/token/jwks/S256/iss-param; endpoints canonical HTTPS under https://localhost:8443/auth/realms/rdv2-local-p05c-fresh2
+2026-12-07T20:31:21Z TestProtocolAndEdge: 8 unknown/reserved/other-realm metadata paths -> 404 application/problem+json (never Next HTML or another environment's metadata)
+2026-12-07T20:31:22Z TestOAuthNegatives: wrong PKCE verifier -> token endpoint 400 invalid_grant, no token
+2026-12-07T20:31:22Z TestOAuthNegatives: redirect with suffix -> HTTP 400, no code
+2026-12-07T20:31:22Z TestOAuthNegatives: missing code_challenge -> HTTP 302 redirect error=invalid_request, no code
+2026-12-07T20:31:22Z TestOAuthNegatives: unregistered redirect -> HTTP 400, no code
+2026-12-07T20:31:24Z TestOAuthNegatives: SDK client, callback issuer mismatch -> authorization refused, no token request
+2026-12-07T20:31:26Z TestOAuthNegatives: SDK client, callback issuer missing -> authorization refused, no token request
+2026-12-07T20:31:28Z TestOAuthNegatives: SDK client, callback state mismatch -> authorization refused, no token request
+2026-12-07T20:31:30Z TestTelemetryCorrelation: collector trace 0d8fd9debb35dcc6fce53a2182b80303: span 'mcp tools/call' {rpc.system=mcp rdv2.mcp.method=tools/call rdv2.mcp.tool=contacts_get rdv2.mcp.outcome=allowed} + 'customer_service.GetContact' {rdv2.authz.outcome=allowed}; resource environment=local-p05c-fresh2 release=local-f618ed34eadb; model mode none
+2026-12-07T20:31:38Z TestIdentityOutage: Keycloak stopped: warm JWKS cache -> 200; API restarted (cold cache) -> 503 identity_unavailable
+2026-12-07T20:31:50Z TestIdentityOutage: Keycloak restarted: the same token -> 200 (recovered)
+2026-12-07T20:31:53Z TestZZLeakScan: leak scan: 6 sources (api/entry/keycloak/web logs, collector, evidence files, milestones) x 127 markers (run tokens/codes/verifiers/state, fixture passwords, contact email domains, JWT/Bearer patterns): 0 sources with hits

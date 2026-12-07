@@ -1,0 +1,14 @@
+=== RUN   TestPriorPatternFalsePass
+--- PASS: TestPriorPatternFalsePass (0.00s)
+=== RUN   TestReadExport
+--- PASS: TestReadExport (0.00s)
+=== RUN   TestStringsRequiresSuccessAndData
+--- PASS: TestStringsRequiresSuccessAndData (0.00s)
+=== RUN   TestVectorAndCount
+--- PASS: TestVectorAndCount (0.00s)
+=== RUN   TestStreams
+--- PASS: TestStreams (0.00s)
+=== RUN   TestScanDetectsMarkerAndNeedsControls
+--- PASS: TestScanDetectsMarkerAndNeedsControls (0.00s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence	0.004s

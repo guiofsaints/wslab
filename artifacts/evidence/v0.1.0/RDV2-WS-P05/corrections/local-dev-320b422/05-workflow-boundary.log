@@ -1,0 +1,20 @@
+### 2026-12-07T18:01:32-0300 $ workflow_boundary
+network rdv2-local-dev_workflow internal=true
+network rdv2-local-dev_workflow-db internal=true
+api networks: rdv2-local-dev_default 
+web networks: rdv2-local-dev_default 
+entry networks: rdv2-local-dev_default 
+keycloak networks: rdv2-local-dev_default 
+temporal published ports: none
+temporal-postgres published ports: none
+worker published ports: none
+dispatcher published ports: none
+db temporal owner=temporal_schema marker=rdv2:workflow-environment=local-dev
+db temporal_visibility owner=temporal_schema marker=rdv2:workflow-environment=local-dev
+runtime CREATE on schema public=false superuser=false createdb=false
+--- provisioning, schema and namespace jobs rerun (must be no-ops)
+rdv2: workflow storage verified for environment local-dev (schema role temporal_schema, runtime role temporal_runtime)
+rdv2: workflow schema of temporal is current
+rdv2: workflow schema of temporal_visibility is current
+rdv2: workflow namespace rdv2-local-dev verified (retention 72h)
+### exit=0

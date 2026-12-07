@@ -1,0 +1,42 @@
+### 2026-12-07T17:54:59-0300 $ redaction
+api.log                                                      sensitive-marker lines: 0
+entry.log                                                    sensitive-marker lines: 0
+keycloak.log                                                 sensitive-marker lines: 0
+web.log                                                      sensitive-marker lines: 0
+worker.log                                                   sensitive-marker lines: 0
+dispatcher.log                                               sensitive-marker lines: 0
+temporal.log                                                 sensitive-marker lines: 0
+collector-run.jsonl                                          sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/00-identity.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/01-snapshot-before.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/02-up.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/03-seed-idempotency.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/04-upgrade-comparison.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/05-workflow-boundary.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/06-status.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/07-smoke.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/08-entry-headers.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/09-mcp-client-and-matrix.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/10-integration.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/11-e2e.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/12-workflows.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/13-maestro.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/14-observability.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/15-investigation.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/16-diagnose.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/17-down-preserves.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/18-redaction.log sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/snapshot-after-up.txt sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/snapshot-before.txt sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/storage-before.txt sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/mcp/milestones.txt sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/workflows/followup-history.json sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/workflows/milestones.txt sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/maestro/milestones.txt sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/observability/milestones.txt sensitive-marker lines: 0
+artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-p05c-fresh2/observability/observability-queries.jsonl sensitive-marker lines: 0
+--- identity attribute keys in this run's spans (subject/tenant/email never labels)
+identity-bearing attribute keys: 0
+--- query strings in exported web span names/attributes (P03 F02 residual)
+web span names/attribute values containing '?': 0
+### exit=0

@@ -1,0 +1,10 @@
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	0.213s
+=== RUN   TestObservabilityRedactionAndCardinality
+    observability_live_test.go:541: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:628: 2026-12-07T18:40:46Z TestObservabilityRedactionAndCardinality: P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export (153499 bytes), Loki and 47 Prometheus label names' values and API errors: none found; positive controls: execution f8d677c4-29db-47e9-9b30-8e6a84ce995f in workflow history rdv2:local-p05-verify:followup:f8d677c4-29db-47e9-9b30-8e6a84ce995f, service logs and trace export, 2 Loki records, route /api/v1/followups among label values; marker present in executions.instruction and contacts.display_name
+    observability_live_test.go:686: 2026-12-07T18:40:47Z TestObservabilityRedactionAndCardinality: P05-A23 200 rdv2/http series for rdv2.local-p05-verify; metric labels [__name__ deployment_environment_name http_request_method http_response_status_code http_route job le network_protocol_name network_protocol_version rdv2_attempt_kind rdv2_cost_status rdv2_decision rdv2_execution_state rdv2_measure rdv2_model_mode rdv2_operation rdv2_outbox_kind rdv2_outbox_status rdv2_outcome rdv2_permit_state rdv2_quantity_source service_name service_namespace service_version url_scheme]; Loki index labels [deployment_environment_name service_name service_namespace]
+    observability_live_test.go:703: 2026-12-07T18:40:48Z TestObservabilityRedactionAndCardinality: P05-A23 collector unprivileged without Docker socket or host PID; OTLP not published; entry /v1/traces 404
+--- PASS: TestObservabilityRedactionAndCardinality (71.28s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	71.293s
+exit=0

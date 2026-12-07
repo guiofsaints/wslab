@@ -1,0 +1,7 @@
+### 2026-12-07T17:20:36-0300 $ mcp_suite
+=== RUN   TestMCPRequestApprovedInBrowser
+    journey_test.go:147: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    browser_open_test.go:29: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    browser_open_test.go:36: 2026-12-07T20:20:40Z TestMCPRequestApprovedInBrowser: F03 MCP followups_request accepted 38214093-be0e-4cdb-8d86-5bb3ba9a9937; awaiting_approval, approval closes 2026-12-07T20:25:40.470051Z
+Terminated
+make: *** [Makefile:85: test-mcp] Error 143

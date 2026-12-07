@@ -1,0 +1,49 @@
+### RDV2-WS-P05-CORRECTIONS P05-C01 (prompt rev 1.0): repository, PR, hook and storage identities
+### captured 2026-12-07T16:27:44-0300 during the corrections (read-only)
+
+$ git ls-remote origin refs/heads/main refs/heads/docs/rdv2-ws-p05-integration-record refs/heads/fix/rdv2-ws-p05-review-corrections
+a40a624daf1013b038c6b55349fc690a2abf98bc	refs/heads/docs/rdv2-ws-p05-integration-record
+2428e3afd48b4542a5b192de69ae82d5b5bf4ed7	refs/heads/main
+$ git rev-parse HEAD
+67281af904121154df5c9eba3475ca97d8a9d698
+$ git log --oneline origin/main..HEAD
+67281af test(observability): fail a truncated tempo search
+d0122e7 fix(database): fence the live permit at the dispatching process
+00dafb2 test(database): add the cross-process stale-owner pre-send regression
+06d0d19 docs(docs): add the RDV2-WS-P05-CORRECTIONS prompt
+74db2e2 test(observability): fail the evidence path on read, decode and missing data
+a40a624 docs(docs): reopen p05 verification after the review findings
+967f6b5 docs(docs): record the p05 integration into main
+$ git merge-base --is-ancestor origin/main HEAD; echo $?
+0
+
+$ gh api repos/guiofsaints/rdv2-lab/pulls/8 --jq '{number,state,merged,merged_at,head:.head.sha,base:.base.ref,head_ref:.head.ref}'
+{"base":"main","head":"2428e3afd48b4542a5b192de69ae82d5b5bf4ed7","head_ref":"feat/rdv2-ws-p05-bounded-maestro-observability","merged":true,"merged_at":"2026-12-07T14:32:31Z","number":8,"state":"closed"}
+$ gh api repos/guiofsaints/rdv2-lab/pulls/9 --jq '{number,state,merged,merged_at,head:.head.sha,base:.base.ref,head_ref:.head.ref}'
+{"base":"main","head":"a40a624daf1013b038c6b55349fc690a2abf98bc","head_ref":"docs/rdv2-ws-p05-integration-record","merged":false,"merged_at":null,"number":9,"state":"open"}
+
+$ git config --get core.hooksPath; ls -l .git/hooks/commit-msg .git/hooks/pre-push
+(core.hooksPath unset)
+-rwxr-xr-x .git/hooks/commit-msg
+-rwxr-xr-x .git/hooks/pre-push
+$ sha256sum of installed hooks vs repository sources
+ae33c250a08e8d6f783d48d63f7649475f8f3413a8934e51864034313197c1c2  .git/hooks/commit-msg
+098a02f29c435ecbcbfe2da1ea5a8637e2153d6aeb5ef0c68cb7f92c8dd77c46  .git/hooks/pre-push
+
+$ docker volume ls (rdv2 volumes) with creation time
+rdv2-local-dev_pgdata created=2026-12-07T11:37:49Z
+rdv2-local-dev_temporaldata created=2026-12-07T11:38:27Z
+rdv2-local-p05-fresh_pgdata created=2026-12-07T13:17:30Z
+rdv2-local-p05-fresh_temporaldata created=2026-12-07T13:17:56Z
+rdv2-local-p05-verify_pgdata created=2026-12-07T12:13:28Z
+rdv2-local-p05-verify_temporaldata created=2026-12-07T12:15:33Z
+
+Storage provenance (preserved qualification): local-dev holds the reconstructed P04 baseline upgraded to schema 5 by the P05 evidence run; local-p05-fresh and local-p05-verify are P05 task-owned volumes; no volume was deleted or reset.
+
+$ grep -n "commit-msg\|pre-push" ops/conventions/install-hooks.sh   (installer of the two hooks)
+2:# Install the RDV2 commit-msg and pre-push feedback hooks into THIS clone only.
+10:for name in commit-msg pre-push; do
+$ .git/hooks/pre-push header
+# RDV2 pre-push feedback hook (installed by `make hooks`). Validates the
+# branch and every commit after the adoption baseline for each pushed ref.
+Hooks are installed in this clone (make hooks, before the first corrections commit); they ran on every corrections commit (commit-msg) and will run on the push (pre-push). The earlier P05 pushes ran without hooks; their ranges were checked afterwards (see the integration record).

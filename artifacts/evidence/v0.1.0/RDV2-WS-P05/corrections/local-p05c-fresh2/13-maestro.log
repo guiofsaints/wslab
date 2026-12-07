@@ -1,0 +1,72 @@
+### 2026-12-07T17:44:43-0300 $ maestro_suite
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	0.003s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	0.268s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/procid	0.003s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	0.060s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.011s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	0.004s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	0.017s
+ Container rdv2-local-p05c-fresh2-postgres-1 Running 
+ Container rdv2-local-p05c-fresh2-postgres-1 Waiting 
+ Container rdv2-local-p05c-fresh2-postgres-1 Healthy 
+ Container rdv2-local-p05c-fresh2-tester-run-8e6ac329c34a Creating 
+ Container rdv2-local-p05c-fresh2-tester-run-8e6ac329c34a Created 
+=== RUN   TestClaimantProcessesThroughDueAt
+    claimants_journey_test.go:42: claimants: A pid 6848 791901280d12/6848/830418 backend 658; B pid 6855 791901280d12/6855/830420 backend 659
+    claimants_journey_test.go:94: winner A (execution d9b546c9-ac72-4c97-be4b-e8f8ea37e0ff), loser B refused live_busy
+    claimants_journey_test.go:180: P05-A09/F02 one admitted execution across two OS processes through the model call, approval wait and due-time wait; competitors sent 0 requests; one release, one effect 2a70b9f2-0836-44cc-a6c7-b4d0849317fd, idempotent replays, then one later admission
+--- PASS: TestClaimantProcessesThroughDueAt (44.56s)
+=== RUN   TestPreparationProposalAndBudgets
+--- PASS: TestPreparationProposalAndBudgets (0.35s)
+=== RUN   TestLivePermitStudyWide
+--- PASS: TestLivePermitStudyWide (1.18s)
+=== RUN   TestLastSlotContention
+--- PASS: TestLastSlotContention (0.25s)
+=== RUN   TestUsageLedgerIntegrity
+--- PASS: TestUsageLedgerIntegrity (0.25s)
+=== RUN   TestToolAuthorityAtPreparation
+--- PASS: TestToolAuthorityAtPreparation (0.29s)
+=== RUN   TestDecisionAuditAndRevocation
+--- PASS: TestDecisionAuditAndRevocation (0.27s)
+=== RUN   TestMaestroMigrationOnRetainedRows
+--- PASS: TestMaestroMigrationOnRetainedRows (0.38s)
+=== RUN   TestUsageRead
+--- PASS: TestUsageRead (0.26s)
+=== RUN   TestDatabaseOutageBeforeReservation
+--- PASS: TestDatabaseOutageBeforeReservation (0.27s)
+=== RUN   TestToolLimitAndExcessReservation
+--- PASS: TestToolLimitAndExcessReservation (0.29s)
+=== RUN   TestStaleOwnerRecovery
+    permit_recovery_test.go:169: P05-A10/F01 recovery: owner A (791901280d12/6863/835251) retired (killed at the barrier, 0 sends), provider evidence recorded as unverified operator input, reservations 905/512 and deadline 2026-12-07 20:46:43.336026+00 kept, attempt unknown; then one replacement request
+--- PASS: TestStaleOwnerRecovery (0.47s)
+=== RUN   TestPermitRecoveryProcedure
+    permit_recovery_test.go:306: P05-A26/F04 procedure: refusals (held permit, no run, engine running/paused/foreign, owner paused/idle, another environment, wrong generation, wrong resolution, simulated completion, retirement observed before the block), known completion after the owner exited, identical repeat accepted, different repeat refused, retired-without-send with the unconfirmed owner fenced (0 sends)
+--- PASS: TestPermitRecoveryProcedure (0.63s)
+=== RUN   TestDispatchMigrationOnRetainedRows
+--- PASS: TestDispatchMigrationOnRetainedRows (0.35s)
+=== RUN   TestDispatchGuards
+--- PASS: TestDispatchGuards (0.63s)
+=== RUN   TestStaleOwnerPreSendBoundary
+    stale_owner_test.go:35: claimant A pid 6900 backend 1008; claimant B pid 6907 backend 1009
+    stale_owner_test.go:142: P05-A10/F01 resumed owner A sent 1 request(s) (at most its original); competing requests: 0
+    stale_owner_test.go:154: P05-A10/F01 owner A (pid 6900, process 791901280d12/6900/835457) held its confirmed request at the transport barrier; takeover, admission, premature release, deadline expiry, a dropped database session, the terminal row and a later generation produced no competing request and no release
+--- PASS: TestStaleOwnerPreSendBoundary (30.58s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/integration	81.035s
+=== RUN   TestMaestroWorkerCrashAfterReservation
+    maestro_live_test.go:99: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    maestro_live_test.go:104: 2026-12-07T20:46:59Z TestMaestroWorkerCrashAfterReservation: P05-A04 execution 9bf6c797-55fd-429a-8035-f560fefb7932: worker cffccf2dcb0d killed (SIGKILL) at before-dispatch with model attempt 1 reserved
+    maestro_live_test.go:105: 2026-12-07T20:48:09Z TestMaestroWorkerCrashAfterReservation: budgets before 1|1|2|512|2026-12-07 20:48:21.790194+00, after 2|1|3|1024|2026-12-07 20:48:21.790194+00; attempt 1 fb6ec2f9-9c00-420e-a3f4-9391b156bc0f|2026-12-07 20:46:51.808583+00|2026-12-07 20:47:21.808583+00|unknown|superseded; attempt 1 ledger reserved:reserved:reserved_only:null,completed:unknown:not_reported:null
+--- PASS: TestMaestroWorkerCrashAfterReservation (81.83s)
+=== RUN   TestMaestroDatabaseOutageAfterReservation
+    maestro_live_test.go:113: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    maestro_live_test.go:129: 2026-12-07T20:48:40Z TestMaestroDatabaseOutageAfterReservation: P05-A17 execution 36ce94b5-19f5-4cd1-b68b-7bf955e4a866: database stopped with model attempt 1 reserved, worker killed and restarted during the outage
+    maestro_live_test.go:130: 2026-12-07T20:49:31Z TestMaestroDatabaseOutageAfterReservation: budgets before 1|1|2|512|2026-12-07 20:49:43.25922+00, after 2|1|3|1024|2026-12-07 20:49:43.25922+00; attempt 1 2be334fd-e86a-48ce-a561-fce04ab7f04e|2026-12-07 20:48:13.276294+00|2026-12-07 20:48:43.276294+00|unknown|superseded; attempt 1 ledger reserved:reserved:reserved_only:null,completed:unknown:not_reported:null
+--- PASS: TestMaestroDatabaseOutageAfterReservation (81.51s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	163.361s
+### exit=0

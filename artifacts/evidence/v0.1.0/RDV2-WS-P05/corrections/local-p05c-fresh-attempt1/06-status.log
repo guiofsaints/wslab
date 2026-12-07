@@ -1,0 +1,32 @@
+### 2026-12-07T17:19:52-0300 $ make status
+NAME                                        IMAGE                                                                                               COMMAND                  SERVICE             CREATED              STATUS                        PORTS
+rdv2-local-p05c-fresh-api-1                 rdv2-api:local-3cdc5870affc                                                                         "/usr/local/bin/api"     api                 2 minutes ago        Up 2 minutes (healthy)        8080/tcp
+rdv2-local-p05c-fresh-dispatcher-1          rdv2-worker:local-3cdc5870affc                                                                      "/usr/local/bin/disp…"   dispatcher          About a minute ago   Up About a minute (healthy)   
+rdv2-local-p05c-fresh-entry-1               rdv2-entry:local-3cdc5870affc                                                                       "/docker-entrypoint.…"   entry               2 minutes ago        Up 2 minutes (healthy)        8080/tcp, 127.0.0.1:8443->8443/tcp
+rdv2-local-p05c-fresh-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3    "/bin/bash -c 'expor…"   keycloak            2 minutes ago        Up 2 minutes (healthy)        8080/tcp, 8443/tcp, 9000/tcp
+rdv2-local-p05c-fresh-otel-collector-1      grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1    "/otel-lgtm/entrypoi…"   otel-collector      2 minutes ago        Up 2 minutes (healthy)        3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:24224->24224/tcp, 127.0.0.1:3300->3000/tcp
+rdv2-local-p05c-fresh-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5    "docker-entrypoint.s…"   postgres            2 minutes ago        Up 2 minutes (healthy)        5432/tcp
+rdv2-local-p05c-fresh-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670    "sh -c 'export POSTG…"   temporal            About a minute ago   Up About a minute (healthy)   
+rdv2-local-p05c-fresh-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06   "docker-entrypoint.s…"   temporal-postgres   About a minute ago   Up About a minute (healthy)   5432/tcp
+rdv2-local-p05c-fresh-web-1                 rdv2-web:local-3cdc5870affc                                                                         "docker-entrypoint.s…"   web                 2 minutes ago        Up 2 minutes (healthy)        3000/tcp
+rdv2-local-p05c-fresh-worker-1              rdv2-worker:local-3cdc5870affc                                                                      "/usr/local/bin/work…"   worker              About a minute ago   Up About a minute (healthy)   
+build: release local-3cdc5870affc from refs/heads/fix/rdv2-ws-p05-review-corrections at 182fcf9160a5677b1d35a2e36fdd99966fb96ac8 (clean)
+{
+  "component": "api",
+  "configVersion": "2026-12-07.1",
+  "contractVersion": "0.4.0",
+  "environmentId": "local-p05c-fresh",
+  "environmentKind": "local",
+  "imageId": "sha256:d100ae14851df48c217244c3523520e0bae8f9353b13fff623e5b298b6ff2228",
+  "releaseId": "local-3cdc5870affc",
+  "runtimeTarget": "local",
+  "schemaVersion": 7,
+  "sourceContentDigest": "sha256:3cdc5870affcbd392aa3dc60e6ad2bbc295a1674330f7a1094f96f24e626a140",
+  "sourceRevision": "182fcf9160a5677b1d35a2e36fdd99966fb96ac8",
+  "sourceState": "clean"
+}
+{"environmentId":"local-p05c-fresh","expectedSchemaVersion":7,"observedSchemaVersion":7,"status":"ready"}
+ Container rdv2-local-p05c-fresh-worker-run-80aa50dce5e0 Creating 
+ Container rdv2-local-p05c-fresh-worker-run-80aa50dce5e0 Created 
+{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":0,"findings":{},"actions":[]}}
+### exit=0
