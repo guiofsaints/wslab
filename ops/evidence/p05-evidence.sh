@@ -370,6 +370,7 @@ down_preserves() {
         where e.execution_id::text in ($terminal)) x" | tr -d '\r'
   }
   before="$(app_state)"; echo "before down: $before"
+  capture_logs before-down || return 1 # down removes the containers and their logs
   make down || return 1
   docker volume ls -q --filter "label=com.docker.compose.project=$(grep '^COMPOSE_PROJECT_NAME=' "$PRIV/environments/$ENV_ID/compose.env" | cut -d= -f2)" | sort
   make up >/dev/null || return 1
@@ -385,27 +386,75 @@ down_preserves() {
 # collector export written during the run, and the evidence files).
 RUN_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 OTEL_OFFSET=$( [[ -f "$OTEL_FILE" ]] && stat -c %s "$OTEL_FILE" || echo 0)
-redaction() {
-  local bad=0 src n
-  for svc in api entry keycloak web worker dispatcher temporal otel-collector; do dc logs --no-color --since "$RUN_START" "$svc" >"$SCRATCH/$svc.log" 2>&1; done
-  run_export "$OTEL_FILE" "$OTEL_OFFSET" "$SCRATCH/collector-run.jsonl" || bad=1
-  cat "$PRIV/environments/$ENV_ID/identity-fixtures/"* "$PRIV/environments/$ENV_ID/secrets/"* >"$SCRATCH/secrets"
+SERVICES="api entry keycloak web worker dispatcher temporal otel-collector"
+# Service logs of this run. Step 17 recreates the containers, so their logs
+# are captured before its `make down` and again at the end. A failed or
+# empty capture fails: nothing inspected is not a clean result (owner
+# review of RDV2-WS-P05-CORRECTIONS, F03).
+capture_logs() { # capture_logs <phase>
+  local svc f bad=0
+  for svc in $SERVICES; do
+    f="$SCRATCH/logs-$1-$svc.log"
+    if ! dc logs --no-color --since "$RUN_START" "$svc" >"$f" 2>"$f.err"; then
+      echo "FAIL: the $1 logs of $svc could not be read: $(head -c 300 "$f.err")"; bad=1
+    elif [[ ! -s "$f" ]]; then
+      echo "FAIL: the $1 logs of $svc are empty (nothing inspected)"; bad=1
+    else
+      echo "$1 logs of $svc: $(wc -l <"$f") lines"
+    fi
+  done
+  return "$bad"
+}
+# The secret and fixture values to look for, one per line: a missing or
+# empty file fails instead of leaving nothing to match.
+patterns() {
+  local f files=0
+  : >"$SCRATCH/secrets"
+  for f in "$PRIV/environments/$ENV_ID/identity-fixtures/"* "$PRIV/environments/$ENV_ID/secrets/"*; do
+    [[ -s "$f" ]] || { echo "FAIL: secret or fixture value $f is missing or empty"; return 1; }
+    awk 'NF' "$f" >>"$SCRATCH/secrets" || return 1
+    files=$((files + 1))
+  done
+  (($(wc -l <"$SCRATCH/secrets") >= files)) || { echo "FAIL: a secret or fixture file holds no value"; return 1; }
+  echo "secret and fixture values: $(wc -l <"$SCRATCH/secrets") from $files files"
   printf '%s\n' '@tenant-a.rdv2.test' '@tenant-b.rdv2.test' 'code_verifier=' 'client_secret=' 'access_token=' 'RDV2-P04-SENTINEL-' 'rdv2p05marker' >"$SCRATCH/literals"
-  for src in "$SCRATCH"/{api,entry,keycloak,web,worker,dispatcher,temporal}.log "$SCRATCH/collector-run.jsonl" "$OUT"/*.log "$OUT"/*.txt "$OUT"/mcp/* "$OUT"/workflows/* "$OUT"/maestro/* "$OUT"/observability/*; do
-    [[ -f "$src" ]] || continue
-    n=$(( $(grep -cE 'eyJ[A-Za-z0-9_-]{10,}\.eyJ|Bearer [A-Za-z0-9._-]{20,}' "$src") + $(grep -cFf "$SCRATCH/secrets" "$src") + $(grep -cFf "$SCRATCH/literals" "$src") ))
-    printf '%-60s sensitive-marker lines: %s\n' "${src#"$SCRATCH/"}" "$n"
-    ((n == 0)) || bad=1
+}
+count() { local n; n=$(grep -c "$@"); (($? < 2)) && echo "$n"; } # a grep error (exit 2) fails
+# scan <file>: lines with a token, a secret or fixture value or a literal
+# marker. A missing, empty or unreadable file fails like a finding.
+scan() {
+  local name="${1#"$SCRATCH/"}" a b c
+  [[ -s "$1" ]] || { echo "FAIL: $name is missing or empty (nothing inspected)"; return 1; }
+  a=$(count -E 'eyJ[A-Za-z0-9_-]{10,}\.eyJ|Bearer [A-Za-z0-9._-]{20,}' "$1") && b=$(count -Ff "$SCRATCH/secrets" "$1") &&
+    c=$(count -Ff "$SCRATCH/literals" "$1") || { echo "FAIL: $name could not be scanned"; return 1; }
+  printf '%-60s sensitive-marker lines: %s\n' "$name" "$((a + b + c))"
+  ((a + b + c == 0))
+}
+redaction() {
+  local bad=0 src phase svc
+  capture_logs after-up || bad=1
+  run_export "$OTEL_FILE" "$OTEL_OFFSET" "$SCRATCH/collector-run.jsonl" || bad=1
+  patterns || return 1
+  # Required: both log captures of every service and the raw bytes of the
+  # run's export, including a partial first record the decoded checks drop.
+  for phase in before-down after-up; do
+    for svc in $SERVICES; do scan "$SCRATCH/logs-$phase-$svc.log" || bad=1; done
+  done
+  scan "$SCRATCH/collector-run.jsonl.raw" || bad=1
+  for src in "$OUT"/*.log "$OUT"/*.txt "$OUT"/mcp/* "$OUT"/workflows/* "$OUT"/maestro/* "$OUT"/observability/*; do
+    [[ -e "$src" ]] || continue # a pattern without a match
+    scan "$src" || bad=1
   done
   export_checks "$SCRATCH/collector-run.jsonl" || bad=1
   return "$bad"
 }
 
 # The run's part of the collector's trace export: the bytes after the offset
-# recorded at the run start. A partial first record (the offset fell inside a
-# line) is dropped, so every remaining line is a whole record; the marker scan
-# above still reads the raw bytes. A file shorter than the offset (truncated
-# or replaced) fails instead of yielding nothing.
+# recorded at the run start, kept raw in <out>.raw for the redaction scan.
+# In <out> a partial first record (the offset fell inside a line) is
+# dropped, so every remaining line is a whole record for the decoded checks.
+# A file shorter than the offset (truncated or replaced) fails instead of
+# yielding nothing.
 run_export() { # run_export <file> <offset> <out>
   local size prev
   [[ -f "$1" ]] || { echo "FAIL: trace export $1 is missing"; return 1; }
@@ -555,7 +604,35 @@ if [[ "${2:-}" == "--self-test" ]]; then
   export_checks "$SCRATCH/run.jsonl" >/dev/null 2>&1 && { echo "self-test FAIL: an identity-bearing key passed"; exit 1; }
   { span rdv2-web "GET /?q=1" http.route; } >"$SCRATCH/run.jsonl"
   export_checks "$SCRATCH/run.jsonl" >/dev/null 2>&1 && { echo "self-test FAIL: a web query string passed"; exit 1; }
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases)"
+  # Redaction inputs (owner review, F03): a failed or empty log capture, a
+  # finding in the collector's own log, missing secret values, a finding in
+  # the partial first record of the export and an unreadable source fail.
+  expect_redaction() { # expect_redaction <pass|fail> <label> <setup>
+    local rc
+    ( PRIV="$SCRATCH/rp"; ENV_ID=e; OUT="$SCRATCH/ro"; OTEL_FILE="$SCRATCH/ro.jsonl"; SCRATCH="$SCRATCH/rs"
+      rm -rf "$PRIV" "$OUT" "$SCRATCH"; mkdir -p "$PRIV/environments/e/identity-fixtures" "$PRIV/environments/e/secrets" "$OUT" "$SCRATCH"
+      printf 'fixture-subject-0001\n' >"$PRIV/environments/e/identity-fixtures/u"; printf 'secret-value-0001\n' >"$PRIV/environments/e/secrets/s"
+      echo clean >"$OUT/00-identity.log"
+      { span rdv2-api "GET /old" http.route; span rdv2-api "GET /cut/run" http.route; span rdv2-web "GET /" http.route; } >"$OTEL_FILE"
+      OTEL_OFFSET=$(( $(head -1 "$OTEL_FILE" | wc -c) + 7 ))
+      dc() { echo "$5 log line"; }
+      eval "$3"
+      capture_logs before-down; redaction ) >"$SCRATCH/redaction.log" 2>&1
+    rc=$?
+    if [[ "$1" == pass && $rc != 0 ]] || [[ "$1" == fail && $rc == 0 ]]; then
+      echo "self-test FAIL: redaction, $2 (expected $1): $(cat "$SCRATCH/redaction.log")"; exit 1
+    fi
+  }
+  expect_redaction pass "clean inputs" ''
+  expect_redaction fail "secret value in a service log" 'dc() { echo "$5 secret-value-0001"; }'
+  expect_redaction fail "log capture error" 'dc() { echo "Cannot connect to the Docker daemon" >&2; return 1; }'
+  expect_redaction fail "empty log capture" 'dc() { :; }'
+  expect_redaction fail "finding only in the logs before down" 'dc() { [[ $f == *before-down* ]] && echo "$5 secret-value-0001" || echo "$5 ok"; }'
+  expect_redaction fail "finding in the collector log" 'dc() { [[ $5 == otel-collector ]] && echo "access_token=x" || echo "$5 ok"; }'
+  expect_redaction fail "missing secret values" 'rm "$PRIV/environments/e/secrets/s"'
+  expect_redaction fail "finding in the partial first record" 'sed -i "2s|/cut/run|/cut/secret-value-0001|" "$OTEL_FILE"'
+  expect_redaction fail "unreadable evidence source" 'mkdir "$OUT/x.log"'
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases); the redaction scan fails on a failed or empty log capture, missing secret values, an unreadable source and findings in any service log, before or after down, or in the raw export (9 cases)"
   exit 0
 fi
 
