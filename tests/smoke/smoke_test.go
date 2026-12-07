@@ -149,7 +149,7 @@ func TestVersionMatchesBuildAndEnvironmentRecord(t *testing.T) {
 		"sourceContentDigest": s.build["RDV2_SOURCE_CONTENT_DIGEST"],
 		"imageId":             s.build["RDV2_API_IMAGE_ID"],
 		"contractVersion":     "0.4.0",
-		"schemaVersion":       float64(5),
+		"schemaVersion":       float64(7),
 	}
 	if rev := s.build["RDV2_SOURCE_REVISION"]; rev != "" {
 		want["sourceRevision"] = rev
