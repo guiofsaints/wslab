@@ -139,3 +139,23 @@ Mantidos como evidência: `local-dev` e `artifacts/evidence/v0.1.0/RDV2-WS-P05/`
 - O PR do P05 está aberto para revisão. A integração em `main` depende da sua aprovação explícita.
 - O P06 não foi iniciado.
 - A limpeza é uma decisão separada.
+
+## 11. Integração (2026-12-07)
+
+- **Autorização:** você escolheu "Integrar agora" às 11:32:14 (-03:00).
+- **Pré-checagem antes do push:**
+  - A cabeça revisada do PR #8 era `2428e3afd48b4542a5b192de69ae82d5b5bf4ed7`.
+  - A `main` estava em `2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da`, ancestral da cabeça e sem merge commits.
+  - O PR estava `clean` e os checks da cabeça estavam verdes.
+- **Push:** fast-forward `2e0f8f4..2428e3a`, sem force.
+- **Verificação depois do push:**
+  - `main` remota em `2428e3a`.
+  - PR #8 marcado como merged às 14:32:31Z.
+  - Check do push em `main` verde ([run 47843131834](https://github.com/guiofsaints/rdv2-lab/actions/runs/47843131834)).
+- **Fontes, mantidas separadas:**
+  - Runtime testado em `8edfd91`, com `make check` completo (run 47828510908).
+  - `e391555` só adiciona o teste do P05-A03, com `make check` completo (run 47839870144).
+  - `e391555..2428e3a` é só documentação e evidência e não teve um `make check` completo próprio.
+  - A cabeça integrada é `2428e3a`.
+- **Ressalva:** os hooks do repositório não estavam instalados neste clone do agente, então nenhum hook rodou nos pushes. Nada foi contornado. Depois do seu pedido, rodei a checagem do pre-push nos intervalos exatos que foram enviados, e ela passou. O `make hooks` agora está instalado.
+- **Registro:** `integration/01-preflight-and-integration.log`.

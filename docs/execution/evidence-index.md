@@ -4,6 +4,8 @@ Evidence lives under `artifacts/evidence/v0.1.0/<prompt-id>/<environment-id>/` (
 
 ## RDV2-WS-P05 — Bounded Maestro, OTel/LGTM, audit/usage and failure behavior (local + GitHub Actions, 2026-12-07)
 
+> **Integrated 2026-12-07 (-03:00).** `main` fast-forwarded `2e0f8f4..2428e3a` through [PR #8](https://github.com/guiofsaints/rdv2-lab/pull/8) (merged 11:32:31 -03:00, no force; `main` push run 47843131834 green). Runtime evidence belongs to `8edfd91`, `e391555` adds only the P05-A03 test, `e391555..2428e3a` is documentation/evidence only; the repository hooks were not installed in the agent clone during the pushes and the pre-push check was run on the pushed ranges afterwards ([integration record](../../artifacts/evidence/v0.1.0/RDV2-WS-P05/integration/01-preflight-and-integration.log)).
+
 Prompt revision 1.0 ([prompts/RDV2-WS-P05.md](../../prompts/RDV2-WS-P05.md)). Branch `feat/rdv2-ws-p05-bounded-maestro-observability` from `main` `2e0f8f4`. Paths are relative to `artifacts/evidence/v0.1.0/RDV2-WS-P05/`. Deterministic `mock` model only: the Vertex adapter is **locally verified against transport fixtures; live Vertex was not executed**. No request reached a model provider, no GCP resource was created and nothing was published.
 
 | Identity | Value | Evidence |
