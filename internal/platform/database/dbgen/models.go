@@ -53,6 +53,9 @@ type Rdv2CustomerServiceAttempt struct {
 	SyntheticUnits       pgtype.Int4
 	ReservedInputUnits   int32
 	ProviderRequestID    pgtype.Text
+	DispatchTracked      bool
+	DispatchProcess      pgtype.Text
+	DispatchConfirmedAt  pgtype.Timestamptz
 }
 
 type Rdv2CustomerServiceCommand struct {
@@ -160,17 +163,18 @@ type Rdv2CustomerServiceFollowup struct {
 }
 
 type Rdv2CustomerServiceLivePermit struct {
-	Generation     int64
-	EnvironmentID  string
-	TenantID       pgtype.UUID
-	ExecutionID    pgtype.UUID
-	State          string
-	AcquiredAt     pgtype.Timestamptz
-	BlockedAt      pgtype.Timestamptz
-	ReleasedAt     pgtype.Timestamptz
-	Resolution     pgtype.Text
-	ResolutionNote pgtype.Text
-	ResolvedBy     pgtype.Text
+	Generation         int64
+	EnvironmentID      string
+	TenantID           pgtype.UUID
+	ExecutionID        pgtype.UUID
+	State              string
+	AcquiredAt         pgtype.Timestamptz
+	BlockedAt          pgtype.Timestamptz
+	ReleasedAt         pgtype.Timestamptz
+	Resolution         pgtype.Text
+	ResolutionNote     pgtype.Text
+	ResolvedBy         pgtype.Text
+	ResolutionEvidence []byte
 }
 
 type Rdv2CustomerServiceProposal struct {
