@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"syscall"
@@ -21,6 +22,7 @@ import (
 	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
 	"github.com/guiofsaints/rdv2-lab/database/migrations"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
 )
 
 // RDV2-WS-P05-CORRECTIONS F01 step 5 and F04: the permit-recovery
@@ -376,6 +378,80 @@ func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 	check("after 00006 and 00007 down and up")
 	if f.permit(t, e) != "uncertain" {
 		t.Fatal("the legacy permit stays blocked")
+	}
+}
+
+// Owner review of PR #10 (F01/F04 reopened): while the schema is at 6
+// (00006 applied, 00007 not yet), the default of dispatch_tracked is true.
+// A P05 worker (2428e3a) omits the column, so its reservation reads as
+// tracked, and its dispatch confirmation is a read that records nothing:
+// the attempt shows no confirmed dispatch although that worker may be
+// paused right before transport. The upgrade must leave such an attempt
+// untracked, so no resolution (above all retired_without_send) can release
+// the permit, and a current worker holding a reservation of that era is
+// fenced at confirmation.
+func TestOldWorkerReservationAtSchema6(t *testing.T) {
+	model := &fakeLive{}
+	f := newJourneyAs(t, through(t, "00007"), envMain, liveTune(model))
+	f.bindLive(t)
+	ctx := context.Background()
+	store := postgres.Followups{Pool: f.pool}
+	e := f.request(t, web(itOpA), 1500, "reserved by a P05 worker at schema 6", past()).ExecutionID
+	ref := f.ref(t, e)
+	if _, err := store.StartPreparation(ctx, ref); err != nil || f.permit(t, e) != "held" {
+		t.Fatalf("admission at schema 6: %v, permit %s", err, f.permit(t, e))
+	}
+	// A reservation of the corrected runtime, not yet confirmed, then one
+	// with the P05 reservation statement, by the runtime principal: no
+	// dispatch_tracked column. A P05 confirmation records nothing.
+	cur, err := store.ReserveAttempt(ctx, ref, ports.Reservation{Kind: "model", Owner: uuidN(1501), OutputUnits: 512})
+	if err != nil {
+		t.Fatalf("current reservation at schema 6: %v", err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO rdv2_customer_service.attempts
+		(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
+		 reserved_input_units)
+		SELECT environment_id, tenant_id, execution_id, 'model', $3, steps + 1, $2, 'reserved', 512, clock_timestamp(),
+		  least(clock_timestamp() + interval '30 seconds', preparation_deadline), 1000
+		FROM rdv2_customer_service.executions WHERE execution_id = $1`, e, uuidN(1502), cur.Ordinal+1); err != nil {
+		t.Fatalf("P05 reservation at schema 6: %v", err)
+	}
+	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND dispatch_tracked
+		AND dispatch_process IS NULL`, e); n != 2 {
+		t.Fatalf("precondition: at schema 6 both reservations read as tracked and unconfirmed, got %d", n)
+	}
+	migrate := func(step string) {
+		t.Helper()
+		if res, err := database.Migrate(ctx, migrateCfg(f.pg, f.db, envMain)); err != nil || res.Version != expected(t) {
+			t.Fatalf("%s: %+v %v", step, res, err)
+		}
+	}
+	migrate("6 -> latest")
+	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
+		AND dispatch_process IS NULL`, e); n != 2 {
+		t.Fatalf("reservations of the schema-6 era left tracked: %d of 2 untracked", n)
+	}
+	self, err := procid.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ConfirmDispatch(ctx, ref, cur, self.String()); !errors.Is(err, domain.ErrDispatchFenced) {
+		t.Fatalf("a worker holding a schema-6 reservation must be fenced at confirmation: %v", err)
+	}
+	if _, err := f.svc.RecordFailure(ctx, ref, domain.ErrorPreparationFailed); err != nil {
+		t.Fatal(err)
+	}
+	if f.permit(t, e) != "uncertain" {
+		t.Fatalf("permit %s", f.permit(t, e))
+	}
+	eng := &fixtureEngine{}
+	f.bindRun(t, eng, e, enumspb.WORKFLOW_EXECUTION_STATUS_COMPLETED)
+	for _, res := range []string{"retired_without_send", "provider_evidence", "known_completion"} {
+		o, err := f.resolve(t, eng, e, res, "fixture:schema6")
+		refused(t, "schema-6 reservation "+res, o, err, "dispatch_untracked")
+	}
+	if f.permit(t, e) != "uncertain" || model.calls.Load() != 0 {
+		t.Fatalf("permit %s, %d model calls", f.permit(t, e), model.calls.Load())
 	}
 }
 

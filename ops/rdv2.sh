@@ -624,7 +624,7 @@ cmd_test_maestro() {
   local out="${RDV2_MCP_OUT:-$ENV_DIR/maestro}"
   mkdir -p "$out"
   go test -count=1 ./internal/platform/maestro/... ./internal/platform/procid/ ./capabilities/customer-service/... ./apps/worker/internal/runtime/
-  cmd_test_integration -run 'TestLivePermitStudyWide|TestLastSlotContention|TestToolLimitAndExcessReservation|TestUsageLedgerIntegrity|TestToolAuthorityAtPreparation|TestDecisionAuditAndRevocation|TestMaestroMigrationOnRetainedRows|TestUsageRead|TestPreparationProposalAndBudgets|TestDatabaseOutageBeforeReservation|TestStaleOwnerPreSendBoundary|TestStaleOwnerRecovery|TestPermitRecoveryProcedure|TestDispatchMigrationOnRetainedRows|TestDispatchGuards|TestClaimantProcessesThroughDueAt'
+  cmd_test_integration -run 'TestLivePermitStudyWide|TestLastSlotContention|TestToolLimitAndExcessReservation|TestUsageLedgerIntegrity|TestToolAuthorityAtPreparation|TestDecisionAuditAndRevocation|TestMaestroMigrationOnRetainedRows|TestUsageRead|TestPreparationProposalAndBudgets|TestDatabaseOutageBeforeReservation|TestStaleOwnerPreSendBoundary|TestStaleOwnerRecovery|TestPermitRecoveryProcedure|TestDispatchMigrationOnRetainedRows|TestOldWorkerReservationAtSchema6|TestDispatchGuards|TestClaimantProcessesThroughDueAt'
   RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
   RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
   RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
