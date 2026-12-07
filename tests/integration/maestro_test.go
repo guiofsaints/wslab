@@ -623,3 +623,59 @@ func TestDatabaseOutageBeforeReservation(t *testing.T) {
 		t.Fatalf("calls after recovery %d", model.calls.Load())
 	}
 }
+
+// P05-A03: the fourth tool reservation and an input or output reservation
+// above its per-attempt bound are refused by the store, so no adapter is
+// ever invoked for them; the execution fails with budget_exhausted and no
+// attempt row exists for the refused reservation. Steps are
+// model_attempts + tool_attempts (schema CHECK, at most 6), so a seventh
+// step requires a fourth call of one kind and is refused the same way.
+func TestToolLimitAndExcessReservation(t *testing.T) {
+	f := newJourney(t)
+	ctx := context.Background()
+	store := postgres.Followups{Pool: f.pool}
+	start := func(n int, label string) ports.ExecutionRef {
+		acc := f.request(t, web(itOpA), n, label, past())
+		ref := f.ref(t, acc.ExecutionID)
+		if _, err := store.StartPreparation(ctx, ref); err != nil {
+			t.Fatal(err)
+		}
+		return ref
+	}
+	refused := func(ref ports.ExecutionRef, kind string, attempts int) {
+		t.Helper()
+		if s, c := f.state(t, ref.ExecutionID); s != domain.StateFailed || c != domain.ErrorBudgetExhausted {
+			t.Fatalf("%s: state %s/%s", ref.ExecutionID, s, c)
+		}
+		if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = '`+kind+`'`,
+			ref.ExecutionID); n != attempts {
+			t.Fatalf("%s: %s attempt rows %d, want %d", ref.ExecutionID, kind, n, attempts)
+		}
+	}
+
+	tools := start(800, "tool-limit")
+	for i := range 3 {
+		a, err := store.ReserveAttempt(ctx, tools, ports.Reservation{Kind: "tool", Owner: uuidN(810 + i), Tool: "contacts.read"})
+		if err != nil || a.Ordinal != i+1 {
+			t.Fatalf("tool reserve %d: %+v %v", i, a, err)
+		}
+	}
+	if _, err := store.ReserveAttempt(ctx, tools, ports.Reservation{Kind: "tool", Owner: uuidN(820), Tool: "contacts.read"}); !errors.Is(err, domain.ErrPreparationExhausted) {
+		t.Fatalf("fourth tool attempt: %v", err)
+	}
+	refused(tools, "tool", 3)
+
+	input := start(830, "input-bound")
+	if _, err := store.ReserveAttempt(ctx, input, ports.Reservation{Kind: "model", Owner: uuidN(831), OutputUnits: 512,
+		InputUnits: domain.MaxInputUnitsPerAttempt + 1}); !errors.Is(err, domain.ErrPreparationExhausted) {
+		t.Fatalf("excess input reservation: %v", err)
+	}
+	refused(input, "model", 0)
+
+	output := start(840, "output-bound")
+	if _, err := store.ReserveAttempt(ctx, output, ports.Reservation{Kind: "model", Owner: uuidN(841),
+		OutputUnits: domain.MaxOutputTokens + 1}); !errors.Is(err, domain.ErrPreparationExhausted) {
+		t.Fatalf("excess output reservation: %v", err)
+	}
+	refused(output, "model", 0)
+}
