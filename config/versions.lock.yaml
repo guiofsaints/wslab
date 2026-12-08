@@ -49,6 +49,7 @@ go_modules:
   - {name: github.com/google/jsonschema-go, role: "JSON Schema 2020-12 for the MCP tool schemas and contract checks (P03; same version the MCP SDK requires)", version: v0.4.3, url: "https://github.com/google/jsonschema-go", check: 09-mcp-client-and-matrix}
   - {name: go.temporal.io/sdk, role: "Temporal Go SDK: client (dispatcher, worker, reconcile), worker, workflow/activity APIs, test suite and replayer (P04)", version: v1.52.0, url: "https://github.com/temporalio/sdk-go/releases/tag/v1.52.0", check: 12-workflows}
   - {name: go.temporal.io/api, role: "Temporal API types (workflow description, service errors) required by the SDK (P04)", version: v1.64.3, url: "https://github.com/temporalio/api-go", check: 12-workflows}
+  - {name: github.com/santhosh-tekuri/jsonschema/v6, role: "offline validation of rendered Kubernetes/KEDA objects against the pinned schemas in internal/platform/deployment/schemas (P06; promoted from indirect, version unchanged)", version: v6.0.3, url: "https://github.com/santhosh-tekuri/jsonschema", check: "go test ./internal/platform/deployment/..."}
   - {name: go.yaml.in/yaml/v3, role: strict record parsing, version: v3.0.6, url: "https://github.com/yaml/go-yaml", check: 03-check}
 web_packages:
   - {name: next, role: App Router web (standalone output), version: "16.5.0", url: "https://nextjs.org/docs/app/guides/self-hosting", check: 10-e2e-ready}

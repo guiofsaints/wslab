@@ -1,7 +1,8 @@
 // Package deployment validates the PROPOSED per-environment/per-workload
-// Kubernetes deployment policy (schema rdv2.deployment/v1alpha1). It is a
-// contract validator only: nothing here renders manifests or proves rollout
-// behavior. P06 renders manifests; P08 proves controller behavior.
+// Kubernetes deployment policy (schema rdv2.deployment/v1alpha1), renders it
+// with explicit inputs into Kubernetes objects (render.go, P06) and validates
+// those objects offline (check.go). Nothing here contacts a cluster or proves
+// rollout behavior; P08 proves controller behavior.
 package deployment
 
 import (

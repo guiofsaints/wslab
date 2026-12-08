@@ -31,7 +31,7 @@ workloads:
     transientCapacity: one extra web+entry pod during rollout
   worker:
     kind: temporal-worker
-    implementation: not_implemented
+    implementation: implemented
     strategy: RollingUpdate
     replicas: 1
     rollingUpdate:
@@ -41,7 +41,7 @@ workloads:
     terminationGracePeriodSeconds: 60
   dispatcher:
     kind: outbox-dispatcher
-    implementation: not_implemented
+    implementation: implemented
     scaling:
       owner: keda
       minReplicas: 0

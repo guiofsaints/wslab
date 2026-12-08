@@ -1,0 +1,25 @@
+# NON-DEPLOYABLE render-input TEMPLATE for the staging environment (RDV2-WS-P06).
+# Image digests are SYNTHETIC FIXTURES (images.status: fixture), not registry
+# digests. Cloud values stay `pending` until the P07 cloud gate records
+# them; nothing here invents a project ID, registry or secret. Rendering this
+# file always marks the output deployable: false.
+# Render/check: go run ./ops/rdv2deploy render -inputs <this file> -out <dir>
+schemaVersion: rdv2.render-inputs/v1alpha1
+environment:
+  id: stg-pending
+  kind: staging
+environmentRecord: ../../environments/examples/staging.yaml
+policy: ../proposed/staging.yaml
+releaseId: pending
+images:
+  status: fixture
+  api: sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+  web: sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+  entry: sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3
+  worker: sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4
+cloud:
+  gcpProject: pending
+  region: pending
+  registry: pending
+  postgresHost: pending
+  scalerPrincipal: pending
