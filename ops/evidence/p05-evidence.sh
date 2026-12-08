@@ -36,7 +36,7 @@ OUT="${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P05}/$ENV_ID"
 PRIV="artifacts/private"
 OTEL_FILE="$PRIV/environments/$ENV_ID/otel/traces.jsonl"
 SCRATCH="$(mktemp -d)"
-trap 'rm -rf "$SCRATCH"' EXIT
+trap '[[ -n "${FOLLOWER:-}" ]] && kill -- -"$FOLLOWER" 2>/dev/null; rm -rf "$SCRATCH"' EXIT
 
 # Documented additive upgrade differences (P03 -> P04 -> P05 -> P05 corrections); everything
 # else, including any removal, is an unexpected change.
@@ -370,8 +370,9 @@ down_preserves() {
         where e.execution_id::text in ($terminal)) x" | tr -d '\r'
   }
   before="$(app_state)"; echo "before down: $before"
-  capture_logs before-down || return 1 # down removes the containers and their logs
+  kill -0 "${FOLLOWER:-}" 2>/dev/null || { echo "FAIL: the service log follower is not running (the run's logs are not all captured)"; return 1; }
   make down || return 1
+  follower_done || return 1
   docker volume ls -q --filter "label=com.docker.compose.project=$(grep '^COMPOSE_PROJECT_NAME=' "$PRIV/environments/$ENV_ID/compose.env" | cut -d= -f2)" | sort
   make up >/dev/null || return 1
   after="$(app_state)"; echo "after up:    $after"
@@ -387,10 +388,25 @@ down_preserves() {
 RUN_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 OTEL_OFFSET=$( [[ -f "$OTEL_FILE" ]] && stat -c %s "$OTEL_FILE" || echo 0)
 SERVICES="api entry keycloak web worker dispatcher temporal otel-collector"
-# Service logs of this run. Step 17 recreates the containers, so their logs
-# are captured before its `make down` and again at the end. A failed or
-# empty capture fails: nothing inspected is not a clean result (owner
-# review of RDV2-WS-P05-CORRECTIONS, F03).
+# Service logs of this run (owner review of RDV2-WS-P05-CORRECTIONS, F03).
+# The suites stop, restart and recreate containers, and step 17 removes
+# them, so a later `docker compose logs` no longer shows their earlier
+# output: the logs are followed from step 2 to the `down` of step 17
+# (`logs -f` attaches to recreated containers), and captured again after
+# its `up`. A follower that stopped early, ended with an error or saw no
+# line of a service, and a failed or empty capture, fail.
+follow_logs() {
+  setsid bash -c './ops/rdv2.sh compose logs -f --no-color --since "$1" >"$2/logs-run.log" 2>"$2/logs-run.err"; echo $? >"$2/logs-run.rc"' \
+    _ "$RUN_START" "$SCRATCH" &
+  FOLLOWER=$!
+}
+follower_done() { # after `down`: the follower ends with the containers
+  local i
+  for i in $(seq 60); do [[ -s "$SCRATCH/logs-run.rc" ]] && break; sleep 1; done
+  [[ "$(cat "$SCRATCH/logs-run.rc" 2>/dev/null)" == 0 ]] ||
+    { echo "FAIL: the service log follower did not end cleanly: $(head -c 300 "$SCRATCH/logs-run.err" 2>/dev/null)"; return 1; }
+  echo "followed logs of the run: $(wc -l <"$SCRATCH/logs-run.log") lines"
+}
 capture_logs() { # capture_logs <phase>
   local svc f bad=0
   for svc in $SERVICES; do
@@ -431,15 +447,19 @@ scan() {
   ((a + b + c == 0))
 }
 redaction() {
-  local bad=0 src phase svc
+  local bad=0 src svc
   capture_logs after-up || bad=1
   run_export "$OTEL_FILE" "$OTEL_OFFSET" "$SCRATCH/collector-run.jsonl" || bad=1
   patterns || return 1
-  # Required: both log captures of every service and the raw bytes of the
-  # run's export, including a partial first record the decoded checks drop.
-  for phase in before-down after-up; do
-    for svc in $SERVICES; do scan "$SCRATCH/logs-$phase-$svc.log" || bad=1; done
+  # Required: the followed logs with lines of every service, the capture of
+  # every service after step 17 and the raw bytes of the run's export,
+  # including a partial first record the decoded checks drop.
+  for svc in $SERVICES; do
+    grep -qE "^$svc-[0-9]+ +[|]" "$SCRATCH/logs-run.log" 2>/dev/null ||
+      { echo "FAIL: the followed logs have no line of $svc (nothing inspected)"; bad=1; }
   done
+  scan "$SCRATCH/logs-run.log" || bad=1
+  for svc in $SERVICES; do scan "$SCRATCH/logs-after-up-$svc.log" || bad=1; done
   scan "$SCRATCH/collector-run.jsonl.raw" || bad=1
   for src in "$OUT"/*.log "$OUT"/*.txt "$OUT"/mcp/* "$OUT"/workflows/* "$OUT"/maestro/* "$OUT"/observability/*; do
     [[ -e "$src" ]] || continue # a pattern without a match
@@ -615,9 +635,10 @@ if [[ "${2:-}" == "--self-test" ]]; then
       echo clean >"$OUT/00-identity.log"
       { span rdv2-api "GET /old" http.route; span rdv2-api "GET /cut/run" http.route; span rdv2-web "GET /" http.route; } >"$OTEL_FILE"
       OTEL_OFFSET=$(( $(head -1 "$OTEL_FILE" | wc -c) + 7 ))
+      for svc in $SERVICES; do echo "$svc-1  | followed line"; done >"$SCRATCH/logs-run.log"
       dc() { echo "$5 log line"; }
       eval "$3"
-      capture_logs before-down; redaction ) >"$SCRATCH/redaction.log" 2>&1
+      redaction ) >"$SCRATCH/redaction.log" 2>&1
     rc=$?
     if [[ "$1" == pass && $rc != 0 ]] || [[ "$1" == fail && $rc == 0 ]]; then
       echo "self-test FAIL: redaction, $2 (expected $1): $(cat "$SCRATCH/redaction.log")"; exit 1
@@ -627,12 +648,14 @@ if [[ "${2:-}" == "--self-test" ]]; then
   expect_redaction fail "secret value in a service log" 'dc() { echo "$5 secret-value-0001"; }'
   expect_redaction fail "log capture error" 'dc() { echo "Cannot connect to the Docker daemon" >&2; return 1; }'
   expect_redaction fail "empty log capture" 'dc() { :; }'
-  expect_redaction fail "finding only in the logs before down" 'dc() { [[ $f == *before-down* ]] && echo "$5 secret-value-0001" || echo "$5 ok"; }'
+  expect_redaction fail "finding only in the followed logs of the run" 'echo "api-1  | secret-value-0001" >>"$SCRATCH/logs-run.log"'
+  expect_redaction fail "followed logs without a service" 'sed -i "/^temporal-1 /d" "$SCRATCH/logs-run.log"'
+  expect_redaction fail "followed logs missing" 'rm "$SCRATCH/logs-run.log"'
   expect_redaction fail "finding in the collector log" 'dc() { [[ $5 == otel-collector ]] && echo "access_token=x" || echo "$5 ok"; }'
   expect_redaction fail "missing secret values" 'rm "$PRIV/environments/e/secrets/s"'
   expect_redaction fail "finding in the partial first record" 'sed -i "2s|/cut/run|/cut/secret-value-0001|" "$OTEL_FILE"'
   expect_redaction fail "unreadable evidence source" 'mkdir "$OUT/x.log"'
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases); the redaction scan fails on a failed or empty log capture, missing secret values, an unreadable source and findings in any service log, before or after down, or in the raw export (9 cases)"
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases); the redaction scan fails on a failed or empty log capture, followed logs that are missing or lack a service, missing secret values, an unreadable source and findings in the followed or later service logs or in the raw export (11 cases)"
   exit 0
 fi
 
@@ -645,6 +668,7 @@ printf 'step\tcommand\texit_code\tduration_s\n' >"$OUT/commands.tsv"
 step 00-identity bash -c "git rev-parse HEAD; git status --porcelain | wc -l | sed 's/^/dirty files: /'; cat $BUILD_ENV; sha256sum $BUILD_ENV"
 step 01-snapshot-before pre_snapshot
 step 02-up make up
+follow_logs # until the down of step 17
 step 03-seed-idempotency seed_twice
 step 04-upgrade-comparison post_snapshot
 step 05-workflow-boundary workflow_boundary
