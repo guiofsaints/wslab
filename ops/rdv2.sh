@@ -647,8 +647,9 @@ workflow_up() {
 }
 
 cmd_migrate() {
-  prepare_runtime materialize
+  select_env
   [[ -z "$MANAGED" ]] || die "$ENV_ID is lifecycle-managed: migrations run through make env-reconcile"
+  prepare_runtime materialize
   compose up -d --wait --wait-timeout 120 postgres
   log "running the serialized migration job for $ENV_ID"
   compose --profile migrate run --rm --no-deps migrate
@@ -833,6 +834,18 @@ cmd_test_mcp() {
   RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="${RDV2_MCP_OUT:-$ENV_DIR/mcp}" \
     go test -count=1 -tags mcp ./tests/mcp/ -v "$@"
 }
+# Cross-environment isolation phases (RDV2-WS-P06), driven by
+# ops/evidence/p06/isolation.sh with RDV2_ISOLATION_MODE and
+# RDV2_PEER_TOKEN_FILE; not a public target.
+cmd_test_isolation() {
+  prepare_runtime
+  require_access
+  mkdir -p "${RDV2_MCP_OUT:-$ENV_DIR/mcp}"
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="${RDV2_MCP_OUT:-$ENV_DIR/mcp}" \
+    go test -count=1 -tags 'mcp isolation' -run '^TestIsolation' ./tests/mcp/ -v
+}
 # Workflow suite (RDV2-WS-P04): the real-client harness of tests/mcp plus
 # the files tagged `workflows`, which kill/replace the worker, restart the
 # engine and stop the application database of the SELECTED environment.
@@ -1011,6 +1024,7 @@ main() {
     env-teardown) [[ -n "${ENV:-}" ]] || die "ENV=<id> is required"; ctl lifecycle teardown -id "$ENV" -reason "${REASON:-operator teardown}" ;;
     render-deployment) cmd_render_deployment ;;
     check-deployment) cmd_check_deployment ;;
+    test-isolation) cmd_test_isolation ;;
     test-lifecycle) go test -count=1 ./internal/platform/lifecycle/ ./internal/platform/environment/ ./ops/rdv2ctl/ &&
       exec ops/evidence/p06-evidence.sh --scenario lifecycle ;;
     test-local-acceptance) exec ops/evidence/p06-evidence.sh ;;

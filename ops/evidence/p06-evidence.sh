@@ -16,6 +16,11 @@
 # only the manifest lines of the selected scenarios are required, and the
 # run is labelled partial.
 #
+# Peers: the recovery, isolation, build-selection and suites scenarios use
+# two real managed previews of this checkout, RDV2_P06_A (the consolidated
+# source) and RDV2_P06_B; build-selection also needs B's checkout
+# (RDV2_P06_B_CHECKOUT, a worktree on B's local-only branch).
+#
 # Fixtures: the lifecycle and candidate scenarios work in a disposable Git
 # fixture (a clone of the frozen source under $RDV2_FIXTURE_ROOT, default
 # /tmp/rdv2-p06-fixture, scope p06fx, repository key github:0). Its
@@ -39,7 +44,7 @@ while (($#)); do
     *) echo "usage: p06-evidence.sh [--scenario <name>]... [--self-test]"; exit 2 ;;
   esac
 done
-ALL_SCENARIOS=(recovery candidate lifecycle main-protection)
+ALL_SCENARIOS=(recovery isolation build-selection suites candidate lifecycle main-protection)
 PARTIAL=0
 if ((${#SCENARIOS[@]} == 0)); then SCENARIOS=("${ALL_SCENARIOS[@]}"); else PARTIAL=1; fi
 
@@ -117,6 +122,9 @@ for s in "${SCENARIOS[@]}"; do
   case "$s" in
     lifecycle) need_fixture && scenario_lifecycle ;;
     recovery) need_peers && scenario_recovery ;;
+    isolation) need_peers && scenario_isolation ;;
+    build-selection) need_peers && scenario_build_selection ;;
+    suites) need_peers && scenario_suites ;;
     candidate) need_fixture && scenario_candidate ;;
     main-protection) need_fixture && scenario_main_protection ;;
     *) echo "unknown scenario $s"; exit 2 ;;
