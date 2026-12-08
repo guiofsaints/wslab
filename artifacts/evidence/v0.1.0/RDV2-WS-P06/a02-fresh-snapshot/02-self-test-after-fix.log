@@ -1,0 +1,4 @@
+# 2026-12-08T09:51:56-03:00 after the fix (working tree)
+$ ops/evidence/p05-evidence.sh local-dev --self-test
+self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases); the redaction scan fails on a failed or empty log capture, followed logs that are missing or lack a service, missing secret values, an unreadable source and findings in the followed or later service logs or in the raw export (11 cases); an empty before-snapshot passes only after a successful inspection recorded absent storage for the same run and target (7 cases)
+exit=0

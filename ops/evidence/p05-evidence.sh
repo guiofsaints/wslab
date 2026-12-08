@@ -189,17 +189,24 @@ dc() { ./ops/rdv2.sh compose "$@"; }
 # application volume; a failed query fails the step with the storage state
 # unknown (never absent). Retained storage is snapshotted from its own
 # database server (started if stopped), and a failed snapshot fails the step.
+# storage-before.txt records "<absent|retained|unknown> <env-id>" for this
+# run's output directory; only pre_snapshot writes it.
+storage_state() { printf '%s %s\n' "$1" "$ENV_ID" >"$OUT/storage-before.txt"; }
+# fresh_start: a successful inspection of this run recorded absent storage
+# for this exact target (the only case in which an empty before-snapshot is
+# legitimate).
+fresh_start() { [[ "$(cat "$OUT/storage-before.txt" 2>/dev/null)" == "absent $ENV_ID" ]]; }
 pre_snapshot() {
   local volumes
-  : >"$OUT/snapshot-before.txt"; echo unknown >"$OUT/storage-before.txt"
+  : >"$OUT/snapshot-before.txt"; storage_state unknown
   volumes="$(docker volume ls -q --filter "label=com.docker.compose.project=rdv2-$ENV_ID" --filter label=com.docker.compose.volume=pgdata)" ||
     { echo "FAIL: the volume query failed; the storage state is unknown, not absent"; return 1; }
   if [[ -z "$volumes" ]]; then
-    echo absent >"$OUT/storage-before.txt"
+    storage_state absent
     echo "no application volume for $ENV_ID: fresh environment start"
     return 0
   fi
-  echo retained >"$OUT/storage-before.txt"
+  storage_state retained
   dc up -d --wait --wait-timeout 120 postgres >/dev/null 2>&1 || { echo "FAIL: retained storage present but its database did not start"; return 1; }
   snapshot >"$OUT/snapshot-before.txt" || { echo "FAIL: snapshot of the retained storage failed"; return 1; }
   echo "retained storage: snapshot taken before make up"; cat "$OUT/snapshot-before.txt"
@@ -227,7 +234,7 @@ seed_twice() {
 compare_snapshots() {
   local before="$1" after="$2" label="$3" extra
   if [[ ! -s "$before" ]]; then
-    [[ "$(cat "$OUT/storage-before.txt" 2>/dev/null)" == absent ]] || { echo "FAIL $label: no earlier snapshot although the storage was not absent"; return 1; }
+    fresh_start || { echo "FAIL $label: no earlier snapshot although the storage was not absent"; return 1; }
     echo "$label: no earlier snapshot (fresh start); after-state recorded"; return 0
   fi
   diff "$before" "$after" | sed 's/^/  /'
@@ -463,6 +470,9 @@ redaction() {
   scan "$SCRATCH/collector-run.jsonl.raw" || bad=1
   for src in "$OUT"/*.log "$OUT"/*.txt "$OUT"/mcp/* "$OUT"/workflows/* "$OUT"/maestro/* "$OUT"/observability/*; do
     [[ -e "$src" ]] || continue # a pattern without a match
+    if [[ "$src" == "$OUT/snapshot-before.txt" && -f "$src" && ! -s "$src" ]] && fresh_start; then
+      echo "snapshot-before.txt: intentionally empty (inspection succeeded, no storage for $ENV_ID)"; continue
+    fi
     scan "$src" || bad=1
   done
   export_checks "$SCRATCH/collector-run.jsonl" || bad=1
@@ -562,11 +572,11 @@ if [[ "${2:-}" == "--self-test" ]]; then
 
   # Absent versus failed baseline snapshot.
   : >"$SCRATCH/empty"; printf 'x\n' >"$SCRATCH/after"
-  echo absent >"$OUT/storage-before.txt"
+  storage_state absent
   compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" absent >/dev/null || { echo "self-test FAIL: an absent environment failed"; exit 1; }
-  echo retained >"$OUT/storage-before.txt"
+  storage_state retained
   compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" retained >/dev/null && { echo "self-test FAIL: a failed retained snapshot passed"; exit 1; }
-  echo unknown >"$OUT/storage-before.txt"
+  storage_state unknown
   compare_snapshots "$SCRATCH/empty" "$SCRATCH/after" unknown >/dev/null && { echo "self-test FAIL: an unknown storage state passed"; exit 1; }
 
   # Storage detection (docker, the database start and the snapshot are
@@ -574,7 +584,7 @@ if [[ "${2:-}" == "--self-test" ]]; then
   expect_pre() { # expect_pre <pass|fail> <storage state> <label> <volume query body> <snapshot body>
     local rc state
     ( eval "docker() { $4; }; dc() { :; }; snapshot() { $5; }"; pre_snapshot ) >"$SCRATCH/pre.log" 2>&1
-    rc=$?; state="$(cat "$OUT/storage-before.txt")"
+    rc=$?; state="$(cat "$OUT/storage-before.txt")"; [[ "${state#* }" == "$ENV_ID" ]] && state="${state%% *}"
     if [[ "$1" == pass && $rc != 0 ]] || [[ "$1" == fail && $rc == 0 ]] || [[ "$state" != "$2" ]] ||
       { [[ "$2" != absent ]] && grep -q fresh "$SCRATCH/pre.log"; }; then
       echo "self-test FAIL: storage detection, $3 (expected $1/$2, got exit $rc/$state): $(cat "$SCRATCH/pre.log")"; exit 1
@@ -655,7 +665,16 @@ if [[ "${2:-}" == "--self-test" ]]; then
   expect_redaction fail "missing secret values" 'rm "$PRIV/environments/e/secrets/s"'
   expect_redaction fail "finding in the partial first record" 'sed -i "2s|/cut/run|/cut/secret-value-0001|" "$OTEL_FILE"'
   expect_redaction fail "unreadable evidence source" 'mkdir "$OUT/x.log"'
-  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases); the redaction scan fails on a failed or empty log capture, followed logs that are missing or lack a service, missing secret values, an unreadable source and findings in the followed or later service logs or in the raw export (11 cases)"
+  # Fresh-start before-snapshot (RDV2-WS-P06 §4): empty only after a
+  # successful inspection recorded absent storage for this run and target.
+  expect_redaction pass "fresh start, empty before-snapshot after absent inspection" ': >"$OUT/snapshot-before.txt"; printf "absent %s\n" "$ENV_ID" >"$OUT/storage-before.txt"'
+  expect_redaction pass "retained storage, complete before-snapshot" 'echo "snapshot-format p04d" >"$OUT/snapshot-before.txt"; printf "retained %s\n" "$ENV_ID" >"$OUT/storage-before.txt"'
+  expect_redaction fail "retained storage, empty before-snapshot" ': >"$OUT/snapshot-before.txt"; printf "retained %s\n" "$ENV_ID" >"$OUT/storage-before.txt"'
+  expect_redaction fail "unknown storage, empty before-snapshot" ': >"$OUT/snapshot-before.txt"; printf "unknown %s\n" "$ENV_ID" >"$OUT/storage-before.txt"'
+  expect_redaction fail "absent recorded for another target" ': >"$OUT/snapshot-before.txt"; echo "absent other" >"$OUT/storage-before.txt"'
+  expect_redaction fail "empty before-snapshot without a storage record" ': >"$OUT/snapshot-before.txt"'
+  expect_redaction fail "absent storage but a before-snapshot with a finding" 'echo secret-value-0001 >"$OUT/snapshot-before.txt"; printf "absent %s\n" "$ENV_ID" >"$OUT/storage-before.txt"'
+  echo "self-test OK: step exit codes are recorded and fail the verdict; the upgrade filter passes only documented additions (21 cases); a failed volume query is never a fresh start, and absent, unknown and failed snapshots differ; empty or missing investigation results fail; down/up state and the source/release freeze are asserted; the run's trace export is aligned to whole records, and a missing, truncated, undecodable or empty export fails like a finding (8 cases); the redaction scan fails on a failed or empty log capture, followed logs that are missing or lack a service, missing secret values, an unreadable source and findings in the followed or later service logs or in the raw export (11 cases); an empty before-snapshot passes only after a successful inspection recorded absent storage for the same run and target (7 cases)"
   exit 0
 fi
 
