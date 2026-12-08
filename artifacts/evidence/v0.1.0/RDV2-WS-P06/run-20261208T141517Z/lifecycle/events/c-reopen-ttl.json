@@ -1,0 +1,10 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "fx-c-reopen-ttl",
+  "type": "reopen",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "occurredAt": "2026-12-08T14:22:37Z",
+  "revision": "6a85912c3358fdf7e74bd0dc819fb0a255d9fbe1",
+  "release": "local-4449575d968d"
+}

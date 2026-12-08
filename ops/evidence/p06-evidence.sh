@@ -39,7 +39,7 @@ while (($#)); do
     *) echo "usage: p06-evidence.sh [--scenario <name>]... [--self-test]"; exit 2 ;;
   esac
 done
-ALL_SCENARIOS=(lifecycle)
+ALL_SCENARIOS=(lifecycle recovery)
 PARTIAL=0
 if ((${#SCENARIOS[@]} == 0)); then SCENARIOS=("${ALL_SCENARIOS[@]}"); else PARTIAL=1; fi
 
@@ -92,10 +92,25 @@ need_fixture() {
   FX="$FX_ROOT/$RUN"
 }
 
+# The two real managed previews of the run (RDV2_P06_A, RDV2_P06_B): both
+# must be active lifecycle records of this checkout; missing peers fail.
+P06_KEY="github:1485075807"
+need_peers() {
+  P06_A="${RDV2_P06_A:-}" P06_B="${RDV2_P06_B:-}"
+  local e
+  for e in "$P06_A" "$P06_B"; do
+    [[ -n "$e" && "$(jq -r .phase "artifacts/private/lifecycle/envs/$e.json" 2>/dev/null)" == active ]] ||
+      { echo "RDV2_P06_A and RDV2_P06_B must name two active managed previews (got '${e}')"; return 1; }
+  done
+  [[ "$P06_A" != "$P06_B" ]] || { echo "RDV2_P06_A and RDV2_P06_B must differ"; return 1; }
+  echo "peers A=$P06_A B=$P06_B" >>"$OUT/run.txt"
+}
+
 for s in "${SCENARIOS[@]}"; do
   echo "== scenario $s ($(now))"
   case "$s" in
     lifecycle) need_fixture && scenario_lifecycle ;;
+    recovery) need_peers && scenario_recovery ;;
     *) echo "unknown scenario $s"; exit 2 ;;
   esac
 done

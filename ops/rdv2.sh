@@ -658,6 +658,8 @@ cmd_up() {
   [[ -z "${RDV2_LIFECYCLE_OP:-}" ]] || die "internal: use lifecycle-up"
   select_env
   [[ -z "$MANAGED" ]] || die "$ENV_ID is lifecycle-managed: it changes only through make env-reconcile"
+  [[ "$(ctl lifecycle maintenance -id "$ENV_ID" get)" == "{}" ]] ||
+    die "$ENV_ID is under backup maintenance: make backup ENV=$ENV_ID recovers it first"
   prepare_runtime materialize
   up_inner
 }
@@ -993,6 +995,10 @@ cmd_check_deployment() {
   local k
   for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy check -inputs "config/deployment/render-inputs/$k.yaml"; done
 }
+
+# Coordinated backup and isolated restore check (RDV2-WS-P06 §7.2-7.3).
+# shellcheck source=ops/rdv2-recovery.sh
+source "$ROOT/ops/rdv2-recovery.sh"
 
 main() {
   local cmd="${1:-}"; shift || true

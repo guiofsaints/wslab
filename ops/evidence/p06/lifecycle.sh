@@ -67,7 +67,7 @@ scenario_lifecycle() {
   step c-resume fx bash ops/rdv2.sh env-reconcile
   fx_state "$C" . >"$d/c-state-after-resume.json"
   check P06-LC-01 "interrupted create resumed to active from the persisted step (no second create)" lifecycle/c-state-after-resume.json \
-    bash -c '[[ "$(jq -r .operation.step "$1")" == materialize && "$(jq -r .phase "$2")" == active && "$(jq -r .generation "$2")" == 1 ]] &&
+    bash -c '[[ "$(jq -r '"'"'.operation.steps[-1]'"'"' "$1")" == materialize && "$(jq -r .phase "$2")" == active && "$(jq -r .generation "$2")" == 1 ]] &&
       grep -q "^container " "$3"' _ "$d/c-state-after-crash.json" "$d/c-state-after-resume.json" "$d/c-inventory-after-crash.txt"
   tok1="$(fx_state "$C" .ownerToken)"
 
@@ -158,7 +158,7 @@ scenario_lifecycle() {
   check P06-LC-08 "a partial deletion ends teardown_blocked with recorded residuals; unowned obstacle untouched" lifecycle/c-state-blocked.json \
     bash -c '[[ "$(jq -r .phase "$1")" == teardown_blocked ]] && jq -e ".residual | length > 0" "$1" >/dev/null &&
       [[ "$(docker inspect -f "{{.State.Running}}" "$2")" == true ]]' _ "$d/c-state-blocked.json" "$obstacle"
-  step c-obstacle-remove docker rm -f "$obstacle"
+  step c-obstacle-remove docker rm -f -v "$obstacle"
   step c-teardown-resume fx bash ops/rdv2.sh env-reconcile
   fx_state "$C" . >"$d/c-state-after-partial.json"
   lc_inventory "$d/c-inventory-after-partial.txt" "$proj"

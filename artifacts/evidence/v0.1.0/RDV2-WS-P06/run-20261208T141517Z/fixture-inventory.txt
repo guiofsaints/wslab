@@ -1,0 +1,3 @@
+fixture /tmp/rdv2-p06-fixture/run-20261208T141517Z scope p06fx from /home/user/rdv2-lab at 2026-12-08T14:15:19Z (fixture-main 79bae3f502ee4d3719f1d635667d7a812d665682)
+competing fixture /tmp/rdv2-p06-fixture/run-20261208T141517Z-competing at 2026-12-08T14:18:06Z
+obstacle container rdv2-p06-obstacle-p06fx at 2026-12-08T14:22:25Z
