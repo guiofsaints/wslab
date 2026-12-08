@@ -39,6 +39,23 @@ lc_private_digest() {
   jq -r '"expiresAt " + (.expiresAt // "none")' "$FX/artifacts/private/lifecycle/envs/$1.json"
 }
 
+# lc_start_runner <log>: an expiry runner in the fixture, in its own session;
+# the runner's pid (a session leader) is the pid of this background job.
+lc_start_runner() { cd "$FX" && RDV2_SCOPE="$FX_SCOPE" RDV2_FIXTURE=1 exec setsid artifacts/private/bin/rdv2ctl lifecycle expire -loop -interval 10s >"$1" 2>&1; }
+
+# lc_stop_runner <pid> <log> [note]: stops the runner's session and records
+# that the process is gone; a runner left running fails the scenario.
+lc_stop_runner() {
+  local i
+  [[ "$(ps -o sid= -p "$1" | tr -d ' ')" == "$1" ]] || { echo "runner $1 is not a session leader at $(utc)" >>"$2"; return 1; }
+  kill -- "-$1" 2>/dev/null
+  for i in $(seq 1 50); do
+    pgrep -s "$1" >/dev/null || { wait "$1" 2>/dev/null; echo "runner $1 stopped at $(utc) ${3:-}" >>"$2"; return 0; }
+    sleep 0.2
+  done
+  echo "runner $1 still running at $(utc)" >>"$2"; return 1
+}
+
 scenario_lifecycle() {
   SCENARIO=lifecycle; local d="$OUT/$SCENARIO"; mkdir -p "$d/events"
   local C_REF=refs/heads/feat/rdv2-ws-p06-fixture-preview
@@ -179,19 +196,19 @@ scenario_lifecycle() {
   event "$d/events/c-reopen-ttl.json" "$FXKEY" fx-c-reopen-ttl reopen "$C_REF" "$rev2" "$rel2"
   step c-reopen-ttl fx env EVENT="$d/events/c-reopen-ttl.json" TTL=3m GRACE=1m bash ops/rdv2.sh env-reconcile
   fx_state "$C" . >"$d/c-state-ttl.json"
-  fx bash -c 'exec setsid artifacts/private/bin/rdv2ctl lifecycle expire -loop -interval 10s' >"$d/expiry-runner-1.log" 2>&1 &
+  lc_start_runner "$d/expiry-runner-1.log" &
   local runner=$!
-  sleep 30; kill -- "-$runner" 2>/dev/null || kill "$runner"; wait "$runner" 2>/dev/null
-  echo "runner 1 stopped at $(utc) (phase $(fx_state "$C" .phase))" >>"$d/expiry-runner-1.log"
-  fx bash -c 'exec setsid artifacts/private/bin/rdv2ctl lifecycle expire -loop -interval 10s' >"$d/expiry-runner-2.log" 2>&1 &
+  sleep 30; lc_stop_runner "$runner" "$d/expiry-runner-1.log" "(phase $(fx_state "$C" .phase))"
+  lc_start_runner "$d/expiry-runner-2.log" &
   runner=$!
   lc_wait_phase "$C" deleted 600; local expired=$?
-  kill -- "-$runner" 2>/dev/null || kill "$runner"; wait "$runner" 2>/dev/null
+  lc_stop_runner "$runner" "$d/expiry-runner-2.log"
   fx_state "$C" . >"$d/c-state-expired.json"
-  check P06-LC-10 "short TTL expires through a restarted expiry runner, exactly once" lifecycle/c-state-expired.json \
+  check P06-LC-10 "short TTL expires through a restarted expiry runner, exactly once; both runners stopped" lifecycle/c-state-expired.json \
     bash -c '[[ "$1" == 0 && "$(jq -r .phase "$2")" == deleted ]] &&
-      [[ "$(grep -c "\"expire-'"$C"'-i3-g1\"" "$3")" -ge 1 ]] && [[ "$(jq "[.history[]? | select(.eventId | startswith(\"expire-\"))] | length" "$2")" == 1 ]]' _ \
-    "$expired" "$d/c-state-expired.json" "$FX/artifacts/private/lifecycle/journal.jsonl"
+      [[ "$(grep -c "\"expire-'"$C"'-i3-g1\"" "$3")" -ge 1 ]] && [[ "$(jq "[.history[]? | select(.eventId | startswith(\"expire-\"))] | length" "$2")" == 1 ]] &&
+      grep -q "^runner [0-9]* stopped at " "$4" && grep -q "^runner [0-9]* stopped at " "$5"' _ \
+    "$expired" "$d/c-state-expired.json" "$FX/artifacts/private/lifecycle/journal.jsonl" "$d/expiry-runner-1.log" "$d/expiry-runner-2.log"
 
   # Branch deletion after the expiry converges on the same tombstone.
   event "$d/events/c-branch-delete.json" "$FXKEY" fx-c-branch-delete branch_delete "$C_REF"
