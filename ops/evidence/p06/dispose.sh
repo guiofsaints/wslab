@@ -31,6 +31,9 @@ scenario_dispose() {
   comm -23 "$d/daemon-before.txt" "$d/daemon-after.txt" >"$d/removed.txt"
   comm -13 "$d/daemon-before.txt" "$d/daemon-after.txt" >"$d/added.txt"
   for f in "$FX"/artifacts/private/lifecycle/envs/*.json; do jq -c '{id, phase, tombstones}' "$f"; done >"$d/fixture-ledger-after.jsonl"
+  # Realization directories are read-only (0500) by design; restore owner write
+  # permission inside this fixture clone only, so removal also works without root.
+  step make-clone-writable chmod -R u+w -- "$FX"
   step remove-clone rm -rf -- "$FX"
   echo "fixture $FX disposed at $(utc): $(wc -l <"$d/removed.txt") daemon objects removed" >>"$OUT/fixture-inventory.txt"
   check P06-FX-01 "planned fixture disposal: every fixture environment deleted by its ledger; only rdv2-$FX_SCOPE-- objects removed, none left, no image removed; clone removed" disposal/removed.txt \

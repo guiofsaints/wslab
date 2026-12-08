@@ -248,7 +248,7 @@ func WriteRealization(root string, in RealizationInput) (*Realization, error) {
 	files := map[string][]byte{"environment.yaml": rec.Bytes(), "binding.env": []byte(in.Build.Env())}
 	h := sha256.New()
 	for _, f := range []string{"binding.env", "environment.yaml"} {
-		fmt.Fprintf(h, "%s %x\n", f, sha256.Sum256(files[f]))
+		_, _ = fmt.Fprintf(h, "%s %x\n", f, sha256.Sum256(files[f]))
 	}
 	r := &Realization{
 		Schema: "rdv2.realization/v1", Name: name, EnvironmentID: st.ID, Kind: string(st.Kind), Incarnation: op.Incarnation,
@@ -269,7 +269,11 @@ func WriteRealization(root string, in RealizationInput) (*Realization, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = os.RemoveAll(tmp) }()
+	defer func() {
+		// A failed rename leaves tmp read-only; its owner must be able to remove it without root.
+		_ = os.Chmod(tmp, 0o700) //nolint:gosec // owner-only directory
+		_ = os.RemoveAll(tmp)
+	}()
 	manifest, _ := json.MarshalIndent(r, "", "  ")
 	files["realization.json"] = append(manifest, '\n')
 	for f, b := range files {
@@ -303,7 +307,7 @@ func ReadRealization(dir string) (*Realization, error) {
 		if err != nil {
 			return nil, err
 		}
-		fmt.Fprintf(h, "%s %x\n", f, sha256.Sum256(data))
+		_, _ = fmt.Fprintf(h, "%s %x\n", f, sha256.Sum256(data))
 	}
 	if got := "sha256:" + hex.EncodeToString(h.Sum(nil)); got != r.Digest {
 		return nil, fmt.Errorf("realization %s was modified (digest %s, recorded %s)", dir, got, r.Digest)

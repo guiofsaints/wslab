@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,11 +77,28 @@ func (f *fake) Release(st *State) error { f.calls = append(f.calls, "release "+s
 
 type clock struct{ t time.Time }
 
+// ownerWritable restores owner write permission on dir's directories before
+// t.TempDir removes it: realization directories are read-only (0500), and a
+// test that does not run as root could not remove them otherwise. Cleanups run
+// last-in first-out, so this runs before the TempDir removal registered earlier.
+func ownerWritable(t *testing.T, dir string) {
+	t.Helper()
+	t.Cleanup(func() {
+		_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+			if err == nil && d.IsDir() {
+				_ = os.Chmod(p, 0o700) //nolint:gosec // owner-only test directory
+			}
+			return nil
+		})
+	})
+}
+
 func (c *clock) now() time.Time { return c.t }
 
 func newEngine(t *testing.T, f *fake, c *clock) *Engine {
 	t.Helper()
 	dir := t.TempDir()
+	ownerWritable(t, dir)
 	l, err := OpenLedger(filepath.Join(dir, "lifecycle"))
 	if err != nil {
 		t.Fatal(err)

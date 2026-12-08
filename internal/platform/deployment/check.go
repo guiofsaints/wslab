@@ -304,7 +304,7 @@ func checkPod(ref string, spec map[string]any, images map[string]string, probes 
 				continue
 			}
 			v := str(e, "value")
-			if secretName.MatchString(n) && !(strings.HasSuffix(n, "_FILE") && strings.HasPrefix(v, "/run/secrets/")) {
+			if secretName.MatchString(n) && (!strings.HasSuffix(n, "_FILE") || !strings.HasPrefix(v, "/run/secrets/")) {
 				add("%s: env %s carries a literal secret value; use a secret reference", cref, n)
 			}
 		}

@@ -6,3 +6,5 @@ docs
 *.md
 skills-lock.json
 .claude
+# Vendored upstream schemas: render_test.go pins their exact bytes (schemas/README.md)
+internal/platform/deployment/schemas/*.json
