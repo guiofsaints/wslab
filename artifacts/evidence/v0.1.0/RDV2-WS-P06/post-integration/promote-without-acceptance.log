@@ -1,0 +1,6 @@
+### 2026-12-08T21:54:14Z $ env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/post-integration/events/promote.json bash ops/rdv2.sh env-reconcile
+event gm-promote (promote) -> reject: no retained staging acceptance: open artifacts/private/candidates/local-d04ea03cc35c/acceptance.json: no such file or directory
+decision: reject (no retained staging acceptance: open artifacts/private/candidates/local-d04ea03cc35c/acceptance.json: no such file or directory)
+rdv2ctl: event rejected: no retained staging acceptance: open artifacts/private/candidates/local-d04ea03cc35c/acceptance.json: no such file or directory
+### exit=4
+expected exit 4, observed 4

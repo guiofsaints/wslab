@@ -1,0 +1,119 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "kind": "preview",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "workspace": "4e7b62f94e70ddc1281100e61d4a34e4",
+  "composeProject": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "incarnation": 1,
+  "ownerToken": "954fc66f060986bd",
+  "generation": 2,
+  "phase": "deleted",
+  "revision": "0cd4eb81fcbb372e58e073eca17ac0dc3ceee966",
+  "release": "local-09129704f2ea",
+  "realization": "i1-g2",
+  "ttl": "168h0m0s",
+  "grace": "24h0m0s",
+  "lastUpdate": "2026-12-08T22:01:54.16897561Z",
+  "retained": {
+    "dir": "artifacts/private/lifecycle/retained/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3/i1",
+    "files": {
+      "execution-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "executions.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "inventory.json": "e40773b174c7341e1d64c30087103471dd5f1e3f12987111e2ce74f99e6b6550",
+      "lifecycle-state.json": "6806ee6e781fc53f6aa3b4b9948d49ae7ea2fc393ac81d119704b3a441d995d0",
+      "outbox.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "ownership.json": "b1ebd8710b5d1711da39c0803f3f3306e681ff2cfb7d23fb89d3a6623f3d7de4",
+      "usage-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "records": {
+      "execution-events": 0,
+      "executions": 0,
+      "inventory": 10,
+      "lifecycle-state": 1,
+      "outbox": 0,
+      "ownership": 1,
+      "usage-events": 0
+    },
+    "verified": "2026-12-08T22:02:58.36589846Z"
+  },
+  "history": [
+    {
+      "eventId": "fx-c-open",
+      "type": "open",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T21:59:05.93652489Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "update",
+      "reason": "accepted update",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T22:01:54.16897561Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "none",
+      "reason": "duplicate event fx-c-push: already accepted, no effect",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T22:02:48.262375724Z"
+    },
+    {
+      "eventId": "fx-c-push-stale",
+      "type": "push",
+      "action": "reject",
+      "reason": "stale update: expected generation 1, current 2",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T22:02:48.437201407Z"
+    },
+    {
+      "eventId": "fx-c-close",
+      "type": "close",
+      "action": "teardown",
+      "reason": "close converges on owned ephemeral teardown",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T22:02:52.214527688Z"
+    }
+  ],
+  "tombstones": [
+    {
+      "incarnation": 1,
+      "generation": 2,
+      "reason": "close converges on owned ephemeral teardown",
+      "deletedAt": "2026-12-08T22:03:00.875233329Z",
+      "retained": {
+        "dir": "artifacts/private/lifecycle/retained/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3/i1",
+        "files": {
+          "execution-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "executions.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "inventory.json": "e40773b174c7341e1d64c30087103471dd5f1e3f12987111e2ce74f99e6b6550",
+          "lifecycle-state.json": "6806ee6e781fc53f6aa3b4b9948d49ae7ea2fc393ac81d119704b3a441d995d0",
+          "outbox.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "ownership.json": "b1ebd8710b5d1711da39c0803f3f3306e681ff2cfb7d23fb89d3a6623f3d7de4",
+          "usage-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "records": {
+          "execution-events": 0,
+          "executions": 0,
+          "inventory": 10,
+          "lifecycle-state": 1,
+          "outbox": 0,
+          "ownership": 1,
+          "usage-events": 0
+        },
+        "verified": "2026-12-08T22:02:58.36589846Z"
+      },
+      "removedResources": 16
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+started 2026-12-08T21:49:58Z
+checkout /home/user/rdv2-lab branch main head e34ea638c03026c84cc73be8dffe7c110c4b7f2b
+origin/main e34ea638c03026c84cc73be8dffe7c110c4b7f2b
+status: 0 tracked changes
+running before: 
+access before: 
+disk free 10014M; RDV2_MAX_RUNTIMES=4

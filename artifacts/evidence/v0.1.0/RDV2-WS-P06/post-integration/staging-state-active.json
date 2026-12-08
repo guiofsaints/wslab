@@ -1,0 +1,112 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "stg-e34ea638c030",
+  "kind": "staging",
+  "repositoryKey": "github:1485075807",
+  "ref": "refs/heads/main",
+  "workspace": "bc335a8aff78bd22ff52dc33ad9f97cb",
+  "composeProject": "rdv2-stg-e34ea638c030",
+  "incarnation": 1,
+  "generation": 1,
+  "phase": "active",
+  "revision": "e34ea638c03026c84cc73be8dffe7c110c4b7f2b",
+  "release": "local-d04ea03cc35c",
+  "realization": "i1-g1",
+  "ttl": "72h0m0s",
+  "grace": "12h0m0s",
+  "lastUpdate": "2026-12-08T21:54:15.52021387Z",
+  "expiresAt": "2026-12-11T21:54:15.52021387Z",
+  "resources": [
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-api-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-dispatcher-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-entry-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-keycloak-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-otel-collector-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-postgres-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-temporal-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-temporal-postgres-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-web-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-stg-e34ea638c030-worker-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-stg-e34ea638c030_default",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-stg-e34ea638c030_workflow",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-stg-e34ea638c030_workflow-db",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/stg-e34ea638c030",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-stg-e34ea638c030_pgdata",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-stg-e34ea638c030_temporaldata",
+      "created": "<owner-token removed>"
+    }
+  ],
+  "history": [
+    {
+      "eventId": "gm-candidate",
+      "type": "candidate",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T21:54:15.52021387Z"
+    }
+  ]
+}

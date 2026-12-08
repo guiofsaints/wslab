@@ -1,0 +1,4 @@
+### 2026-12-08T19:19:24-0300 $ fx env ENV=main REASON=p06 refusal drill bash ops/rdv2.sh env-teardown
+rdv2ctl: event rejected: main is not owned by this ledger (workspace 206e041261a1a57d10561d49ff8c3e77); nothing changed
+### exit=4
+expected exit 4, observed 4

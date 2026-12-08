@@ -1,0 +1,15 @@
+P06-LC-01	lifecycle	pass	lifecycle/c-state-after-resume.json	interrupted create resumed to active from the persisted step (no second create)
+P06-LC-02	lifecycle	pass	lifecycle/c-competing-open.log	a competing checkout cannot adopt or change C's resources
+P06-LC-14	lifecycle	pass	lifecycle/admission-refused.log	admission is finite: with RDV2_MAX_RUNTIMES full runtimes running, another is refused
+P06-LC-03	lifecycle	pass	lifecycle/c-state-after-push.json	push updates C to generation 2; the duplicate is a no-op; a stale generation is rejected
+P06-LC-04	lifecycle	pass	lifecycle/c-version.json	the update runs the new release through the selected entry
+P06-LC-05	lifecycle	pass	lifecycle/c-state-export-failed.json	an export failure blocks teardown before deletion; volumes and containers remain
+P06-LC-06	lifecycle	pass	lifecycle/c-retained-manifest.json	close drains, exports and deletes only C's owned resources; evidence retained with a manifest
+P06-LC-07	lifecycle	pass	lifecycle/c-state-reopened.json	late push refused; reopen creates incarnation 2 with a new owner token
+P06-LC-08	lifecycle	pass	lifecycle/c-state-blocked.json	a partial deletion ends teardown_blocked with recorded residuals; unowned obstacle untouched
+P06-LC-09	lifecycle	pass	lifecycle/c-state-after-partial.json	resume after the obstacle is removed completes the teardown with no residual
+P06-LC-10	lifecycle	pass	lifecycle/c-state-expired.json	short TTL expires through a restarted expiry runner, exactly once; both runners stopped
+P06-LC-13	lifecycle	pass	lifecycle/c-state-final.json	branch deletion after teardown adds no effect; tombstones are kept per incarnation
+P06-LC-11	lifecycle	pass	lifecycle/teardown-main.log	teardown refuses main, unowned and local environments
+P06-LC-12	lifecycle	pass	lifecycle/sentinels-diff.txt	no real environment, volume or ledger record changed during the fixture lifecycle
+P06-FX-01	disposal	pass	disposal/summary.txt	planned fixture disposal: every fixture environment deleted by its ledger; only rdv2-p06fx-- objects removed, none left, no image removed; clones removed

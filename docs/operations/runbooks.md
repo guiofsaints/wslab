@@ -63,7 +63,7 @@ Restore into an isolated temporary PostgreSQL target, using at most the addition
 
 This proves logical restore, not PITR, HA or production recovery objectives. Exclude CA root private keys and access tokens from archives; protect dumps/recovery secrets outside Git.
 
-**Local procedure (RDV2-WS-P06, implemented, not yet verified):**
+**Local procedure (RDV2-WS-P06, verified locally 2026-12-08):**
 
 1. The environment must be running (both PostgreSQL servers up) and have at least one succeeded execution, which the restore check uses as its known record. `make backup ENV=<id>`. It records the prior service states in a durable maintenance record (lifecycle updates, teardown, expiry and `make up` of that environment are refused meanwhile), stops the entry, drains the outbox, stops web, API, dispatcher, worker, Keycloak and the Temporal server, checks that `pg_stat_activity` shows no client session on either server, dumps the four databases and the roles, and writes `MANIFEST.json` and `COMPLETE` only after every dump succeeded. Output: `artifacts/private/backups/<id>/<bk-id>/` (owner-only).
 2. The prior service state is restored at the end, also after a failure. If the process died, run `make backup ENV=<id>` again: it first recovers the source from the maintenance record, keeps the incomplete directory as `<bk-id>.failed` and exits; then run it once more for a new backup. If recovery itself fails, the record stays and lifecycle mutation stays refused; fix the cause and repeat.

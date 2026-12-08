@@ -1,0 +1,4 @@
+### 2026-12-08T21:56:53Z $ ctl candidate eligible -release local-d04ea03cc35c -dir /home/user/rdv2-lab/artifacts/private/tmp.FtXXEMsLKB/downgrade -main-schema 8
+rdv2ctl: event rejected: candidate schema 7 cannot replace main schema 8 (no downgrade)
+### exit=4
+expected exit 4, observed 4

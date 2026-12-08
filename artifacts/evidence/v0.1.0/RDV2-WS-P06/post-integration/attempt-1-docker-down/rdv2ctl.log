@@ -1,0 +1,2 @@
+### 2026-12-08T21:49:58Z $ go build -o artifacts/private/bin/rdv2ctl ./ops/rdv2ctl
+### exit=0

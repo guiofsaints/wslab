@@ -1,0 +1,109 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "main",
+  "kind": "main",
+  "repositoryKey": "github:1485075807",
+  "ref": "refs/heads/main",
+  "workspace": "bc335a8aff78bd22ff52dc33ad9f97cb",
+  "composeProject": "rdv2-main",
+  "incarnation": 1,
+  "generation": 1,
+  "phase": "active",
+  "revision": "e34ea638c03026c84cc73be8dffe7c110c4b7f2b",
+  "release": "local-d04ea03cc35c",
+  "realization": "i1-g1",
+  "lastUpdate": "2026-12-08T21:55:39.560951441Z",
+  "resources": [
+    {
+      "type": "container",
+      "name": "rdv2-main-api-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-dispatcher-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-entry-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-keycloak-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-otel-collector-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-postgres-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-temporal-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-temporal-postgres-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-web-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-main-worker-1",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-main_default",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-main_workflow",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-main_workflow-db",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/main",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-main_pgdata",
+      "created": "<owner-token removed>"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-main_temporaldata",
+      "created": "<owner-token removed>"
+    }
+  ],
+  "history": [
+    {
+      "eventId": "gm-promote",
+      "type": "promote",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T21:55:39.560951441Z"
+    }
+  ]
+}

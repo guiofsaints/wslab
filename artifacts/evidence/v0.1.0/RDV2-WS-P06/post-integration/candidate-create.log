@@ -1,0 +1,75 @@
+### 2026-12-08T21:54:11Z $ ctl candidate create -release local-d04ea03cc35c
+{
+  "schema": "rdv2.local-candidate/v1",
+  "releaseId": "local-d04ea03cc35c",
+  "publishable": false,
+  "note": "local rehearsal inventory: OCI digests from local layouts (docker save), not registry publication",
+  "source": {
+    "repositoryKey": "github:1485075807",
+    "ref": "refs/heads/main",
+    "revision": "e34ea638c03026c84cc73be8dffe7c110c4b7f2b",
+    "state": "clean",
+    "contentDigest": "sha256:d04ea03cc35c946be49e3f1b32ab60414784cd281ca205b96543c9399be796c5"
+  },
+  "versions": {
+    "contract": "0.4.0",
+    "schema": "8"
+  },
+  "build": {
+    "builtAt": "2026-12-08T21:54:11Z",
+    "docker": "29.9.3",
+    "goVersion": "go1.26.11",
+    "inputFiles": "429",
+    "platform": "linux/amd64"
+  },
+  "components": [
+    {
+      "name": "api",
+      "tag": "rdv2-api:local-d04ea03cc35c",
+      "dockerImageId": "sha256:fcf8b469a62ee23f59aef86b5640c2929910dca51eb5780c45b8690fb3cc61db",
+      "ociIndexDigest": "sha256:fcf8b469a62ee23f59aef86b5640c2929910dca51eb5780c45b8690fb3cc61db",
+      "ociManifestDigest": "sha256:a027017228bc628fc20ca86c122ffe55bbdb65a7fa9b1b523ee592444008269f",
+      "configDigest": "sha256:d29530b1944ee92e3a78edc886b65096aed1bf571e7e8f8d22a39a37f7faed76",
+      "layout": "oci/api"
+    },
+    {
+      "name": "web",
+      "tag": "rdv2-web:local-d04ea03cc35c",
+      "dockerImageId": "sha256:fd85baac5ab415509e1e09b648c501823e46cc7c547f3c74a002db8bb9ca4d90",
+      "ociIndexDigest": "sha256:fd85baac5ab415509e1e09b648c501823e46cc7c547f3c74a002db8bb9ca4d90",
+      "ociManifestDigest": "sha256:e3cb2e5e7c5563c2a6a509b0ab87937f81b654c5842c56d77e691de8822946d4",
+      "configDigest": "sha256:ee23e1ce5c4cf1281348846761f9bbf58965ae1903d0db3de83329bc318a5e49",
+      "layout": "oci/web"
+    },
+    {
+      "name": "entry",
+      "tag": "rdv2-entry:local-d04ea03cc35c",
+      "dockerImageId": "sha256:048284d504d38c3c4a12c99e1c8f9c8e143ae6b84b58077307a0937ce835ac3f",
+      "ociIndexDigest": "sha256:048284d504d38c3c4a12c99e1c8f9c8e143ae6b84b58077307a0937ce835ac3f",
+      "ociManifestDigest": "sha256:4dde0b9ea7229e1f422d0d9ae386c7ab70115d19d57948d6cc601648cf6b4116",
+      "configDigest": "sha256:9ff03f148c573c0fc64305ab6e6b78fac2721896eb9130a508224f0c27d114bf",
+      "layout": "oci/entry"
+    },
+    {
+      "name": "worker",
+      "tag": "rdv2-worker:local-d04ea03cc35c",
+      "dockerImageId": "sha256:3af1f160db40a2a40c094499d0c638b465bc6a18d78e41510c8fbb1a3b462dfd",
+      "ociIndexDigest": "sha256:3af1f160db40a2a40c094499d0c638b465bc6a18d78e41510c8fbb1a3b462dfd",
+      "ociManifestDigest": "sha256:b9ef22e62f90ef86777cbeaa133798fb4ce86153c4fac8b806e038f9e956a905",
+      "configDigest": "sha256:64d6014b28d3a0850f7a357efe974f8557b110aa2b90a5e1af082d7eadc10e4d",
+      "layout": "oci/worker"
+    },
+    {
+      "name": "dispatcher",
+      "tag": "rdv2-worker:local-d04ea03cc35c",
+      "dockerImageId": "sha256:3af1f160db40a2a40c094499d0c638b465bc6a18d78e41510c8fbb1a3b462dfd",
+      "ociIndexDigest": "sha256:3af1f160db40a2a40c094499d0c638b465bc6a18d78e41510c8fbb1a3b462dfd",
+      "ociManifestDigest": "sha256:b9ef22e62f90ef86777cbeaa133798fb4ce86153c4fac8b806e038f9e956a905",
+      "configDigest": "sha256:64d6014b28d3a0850f7a357efe974f8557b110aa2b90a5e1af082d7eadc10e4d",
+      "layout": "oci/worker",
+      "entrypoint": "/usr/local/bin/dispatcher (worker image, other entrypoint)"
+    }
+  ],
+  "createdAt": "2026-12-08T21:54:11.574066562Z"
+}
+### exit=0

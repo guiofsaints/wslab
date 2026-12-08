@@ -1,0 +1,6 @@
+run run-20261208T215739Z-development started 2026-12-08T21:57:39Z (2026-12-08T18:57:39-0300)
+source 819dfe8b4852c31d868923e0d7ff792f362e35ac (HEAD); harness digest 2f241b23eb6b4b6e3edb97200cff186e433694d6df79c22c9bcc7a175f4a1ae9
+mode development; scenarios lifecycle (partial run)
+docker 29.9.3; compose 5.7.1
+memory available 10963 MiB
+admission RDV2_MAX_RUNTIMES=4; cpus 4; memory total 16087 MiB; disk free 8.5G

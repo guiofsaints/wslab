@@ -1,0 +1,5 @@
+== post-integration genuine-main observations (2026-12-08T21:49:58Z)
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+  rdv2ctl                                  exit=0
+  build                                    exit=2
+exit=1

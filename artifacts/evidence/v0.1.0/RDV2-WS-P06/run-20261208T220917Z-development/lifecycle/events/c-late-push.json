@@ -1,0 +1,12 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "fx-c-late",
+  "type": "push",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "occurredAt": "2026-12-08T22:14:44Z",
+  "revision": "34b801c3641ff8495022a751b1a43c6a912b67d9",
+  "release": "local-df87ecbe4cd5",
+  "expectedGeneration": 2,
+  "incarnation": 1
+}

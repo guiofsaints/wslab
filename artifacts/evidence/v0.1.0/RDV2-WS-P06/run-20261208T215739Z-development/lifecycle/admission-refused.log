@@ -1,0 +1,4 @@
+### 2026-12-08T19:00:18-0300 $ fx_ctl lifecycle admit -project rdv2-p06fx--admission-probe
+rdv2ctl: admission refused: 4/4 runtimes running (rdv2-local-p05-verify, rdv2-main, rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3, rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4); stop one with make down or dispose one first
+### exit=75
+expected exit 75, observed 75

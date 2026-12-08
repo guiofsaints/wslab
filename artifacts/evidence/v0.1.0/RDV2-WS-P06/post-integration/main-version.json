@@ -1,0 +1,14 @@
+{
+  "component": "api",
+  "configVersion": "p06-i1-g1",
+  "contractVersion": "0.4.0",
+  "environmentId": "main",
+  "environmentKind": "main",
+  "imageId": "sha256:fcf8b469a62ee23f59aef86b5640c2929910dca51eb5780c45b8690fb3cc61db",
+  "releaseId": "local-d04ea03cc35c",
+  "runtimeTarget": "local",
+  "schemaVersion": 8,
+  "sourceContentDigest": "sha256:d04ea03cc35c946be49e3f1b32ab60414784cd281ca205b96543c9399be796c5",
+  "sourceRevision": "e34ea638c03026c84cc73be8dffe7c110c4b7f2b",
+  "sourceState": "clean"
+}

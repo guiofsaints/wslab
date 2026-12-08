@@ -1,0 +1,6 @@
+### 2026-12-08T21:55:39Z $ env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/post-integration/events/promote.json bash ops/rdv2.sh env-reconcile
+event gm-promote (promote) -> reject: candidate local-d04ea03cc35c does not verify: component api: blob sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0 missing: open artifacts/private/candidates/local-d04ea03cc35c/oci/api/blobs/sha256/ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0: no such file or directory
+decision: reject (candidate local-d04ea03cc35c does not verify: component api: blob sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0 missing: open artifacts/private/candidates/local-d04ea03cc35c/oci/api/blobs/sha256/ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0: no such file or directory)
+rdv2ctl: event rejected: candidate local-d04ea03cc35c does not verify: component api: blob sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0 missing: open artifacts/private/candidates/local-d04ea03cc35c/oci/api/blobs/sha256/ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0: no such file or directory
+### exit=4
+expected exit 4, observed 4

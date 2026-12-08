@@ -1,0 +1,7 @@
+P06-PI-01	pass	candidate.json
+P06-PI-02	pass	publication-ready-refused.log
+P06-PI-03	pass	acceptance.json
+P06-PI-04	pass	promote-tampered-artifact.log
+P06-PI-05	pass	main-version.json
+P06-PI-06	pass	eligible.log
+P06-PI-07	pass	main-sentinel-after.txt

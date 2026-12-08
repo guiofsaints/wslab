@@ -1,0 +1,2 @@
+failed check: P06-FX-01 (disposal): planned fixture disposal: every fixture environment deleted by its ledger; only rdv2-p06fx-- objects removed, none left, no image removed; clones removed [evidence missing or empty: disposal/removed.txt]
+FAIL 2026-12-08T22:07:46Z

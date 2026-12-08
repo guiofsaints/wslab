@@ -1,0 +1,4 @@
+### 2026-12-08T21:56:53Z $ ctl candidate eligible -release local-d04ea03cc35c -dir /home/user/rdv2-lab/artifacts/private/tmp.FtXXEMsLKB/failed
+rdv2ctl: event rejected: staging acceptance of local-d04ea03cc35c is "failed" (11 checks)
+### exit=4
+expected exit 4, observed 4

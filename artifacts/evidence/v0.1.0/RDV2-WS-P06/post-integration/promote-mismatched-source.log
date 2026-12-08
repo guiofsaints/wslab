@@ -1,0 +1,6 @@
+### 2026-12-08T21:54:15Z $ env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/post-integration/events/promote-wrong-source.json bash ops/rdv2.sh env-reconcile
+event gm-promote-wrong-source (promote) -> reject: candidate local-d04ea03cc35c was built from github:1485075807 e34ea638c03026c84cc73be8dffe7c110c4b7f2b, not the event's 07b0c4a463663b00103feab64f0ce59ec910e685
+decision: reject (candidate local-d04ea03cc35c was built from github:1485075807 e34ea638c03026c84cc73be8dffe7c110c4b7f2b, not the event's 07b0c4a463663b00103feab64f0ce59ec910e685)
+rdv2ctl: event rejected: candidate local-d04ea03cc35c was built from github:1485075807 e34ea638c03026c84cc73be8dffe7c110c4b7f2b, not the event's 07b0c4a463663b00103feab64f0ce59ec910e685
+### exit=4
+expected exit 4, observed 4

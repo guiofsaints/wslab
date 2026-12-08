@@ -1,0 +1,28 @@
+scenario	name	command	exit	seconds
+fixture	init	fx_init p06fx /tmp/rdv2-p06-fixture/run-20261208T215739Z-development	0	2
+lifecycle	c-open-crash	fx env RDV2_LIFECYCLE_TEST=1 RDV2_LIFECYCLE_CRASH_AFTER=create:materialize env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-open.json bash ops/rdv2.sh env-reconcile	86	68
+lifecycle	c-resume	fx bash ops/rdv2.sh env-reconcile	0	1
+lifecycle	c-competing-open	bash -c cd "$1" && RDV2_SCOPE="$2" RDV2_FIXTURE=1 EVENT="$3" bash ops/rdv2.sh env-reconcile _ /tmp/rdv2-p06-fixture/run-20261208T215739Z-development-competing p06fx /home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-open.json	1	3
+lifecycle	admission-refused	fx_ctl lifecycle admit -project rdv2-p06fx--admission-probe	75	0
+lifecycle	c-push	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-push.json bash ops/rdv2.sh env-reconcile	0	54
+lifecycle	c-push-duplicate	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-push.json bash ops/rdv2.sh env-reconcile	0	0
+lifecycle	c-push-stale	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-push-stale.json bash ops/rdv2.sh env-reconcile	4	0
+lifecycle	c-close-export-fails	fx env RDV2_LIFECYCLE_TEST=1 RDV2_LIFECYCLE_FAIL_EXPORT=pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-close.json bash ops/rdv2.sh env-reconcile	1	4
+lifecycle	c-close-resume	fx bash ops/rdv2.sh env-reconcile	0	3
+lifecycle	c-late-push	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-late-push.json bash ops/rdv2.sh env-reconcile	4	0
+lifecycle	c-reopen	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-reopen.json bash ops/rdv2.sh env-reconcile	0	71
+lifecycle	c-old-close-replay	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-close.json bash ops/rdv2.sh env-reconcile	0	0
+lifecycle	c-obstacle	docker run -d --name rdv2-p06-obstacle-p06fx --label dev.rdv2.p06.obstacle=1 --network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default --entrypoint sleep postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5 3600	0	0
+lifecycle	c-merge-blocked	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-merge.json bash ops/rdv2.sh env-reconcile	1	9
+lifecycle	c-obstacle-remove	docker rm -f -v rdv2-p06-obstacle-p06fx	0	0
+lifecycle	c-teardown-resume	fx bash ops/rdv2.sh env-reconcile	0	1
+lifecycle	c-reopen-ttl	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-reopen-ttl.json TTL=3m GRACE=1m bash ops/rdv2.sh env-reconcile	0	69
+lifecycle	c-branch-delete	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T215739Z-development/lifecycle/events/c-branch-delete.json bash ops/rdv2.sh env-reconcile	0	0
+lifecycle	teardown-main	fx env ENV=main REASON=p06 refusal drill bash ops/rdv2.sh env-teardown	4	1
+lifecycle	teardown-unowned	fx env ENV=pv-not-owned-by-this-ledger REASON=p06 refusal drill bash ops/rdv2.sh env-teardown	4	0
+lifecycle	teardown-local	fx env ENV=local-dev REASON=p06 refusal drill bash ops/rdv2.sh env-teardown	4	0
+lifecycle	access-restore	env ENV=main bash /home/user/rdv2-lab/ops/rdv2.sh access	0	2
+disposal	make-writable-run-20261208T215739Z-development	chmod -R u+w -- /tmp/rdv2-p06-fixture/run-20261208T215739Z-development	0	0
+disposal	remove-run-20261208T215739Z-development	rm -rf -- /tmp/rdv2-p06-fixture/run-20261208T215739Z-development	0	1
+disposal	make-writable-run-20261208T215739Z-development-competing	chmod -R u+w -- /tmp/rdv2-p06-fixture/run-20261208T215739Z-development-competing	0	0
+disposal	remove-run-20261208T215739Z-development-competing	rm -rf -- /tmp/rdv2-p06-fixture/run-20261208T215739Z-development-competing	0	0

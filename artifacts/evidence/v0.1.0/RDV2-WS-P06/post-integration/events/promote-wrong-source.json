@@ -1,0 +1,10 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "gm-promote-wrong-source",
+  "type": "promote",
+  "repositoryKey": "github:1485075807",
+  "ref": "refs/heads/main",
+  "occurredAt": "2026-12-08T21:54:15Z",
+  "revision": "07b0c4a463663b00103feab64f0ce59ec910e685",
+  "release": "local-d04ea03cc35c"
+}

@@ -1,0 +1,229 @@
+### 2026-12-08T19:16:05-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T220917Z-development/lifecycle/events/c-reopen-ttl.json TTL=3m GRACE=1m bash ops/rdv2.sh env-reconcile
+admission: rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 admitted (4/4 running, 10800 MiB available)
+event fx-c-reopen-ttl (reopen) -> create: explicit reopen after verified teardown
+create pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: realization
+create pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: materialize
+==> generated local secret postgres_superuser_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret migrator_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret app_runtime_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret keycloak_db_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret keycloak_bootstrap_secret for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret temporal_superuser_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret temporal_schema_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret temporal_runtime_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated local secret grafana_admin_password for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated fixture password for tenant-a-operator in pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated fixture password for tenant-a-viewer in pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated fixture password for tenant-b-operator in pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated fixture password for multi-tenant-operator in pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> generated fixture password for foreign-operator in pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (not printed)
+==> materialized instance record /tmp/rdv2-p06-fixture/run-20261208T220917Z-development/artifacts/private/environments/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3/instance.env
+admission: rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 admitted (4/4 running, 10795 MiB available)
+==> starting pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (release local-df87ecbe4cd5)
+ Network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default Creating 
+ Volume rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_pgdata Creating 
+ Volume rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_pgdata Created 
+ Network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Healthy 
+==> verifying/provisioning identity storage for pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+rdv2: created identity role
+rdv2: created identity database
+rdv2: identity storage verified for environment pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-migrate-run-743da74235fe Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-migrate-run-743da74235fe Created 
+{"time":"2026-12-08T22:16:12.746682506Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3","rdv2.release.id":"local-df87ecbe4cd5","waited_ms":1}
+{"time":"2026-12-08T22:16:12.939380686Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3","rdv2.release.id":"local-df87ecbe4cd5","applied":[1,2,3,4,5,6,7,8],"version":8,"expected":8,"ownership_initialized":true,"lock_waited_ms":1}
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Running 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Running 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Healthy 
+==> starting the workflow engine of pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+ Network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow-db Creating 
+ Volume rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_temporaldata Creating 
+ Volume rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_temporaldata Created 
+ Network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow-db Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Healthy 
+rdv2: created workflow schema role
+rdv2: created workflow runtime role
+rdv2: created workflow persistence database
+rdv2: created workflow visibility database
+rdv2: workflow storage verified for environment pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (schema role temporal_schema, runtime role temporal_runtime)
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-schema-run-04f9f5c679d1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-schema-run-04f9f5c679d1 Created 
+rdv2: workflow schema of temporal set up from empty
+rdv2: workflow schema of temporal is current
+rdv2: workflow schema of temporal_visibility set up from empty
+rdv2: workflow schema of temporal_visibility is current
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Running 
+ Network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow Creating 
+ Network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-namespace-run-08faa20f6e65 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-namespace-run-08faa20f6e65 Created 
+Namespace rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 successfully registered.
+rdv2: created workflow namespace rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+rdv2: workflow namespace rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 verified (retention 72h)
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Running 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Running 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Running 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Running 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Created 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Starting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Started 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Waiting 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Healthy 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Healthy 
+==> edge readiness: 200 (TLS verified)
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (preview, target local, release local-df87ecbe4cd5, source 34b801c3641ff8495022a751b1a43c6a912b67d9)
+NAME                                                                             IMAGE                                                                                               COMMAND                  SERVICE             CREATED          STATUS                    PORTS
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1                 rdv2-api:local-df87ecbe4cd5                                                                         "/usr/local/bin/api"     api                 46 seconds ago   Up 27 seconds (healthy)   8080/tcp
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1          rdv2-worker:local-df87ecbe4cd5                                                                      "/usr/local/bin/disp…"   dispatcher          6 seconds ago    Up 5 seconds (healthy)    
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1               rdv2-entry:local-df87ecbe4cd5                                                                       "/docker-entrypoint.…"   entry               46 seconds ago   Up 21 seconds (healthy)   8080/tcp, 8443/tcp
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3    "/bin/bash -c 'expor…"   keycloak            46 seconds ago   Up 45 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1      grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1    "/otel-lgtm/entrypoi…"   otel-collector      47 seconds ago   Up 46 seconds (healthy)   3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:24224->24224/tcp, 127.0.0.1:3300->3000/tcp
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5    "docker-entrypoint.s…"   postgres            51 seconds ago   Up 50 seconds (healthy)   5432/tcp
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670    "sh -c 'export POSTG…"   temporal            13 seconds ago   Up 12 seconds (healthy)   
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06   "docker-entrypoint.s…"   temporal-postgres   18 seconds ago   Up 17 seconds (healthy)   5432/tcp
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1                 rdv2-web:local-df87ecbe4cd5                                                                         "docker-entrypoint.s…"   web                 46 seconds ago   Up 27 seconds (healthy)   3000/tcp
+rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1              rdv2-worker:local-df87ecbe4cd5                                                                      "/usr/local/bin/work…"   worker              6 seconds ago    Up 5 seconds (healthy)    
+environment: pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 kind preview target local (lifecycle-managed, realization i3-g1)
+bound release: local-df87ecbe4cd5 from refs/heads/feat/rdv2-ws-p06-fixture-preview at 34b801c3641ff8495022a751b1a43c6a912b67d9 (clean)
+host ports: RDV2_FLUENT_PORT=24224 RDV2_GRAFANA_PORT=3300 ; grafana http://127.0.0.1:3300
+{
+  "component": "api",
+  "configVersion": "p06-i3-g1",
+  "contractVersion": "0.4.0",
+  "environmentId": "pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "environmentKind": "preview",
+  "imageId": "sha256:7552a373ff8c81df438199d5a763a2f33059d8e521f3a48d7128793f80aaf3e2",
+  "releaseId": "local-df87ecbe4cd5",
+  "runtimeTarget": "local",
+  "schemaVersion": 8,
+  "sourceContentDigest": "sha256:df87ecbe4cd5132c52828bdf62d1074396da875bc41b3fd0cb84329676a5ed3c",
+  "sourceRevision": "34b801c3641ff8495022a751b1a43c6a912b67d9",
+  "sourceState": "clean"
+}
+{"environmentId":"pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3","expectedSchemaVersion":8,"observedSchemaVersion":8,"status":"ready"}
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-run-5e30036fb87b Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-run-5e30036fb87b Created 
+{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":0,"findings":{},"actions":[]}}
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-tester-run-4fa2f25eb16f Creating 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-tester-run-4fa2f25eb16f Created 
+keycloak: created realm rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created client rdv2-web-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: disabled self-service client account-console in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: disabled self-service client account in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created client scope contacts:read in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created client scope contacts:read-sensitive in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created client scope followups:request in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created client scope executions:read in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created MCP client rdv2-mcp-cli-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: MCP client rdv2-mcp-cli-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 verified: public=true pkce=S256 redirect=http://127.0.0.1:8765/oauth/callback standardFlow=true implicit=false password=false serviceAccount=false device=false ciba=false audience=https://localhost:8443/mcp optionalScopes=[contacts:read contacts:read-sensitive followups:request executions:read] offlineAccess=false
+keycloak: created user tenant-a-operator in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created user tenant-a-viewer in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created user tenant-b-operator in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: created user multi-tenant-operator in rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+keycloak: realm rdv2-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3, client rdv2-web-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 (audience rdv2-api-pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3), 4 users ready
+keycloak: created realm rdv2-local-foreign
+keycloak: created client rdv2-web-local-foreign in rdv2-local-foreign
+keycloak: disabled self-service client account-console in rdv2-local-foreign
+keycloak: disabled self-service client account in rdv2-local-foreign
+keycloak: created client scope contacts:read in rdv2-local-foreign
+keycloak: created client scope contacts:read-sensitive in rdv2-local-foreign
+keycloak: created client scope followups:request in rdv2-local-foreign
+keycloak: created client scope executions:read in rdv2-local-foreign
+keycloak: created MCP client rdv2-mcp-cli-local-foreign in rdv2-local-foreign
+keycloak: MCP client rdv2-mcp-cli-local-foreign in rdv2-local-foreign verified: public=true pkce=S256 redirect=http://127.0.0.1:8765/oauth/callback standardFlow=true implicit=false password=false serviceAccount=false device=false ciba=false audience=https://localhost:8443/mcp optionalScopes=[contacts:read contacts:read-sensitive followups:request executions:read] offlineAccess=false
+keycloak: created user foreign-operator in rdv2-local-foreign
+keycloak: foreign identity-only realm rdv2-local-foreign, client rdv2-web-local-foreign (audience rdv2-api-local-foreign) ready
+database: grant set p04-journey applied to 0a000000-0000-4000-8000-00000000000a/tenant-a-operator: [followups:request executions:read followups:approve]
+database: grant set p04-journey applied to 0b000000-0000-4000-8000-00000000000b/tenant-b-operator: [followups:request executions:read followups:approve]
+database: grant set p04-journey applied to 0a000000-0000-4000-8000-00000000000a/tenant-a-viewer: [executions:read]
+database: grant set p04-journey applied to 0a000000-0000-4000-8000-00000000000a/multi-tenant-operator: [executions:read]
+database: grant set p04-journey applied to 0b000000-0000-4000-8000-00000000000b/multi-tenant-operator: [followups:request executions:read followups:approve]
+database: grant set p05-usage applied to 0a000000-0000-4000-8000-00000000000a/tenant-a-operator: [usage:read]
+database: grant set p05-usage applied to 0b000000-0000-4000-8000-00000000000b/tenant-b-operator: [usage:read]
+database: 17 rows created, 0 existing rows verified
+create pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: inventory
+create pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: active at i3-g1 (release local-df87ecbe4cd5)
+decision: create (explicit reopen after verified teardown)
+### exit=0

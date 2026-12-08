@@ -65,9 +65,9 @@
 
 | ADR | Change recorded | Implemented in P06 |
 | --- | --- | --- |
-| 0009 | A4: offline preview/staging/main rendering, local candidate (OCI layouts, inventory), staging acceptance and promotion eligibility; local-only images never publication-ready | Yes (local; passed on `064735e` with a fixture main) |
+| 0009 | A4: offline preview/staging/main rendering, local candidate (OCI layouts, inventory), staging acceptance and promotion eligibility; local-only images never publication-ready | Yes (local; verified with the genuine main candidate on `e34ea63`) |
 | 0010 | A3: coordinated backup at verified writer quiescence (PostgreSQL 18.7 and 16.16), isolated restore check with a restored Temporal server | Yes (local; GCP backups P07+) |
-| 0013 | A3: durable local lifecycle ledger and events, kind/runtime-target independence, local defaults, finite admission, access selector, guarded teardown | Yes (local; passed on `064735e`) |
+| 0013 | A3: durable local lifecycle ledger and events, kind/runtime-target independence, local defaults, finite admission, access selector, guarded teardown | Yes (local; verified, genuine main realized on `e34ea63`) |
 
 **Numbering:** ADR-0013 took the next free number and stays as is. **Provenance correction (2026-12-05, owner review of `4ade523`):** the claim that ADRs 0013-0016 (API governance), `docs/architecture/api-governance.md` and an OpenAPI 3.1.2 profile are required has no source in this repository, in the owner documents imported as baseline `29afc61`, or in the RDV2-WS-P01 prompt, which assigns API governance to ADR-0005 and the contract documents. It first entered the repository in new text of `6458c5b`, attributed to agent "project instructions" kept outside the repository. It is not an open owner question. This ADR keeps its number; nothing is renumbered and no placeholder is created. If an authentic external source appears, its decisions are reconciled through a new ADR at that time.
 

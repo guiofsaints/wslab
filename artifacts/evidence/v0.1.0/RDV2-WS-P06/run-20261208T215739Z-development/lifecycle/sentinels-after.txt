@@ -1,0 +1,44 @@
+rdv2-local-p05-verify-api-1 670d2beda71f running
+rdv2-local-p05-verify-dispatcher-1 39a85d6b7ff1 running
+rdv2-local-p05-verify-entry-1 4d6e6a58cbfd running
+rdv2-local-p05-verify-keycloak-1 b82d50f95c93 running
+rdv2-local-p05-verify-otel-collector-1 cc3b0bda3b91 running
+rdv2-local-p05-verify-postgres-1 9d7855c72b63 running
+rdv2-local-p05-verify-temporal-1 d56f1c1b138e running
+rdv2-local-p05-verify-temporal-postgres-1 8a46205aac6b running
+rdv2-local-p05-verify-web-1 c520d306da44 running
+rdv2-local-p05-verify-worker-1 2f19e3f9c8a9 running
+rdv2-main-api-1 49bdee4b8fd7 running
+rdv2-main-dispatcher-1 185ed795ef55 running
+rdv2-main-entry-1 ecd4f920c771 running
+rdv2-main-keycloak-1 dbde79ac0e96 running
+rdv2-main-otel-collector-1 16f72da8b3f4 running
+rdv2-main-postgres-1 10561c9274c3 running
+rdv2-main-temporal-1 6549d4238e75 running
+rdv2-main-temporal-postgres-1 dcdc3b1bc638 running
+rdv2-main-web-1 bb65d3ec747c running
+rdv2-main-worker-1 5de3ed1b9593 running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-api-1 b2cc321a1838 running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-dispatcher-1 2ca7103dc8f1 running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-entry-1 37402cc5deb2 running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-keycloak-1 00b16eda4dd9 running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-otel-collector-1 89d69e3af72f running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-postgres-1 a2f21ed69a5f running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-1 de4b9316d17d running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-postgres-1 58a83bccb08e running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-web-1 a89a4d3a1524 running
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-worker-1 4e853d1b637d running
+rdv2-local-dev_pgdata
+rdv2-local-dev_temporaldata
+rdv2-local-p05-fresh_pgdata
+rdv2-local-p05-fresh_temporaldata
+rdv2-local-p05-verify_pgdata
+rdv2-local-p05-verify_temporaldata
+rdv2-main_pgdata
+rdv2-main_temporaldata
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_pgdata
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_temporaldata
+e07519335cc4bea9ab50eab121b26a394ca2f966ec1c3ed63b9d6d5b45c3a792  /home/user/rdv2-lab/artifacts/private/lifecycle/envs/main.json
+c384dc6b5eb505df37d39b24bafb2cd5d448b43173280b9f7117ca54d70a2d42  /home/user/rdv2-lab/artifacts/private/lifecycle/envs/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4.json
+756bb89c0c3dac8b2ccd33a493b9ee39f7331331def265003c724595133c5fc6  /home/user/rdv2-lab/artifacts/private/lifecycle/envs/pv-feat-rdv2-ws-p06-peer-preview-787f6682dc.json
+72f82d05f9d2cb761c22125fb2cb008cd1451f2745495fd4225f10bce6e319df  /home/user/rdv2-lab/artifacts/private/lifecycle/envs/stg-e34ea638c030.json

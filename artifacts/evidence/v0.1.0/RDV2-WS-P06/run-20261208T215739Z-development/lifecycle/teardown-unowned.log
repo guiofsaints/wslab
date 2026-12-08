@@ -1,0 +1,4 @@
+### 2026-12-08T19:07:42-0300 $ fx env ENV=pv-not-owned-by-this-ledger REASON=p06 refusal drill bash ops/rdv2.sh env-teardown
+rdv2ctl: event rejected: pv-not-owned-by-this-ledger is not owned by this ledger (workspace 4e7b62f94e70ddc1281100e61d4a34e4); nothing changed
+### exit=4
+expected exit 4, observed 4
