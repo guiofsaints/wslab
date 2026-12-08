@@ -597,6 +597,27 @@ cmd_build() {
     [[ "${have##* }" != clean || "$have" == "$SOURCE_REF ${SOURCE_REVISION:-unborn} $SOURCE_STATE" ]] ||
       die "image rdv2-$img:$release in the Docker daemon is a clean build of the same content from another source ($have); an environment of that checkout may be bound to it. Rebuild from that source, or change the content"
   done
+  # A retained clean release whose four tags still resolve to its retained
+  # images is reused, not rebuilt: BuildKit attaches a provenance
+  # attestation (invocation id, timestamps) to each image index, so a
+  # rebuild of the same content gets new image IDs, would move the tags
+  # under the environments bound to the release, and would then be refused.
+  if [[ "$SOURCE_STATE" == clean && -s "$kept" ]] &&
+    [[ "$(sed -n 's/^RDV2_SOURCE_CONTENT_DIGEST=//p' "$kept")" == "$SOURCE_CONTENT_DIGEST" ]]; then
+    local reuse=1 want got
+    for img in api web entry worker; do
+      want="$(sed -n "s/^RDV2_${img^^}_IMAGE_ID=//p" "$kept")"
+      got="$(docker image inspect -f '{{.Id}}' "rdv2-$img:$release" 2>/dev/null)" || got=
+      [[ -n "$want" && "$got" == "$want" ]] || { reuse=; break; }
+    done
+    if [[ -n "$reuse" ]]; then
+      log "release $release is retained and its images are present: reusing them, nothing rebuilt"
+      cat "$kept" >"$BUILD_DIR/build.env"
+      cat "$BUILD_DIR/build.env"
+      echo "Local image IDs are not registry digests; nothing was published."
+      return 0
+    fi
+  fi
   log "building release $release (source $SOURCE_REF $SOURCE_STATE ${SOURCE_REVISION:-<unborn>}, $SOURCE_FILE_COUNT inputs)"
   docker build -q -f apps/api/Dockerfile -t "rdv2-api:$release" "${labels[@]}" "${secret_args[@]}" \
     --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \

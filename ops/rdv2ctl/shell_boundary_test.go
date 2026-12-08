@@ -184,6 +184,56 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		})
 	}
 
+	// A retained clean release whose tags still resolve to its retained
+	// images is reused without a docker build (BuildKit image IDs are not
+	// reproducible); when a tag resolves elsewhere the release is rebuilt
+	// and the changed binding is refused.
+	t.Run("retained/reused", func(t *testing.T) {
+		if err := os.RemoveAll(filepath.Join(repo, "artifacts/private/build/releases")); err != nil {
+			t.Fatal(err)
+		}
+		if out, err := script(nil, "build"); err != nil {
+			t.Fatalf("first build failed: %v\n%s", err, out)
+		}
+		out, err := script(nil, "build")
+		if err != nil || !strings.Contains(out, "reusing them, nothing rebuilt") {
+			t.Fatalf("retained release was not reused: %v\n%s", err, out)
+		}
+		if strings.Contains(calls(), "arg build\n") {
+			t.Errorf("reused release reached docker build:\n%s", calls())
+		}
+		env, err := os.ReadFile(buildEnv)
+		if err != nil || !strings.Contains(string(env), "\nRDV2_API_IMAGE_ID=sha256:stub\n") {
+			t.Errorf("build.env was not written from the retained release (%v):\n%s", err, env)
+		}
+	})
+	t.Run("retained/moved", func(t *testing.T) {
+		releases := filepath.Join(repo, "artifacts/private/build/releases")
+		t.Cleanup(func() { _ = os.RemoveAll(releases) })
+		kept, err := filepath.Glob(filepath.Join(releases, "*.env"))
+		if err != nil || len(kept) != 1 {
+			t.Fatalf("want one retained release, got %v (%v)", kept, err)
+		}
+		data, err := os.ReadFile(kept[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(kept[0], 0o600); err != nil {
+			t.Fatal(err)
+		}
+		moved := strings.Replace(string(data), "RDV2_WEB_IMAGE_ID=sha256:stub", "RDV2_WEB_IMAGE_ID=sha256:retained", 1)
+		if err := os.WriteFile(kept[0], []byte(moved), 0o444); err != nil {
+			t.Fatal(err)
+		}
+		out, err := script(nil, "build")
+		if err == nil || !strings.Contains(out, "retained with different images") {
+			t.Fatalf("changed binding was not refused: %v\n%s", err, out)
+		}
+		if !strings.Contains(calls(), "arg build\n") {
+			t.Errorf("a release whose tag moved was reused instead of rebuilt")
+		}
+	})
+
 	// First boundary: unsupported branch names are refused before any
 	// output reaches the shell.
 	for i, branch := range []string{"x$(touch${IFS}m1)", "x`touch${IFS}m2`", "x'$(touch${IFS}m3)'", "x;touch${IFS}m4"} {
