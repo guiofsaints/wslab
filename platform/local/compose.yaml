@@ -4,9 +4,13 @@
 # rendered from config/environments/<env-id>.yaml. Volumes and networks are
 # project-scoped; there are no global container or volume names.
 #
-# Published ports bind loopback only: the TLS entry (127.0.0.1:8443), and
-# since RDV2-WS-P05 the Grafana UI (127.0.0.1:3300) and the collector's
-# Fluent Forward receiver (127.0.0.1:24224) used by the fluentd log driver.
+# Published ports bind loopback only. Since RDV2-WS-P06 the environment's
+# TLS entry is private: the canonical 127.0.0.1:8443 is published by the
+# access selector (`make access ENV=<id>`) for exactly one environment, so
+# several full stacks run at once. Each environment gets its own allocated
+# loopback ports for the Grafana UI (RDV2_GRAFANA_PORT, from 3300) and the
+# collector's Fluent Forward receiver (RDV2_FLUENT_PORT, from 24224) used by
+# its own fluentd log driver.
 #
 # RDV2-WS-P04 adds the environment-owned workflow engine on two internal
 # networks: `workflow` (engine frontend, worker, dispatcher and the scoped
@@ -49,6 +53,10 @@ services:
     labels: &labels
       dev.rdv2.environment.id: ${RDV2_ENV_ID}
       dev.rdv2.release.id: ${RDV2_RELEASE_ID:?build first with make build}
+      # Lifecycle ownership checks (RDV2-WS-P06): the ledger workspace and the
+      # incarnation's random owner token; "unmanaged" for developer records.
+      dev.rdv2.owner.workspace: ${RDV2_OWNER_WORKSPACE:-unmanaged}
+      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
 
   migrate:
     image: rdv2-api:${RDV2_RELEASE_ID}
@@ -129,7 +137,7 @@ services:
     logging:
       driver: fluentd
       options:
-        fluentd-address: tcp://127.0.0.1:24224
+        fluentd-address: tcp://127.0.0.1:${RDV2_FLUENT_PORT}
         fluentd-async: "true"
         fluentd-buffer-limit: "1048576"
         mode: non-blocking
@@ -140,8 +148,8 @@ services:
   entry:
     image: rdv2-entry:${RDV2_RELEASE_ID}
     pull_policy: never
-    ports:
-      - "127.0.0.1:8443:8443"
+    # No published port: the access selector forwards 127.0.0.1:8443 to the
+    # selected environment's entry over its private network.
     volumes:
       - ${RDV2_TLS_DIR:?}/entry.pem:/etc/nginx/tls/entry.pem:ro
       - ${RDV2_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
@@ -162,7 +170,7 @@ services:
     logging:
       driver: fluentd
       options:
-        fluentd-address: tcp://127.0.0.1:24224
+        fluentd-address: tcp://127.0.0.1:${RDV2_FLUENT_PORT}
         fluentd-async: "true"
         fluentd-buffer-limit: "1048576"
         mode: non-blocking
@@ -253,8 +261,8 @@ services:
       - ${RDV2_OTEL_DIR:?}:/otel-data
       - ${RDV2_OBSERVABILITY_DIR:?}:/data
     ports:
-      - "127.0.0.1:3300:3000"
-      - "127.0.0.1:24224:24224"
+      - "127.0.0.1:${RDV2_GRAFANA_PORT:?}:3000"
+      - "127.0.0.1:${RDV2_FLUENT_PORT:?}:24224"
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/ready"]
       interval: 3s
@@ -445,7 +453,7 @@ services:
       RDV2_KEYCLOAK_BOOTSTRAP_CLIENT_ID: rdv2-bootstrap
       RDV2_KEYCLOAK_BOOTSTRAP_SECRET_FILE: /run/secrets/keycloak_bootstrap_secret
       RDV2_FIXTURE_PASSWORD_DIR: /run/rdv2-fixture-passwords
-      RDV2_ENVIRONMENT_FILE: /src/config/environments/${RDV2_ENV_ID}.yaml
+      RDV2_ENVIRONMENT_FILE: /src/${RDV2_ENV_RECORD_REL}
       RDV2_TEST_CA_FILE: /etc/rdv2/ca.pem
     secrets: [postgres_superuser_password, migrator_password, app_runtime_password, keycloak_db_password, keycloak_bootstrap_secret]
     volumes:
@@ -466,19 +474,25 @@ volumes:
       dev.rdv2.environment.id: ${RDV2_ENV_ID}
 
 networks:
-  default: {}
+  default:
+    labels:
+      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
   workflow:
     internal: true
     labels:
       dev.rdv2.environment.id: ${RDV2_ENV_ID}
+      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
   workflow-db:
     internal: true
     labels:
       dev.rdv2.environment.id: ${RDV2_ENV_ID}
+      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
 
 configs:
   environment_record:
-    file: ./config/environments/${RDV2_ENV_ID}.yaml
+    # config/environments/<id>.yaml, or the immutable realization record of a
+    # lifecycle-managed environment (RDV2-WS-P06).
+    file: ./${RDV2_ENV_RECORD_REL:?}
 
 secrets:
   postgres_superuser_password:

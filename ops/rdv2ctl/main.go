@@ -20,6 +20,7 @@ import (
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/release"
 )
 
@@ -41,11 +42,19 @@ func main() {
 		err = runtimeEnv(os.Args[2:])
 	case "source-id":
 		err = sourceID(os.Args[2:])
+	case "lifecycle":
+		err = lifecycleCmd(os.Args[2:])
 	default:
 		usage()
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "rdv2ctl:", err)
+		switch {
+		case errors.Is(err, lifecycle.ErrAdmission):
+			os.Exit(75) // refused by the finite admission: retry later
+		case errors.Is(err, lifecycle.ErrRejected):
+			os.Exit(4) // recorded rejection
+		}
 		os.Exit(1)
 	}
 }
@@ -57,7 +66,13 @@ func usage() {
   validate-release FILE...   validate release descriptors
   env-id -repository-key K -ref R   derive a preview environment ID
   runtime-env FILE           print non-secret Compose variables for a runnable record
-  source-id [-manifest F]    print source revision/ref/state/content digest`)
+  source-id [-manifest F]    print source revision/ref/state/content digest
+  lifecycle apply -event F [-ttl D -grace D]   apply one trusted lifecycle event (exit 4 rejected, 75 admission)
+  lifecycle resume [-id ID]                    complete pending operations
+  lifecycle expire [-loop -interval D]         expiry runner (persisted deadlines)
+  lifecycle teardown -id ID [-reason R]        guarded teardown of an owned preview/staging
+  lifecycle teardown-plan -id ID               read-only deletion/retention plan
+  lifecycle status [-id ID] | resolve -id ID | ports -id ID [-lookup|-release] | admit -project P`)
 	os.Exit(2)
 }
 

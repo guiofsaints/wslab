@@ -267,18 +267,20 @@ func Parse(data []byte) (*Record, error) {
 }
 
 var (
-	idPattern       = regexp.MustCompile(`^[a-z][a-z0-9-]{1,61}[a-z0-9]$`)
-	localIDPattern  = regexp.MustCompile(`^local-[a-z0-9]([a-z0-9-]{0,40}[a-z0-9])?$`)
-	stagingPattern  = regexp.MustCompile(`^stg-[0-9a-f]{12}$`)
-	vertexProject   = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
-	vertexLocation  = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
-	vertexModel     = regexp.MustCompile(`^[a-z0-9][a-z0-9.@_-]{0,63}$`)
-	shaPattern      = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	repoKeyPattern  = regexp.MustCompile(`^github:[0-9]{1,20}$`)
-	refPattern      = regexp.MustCompile(`^refs/(heads|pull)/[A-Za-z0-9._/-]{1,200}$`)
-	principalRegexp = regexp.MustCompile(`^[a-z][a-z0-9_]{2,62}$`)
-	versionPattern  = regexp.MustCompile(`^[0-9]+$`)
-	secretRefRegexp = regexp.MustCompile(`^(file|secretmanager):[A-Za-z0-9._/-]+$`)
+	idPattern      = regexp.MustCompile(`^[a-z][a-z0-9-]{1,61}[a-z0-9]$`)
+	localIDPattern = regexp.MustCompile(`^local-[a-z0-9]([a-z0-9-]{0,40}[a-z0-9])?$`)
+	// rdv2-<id> or rdv2-<scope>--<id>; group 2 is the environment id.
+	composeProjectPattern = regexp.MustCompile(`^rdv2-(?:([a-z0-9]{2,16})--)?([a-z][a-z0-9-]{1,61}[a-z0-9])$`)
+	stagingPattern        = regexp.MustCompile(`^stg-[0-9a-f]{12}$`)
+	vertexProject         = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
+	vertexLocation        = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
+	vertexModel           = regexp.MustCompile(`^[a-z0-9][a-z0-9.@_-]{0,63}$`)
+	shaPattern            = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	repoKeyPattern        = regexp.MustCompile(`^github:[0-9]{1,20}$`)
+	refPattern            = regexp.MustCompile(`^refs/(heads|pull)/[A-Za-z0-9._/-]{1,200}$`)
+	principalRegexp       = regexp.MustCompile(`^[a-z][a-z0-9_]{2,62}$`)
+	versionPattern        = regexp.MustCompile(`^[0-9]+$`)
+	secretRefRegexp       = regexp.MustCompile(`^(file|secretmanager):[A-Za-z0-9._/-]+$`)
 )
 
 var allowedTiers = map[Kind]string{
@@ -415,11 +417,13 @@ func (r *Record) validateRuntime(add func(string, ...any)) {
 	rt := r.Runtime
 	switch rt.Target {
 	case "local":
-		if r.Kind != KindLocal {
-			add("runtime.target local is only valid for kind local in P01")
-		}
-		if rt.ComposeProject != "rdv2-"+r.ID {
-			add("runtime.composeProject must be rdv2-<id>")
+		// RDV2-WS-P06 (ADR-0013 A3): lifecycle kind and runtime target are
+		// independent; preview, staging and main can be realized by local
+		// Compose. An isolated test scope (fixture or onboarding) prefixes
+		// the project as rdv2-<scope>--<id> so its daemon-wide resource
+		// names never coincide with a real environment's.
+		if m := composeProjectPattern.FindStringSubmatch(rt.ComposeProject); m == nil || m[2] != r.ID {
+			add("runtime.composeProject must be rdv2-<id> or rdv2-<scope>--<id>")
 		}
 		if rt.Namespace.Status != NotApplicable {
 			add("runtime.namespace must be not_applicable for local")
@@ -491,11 +495,11 @@ func (r *Record) validateWorkflow(add func(string, ...any)) {
 	if o.Status != w.Status {
 		add("isolation.outbox.status must equal isolation.workflow.status")
 	}
-	local := r.Kind == KindLocal && r.Status == StatusMaterialized
+	local := r.Runtime.Target == "local" && r.Status == StatusMaterialized
 	switch w.Status {
 	case Implemented:
 		if !local {
-			add("isolation.workflow is implemented only for materialized local environments")
+			add("isolation.workflow is implemented only for materialized local-target environments")
 		}
 		if w.Namespace != "rdv2-"+r.ID || w.TaskQueue != "rdv2-"+r.ID+FollowupsQueueSuffix {
 			add("isolation.workflow namespace/taskQueue must be rdv2-%[1]s / rdv2-%[1]s%[2]s", r.ID, FollowupsQueueSuffix)

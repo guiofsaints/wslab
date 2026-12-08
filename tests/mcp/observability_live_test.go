@@ -31,7 +31,14 @@ import (
 // its loopback port with the environment's generated admin secret. Every
 // query and its returned data are written to the evidence directory.
 
-const grafanaURL = "http://127.0.0.1:3300"
+// grafanaURL is the environment's own loopback Grafana port (RDV2-WS-P06
+// allocation), exported by the command layer.
+var grafanaURL = func() string {
+	if u := os.Getenv("RDV2_GRAFANA_URL"); u != "" {
+		return u
+	}
+	return "http://127.0.0.1:3300"
+}()
 
 var (
 	obsJourney string // succeeded journey of TestObservabilitySignals

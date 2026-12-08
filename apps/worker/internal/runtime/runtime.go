@@ -306,8 +306,8 @@ func (r *Runtime) TestBarrier(point string) func(ctx context.Context, executionI
 	if v == "" || len(v) <= len(point)+1 || v[:len(point)+1] != point+":" {
 		return nil
 	}
-	if r.Env.Kind != environment.KindLocal {
-		r.Logger.Warn("test barrier ignored outside local environments", "point", point)
+	if r.Env.Runtime.Target != "local" || r.Env.Kind == environment.KindMain {
+		r.Logger.Warn("test barrier ignored outside local non-main runtimes", "point", point)
 		return nil
 	}
 	target := v[len(point)+1:]
