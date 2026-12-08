@@ -1,0 +1,53 @@
+# Branch inventory before cleanup
+# read at 2026-12-08T03:10:38Z from github.com/guiofsaints/rdv2-lab (gh api branches) and git ancestry against origin/main
+main=014b06f2c6847d53db37f6202a1b43f562a6ca39
+
+## remote branches (name sha classification)
+ci/rdv2-ws-p02-a-corrected-source-check c8405a15f4be78ff4f5ebd9711ec18d281f42760 NOT in main: 1 one-off commit(s) on 1b6d40c; files: .github/workflows/p02-a-check-once.yml 
+ci/rdv2-ws-p02-closeout-maintenance-check dcb7b5a0853e213f99a170cc94b1d893360e0941 NOT in main: 1 one-off commit(s) on 6fa5568; files: .github/workflows/p02-closeout-check-once.yml 
+ci/rdv2-ws-p02-fixed-source-check 0e0f3033b1ab62469a78332ccb86f3644a000d07 NOT in main: 1 one-off commit(s) on 717cd5f; files: .github/workflows/p02-check-once.yml 
+ci/rdv2-ws-p03-mcp-source-check 29bf280a41ed954b8ce6c31fdc02518164f7dfae NOT in main: 1 one-off commit(s) on d4ae023; files: .github/workflows/p03-mcp-check-once.yml 
+ci/rdv2-ws-p04-corrections-source-check 26626443230f59c0a1ae8dc88f6eabea17252ac0 NOT in main: 4 one-off commit(s) on b29d2d5; files: .github/workflows/p04-corrections-check-once.yml 
+ci/rdv2-ws-p04-durable-journey-source-check 996b7c6e0f03922ae6c3565761c0b8b90f4931f9 NOT in main: 1 one-off commit(s) on 3381411; files: .github/workflows/p04-durable-journey-check-once.yml 
+ci/rdv2-ws-p05-corrections-source-check 707aa2ea1622f44a64ca9103afef634e7d8f876d NOT in main: 9 one-off commit(s) on 2428e3a; files: .github/workflows/p05c-check-once.yml 
+ci/rdv2-ws-p05-source-check 4ea9942693c4af92b93e658a7793a4ab15d0de3a NOT in main: 2 one-off commit(s) on 2e0f8f4; files: .github/workflows/p05-check-once.yml 
+docs/rdv2-ws-p02-closeout-integration-record 9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f contained in main
+docs/rdv2-ws-p04-integration-record 2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da contained in main
+docs/rdv2-ws-p05-integration-record a40a624daf1013b038c6b55349fc690a2abf98bc contained in main
+feat/rdv2-ws-p02-identity-authorization 717cd5f56da339b42b3082ac8d98ee160fd839be contained in main
+feat/rdv2-ws-p03-mcp-contracts cfe26c737be7ecb099e7f27b58cddfbe873bfe25 contained in main
+feat/rdv2-ws-p04-durable-journey 13a66e36f93ce8fae4d9f8a235e6056acb41a030 contained in main
+feat/rdv2-ws-p05-bounded-maestro-observability 2428e3afd48b4542a5b192de69ae82d5b5bf4ed7 contained in main
+fix/rdv2-ws-p02-a-closeout-corrections 183a8254ba8031c5dd811bc52e7628e9665e99af contained in main
+fix/rdv2-ws-p02-build-ref-safety a8404d691189242dcf3718236b0a833ce1bb5018 contained in main
+fix/rdv2-ws-p05-review-corrections 014b06f2c6847d53db37f6202a1b43f562a6ca39 contained in main
+main 014b06f2c6847d53db37f6202a1b43f562a6ca39 default branch (kept)
+p01/local-foundation 304864cefbc0a9138ed7a353f62e09048b1359ef contained in main
+verification/p01-check-4ade523 06bf3ce7d9ebc93aa88023e9facf1c5b2592710f NOT in main: 1 one-off commit(s) on 4ade523; files: .github/workflows/p01-check-once.yml 
+
+## pull requests
+#10 closed merged_at=2026-12-08T03:00:06Z head=fix/rdv2-ws-p05-review-corrections@014b06f2c6847d53db37f6202a1b43f562a6ca39 base=main
+#9 closed merged_at=2026-12-08T03:00:06Z head=docs/rdv2-ws-p05-integration-record@a40a624daf1013b038c6b55349fc690a2abf98bc base=main
+#8 closed merged_at=2026-12-07T14:32:31Z head=feat/rdv2-ws-p05-bounded-maestro-observability@2428e3afd48b4542a5b192de69ae82d5b5bf4ed7 base=main
+#7 closed merged_at=2026-12-07T05:45:31Z head=docs/rdv2-ws-p04-integration-record@2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da base=main
+#6 closed merged_at=2026-12-07T05:37:00Z head=feat/rdv2-ws-p04-durable-journey@13a66e36f93ce8fae4d9f8a235e6056acb41a030 base=main
+#5 closed merged_at=2026-12-06T16:40:23Z head=feat/rdv2-ws-p03-mcp-contracts@cfe26c737be7ecb099e7f27b58cddfbe873bfe25 base=main
+#4 closed merged_at=2026-12-06T14:25:41Z head=docs/rdv2-ws-p02-closeout-integration-record@9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f base=main
+#3 closed merged_at=2026-12-06T14:10:07Z head=fix/rdv2-ws-p02-build-ref-safety@a8404d691189242dcf3718236b0a833ce1bb5018 base=main
+#2 closed merged_at=2026-12-06T09:14:02Z head=fix/rdv2-ws-p02-a-closeout-corrections@183a8254ba8031c5dd811bc52e7628e9665e99af base=main
+#1 closed merged_at=2026-12-06T09:08:39Z head=fix/rdv2-ws-p02-a-closeout-corrections@471170f1572c119de95cab7826b71d3bf8044c92 base=main
+
+## local branches and worktrees
++ ci/rdv2-ws-p05-corrections-source-check        707aa2e (/tmp/p05c-helper) ci(repo): check the integrated main head at 014b06f
++ ci/rdv2-ws-p05-source-check                    4ea9942 (/tmp/p05-helper) ci(repo): check the p05 source with the tool-limit test
+  docs/rdv2-ws-p05-integration-record            a40a624 docs(docs): reopen p05 verification after the review findings
+  feat/rdv2-ws-p05-bounded-maestro-observability 2428e3a docs(docs): record the p05 evidence, verification status and report
+  fix/rdv2-ws-p05-review-corrections             014b06f docs(docs): record the evidence of the PR 10 review adjustments
+* main                                           014b06f [origin/main] docs(docs): record the evidence of the PR 10 review adjustments
+/home/user/rdv2-lab  014b06f [main]
+/tmp/p05-base        2e0f8f4 (detached HEAD)
+/tmp/p05-helper      4ea9942 [ci/rdv2-ws-p05-source-check]
+/tmp/p05c-helper     707aa2e [ci/rdv2-ws-p05-corrections-source-check]
+
+## tags
+tags: 0

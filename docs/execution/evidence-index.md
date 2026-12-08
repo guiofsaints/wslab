@@ -2,6 +2,18 @@
 
 Evidence lives under `artifacts/evidence/v0.1.0/<prompt-id>/<environment-id>/` ([ROADMAP §2.2](../../ROADMAP.md#22-language-state-and-evidence)); this supersedes the earlier `<UTC-timestamp>/<acceptance-id>` layout. Keep secret-bearing state and backups in ignored `artifacts/private/`, never here.
 
+## Delivery of PR #9 and PR #10 and final status (local + GitHub Actions, 2026-12-08)
+
+Owner request 2026-12-07 23:56 -03:00: deliver all branches, test, write a final status report, correct what is needed and clean the branches. [Final status report](../../artifacts/evidence/v0.1.0/RELATORIO-ESTADO-ATUAL-2026-12-08.md) (pt-BR).
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| Integration | `main` fast-forwarded `2428e3a..014b06f2c6847d53db37f6202a1b43f562a6ca39` without force; 28 commits, 0 merge commits; PR #9 and PR #10 merged 2026-12-08T03:00:06Z; `main` push run 47975297756 green | [01-preflight-and-integration.log](../../artifacts/evidence/v0.1.0/RDV2-WS-P05/integration-final/01-preflight-and-integration.log) |
+| Complete `make check` on the delivered head | `014b06f` in [run 47975470479](https://github.com/guiofsaints/rdv2-lab/actions/runs/47975470479) (helper `707aa2e`): exit 0, `0 issues.` twice, `No vulnerabilities found.` | [03-make-check-hosted-main-014b06f-run47975470479.log](../../artifacts/evidence/v0.1.0/RDV2-WS-P05/integration-final/03-make-check-hosted-main-014b06f-run47975470479.log) |
+| Runtime of the delivered release | release `local-054999720298` (clean `014b06f`; same code as `15bfe1f`, `docs/` is a build input) on `local-p05-verify`, schema 8: `make up`, `make smoke`, `make test-maestro`, `make test-observability` exit 0; logs scanned against the environment's secret values (0 matches) | [`local-p05-verify/`](../../artifacts/evidence/v0.1.0/RDV2-WS-P05/integration-final/local-p05-verify/) |
+| Not rerun on `014b06f` | `ops/evidence/p05-evidence.sh`, `make test-workflows`, `make test-mcp`, the full integration suite (19/19 on the same code at `15bfe1f`) | [owner review of PR #10 adjustments](#owner-review-of-pr-10-adjustments) |
+| Branches | 20 remote branches besides `main`: 11 work branches contained in `main`, 9 one-off helper branches (`ci/`, `verification/`); REST deletion refused by the agent proxy (403), `git push --delete` held for an explicit owner confirmation | [02-branch-inventory-before-cleanup.log](../../artifacts/evidence/v0.1.0/RDV2-WS-P05/integration-final/02-branch-inventory-before-cleanup.log), [04-branch-cleanup.log](../../artifacts/evidence/v0.1.0/RDV2-WS-P05/integration-final/04-branch-cleanup.log) |
+
 ## RDV2-WS-P05-CORRECTIONS — Review corrections F01-F04 (local + GitHub Actions, 2026-12-07)
 
 > **Owner review of PR #10 (2026-12-07/08 -03:00).** F01/F04 were reopened for a reservation made by a pre-`00006` worker while the schema was at 6, and F03 for acquisition failures, the unexamined raw export fragment and ignored response-body read errors. Each was reproduced red and fixed (`f6bc282`..`15bfe1f`); two more defects of the same classes were found during verification and fixed (the first `00008` failed on a retained `unknown` attempt; a single log capture before step 17 missed containers the suites recreate). Final tested source `15bfe1f` (release `local-f8eb80183b4e`): complete `make check` in run 47954250698, and evidence 19/19 on retained `local-dev`. Details: [review adjustments](#owner-review-of-pr-10-adjustments) below and the report §12.

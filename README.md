@@ -6,7 +6,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 | --- | --- |
 | Repository | <https://github.com/guiofsaints/rdv2-lab> (immutable key `github:1485075807`) |
 | Go module | `github.com/guiofsaints/rdv2-lab` |
-| Current increment | `RDV2-WS-P04` — durable reference journey (request → immutable proposal → human approval/rejection/expiry → scheduled internal follow-up), `implemented` and verified locally on 2026-12-06 with the deterministic `mock` model, pending owner review and integration. P01–P03 are `verified` and integrated into `main`. |
+| Current increment | `RDV2-WS-P05` — bounded Maestro, OTel/LGTM, audit/usage and failure behavior, `verified` locally with the deterministic `mock` model after its review corrections and integrated into `main` (`014b06f`, 2026-12-08). P01–P04 are `verified` and integrated. Next: `RDV2-WS-P06` (local acceptance and ephemeral lifecycle), not started. |
 | Runtime | Local Docker Compose only. No GCP, registry, deployment or model inference exists yet. |
 | Entry | `https://localhost:8443` (one selected environment at a time) |
 
