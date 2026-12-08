@@ -290,13 +290,47 @@ func portsCmd(id string, lookup, release bool) error {
 	return nil
 }
 
+// portFree reports a host port as free when nothing listens on it and no
+// container on this daemon, running or stopped, binds it: a stopped
+// environment of another checkout (its own allocation table) keeps its
+// ports, so a listener probe alone would hand them out twice.
 func portFree(port int) bool {
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		return false
 	}
 	_ = ln.Close()
-	return true
+	bound, err := boundHostPorts()
+	return err == nil && !bound[port]
+}
+
+var boundPorts map[int]bool
+
+// boundHostPorts lists the host ports bound by every container (once per
+// process); an error makes every port unavailable (fail closed).
+func boundHostPorts() (map[int]bool, error) {
+	if boundPorts != nil {
+		return boundPorts, nil
+	}
+	ids, err := exec.Command("docker", "ps", "-aq").Output()
+	if err != nil {
+		return nil, err
+	}
+	m := map[int]bool{}
+	if f := strings.Fields(string(ids)); len(f) > 0 {
+		out, err := exec.Command("docker", append([]string{"inspect", "-f",
+			`{{range $p, $b := .HostConfig.PortBindings}}{{range $b}}{{.HostPort}} {{end}}{{end}}`}, f...)...).Output()
+		if err != nil {
+			return nil, err
+		}
+		for _, w := range strings.Fields(string(out)) {
+			if n, err := strconv.Atoi(w); err == nil {
+				m[n] = true
+			}
+		}
+	}
+	boundPorts = m
+	return m, nil
 }
 
 // ---------------------------------------------------------------- admission

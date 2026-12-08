@@ -1005,7 +1005,8 @@ main() {
     env-teardown) [[ -n "${ENV:-}" ]] || die "ENV=<id> is required"; ctl lifecycle teardown -id "$ENV" -reason "${REASON:-operator teardown}" ;;
     render-deployment) cmd_render_deployment ;;
     check-deployment) cmd_check_deployment ;;
-    test-lifecycle) go test -count=1 ./internal/platform/lifecycle/ ./internal/platform/environment/ ./ops/rdv2ctl/ ;;
+    test-lifecycle) go test -count=1 ./internal/platform/lifecycle/ ./internal/platform/environment/ ./ops/rdv2ctl/ &&
+      exec ops/evidence/p06-evidence.sh --scenario lifecycle ;;
     test-local-acceptance) exec ops/evidence/p06-evidence.sh ;;
     backup) cmd_backup ;;
     restore-check) cmd_restore_check ;;

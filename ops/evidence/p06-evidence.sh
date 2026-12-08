@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Reproducible RDV2-WS-P06 local acceptance procedure (`make
+# test-local-acceptance`). Scenarios live in ops/evidence/p06/*.sh; each
+# acceptance check records pass/fail and a non-empty evidence file in
+# checks.tsv, and the run passes only when every check of the scenario
+# manifest (ops/evidence/p06/manifest.txt) passed: a missing check is a
+# skipped check and fails the run, as does empty or missing evidence.
+#
+#   ops/evidence/p06-evidence.sh [--scenario <name>]... [--self-test]
+#
+# Output: ${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P06}/run-<utc>/
+# The run starts only from a committed source tree (exit 97 otherwise;
+# artifacts/ excluded); the harness, the revision and the tree are frozen
+# for the run (exit 98 on change, partial output kept). Without --scenario
+# every scenario runs and the whole manifest is required; with --scenario
+# only the manifest lines of the selected scenarios are required, and the
+# run is labelled partial.
+#
+# Fixtures: the lifecycle and candidate scenarios work in a disposable Git
+# fixture (a clone of the frozen source under $RDV2_FIXTURE_ROOT, default
+# /tmp/rdv2-p06-fixture, scope p06fx, repository key github:0). Its
+# inventory is recorded in fixture-inventory.txt; it is removed only by
+# the planned disposal at the end of a run (`--dispose`), never implicitly.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+# shellcheck source=ops/evidence/p06/lib.sh
+source ops/evidence/p06/lib.sh
+for f in ops/evidence/p06/[a-z]*.sh; do
+  [[ "$f" == */lib.sh ]] || source "$f" # shellcheck disable=SC1090
+done
+
+SCENARIOS=() SELF_TEST=0
+while (($#)); do
+  case "$1" in
+    --scenario) SCENARIOS+=("${2:?--scenario needs a name}"); shift 2 ;;
+    --self-test) SELF_TEST=1; shift ;;
+    *) echo "usage: p06-evidence.sh [--scenario <name>]... [--self-test]"; exit 2 ;;
+  esac
+done
+ALL_SCENARIOS=(lifecycle)
+PARTIAL=0
+if ((${#SCENARIOS[@]} == 0)); then SCENARIOS=("${ALL_SCENARIOS[@]}"); else PARTIAL=1; fi
+
+MANIFEST_SRC="$ROOT/ops/evidence/p06/manifest.txt"
+
+if ((SELF_TEST)); then
+  OUT="$(mktemp -d)"; trap 'rm -rf "$OUT"' EXIT
+  SCENARIO=self; mkdir -p "$OUT/self"; : >"$OUT/checks.tsv"
+  printf 'evidence\n' >"$OUT/self/ev.txt"
+  check T-1 "passing check with evidence" self/ev.txt true >/dev/null || { echo "self-test FAIL: a passing check failed"; exit 1; }
+  check T-2 "failing command" self/ev.txt false >/dev/null && { echo "self-test FAIL: a failing check passed"; exit 1; }
+  : >"$OUT/self/empty.txt"
+  check T-3 "empty evidence" self/empty.txt true >/dev/null && { echo "self-test FAIL: empty evidence passed"; exit 1; }
+  check T-4 "missing evidence" self/none.txt true >/dev/null && { echo "self-test FAIL: missing evidence passed"; exit 1; }
+  printf 'T-1 a\nT-9 skipped\n' >"$OUT/m.txt"
+  : >"$OUT/checks.tsv"; check T-1 "ok" self/ev.txt true >/dev/null
+  manifest_verdict "$OUT/m.txt" >/dev/null && { echo "self-test FAIL: a skipped (absent) check passed the manifest"; exit 1; }
+  printf 'T-1 a\n' >"$OUT/m.txt"
+  manifest_verdict "$OUT/m.txt" >/dev/null || { echo "self-test FAIL: a complete manifest failed"; exit 1; }
+  step rc7 bash -c 'exit 7' >/dev/null; [[ $? == 7 ]] || { echo "self-test FAIL: step hid an exit code"; exit 1; }
+  expect_rc 4 rc4 bash -c 'exit 4' >/dev/null || { echo "self-test FAIL: an expected exit was not accepted"; exit 1; }
+  expect_rc 4 rc0 true >/dev/null && { echo "self-test FAIL: an unexpected success was accepted"; exit 1; }
+  echo "self-test OK"; exit 0
+fi
+
+if [[ -n "$(git status --porcelain --untracked-files=all -- . ':(exclude)artifacts')" ]]; then
+  echo "refusing to run: the source tree has uncommitted changes (commit first; artifacts/ excluded)"; exit 97
+fi
+FREEZE="$(fingerprint)"
+RUN="run-$(date -u +%Y%m%dT%H%M%SZ)"
+OUT="${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P06}/$RUN"
+mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+: >"$OUT/checks.tsv"; printf 'scenario\tname\tcommand\texit\tseconds\n' >"$OUT/commands.tsv"
+{
+  echo "run $RUN started $(utc) ($(now))"
+  echo "source $(git rev-parse HEAD) ($(git rev-parse --abbrev-ref HEAD)); harness digest ${FREEZE%% *}"
+  echo "scenarios ${SCENARIOS[*]}$( ((PARTIAL)) && echo ' (partial run)')"
+  echo "docker $(docker version -f '{{.Server.Version}}' 2>/dev/null); compose $(docker compose version --short 2>/dev/null)"
+  echo "memory available $(awk '/MemAvailable/ {print int($2/1024) " MiB"}' /proc/meminfo)"
+} >"$OUT/run.txt"
+# Required checks: the manifest lines of the selected scenarios.
+awk -v s=" ${SCENARIOS[*]} " '$0 !~ /^#/ && NF >= 2 && index(s, " " $2 " ")' "$MANIFEST_SRC" >"$OUT/manifest.txt"
+
+FX_ROOT="${RDV2_FIXTURE_ROOT:-/tmp/rdv2-p06-fixture}"
+FX_SCOPE=p06fx
+need_fixture() {
+  [[ -n "${FX:-}" ]] && return 0
+  SCENARIO=fixture; mkdir -p "$OUT/fixture"
+  step init fx_init "$FX_SCOPE" "$FX_ROOT/$RUN"
+  FX="$FX_ROOT/$RUN"
+}
+
+for s in "${SCENARIOS[@]}"; do
+  echo "== scenario $s ($(now))"
+  case "$s" in
+    lifecycle) need_fixture && scenario_lifecycle ;;
+    *) echo "unknown scenario $s"; exit 2 ;;
+  esac
+done
+
+SCENARIO=verdict
+if manifest_verdict "$OUT/manifest.txt" >"$OUT/verdict.txt" 2>&1; then
+  echo "PASS $( ((PARTIAL)) && echo '(partial run)') $(utc)" >>"$OUT/verdict.txt"; echo "verdict: PASS ($OUT)"; exit 0
+fi
+echo "FAIL $(utc)" >>"$OUT/verdict.txt"; cat "$OUT/verdict.txt"; exit 1

@@ -1,0 +1,16 @@
+# RDV2-WS-P06 required acceptance checks: <check-id> <scenario> <gate>.
+# A check listed here that is absent from a run's checks.tsv counts as
+# skipped and fails the run.
+P06-LC-01 lifecycle P06-A09
+P06-LC-02 lifecycle P06-A09
+P06-LC-03 lifecycle P06-A09
+P06-LC-04 lifecycle P06-A08
+P06-LC-05 lifecycle P06-A13
+P06-LC-06 lifecycle P06-A10
+P06-LC-07 lifecycle P06-A12
+P06-LC-08 lifecycle P06-A13
+P06-LC-09 lifecycle P06-A13
+P06-LC-10 lifecycle P06-A11
+P06-LC-11 lifecycle P06-A14
+P06-LC-12 lifecycle P06-A14
+P06-LC-13 lifecycle P06-A10
