@@ -59,6 +59,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Fixed
 
+- RDV2-WS-P06 checks on a non-root runner: the lifecycle tests no longer leave read-only realization directories that `t.TempDir` cannot remove, a failed realization rename no longer leaves an unremovable temporary directory, and the planned fixture disposal restores owner write permission inside the fixture clone before removing it. golangci-lint (errcheck, QF1001) and Prettier findings from the clean-checkout onboarding are fixed; the vendored Kubernetes/KEDA schemas are excluded from Prettier because their exact upstream bytes are pinned.
 - P05 evidence fresh start (RDV2-WS-P06, `dbb2e37`): the redaction step accepts an empty before-snapshot only when the same run recorded absent storage for the same environment.
 - `rdv2ctl` exit codes (RDV2-WS-P06, `1d71db9`): the command layer runs a built binary instead of `go run`, so rejections (4) and admission refusals (75) keep their codes.
 - Release rebuild from another source (RDV2-WS-P06, `b76986c`): `make build` refuses before any tag moves, so bound environments keep their images.
