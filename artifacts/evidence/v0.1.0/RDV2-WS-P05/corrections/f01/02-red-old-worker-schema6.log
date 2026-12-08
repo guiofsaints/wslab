@@ -1,0 +1,16 @@
+# RDV2-WS-P05-CORRECTIONS PR #10 review (F01/F04 reopened) red run: TestOldWorkerReservationAtSchema6 on the unfixed product (product code = a05edb5; test source = commit f6bc282, run from the identical uncommitted tree)
+# strict test (as committed with the fix): the schema-6-era reservations stay tracked after migrating to the latest schema
+# command: ENV=local-p05-verify ./ops/rdv2.sh test-integration -run '^TestOldWorkerReservationAtSchema6$' (log finished 2026-12-07T23:28:52Z)
+# expected: FAIL (defect reproduced)
+ Container rdv2-local-p05-verify-postgres-1 Running 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-tester-run-373e499a09f5 Creating 
+ Container rdv2-local-p05-verify-tester-run-373e499a09f5 Created 
+=== RUN   TestOldWorkerReservationAtSchema6
+    permit_recovery_test.go:432: reservations of the schema-6 era left tracked: 0 of 2 untracked
+--- FAIL: TestOldWorkerReservationAtSchema6 (2.11s)
+FAIL
+FAIL	github.com/guiofsaints/rdv2-lab/tests/integration	2.122s
+FAIL
+

@@ -1,0 +1,16 @@
+### 2026-12-07T18:36:34-0300 $ bash -c git rev-parse HEAD; git status --porcelain | wc -l | sed 's/^/dirty files: /'; cat artifacts/private/build/build.env; sha256sum artifacts/private/build/build.env
+6de8264f75385d2e88f7115338f4ee237ea738df
+dirty files: 1
+RDV2_RELEASE_ID=local-2a1e3d1c7071
+RDV2_SOURCE_REVISION=6de8264f75385d2e88f7115338f4ee237ea738df
+RDV2_SOURCE_REF=refs/heads/fix/rdv2-ws-p05-review-corrections
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:2a1e3d1c70711b11dda83e77971009c499c49645fab62ca46d5e82596771a5c8
+RDV2_SOURCE_FILE_COUNT=387
+RDV2_API_IMAGE_ID=sha256:211ccdd8c4d8140250b67267f271d54649f9d5c134fa2bddb3606762e5fc296e
+RDV2_WEB_IMAGE_ID=sha256:aafc8ab539abea65d87dfd6eac0e94ecdac0364c80cdd2d813f15dada92d4bb5
+RDV2_ENTRY_IMAGE_ID=sha256:e39df377e99600d1227fa9e5c196c2c5544b065a7263ebe3d7f7cc6c9a87ecec
+RDV2_WORKER_IMAGE_ID=sha256:2e7ed2643025c7dbdabe7d1b82866df1048e655a23a9dc42a8a497ced1694b2e
+RDV2_BUILT_AT=2026-12-07T21:36:23Z
+7116af419beaefe0acf695d856238df4ebcbce247f18a63a08149304aa4500f8  artifacts/private/build/build.env
+### exit=0

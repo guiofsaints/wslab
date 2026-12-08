@@ -1,0 +1,26 @@
+# Owner review of PR #10 (F01/F04 reopened): the first 00008 (commit a47898e) failed on retained data of local-p05-verify (schema 7, release local-b8122ca782f0 = source b5267c8)
+# command: PATH=/opt/node24/bin:$PATH make up ENV=local-p05-verify (2026-12-07T23:47Z); the migration transaction rolled back, the schema stayed at 7
+{"time":"2026-12-07T23:47:07.204856164Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-p05-verify","rdv2.release.id":"local-b8122ca782f0","waited_ms":1}
+{"time":"2026-12-07T23:47:07.705552349Z","level":"ERROR","msg":"migration failed","service.name":"rdv2-migrate","error":"apply migrations: partial migration error (type:sql,version:8): ERROR: rdv2: a completed attempt is immutable (SQLSTATE 42501)"}
+
+# retained rows after the failed upgrade (read-only query as postgres):
+version 7
+matching 2
+unknown 2
+# cause: the guard of 00003 (attempts_guard) refuses any update of an attempt that is no longer reserved; the integration regression had only reserved attempts.
+
+# red run of the extended regression (a third P05 attempt with an unknown outcome at schema 6) against the a47898e migration; test source uncommitted on top of b5267c8
+# command: ENV=local-p05-verify ./ops/rdv2.sh test-integration -run '^TestOldWorkerReservationAtSchema6$' -v (log finished 2026-12-07T23:48:27Z)
+# expected: FAIL
+ Container rdv2-local-p05-verify-postgres-1 Running 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-tester-run-5f86c0fb6f33 Creating 
+ Container rdv2-local-p05-verify-tester-run-5f86c0fb6f33 Created 
+=== RUN   TestOldWorkerReservationAtSchema6
+    permit_recovery_test.go:446: 6 -> latest: {Applied:[] Version:0 OwnershipInitialized:false LockWaited:643.79µs} apply migrations: partial migration error (type:sql,version:8): ERROR: rdv2: a completed attempt is immutable (SQLSTATE 42501)
+--- FAIL: TestOldWorkerReservationAtSchema6 (0.30s)
+FAIL
+FAIL	github.com/guiofsaints/rdv2-lab/tests/integration	0.309s
+FAIL
+

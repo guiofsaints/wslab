@@ -1,0 +1,14 @@
+### 2026-12-07T20:56:17-0300 $ post_snapshot
+decision binding present and valid: constraint rdv2_customer_service.decisions decisions_execution_id_decision_id_key UNIQUE (execution_id, decision_id) valid=true
+decision binding present and valid: constraint rdv2_customer_service.commands commands_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
+decision binding present and valid: constraint rdv2_customer_service.followups followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
+  7c7
+  < app public.goose_db_version rows=8 md5=959ff214afb65c41f2ddd876f58ae7a5
+  ---
+  > app public.goose_db_version rows=9 md5=850bd9f2b53d787df4d7fdf3886d69f1
+  25c25
+  < migrations 1,2,3,4,5,6,7
+  ---
+  > migrations 1,2,3,4,5,6,7,8
+PASS before/after make up+seed: tenants, memberships, contacts, ownership record, Keycloak users, browser clients, realm default scopes and the application volume unchanged; only documented additive lines differ
+### exit=0

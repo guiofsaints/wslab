@@ -1,12 +1,12 @@
-### 2026-12-07T19:02:36-0300 $ down_preserves
-before down: execution f916b11c-1775-4ed5-b328-bbd5e27040dc state=succeeded version=5 effects=1 events=5
-recorded before down still present: executions=97 outbox=156
-terminal before down: executions=96 effects=48 events=423 md5=6f3e75e1f126ecf5a450acc71ff2a12c
+### 2026-12-07T21:57:07-0300 $ down_preserves
+before down: execution 67a21866-e8dc-4408-a906-da14a4a8cdde state=succeeded version=5 effects=1 events=5
+recorded before down still present: executions=151 outbox=244
+terminal before down: executions=150 effects=76 events=663 md5=a798c272959c1877c545908c95854fdf
 ==> stopping local-dev; volumes, secrets, certificates and evidence are preserved
  Container rdv2-local-dev-keycloak-1 Stopping 
  Container rdv2-local-dev-entry-1 Stopping 
- Container rdv2-local-dev-dispatcher-1 Stopping 
  Container rdv2-local-dev-worker-1 Stopping 
+ Container rdv2-local-dev-dispatcher-1 Stopping 
  Container rdv2-local-dev-worker-1 Stopped 
  Container rdv2-local-dev-worker-1 Removing 
  Container rdv2-local-dev-worker-1 Removed 
@@ -17,8 +17,8 @@ terminal before down: executions=96 effects=48 events=423 md5=6f3e75e1f126ecf5a4
  Container rdv2-local-dev-entry-1 Stopped 
  Container rdv2-local-dev-entry-1 Removing 
  Container rdv2-local-dev-entry-1 Removed 
- Container rdv2-local-dev-web-1 Stopping 
  Container rdv2-local-dev-api-1 Stopping 
+ Container rdv2-local-dev-web-1 Stopping 
  Container rdv2-local-dev-api-1 Stopped 
  Container rdv2-local-dev-api-1 Removing 
  Container rdv2-local-dev-api-1 Removed 
@@ -43,15 +43,16 @@ terminal before down: executions=96 effects=48 events=423 md5=6f3e75e1f126ecf5a4
  Container rdv2-local-dev-otel-collector-1 Stopped 
  Container rdv2-local-dev-otel-collector-1 Removing 
  Container rdv2-local-dev-otel-collector-1 Removed 
- Network rdv2-local-dev_default Removing 
- Network rdv2-local-dev_workflow Removing 
  Network rdv2-local-dev_workflow-db Removing 
+ Network rdv2-local-dev_workflow Removing 
+ Network rdv2-local-dev_default Removing 
+ Network rdv2-local-dev_workflow-db Removed 
  Network rdv2-local-dev_workflow Removed 
  Network rdv2-local-dev_default Removed 
- Network rdv2-local-dev_workflow-db Removed 
+followed logs of the run: 8243 lines
 rdv2-local-dev_pgdata
 rdv2-local-dev_temporaldata
-==> starting local-dev (release local-2a1e3d1c7071)
+==> starting local-dev (release local-f8eb80183b4e)
  Network rdv2-local-dev_default Creating 
  Network rdv2-local-dev_default Created 
  Container rdv2-local-dev-postgres-1 Creating 
@@ -65,15 +66,15 @@ rdv2-local-dev_temporaldata
  Container rdv2-local-dev-otel-collector-1 Created 
  Container rdv2-local-dev-otel-collector-1 Starting 
  Container rdv2-local-dev-otel-collector-1 Started 
- Container rdv2-local-dev-migrate-run-ad6cf2460ded Creating 
- Container rdv2-local-dev-migrate-run-ad6cf2460ded Created 
- Container rdv2-local-dev-postgres-1 Running 
+ Container rdv2-local-dev-migrate-run-4887d5c9357b Creating 
+ Container rdv2-local-dev-migrate-run-4887d5c9357b Created 
  Container rdv2-local-dev-otel-collector-1 Running 
+ Container rdv2-local-dev-postgres-1 Running 
  Container rdv2-local-dev-api-1 Creating 
  Container rdv2-local-dev-keycloak-1 Creating 
  Container rdv2-local-dev-web-1 Creating 
- Container rdv2-local-dev-keycloak-1 Created 
  Container rdv2-local-dev-web-1 Created 
+ Container rdv2-local-dev-keycloak-1 Created 
  Container rdv2-local-dev-api-1 Created 
  Container rdv2-local-dev-entry-1 Creating 
  Container rdv2-local-dev-entry-1 Created 
@@ -83,26 +84,26 @@ rdv2-local-dev_temporaldata
  Container rdv2-local-dev-keycloak-1 Starting 
  Container rdv2-local-dev-keycloak-1 Started 
  Container rdv2-local-dev-otel-collector-1 Healthy 
- Container rdv2-local-dev-web-1 Starting 
  Container rdv2-local-dev-api-1 Starting 
- Container rdv2-local-dev-web-1 Started 
- Container rdv2-local-dev-web-1 Waiting 
+ Container rdv2-local-dev-web-1 Starting 
  Container rdv2-local-dev-api-1 Started 
  Container rdv2-local-dev-api-1 Waiting 
+ Container rdv2-local-dev-web-1 Started 
+ Container rdv2-local-dev-web-1 Waiting 
  Container rdv2-local-dev-api-1 Healthy 
  Container rdv2-local-dev-web-1 Healthy 
  Container rdv2-local-dev-entry-1 Starting 
  Container rdv2-local-dev-entry-1 Started 
  Container rdv2-local-dev-postgres-1 Waiting 
- Container rdv2-local-dev-otel-collector-1 Waiting 
  Container rdv2-local-dev-api-1 Waiting 
  Container rdv2-local-dev-keycloak-1 Waiting 
  Container rdv2-local-dev-web-1 Waiting 
  Container rdv2-local-dev-entry-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Waiting 
  Container rdv2-local-dev-otel-collector-1 Healthy 
  Container rdv2-local-dev-api-1 Healthy 
- Container rdv2-local-dev-web-1 Healthy 
  Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-web-1 Healthy 
  Container rdv2-local-dev-entry-1 Healthy 
  Container rdv2-local-dev-keycloak-1 Healthy 
 ==> edge readiness: 200 (TLS verified)
@@ -115,8 +116,8 @@ rdv2-local-dev_temporaldata
  Container rdv2-local-dev-temporal-postgres-1 Started 
  Container rdv2-local-dev-temporal-postgres-1 Waiting 
  Container rdv2-local-dev-temporal-postgres-1 Healthy 
- Container rdv2-local-dev-temporal-schema-run-3dffe4a18122 Creating 
- Container rdv2-local-dev-temporal-schema-run-3dffe4a18122 Created 
+ Container rdv2-local-dev-temporal-schema-run-b4feb615de8a Creating 
+ Container rdv2-local-dev-temporal-schema-run-b4feb615de8a Created 
  Container rdv2-local-dev-temporal-postgres-1 Running 
  Network rdv2-local-dev_workflow Creating 
  Network rdv2-local-dev_workflow Created 
@@ -126,20 +127,20 @@ rdv2-local-dev_temporaldata
  Container rdv2-local-dev-temporal-postgres-1 Healthy 
  Container rdv2-local-dev-temporal-1 Starting 
  Container rdv2-local-dev-temporal-1 Started 
- Container rdv2-local-dev-temporal-postgres-1 Waiting 
  Container rdv2-local-dev-temporal-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Waiting 
  Container rdv2-local-dev-temporal-postgres-1 Healthy 
  Container rdv2-local-dev-temporal-1 Healthy 
- Container rdv2-local-dev-temporal-namespace-run-4032cbd66e25 Creating 
- Container rdv2-local-dev-temporal-namespace-run-4032cbd66e25 Created 
+ Container rdv2-local-dev-temporal-namespace-run-0e462ae9acfa Creating 
+ Container rdv2-local-dev-temporal-namespace-run-0e462ae9acfa Created 
  Container rdv2-local-dev-postgres-1 Running 
- Container rdv2-local-dev-temporal-1 Running 
  Container rdv2-local-dev-otel-collector-1 Running 
  Container rdv2-local-dev-temporal-postgres-1 Running 
+ Container rdv2-local-dev-temporal-1 Running 
  Container rdv2-local-dev-worker-1 Creating 
  Container rdv2-local-dev-dispatcher-1 Creating 
- Container rdv2-local-dev-worker-1 Created 
  Container rdv2-local-dev-dispatcher-1 Created 
+ Container rdv2-local-dev-worker-1 Created 
  Container rdv2-local-dev-temporal-postgres-1 Waiting 
  Container rdv2-local-dev-otel-collector-1 Waiting 
  Container rdv2-local-dev-postgres-1 Waiting 
@@ -152,23 +153,23 @@ rdv2-local-dev_temporaldata
  Container rdv2-local-dev-dispatcher-1 Starting 
  Container rdv2-local-dev-worker-1 Started 
  Container rdv2-local-dev-dispatcher-1 Started 
- Container rdv2-local-dev-worker-1 Waiting 
- Container rdv2-local-dev-postgres-1 Waiting 
  Container rdv2-local-dev-temporal-1 Waiting 
- Container rdv2-local-dev-otel-collector-1 Waiting 
- Container rdv2-local-dev-temporal-postgres-1 Waiting 
  Container rdv2-local-dev-dispatcher-1 Waiting 
- Container rdv2-local-dev-temporal-postgres-1 Healthy 
- Container rdv2-local-dev-postgres-1 Healthy 
+ Container rdv2-local-dev-postgres-1 Waiting 
+ Container rdv2-local-dev-otel-collector-1 Waiting 
+ Container rdv2-local-dev-worker-1 Waiting 
+ Container rdv2-local-dev-temporal-postgres-1 Waiting 
  Container rdv2-local-dev-temporal-1 Healthy 
+ Container rdv2-local-dev-temporal-postgres-1 Healthy 
  Container rdv2-local-dev-otel-collector-1 Healthy 
- Container rdv2-local-dev-dispatcher-1 Healthy 
+ Container rdv2-local-dev-postgres-1 Healthy 
  Container rdv2-local-dev-worker-1 Healthy 
- Container rdv2-local-dev-worker-run-a6d899969673 Creating 
- Container rdv2-local-dev-worker-run-a6d899969673 Created 
-after up:    execution f916b11c-1775-4ed5-b328-bbd5e27040dc state=succeeded version=5 effects=1 events=5
-recorded before down still present: executions=97 outbox=156
-terminal before down: executions=96 effects=48 events=423 md5=6f3e75e1f126ecf5a450acc71ff2a12c
+ Container rdv2-local-dev-dispatcher-1 Healthy 
+ Container rdv2-local-dev-worker-run-f52b520e9d0d Creating 
+ Container rdv2-local-dev-worker-run-f52b520e9d0d Created 
+after up:    execution 67a21866-e8dc-4408-a906-da14a4a8cdde state=succeeded version=5 effects=1 events=5
+recorded before down still present: executions=151 outbox=244
+terminal before down: executions=150 effects=76 events=663 md5=a798c272959c1877c545908c95854fdf
 PASS: every execution and command recorded before down is still present, and every terminal execution keeps its state, version, events and effect across down/up
 engine history after down/up: WORKFLOW_EXECUTION_STATUS_COMPLETED
 ### exit=0

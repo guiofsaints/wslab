@@ -1,0 +1,90 @@
+### 2026-12-07T20:54:50-0300 $ pre_snapshot
+retained storage: snapshot taken before make up
+snapshot-format p04d
+app rdv2_tenancy.tenants rows=2 md5=b1301343ebf3461cfe45a2d230aaaf41
+app rdv2_tenancy.memberships rows=5 md5=370956712ff4a56e7fd7e09f210c7867
+app rdv2_tenancy.membership_actions rows=21 md5=4baf40e6ce51765dabaf6dfd4e4a6533
+app rdv2_customer_service.contacts rows=3 md5=f901357ea8404a32187de14f208efcb5
+app rdv2_foundation.environment_ownership rows=1 md5=458627b2b4370b6162c364d7a8cc9873
+app public.goose_db_version rows=8 md5=959ff214afb65c41f2ddd876f58ae7a5
+owner public.goose_db_version rdv2_migrator
+owner rdv2_customer_service.attempts rdv2_migrator
+owner rdv2_customer_service.commands rdv2_migrator
+owner rdv2_customer_service.contacts rdv2_migrator
+owner rdv2_customer_service.decisions rdv2_migrator
+owner rdv2_customer_service.execution_events rdv2_migrator
+owner rdv2_customer_service.executions rdv2_migrator
+owner rdv2_customer_service.followups rdv2_migrator
+owner rdv2_customer_service.live_permits rdv2_migrator
+owner rdv2_customer_service.proposals rdv2_migrator
+owner rdv2_customer_service.usage_events rdv2_migrator
+owner rdv2_foundation.environment_ownership rdv2_migrator
+owner rdv2_foundation.live_binding rdv2_migrator
+owner rdv2_tenancy.membership_actions rdv2_migrator
+owner rdv2_tenancy.memberships rdv2_migrator
+owner rdv2_tenancy.seed_grant_sets rdv2_migrator
+owner rdv2_tenancy.tenants rdv2_migrator
+migrations 1,2,3,4,5,6,7
+ownership local-dev local-bootstrap-325d6cc3-3385-4f14-a3a8-b66b227bf2af local-eb6d50882a40 2026-12-07 11:37:57.327794+00
+kc realm master users=1 users_md5=0a3dd4d2baaa1bdcacff872a07e666c7
+kc realm rdv2-local-dev users=4 users_md5=a6b4e3ac6de4ffb2df31da3a3d6037d1
+kc realm rdv2-local-foreign users=1 users_md5=783d7c2dfba505f4fb973dca661c411a
+kc client rdv2-local-dev account enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-dev/account/* attrs_md5=1b215232b90ead2c4372fdd2cd62a79c
+kc client rdv2-local-dev account-console enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-dev/account/* attrs_md5=d88c99f8a15c8b348121faae1548bff6
+kc client rdv2-local-dev admin-cli enabled=true public=true standard=false implicit=false direct=true serviceAccount=false redirects=- attrs_md5=8cfc7c060c2de0dd375df06b99a5b213
+kc client rdv2-local-dev broker enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-dev rdv2-mcp-cli-local-dev enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=http://127.0.0.1:8765/oauth/callback attrs_md5=eafabb447b4618dc78d58dde02d9fc2b
+kc client rdv2-local-dev rdv2-web-local-dev enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=https://localhost:8443/login/callback attrs_md5=f62ee9124507dd06f1158e2e4539a5a6
+kc client rdv2-local-dev realm-management enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-dev security-admin-console enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=/admin/rdv2-local-dev/console/* attrs_md5=3dbcf8700162bfed50cbba18bfb25434
+kc client rdv2-local-foreign account enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-foreign/account/* attrs_md5=1b215232b90ead2c4372fdd2cd62a79c
+kc client rdv2-local-foreign account-console enabled=false public=true standard=true implicit=false direct=false serviceAccount=false redirects=/realms/rdv2-local-foreign/account/* attrs_md5=d88c99f8a15c8b348121faae1548bff6
+kc client rdv2-local-foreign admin-cli enabled=true public=true standard=false implicit=false direct=true serviceAccount=false redirects=- attrs_md5=8cfc7c060c2de0dd375df06b99a5b213
+kc client rdv2-local-foreign broker enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-foreign rdv2-mcp-cli-local-foreign enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=http://127.0.0.1:8765/oauth/callback attrs_md5=eafabb447b4618dc78d58dde02d9fc2b
+kc client rdv2-local-foreign rdv2-web-local-foreign enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=https://localhost:8443/login/callback attrs_md5=f62ee9124507dd06f1158e2e4539a5a6
+kc client rdv2-local-foreign realm-management enabled=true public=false standard=true implicit=false direct=false serviceAccount=false redirects=- attrs_md5=-
+kc client rdv2-local-foreign security-admin-console enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=/admin/rdv2-local-foreign/console/* attrs_md5=3dbcf8700162bfed50cbba18bfb25434
+kc client-scopes rdv2-local-dev rdv2-mcp-cli-local-dev acr(default),address(optional),basic(default),contacts:read(optional),contacts:read-sensitive(optional),email(default),executions:read(optional),followups:request(optional),microprofile-jwt(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc client-scopes rdv2-local-dev rdv2-web-local-dev acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc client-scopes rdv2-local-foreign rdv2-mcp-cli-local-foreign acr(default),address(optional),basic(default),contacts:read(optional),contacts:read-sensitive(optional),email(default),executions:read(optional),followups:request(optional),microprofile-jwt(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc client-scopes rdv2-local-foreign rdv2-web-local-foreign acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
+kc realm-default-scopes rdv2-local-dev AuthnContextClassRef(default),acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),role_list(default),roles(default),saml_organization(default),web-origins(default)
+kc realm-default-scopes rdv2-local-foreign AuthnContextClassRef(default),acr(default),address(optional),basic(default),email(default),microprofile-jwt(optional),offline_access(optional),organization(optional),phone(optional),profile(default),role_list(default),roles(default),saml_organization(default),web-origins(default)
+volume rdv2-local-dev_pgdata created=2026-12-07T11:37:49Z
+volume rdv2-local-dev_temporaldata created=2026-12-07T11:38:27Z
+action 0a000000-0000-4000-8000-00000000000a multi-tenant-operator contacts:read
+action 0a000000-0000-4000-8000-00000000000a multi-tenant-operator executions:read
+action 0a000000-0000-4000-8000-00000000000a tenant-a-operator contacts:read
+action 0a000000-0000-4000-8000-00000000000a tenant-a-operator contacts:read-sensitive
+action 0a000000-0000-4000-8000-00000000000a tenant-a-operator executions:read
+action 0a000000-0000-4000-8000-00000000000a tenant-a-operator followups:approve
+action 0a000000-0000-4000-8000-00000000000a tenant-a-operator followups:request
+action 0a000000-0000-4000-8000-00000000000a tenant-a-operator usage:read
+action 0a000000-0000-4000-8000-00000000000a tenant-a-viewer contacts:read
+action 0a000000-0000-4000-8000-00000000000a tenant-a-viewer executions:read
+action 0b000000-0000-4000-8000-00000000000b multi-tenant-operator contacts:read
+action 0b000000-0000-4000-8000-00000000000b multi-tenant-operator contacts:read-sensitive
+action 0b000000-0000-4000-8000-00000000000b multi-tenant-operator executions:read
+action 0b000000-0000-4000-8000-00000000000b multi-tenant-operator followups:approve
+action 0b000000-0000-4000-8000-00000000000b multi-tenant-operator followups:request
+action 0b000000-0000-4000-8000-00000000000b tenant-b-operator contacts:read
+action 0b000000-0000-4000-8000-00000000000b tenant-b-operator contacts:read-sensitive
+action 0b000000-0000-4000-8000-00000000000b tenant-b-operator executions:read
+action 0b000000-0000-4000-8000-00000000000b tenant-b-operator followups:approve
+action 0b000000-0000-4000-8000-00000000000b tenant-b-operator followups:request
+action 0b000000-0000-4000-8000-00000000000b tenant-b-operator usage:read
+constraint rdv2_customer_service.commands commands_environment_id_tenant_id_execution_id_fkey FOREIGN KEY (environment_id, tenant_id, execution_id) REFERENCES rdv2_customer_service.executions(environment_id, tenant_id, execution_id) valid=true
+constraint rdv2_customer_service.commands commands_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
+constraint rdv2_customer_service.commands commands_pkey PRIMARY KEY (environment_id, tenant_id, operation, request_id) valid=true
+constraint rdv2_customer_service.decisions decisions_environment_id_tenant_id_execution_id_fkey FOREIGN KEY (environment_id, tenant_id, execution_id) REFERENCES rdv2_customer_service.executions(environment_id, tenant_id, execution_id) valid=true
+constraint rdv2_customer_service.decisions decisions_execution_id_decision_id_key UNIQUE (execution_id, decision_id) valid=true
+constraint rdv2_customer_service.decisions decisions_execution_id_key UNIQUE (execution_id) valid=true
+constraint rdv2_customer_service.decisions decisions_execution_id_proposal_revision_fkey FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals(execution_id, revision) valid=true
+constraint rdv2_customer_service.decisions decisions_pkey PRIMARY KEY (decision_id) valid=true
+constraint rdv2_customer_service.followups followups_environment_id_execution_id_key UNIQUE (environment_id, execution_id) valid=true
+constraint rdv2_customer_service.followups followups_environment_id_tenant_id_execution_id_fkey FOREIGN KEY (environment_id, tenant_id, execution_id) REFERENCES rdv2_customer_service.executions(environment_id, tenant_id, execution_id) valid=true
+constraint rdv2_customer_service.followups followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
+constraint rdv2_customer_service.followups followups_execution_id_proposal_revision_fkey FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals(execution_id, revision) valid=true
+constraint rdv2_customer_service.followups followups_pkey PRIMARY KEY (followup_id) valid=true
+### exit=0

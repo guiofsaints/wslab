@@ -1,4 +1,4 @@
-### 2026-12-07T19:02:35-0300 $ diagnose
-{"environmentId":"local-dev","outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"executions":[{"executionId":"21f0a171-ab15-45d1-b9a4-496cd3113563","state":"awaiting_approval","workflowRunId":"01a25282-1923-7db5-906e-aba2afcfd689","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","finding":"active_run"}]}
+### 2026-12-07T21:57:06-0300 $ diagnose
+{"environmentId":"local-dev","outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"executions":[{"executionId":"98b5f9f2-facc-4477-8313-1a165d927e1b","state":"awaiting_approval","workflowRunId":"01a25321-f221-7797-ab0a-e58ac6610bf3","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","finding":"active_run"}]}
 PASS: no open/dead outbox command; every open execution has a running engine run
 ### exit=0

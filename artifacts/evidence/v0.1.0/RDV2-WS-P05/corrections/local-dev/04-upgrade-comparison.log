@@ -1,4 +1,4 @@
-### 2026-12-07T18:38:03-0300 $ post_snapshot
+### 2026-12-07T21:32:49-0300 $ post_snapshot
 decision binding present and valid: constraint rdv2_customer_service.decisions decisions_execution_id_decision_id_key UNIQUE (execution_id, decision_id) valid=true
 decision binding present and valid: constraint rdv2_customer_service.commands commands_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true
 decision binding present and valid: constraint rdv2_customer_service.followups followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true

@@ -1,13 +1,24 @@
-### 2026-12-07T19:03:29-0300 $ redaction
-trace export of this run: 5242895 bytes from offset 10442, 618 whole records
-api.log                                                      sensitive-marker lines: 0
-entry.log                                                    sensitive-marker lines: 0
-keycloak.log                                                 sensitive-marker lines: 0
-web.log                                                      sensitive-marker lines: 0
-worker.log                                                   sensitive-marker lines: 0
-dispatcher.log                                               sensitive-marker lines: 0
-temporal.log                                                 sensitive-marker lines: 0
-collector-run.jsonl                                          sensitive-marker lines: 0
+### 2026-12-07T21:57:54-0300 $ redaction
+after-up logs of api: 4 lines
+after-up logs of entry: 11 lines
+after-up logs of keycloak: 31 lines
+after-up logs of web: 6 lines
+after-up logs of worker: 2 lines
+after-up logs of dispatcher: 1 lines
+after-up logs of temporal: 3 lines
+after-up logs of otel-collector: 52 lines
+trace export of this run: 5277874 bytes from offset 10497420, 633 whole records
+secret and fixture values: 14 from 14 files
+logs-run.log                                                 sensitive-marker lines: 0
+logs-after-up-api.log                                        sensitive-marker lines: 0
+logs-after-up-entry.log                                      sensitive-marker lines: 0
+logs-after-up-keycloak.log                                   sensitive-marker lines: 0
+logs-after-up-web.log                                        sensitive-marker lines: 0
+logs-after-up-worker.log                                     sensitive-marker lines: 0
+logs-after-up-dispatcher.log                                 sensitive-marker lines: 0
+logs-after-up-temporal.log                                   sensitive-marker lines: 0
+logs-after-up-otel-collector.log                             sensitive-marker lines: 0
+collector-run.jsonl.raw                                      sensitive-marker lines: 0
 artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-dev/00-identity.log sensitive-marker lines: 0
 artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-dev/01-snapshot-before.log sensitive-marker lines: 0
 artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-dev/02-up.log sensitive-marker lines: 0
@@ -37,7 +48,7 @@ artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-dev/maestro/milestones.t
 artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-dev/observability/milestones.txt sensitive-marker lines: 0
 artifacts/evidence/v0.1.0/RDV2-WS-P05/corrections/local-dev/observability/observability-queries.jsonl sensitive-marker lines: 0
 --- identity attribute keys in this run's spans (subject/tenant/email never labels)
-attribute keys inspected: 43930; identity-bearing attribute keys: 0
+attribute keys inspected: 44222; identity-bearing attribute keys: 0
 --- query strings in exported web span names/attributes (P03 F02 residual)
-web span names/attribute values inspected: 8545; containing '?': 0
+web span names/attribute values inspected: 8516; containing '?': 0
 ### exit=0

@@ -1,0 +1,41 @@
+### Owner review of RDV2-WS-P05-CORRECTIONS (PR #10), F03 reopened: response bodies read with the error discarded in tests/mcp/observability_live_test.go (rejected(), grafana())
+### 2026-12-07T20:42:37-0300
+
+## 1. The prior pattern (b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))) on a body that fails after a prefix and on a body whose marker lies beyond the cut; test written before obsevidence.ReadBody existed (uncommitted on top of 4e773d5)
+$ cd tests/mcp && go test ./obsevidence/ -run TestPriorBodyReadFalsePass -v -count=1
+=== RUN   TestPriorBodyReadFalsePass
+    obsevidence_test.go:69: prior pattern, failed read: 19 bytes read, no marker found: the echo check passed
+    obsevidence_test.go:69: prior pattern, body over the limit: 1048576 bytes read, no marker found: the echo check passed
+--- PASS: TestPriorBodyReadFalsePass (0.00s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence	0.006s
+
+Both reads report no marker: the echo check passed without inspecting the body.
+
+## 2. After the fix (commit 391a2a3): the same inputs are refused by obsevidence.ReadBody, used by both call sites
+$ cd tests/mcp && go test ./obsevidence/ -count=1 -v
+=== RUN   TestPriorPatternFalsePass
+--- PASS: TestPriorPatternFalsePass (0.00s)
+=== RUN   TestPriorBodyReadFalsePass
+    obsevidence_test.go:69: prior pattern, failed read: 19 bytes read, no marker found: the echo check passed
+    obsevidence_test.go:69: prior pattern, body over the limit: 1048576 bytes read, no marker found: the echo check passed
+--- PASS: TestPriorBodyReadFalsePass (0.01s)
+=== RUN   TestReadBody
+--- PASS: TestReadBody (0.00s)
+=== RUN   TestReadExport
+--- PASS: TestReadExport (0.00s)
+=== RUN   TestStringsRequiresSuccessAndData
+--- PASS: TestStringsRequiresSuccessAndData (0.00s)
+=== RUN   TestSeriesLabels
+--- PASS: TestSeriesLabels (0.00s)
+=== RUN   TestVectorAndCount
+--- PASS: TestVectorAndCount (0.00s)
+=== RUN   TestStreams
+--- PASS: TestStreams (0.00s)
+=== RUN   TestScanDetectsMarkerAndNeedsControls
+--- PASS: TestScanDetectsMarkerAndNeedsControls (0.00s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence	0.018s
+
+$ cd tests/mcp && go vet -tags mcp,workflows,observability ./...
+vet ok
