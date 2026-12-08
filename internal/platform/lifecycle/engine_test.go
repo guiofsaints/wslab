@@ -44,6 +44,10 @@ func (f *fake) Inventory(*State) ([]Resource, error) {
 	return append([]Resource(nil), f.present...), nil
 }
 func (f *fake) Fence(st *State) error { f.calls = append(f.calls, "fence "+st.ID); return nil }
+func (f *fake) DetachAccess(st *State) error {
+	f.calls = append(f.calls, "detach "+st.ID)
+	return nil
+}
 func (f *fake) Drain(st *State, _ time.Time) (string, error) {
 	f.calls = append(f.calls, "drain "+st.ID)
 	return "0 waiting", nil
@@ -457,7 +461,7 @@ func TestDisposeFixtureOnlyInFixtureScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The real repository key: refused, nothing removed.
-	if err := en.DisposeFixture(id); !errors.Is(err, ErrRejected) || count(f.calls, "remove ") != 0 {
+	if err := en.DisposeFixture(id); !errors.Is(err, ErrRejected) || count(f.calls, "remove ") != 0 || count(f.calls, "detach ") != 0 {
 		t.Fatalf("real key: %v %v", err, f.calls)
 	}
 	// A fixture environment (any kind): exact owned removal, tombstone, no export.
@@ -476,7 +480,9 @@ func TestDisposeFixtureOnlyInFixtureScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, _ = en.Ledger.Load(id)
-	if st.Phase != PhaseDeleted || len(st.Tombstones) != 1 || count(f.calls, "export ") != 0 || count(f.calls, "release ") != 1 {
+	// Each attempt detaches the access selector before its inventory; no fence (nothing is started or rendered).
+	if st.Phase != PhaseDeleted || len(st.Tombstones) != 1 || count(f.calls, "export ") != 0 || count(f.calls, "release ") != 1 ||
+		count(f.calls, "detach ") != 2 || count(f.calls, "fence ") != 0 {
 		t.Fatalf("after disposal: %+v %v", st, f.calls)
 	}
 }

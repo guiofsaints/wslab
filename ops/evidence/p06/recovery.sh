@@ -14,11 +14,24 @@ rec_sentinel() {
     "select (select environment_id from rdv2_foundation.environment_ownership) || ' executions=' || (select count(*) from rdv2_customer_service.executions) || ' usage=' || (select count(*) from rdv2_customer_service.usage_events)"
 }
 rec_containers() { docker ps -a --filter "label=com.docker.compose.project=$1" --format '{{.Names}} {{.ID}}' | sort; }
+# rec_succeeded <env>: number of succeeded executions of a runtime.
+rec_succeeded() {
+  env ENV="$1" bash "$ROOT/ops/rdv2.sh" compose exec -T postgres psql -U postgres -X -At -d rdv2_app -c \
+    "select count(*) from rdv2_customer_service.executions where state = 'succeeded'"
+}
 
 scenario_recovery() {
   SCENARIO=recovery; local d="$OUT/$SCENARIO"; mkdir -p "$d"
   local A="$P06_A" B="$P06_B" broot="$ROOT/artifacts/private/backups/$P06_A" bk rc
   local projB="rdv2-$B"
+  # make backup needs one succeeded execution, the restore check's known
+  # closed workflow (runbook). A fresh A has none yet: create it through the
+  # real client journey on A before the sentinels are taken.
+  rec_succeeded "$A" >"$d/a-succeeded-before.txt"
+  if [[ "$(cat "$d/a-succeeded-before.txt")" == 0 ]]; then
+    step access-a env ENV="$A" bash "$ROOT/ops/rdv2.sh" access
+    step known-execution env ENV="$A" bash "$ROOT/ops/rdv2.sh" test-mcp -run '^TestRealClientFollowupJourney$'
+  fi
   rec_running "$A" >"$d/a-running-before.txt"; rec_sentinel "$A" >"$d/a-sentinel-before.txt"
   rec_sentinel "$B" >"$d/b-sentinel-before.txt"; rec_containers "$projB" >"$d/b-containers-before.txt"
   docker volume ls -q | sort >"$d/volumes-before.txt"

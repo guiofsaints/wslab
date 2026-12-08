@@ -24,20 +24,30 @@ scenario_dispose() {
   for f in "$FX"/artifacts/private/lifecycle/envs/*.json; do
     [[ -e "$f" ]] && jq -c '{id, kind, phase, incarnation, generation, repositoryKey, composeProject, resources}' "$f"
   done >"$d/fixture-ledger-before.jsonl"
+  local failed=0
   while read -r id; do
-    step "dispose-$id" fx_ctl lifecycle dispose-fixture -id "$id"
+    step "dispose-$id" fx_ctl lifecycle dispose-fixture -id "$id" || failed=1
   done < <(jq -r 'select(.phase != "deleted") | .id' "$d/fixture-ledger-before.jsonl")
   daemon_inventory >"$d/daemon-after.txt" || return 1
   comm -23 "$d/daemon-before.txt" "$d/daemon-after.txt" >"$d/removed.txt"
   comm -13 "$d/daemon-before.txt" "$d/daemon-after.txt" >"$d/added.txt"
   for f in "$FX"/artifacts/private/lifecycle/envs/*.json; do jq -c '{id, phase, tombstones}' "$f"; done >"$d/fixture-ledger-after.jsonl"
-  # Realization directories are read-only (0500) by design; restore owner write
-  # permission inside this fixture clone only, so removal also works without root.
-  step make-clone-writable chmod -R u+w -- "$FX"
-  step remove-clone rm -rf -- "$FX"
-  echo "fixture $FX disposed at $(utc): $(wc -l <"$d/removed.txt") daemon objects removed" >>"$OUT/fixture-inventory.txt"
-  check P06-FX-01 "planned fixture disposal: every fixture environment deleted by its ledger; only rdv2-$FX_SCOPE-- objects removed, none left, no image removed; clone removed" disposal/removed.txt \
-    bash -c 'd="$1" p="rdv2-$2--"; [[ -s "$d/removed.txt" && ! -s "$d/added.txt" && ! -e "$3" ]] &&
+  # The clone holds the fixture ledger: it stays while any fixture
+  # environment is not deleted, so a later dispose-fixture can finish.
+  if ((failed)) || jq -e 'select(.phase != "deleted")' "$d/fixture-ledger-after.jsonl" | grep -q .; then
+    echo "fixture $FX kept at $(utc): disposal incomplete (see disposal/)" >>"$OUT/fixture-inventory.txt"
+  else
+    # Realization directories are read-only (0500) by design; restore owner write
+    # permission inside the fixture clones only, so removal also works without root.
+    for f in "$FX" "$FX-competing"; do
+      [[ "$f" == "$FX" ]] || { [[ -d "$f/.git" ]] && grep -q "^competing fixture $f at " "$OUT/fixture-inventory.txt"; } || continue
+      step "make-writable-${f##*/}" chmod -R u+w -- "$f"
+      step "remove-${f##*/}" rm -rf -- "$f"
+    done
+    echo "fixture $FX disposed at $(utc): $(wc -l <"$d/removed.txt") daemon objects removed" >>"$OUT/fixture-inventory.txt"
+  fi
+  check P06-FX-01 "planned fixture disposal: every fixture environment deleted by its ledger; only rdv2-$FX_SCOPE-- objects removed, none left, no image removed; clones removed" disposal/removed.txt \
+    bash -c 'd="$1" p="rdv2-$2--"; [[ -s "$d/removed.txt" && ! -s "$d/added.txt" && ! -e "$3" && ! -e "$3-competing" ]] &&
       ! awk -v p="$p" "\$1 == \"image\" || index(\$3, p) != 1" "$d/removed.txt" | grep -q . &&
       ! awk -v p="$p" "index(\$3, p) == 1" "$d/daemon-after.txt" | grep -q . &&
       ! jq -e "select(.phase != \"deleted\")" "$d/fixture-ledger-after.jsonl" | grep -q .' _ "$d" "$FX_SCOPE" "$FX"

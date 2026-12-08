@@ -25,6 +25,10 @@ type Effects interface {
 	Inventory(st *State) ([]Resource, error)
 	// Fence stops admitting new commands (public routes of the environment).
 	Fence(st *State) error
+	// DetachAccess removes the canonical access selector when it points at
+	// the environment (it is attached to the environment's network); it
+	// touches nothing of the runtime itself.
+	DetachAccess(st *State) error
 	// Drain waits until in-flight dispatch work settles or until the bound,
 	// and returns a disposition summary of executions left waiting.
 	Drain(st *State, until time.Time) (string, error)
@@ -474,6 +478,12 @@ func (en *Engine) DisposeFixture(id string) error {
 	case st.Phase == PhaseDeleted:
 		en.logf("%s already deleted", id)
 		return nil
+	}
+	// The access selector may point at the fixture and is attached to its
+	// network, which could not be removed otherwise (a teardown's fence does
+	// the same). Nothing of the runtime is started or rendered for this.
+	if err := en.Effects.DetachAccess(st); err != nil {
+		return fmt.Errorf("detach access before disposal: %w", err)
 	}
 	present, err := en.Effects.Inventory(st)
 	if err != nil {

@@ -111,9 +111,15 @@ fx_init() {
   git -C "$FX" config user.name "RDV2 lifecycle fixture"
   git -C "$FX" config user.email "fixture@rdv2.invalid"
   git -C "$FX" switch -q -C main "$(git -C "$ROOT" rev-parse HEAD)" || return 1
+  # One marker commit (docs/ is a build input): fixture-main never has the
+  # frozen source's content, so its release id and image tags cannot
+  # collide with a real build of that source in the shared Docker daemon.
+  mkdir -p "$FX/docs/fixture" &&
+    printf 'Fixture main of %s (disposable; never pushed).\n' "${RUN:-a P06 run}" >"$FX/docs/fixture/fixture-main.md" &&
+    git -C "$FX" add docs/fixture && git -C "$FX" commit -q -m "test(docs): mark the lifecycle fixture main" || return 1
   mkdir -p "$FX/artifacts/private" && ln -s "$ROOT/artifacts/private/ca" "$FX/artifacts/private/ca"
-  printf 'fixture %s scope %s from %s at %s (fixture-main %s)\n' "$FX" "$FX_SCOPE" "$ROOT" "$(utc)" \
-    "$(git -C "$FX" rev-parse HEAD)" >>"$OUT/fixture-inventory.txt"
+  printf 'fixture %s scope %s from %s at %s (fixture-main %s = frozen %s + marker)\n' "$FX" "$FX_SCOPE" "$ROOT" "$(utc)" \
+    "$(git -C "$FX" rev-parse HEAD)" "$(git -C "$ROOT" rev-parse HEAD)" >>"$OUT/fixture-inventory.txt"
 }
 
 # fx <command...>: runs a command inside the fixture scope.
@@ -160,8 +166,16 @@ project_containers() {
 
 # The access selector's current target (empty when none), and its
 # restoration after a scenario that selected a fixture runtime.
-access_now() { docker inspect -f '{{index .Config.Labels "dev.rdv2.access.target"}}' rdv2-access 2>/dev/null; }
+# access_now: the compose project the access selector targets (empty if none).
+access_now() { docker inspect -f '{{index .Config.Labels "dev.rdv2.access.project"}}' rdv2-access 2>/dev/null; }
+# access_restore <project>: selects it again through the checkout that owns
+# it: the fixture's for rdv2-<scope>--<id>, this checkout's otherwise.
 access_restore() {
   [[ -n "$1" && "$(access_now)" != "$1" ]] || return 0
-  step access-restore env ENV="$1" bash "$ROOT/ops/rdv2.sh" access
+  local id="${1#rdv2-}"
+  if [[ -n "${FX_SCOPE:-}" && "$id" == "$FX_SCOPE--"* ]]; then
+    step access-restore fx env ENV="${id#"$FX_SCOPE--"}" bash ops/rdv2.sh access
+  else
+    step access-restore env ENV="$id" bash "$ROOT/ops/rdv2.sh" access
+  fi
 }

@@ -508,6 +508,13 @@ func privateEnvDir(id string) string {
 func (d *dockerEffects) Fence(st *lifecycle.State) error {
 	// The public entry first: if the access selector points here, remove it
 	// (it is also attached to this environment's network).
+	if err := d.DetachAccess(st); err != nil {
+		return err
+	}
+	return d.shell(st, nil, "compose", "stop", "entry", "web", "api")
+}
+
+func (d *dockerEffects) DetachAccess(st *lifecycle.State) error {
 	out, err := run("docker", "ps", "-a", "--filter", "label=dev.rdv2.access=1", "--format", `{{.Names}} {{.Label "dev.rdv2.access.project"}}`)
 	if err != nil {
 		return err
@@ -520,7 +527,7 @@ func (d *dockerEffects) Fence(st *lifecycle.State) error {
 			fmt.Fprintf(os.Stderr, "fence: access selector %s removed (it targeted %s)\n", f[0], st.ID)
 		}
 	}
-	return d.shell(st, nil, "compose", "stop", "entry", "web", "api")
+	return nil
 }
 
 // Drain waits for queued dispatch work (outbox rows pending/inflight) to

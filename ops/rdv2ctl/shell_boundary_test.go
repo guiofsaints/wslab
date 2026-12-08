@@ -19,6 +19,7 @@ case "$1" in
 build) exit 0 ;;
 image)
   if [ "$3" = "-f" ]; then echo "sha256:stub"; exit 0; fi
+  if [ "$3" = "--format" ]; then [ -n "$RDV2_DOCKER_STUB_LABELS" ] || exit 1; echo "$RDV2_DOCKER_STUB_LABELS"; exit 0; fi
   printf 'loaded RDV2_SOURCE_REF=%s\nloaded RDV2_SOURCE_REVISION=%s\nloaded RDV2_SOURCE_STATE=%s\n' \
     "$RDV2_SOURCE_REF" "$RDV2_SOURCE_REVISION" "$RDV2_SOURCE_STATE" >>"$log"
   exit 97 ;;
@@ -154,6 +155,34 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		})
 	}
 	git("switch", "-q", "fix/rdv2-ws-p02-fixture")
+
+	// The Docker daemon is shared by every checkout (RDV2-WS-P06): a clean
+	// image of the same release from another source is refused before any
+	// tag moves; the same source, or a dirty image, is not.
+	head := git("rev-parse", "HEAD")
+	for _, tc := range []struct {
+		name, labels string
+		refused      bool
+	}{
+		{"other-clean-source", "refs/heads/main " + head + " clean", true},
+		{"same-source", "refs/heads/fix/rdv2-ws-p02-fixture " + head + " clean", false},
+		{"dirty-image", "refs/heads/main " + head + " dirty", false},
+	} {
+		t.Run("daemon/"+tc.name, func(t *testing.T) {
+			if err := os.RemoveAll(filepath.Join(repo, "artifacts/private/build/releases")); err != nil {
+				t.Fatal(err)
+			}
+			out, err := script([]string{"RDV2_DOCKER_STUB_LABELS=" + tc.labels}, "build")
+			switch {
+			case tc.refused && (err == nil || !strings.Contains(out, "from another source")):
+				t.Fatalf("build was not refused for daemon labels %q: %v\n%s", tc.labels, err, out)
+			case tc.refused && strings.Contains(calls(), "arg build\n"):
+				t.Errorf("refused build reached docker build")
+			case !tc.refused && err != nil:
+				t.Fatalf("build refused for daemon labels %q: %v\n%s", tc.labels, err, out)
+			}
+		})
+	}
 
 	// First boundary: unsupported branch names are refused before any
 	// output reaches the shell.

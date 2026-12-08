@@ -579,6 +579,16 @@ cmd_build() {
         die "release $release was built from another source ($(sed -n 's/^RDV2_SOURCE_\(REF\|REVISION\|STATE\)=//p' "$kept" | paste -sd' ')); its images carry that source. Rebuild from that source, or change the content"
     done
   fi
+  # The Docker daemon is shared by every checkout (worktrees, clones, the
+  # acceptance fixture): a clean image of this release from another source
+  # may be bound by an environment of that checkout, so its tag never moves.
+  # A dirty image is never bound by a lifecycle event and may be replaced.
+  local img have
+  for img in api web entry worker; do
+    have="$(docker image inspect --format '{{index .Config.Labels "dev.rdv2.source.ref"}} {{index .Config.Labels "dev.rdv2.source.revision"}} {{index .Config.Labels "dev.rdv2.source.state"}}' "rdv2-$img:$release" 2>/dev/null)" || continue
+    [[ "${have##* }" != clean || "$have" == "$SOURCE_REF ${SOURCE_REVISION:-unborn} $SOURCE_STATE" ]] ||
+      die "image rdv2-$img:$release in the Docker daemon is a clean build of the same content from another source ($have); an environment of that checkout may be bound to it. Rebuild from that source, or change the content"
+  done
   log "building release $release (source $SOURCE_REF $SOURCE_STATE ${SOURCE_REVISION:-<unborn>}, $SOURCE_FILE_COUNT inputs)"
   docker build -q -f apps/api/Dockerfile -t "rdv2-api:$release" "${labels[@]}" "${secret_args[@]}" \
     --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \
