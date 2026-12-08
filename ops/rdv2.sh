@@ -64,8 +64,9 @@ select_env() {
     local lc
     lc="$(ctl lifecycle resolve -id "$id")" || die "no environment record $ENV_FILE and no lifecycle realization for $id"
     read_assignments "rdv2ctl lifecycle resolve" LC_RECORD LC_BINDING LC_PROJECT LC_TOKEN LC_WORKSPACE LC_INCARNATION LC_PHASE LC_REALIZATION LC_KIND <<<"$lc"
-    MANAGED=1 ENV_FILE="${LC_RECORD#"$ROOT/"}" BINDING="$LC_BINDING" ENV_KIND="$LC_KIND"
-    log "$id: lifecycle-managed $LC_KIND, incarnation $LC_INCARNATION, realization $LC_REALIZATION ($LC_PHASE)"
+    MANAGED=1 ENV_FILE="${LC_RECORD#"$ROOT/"}" BINDING="$ROOT/${LC_BINDING#"$ROOT/"}" ENV_KIND="$LC_KIND"
+    # The banner goes to interactive terminals only: harnesses parse output.
+    if [[ -t 2 ]]; then log "$id: lifecycle-managed $LC_KIND, incarnation $LC_INCARNATION, realization $LC_REALIZATION ($LC_PHASE)"; fi
   fi
   # Validate before any mutation, then render non-secret runtime variables.
   ctl validate-env "$ENV_FILE" >/dev/null || die "environment record $ENV_FILE is invalid"
@@ -181,9 +182,10 @@ load_build() { # load_build [rebind]
   local img var id
   for img in api web entry worker; do
     var="RDV2_${img^^}_IMAGE_ID"
-    id="$(docker image inspect -f '{{.Id}}' "rdv2-$img:$RDV2_RELEASE_ID" 2>/dev/null)" ||
-      die "image rdv2-$img:$RDV2_RELEASE_ID of the bound release is missing"
-    [[ "$id" == "${!var}" ]] || die "image rdv2-$img:$RDV2_RELEASE_ID is $id, not the bound ${!var} (retagged or rebuilt)"
+    docker image inspect "rdv2-$img:$RDV2_RELEASE_ID" >/dev/null 2>&1 ||
+      die "image rdv2-$img:$RDV2_RELEASE_ID missing (bound release of $ENV_ID)"
+    id="$(docker image inspect -f '{{.Id}}' "rdv2-$img:$RDV2_RELEASE_ID")"
+    [[ "$id" == "${!var:-}" ]] || die "image rdv2-$img:$RDV2_RELEASE_ID is $id, not the bound ${!var} (retagged or rebuilt)"
   done
 }
 
@@ -269,7 +271,8 @@ select_access() {
   net="${project}_default"
   conf="$PRIVATE/access/nginx.conf"
   (umask 022; mkdir -p "$PRIVATE/access"; chmod 0755 "$PRIVATE/access"
-   printf '%s\n' 'worker_processes 1;' 'pid /tmp/nginx.pid;' 'events { worker_connections 256; }' \
+   # Passthrough holds two connections per client session; size for the concurrency suites (80+ parallel calls).
+   printf '%s\n' 'worker_processes 1;' 'pid /tmp/nginx.pid;' 'events { worker_connections 4096; }' \
      'stream {' '  resolver 127.0.0.11 valid=5s ipv6=off;' '  server {' '    listen 8443;' '    set $entry entry:8443;' \
      '    proxy_pass $entry;' '    proxy_connect_timeout 5s;' '  }' '}' >"$conf.tmp" && mv "$conf.tmp" "$conf"; chmod 0644 "$conf")
   docker rm -f "$ACCESS_NAME" >/dev/null 2>&1 || true
@@ -588,15 +591,19 @@ RDV2_WORKER_IMAGE_ID=$worker_id
 RDV2_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
   # Retained per-release binding (RDV2-WS-P06), the input of lifecycle
-  # events; written once: a later build of the same release id must produce
-  # the same images, otherwise it is refused instead of silently replaced.
+  # events. A release id names content: a later build of the same id must
+  # produce the same images and content digest, otherwise it is refused
+  # instead of silently replaced. An identical build from another source
+  # (ref or revision whose inputs are equal) records that latest source, so a
+  # lifecycle event is accepted only for the source last built.
   mkdir -p "$BUILD_DIR/releases"
   local kept="$BUILD_DIR/releases/$release.env"
-  if [[ -s "$kept" ]]; then
-    diff <(grep -v '^RDV2_BUILT_AT=' "$kept") <(grep -v '^RDV2_BUILT_AT=' "$BUILD_DIR/build.env") >/dev/null ||
-      die "release $release was retained with different images ($kept); refusing to rebind it"
-  else
-    cp "$BUILD_DIR/build.env" "$kept.tmp" && chmod 0444 "$kept.tmp" && mv "$kept.tmp" "$kept"
+  local identity='^RDV2_(RELEASE_ID|SOURCE_CONTENT_DIGEST|SOURCE_FILE_COUNT|[A-Z]+_IMAGE_ID)='
+  if [[ -s "$kept" ]] && ! diff <(grep -E "$identity" "$kept") <(grep -E "$identity" "$BUILD_DIR/build.env") >/dev/null; then
+    die "release $release was retained with different images or content ($kept); refusing to rebind it"
+  fi
+  if ! cmp -s <(grep -v '^RDV2_BUILT_AT=' "$kept" 2>/dev/null) <(grep -v '^RDV2_BUILT_AT=' "$BUILD_DIR/build.env"); then
+    cp "$BUILD_DIR/build.env" "$kept.tmp" && chmod 0444 "$kept.tmp" && mv -f "$kept.tmp" "$kept"
   fi
   cat "$BUILD_DIR/build.env"
   echo "Local image IDs are not registry digests; nothing was published."
@@ -769,7 +776,7 @@ cmd_status() { prepare_runtime; cmd_status_inner; }
 cmd_smoke() {
   prepare_runtime
   require_access
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" \
+  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
   RDV2_BUILD_ENV="$BINDING" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" \
     go test -count=1 -tags smoke ./tests/smoke/ -v "$@"
 }
@@ -927,6 +934,7 @@ cmd_test_e2e() {
   require_access
   mkdir -p "$ENV_DIR/e2e"
   RDV2_ENTRY_URL="$ENTRY_URL" RDV2_BUILD_ENV="$BINDING" RDV2_ENV_ID="$ENV_ID" \
+  RDV2_ENV_KIND="$(sed -n 's/^RDV2_ENV_KIND=//p' <<<"$RUNTIME_ENV")" \
   RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" \
   RDV2_E2E_SCREENSHOT="${RDV2_E2E_SCREENSHOT:-$ENV_DIR/e2e/status-page.png}" \
     pnpm --filter @rdv2/e2e test "$@"
@@ -944,11 +952,47 @@ cmd_down() {
   compose --profile migrate --profile tools down --remove-orphans
 }
 
+# Lifecycle (RDV2-WS-P06): one trusted event, or resume pending operations.
+cmd_env_reconcile() {
+  local args=()
+  [[ -n "${TTL:-}" ]] && args+=(-ttl "$TTL")
+  [[ -n "${GRACE:-}" ]] && args+=(-grace "$GRACE")
+  if [[ -n "${EVENT:-}" ]]; then
+    [[ -f "$EVENT" ]] || die "EVENT=$EVENT is not a file"
+    ctl lifecycle apply -event "$EVENT" "${args[@]}"
+  else
+    ctl lifecycle resume
+  fi
+}
+
+# Deployment rendering (RDV2-WS-P06 §7.5): offline, never deployable while
+# render inputs are pending.
+DEPLOY_KINDS=(preview staging main)
+cmd_render_deployment() {
+  local out="${OUT:-artifacts/private/deployment}" k
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy render -inputs "config/deployment/render-inputs/$k.yaml" -out "$out"; done
+  ls -l "$out"
+}
+cmd_check_deployment() {
+  local k
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy check -inputs "config/deployment/render-inputs/$k.yaml"; done
+}
+
 main() {
   local cmd="${1:-}"; shift || true
   case "$cmd" in
     doctor|bootstrap|trust|generate|check|build|up|migrate|seed|status|smoke|logs|down|access) "cmd_$cmd" "$@" ;;
     lifecycle-up) cmd_lifecycle_up ;;
+    env-reconcile) cmd_env_reconcile ;;
+    env-expire) ctl lifecycle expire ${EXPIRE_LOOP:+-loop} ;;
+    env-teardown-plan) [[ -n "${ENV:-}" ]] || die "ENV=<id> is required"; ctl lifecycle teardown-plan -id "$ENV" ;;
+    env-teardown) [[ -n "${ENV:-}" ]] || die "ENV=<id> is required"; ctl lifecycle teardown -id "$ENV" -reason "${REASON:-operator teardown}" ;;
+    render-deployment) cmd_render_deployment ;;
+    check-deployment) cmd_check_deployment ;;
+    test-lifecycle) go test -count=1 ./internal/platform/lifecycle/ ./internal/platform/environment/ ./ops/rdv2ctl/ ;;
+    test-local-acceptance) exec ops/evidence/p06-evidence.sh ;;
+    backup) cmd_backup ;;
+    restore-check) cmd_restore_check ;;
     lifecycle-export) cmd_lifecycle_export ;;
     check-generated) cmd_check_generated ;;
     check-conventions) cmd_check_conventions ;;

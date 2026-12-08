@@ -89,11 +89,15 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		}
 	}
 	buildEnv := filepath.Join(repo, "artifacts/private/build/build.env")
+	// `up` is the command that loads build.env (RDV2-WS-P06: it copies the
+	// build verbatim into the environment's release binding, then loads the
+	// binding); the stub stops it at the image check, before any secret,
+	// instance or TLS state is created.
 	status := func(t *testing.T) string {
 		t.Helper()
-		out, err := script([]string{"ENV=local-dev"}, "status")
+		out, err := script([]string{"ENV=local-dev"}, "up")
 		if err == nil {
-			t.Fatalf("status succeeded against a docker stub:\n%s", out)
+			t.Fatalf("up succeeded against a docker stub:\n%s", out)
 		}
 		return out
 	}

@@ -116,6 +116,9 @@ func lifecycleCmd(args []string) error {
 	if sub == "ports" {
 		return portsCmd(*id, *lookup, *release)
 	}
+	if sub == "maintenance" {
+		return maintenanceCmd(fs.Args(), *id)
+	}
 	if sub == "admit" {
 		return admit(*project)
 	}
@@ -684,4 +687,72 @@ func portsCmdQuiet(id string) error {
 	os.Stdout = devnull
 	defer func() { os.Stdout = old; _ = devnull.Close() }()
 	return portsCmd(id, false, true)
+}
+
+// maintenanceCmd: begin <backup-id> <prior-states.json> | phase <phase> |
+// note <text> | get | end. begin takes the ledger lock, so it is serialized
+// with lifecycle operations, and refuses while an operation is pending or a
+// previous record still needs recovery.
+func maintenanceCmd(args []string, id string) error {
+	if len(args) == 0 {
+		return errors.New("maintenance begin|phase|note|get|end -id ID")
+	}
+	l, err := lifecycle.OpenLedger(ledgerDir())
+	if err != nil {
+		return err
+	}
+	unlock, err := l.Lock("ledger.lock", 10*time.Minute)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	m, err := l.LoadMaintenance(id)
+	if err != nil {
+		return err
+	}
+	switch args[0] {
+	case "begin":
+		if len(args) != 3 {
+			return errors.New("maintenance begin <backup-id> <prior-states.json>")
+		}
+		if m != nil {
+			return fmt.Errorf("%s still holds maintenance record %s (phase %s): recovery required first", id, m.BackupID, m.Phase)
+		}
+		if st, err := l.Load(id); err != nil {
+			return err
+		} else if st != nil && (st.Operation != nil || st.Phase != lifecycle.PhaseActive) {
+			return fmt.Errorf("%s has lifecycle phase %s with a pending operation: no backup now", id, st.Phase)
+		}
+		var prior map[string]string
+		b, err := os.ReadFile(args[2]) //nolint:gosec // operator-produced file
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(b, &prior); err != nil || len(prior) == 0 {
+			return errors.New("prior service states must be a non-empty JSON object")
+		}
+		return l.SaveMaintenance(&lifecycle.Maintenance{ID: id, BackupID: args[1], Phase: "begun", Prior: prior, StartedAt: time.Now().UTC(), Notes: []string{}})
+	case "get":
+		if m == nil {
+			fmt.Println("{}")
+			return nil
+		}
+		b, _ := json.Marshal(m)
+		fmt.Println(string(b))
+		return nil
+	}
+	if m == nil {
+		return fmt.Errorf("%s has no maintenance record", id)
+	}
+	switch args[0] {
+	case "phase":
+		m.Phase = args[1]
+	case "note":
+		m.Notes = append(m.Notes, time.Now().UTC().Format(time.RFC3339)+" "+strings.Join(args[1:], " "))
+	case "end":
+		return l.EndMaintenance(m)
+	default:
+		return fmt.Errorf("unknown maintenance action %s", args[0])
+	}
+	return l.SaveMaintenance(m)
 }

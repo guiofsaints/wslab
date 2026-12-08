@@ -73,7 +73,9 @@ test("status page shows environment and release identity over trusted HTTPS", as
   } else {
     await expect(readiness.locator("[data-state]")).toHaveAttribute("data-state", "ready");
   }
-  await expect(page.getByTestId("environment")).toHaveText(`${envId} (local)`);
+  // The lifecycle kind (RDV2-WS-P06: local, preview, staging or main).
+  const envKind = process.env.RDV2_ENV_KIND ?? "local";
+  await expect(page.getByTestId("environment")).toHaveText(`${envId} (${envKind})`);
   await expect(page.getByTestId("runtime-target")).toHaveText("local");
   await expect(page.getByTestId("release")).toHaveText(build("RDV2_RELEASE_ID"));
   await expect(page.getByTestId("source-digest")).toHaveText(build("RDV2_SOURCE_CONTENT_DIGEST"));

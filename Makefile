@@ -10,10 +10,12 @@ ENV ?=
 export ENV
 # Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
 export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN EXECUTION_ID GENERATION RESOLUTION OPERATOR NOTE EVIDENCE_REF
+# Lifecycle/recovery inputs (RDV2-WS-P06).
+export EVENT TTL GRACE EXPIRE_LOOP REASON BACKUP OUT
 
 RUN := ./ops/rdv2.sh
 
-.PHONY: help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e test-maestro test-observability logs down
+.PHONY: access env-reconcile env-expire env-teardown-plan env-teardown backup restore-check render-deployment check-deployment test-lifecycle test-local-acceptance help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e test-maestro test-observability logs down
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
@@ -110,3 +112,36 @@ logs: ## ENV=<id> [SERVICE=api] [TAIL=200]: bounded logs (services never log sec
 
 down: ## ENV=<id>: stop the runtime, preserving volumes, secrets, certificates and evidence
 	@$(RUN) down
+
+access: ## ENV=<id>: select the canonical https://localhost:8443 for a running environment and verify its identity (others keep running privately)
+	@$(RUN) access
+
+env-reconcile: ## [EVENT=<file> TTL= GRACE=]: apply one trusted lifecycle event, else resume pending operations (exit 4 rejected, 75 admission refused)
+	@$(RUN) env-reconcile
+
+env-expire: ## [EXPIRE_LOOP=1]: expiry runner: tear down ephemeral environments whose persisted deadline passed
+	@$(RUN) env-expire
+
+env-teardown-plan: ## ENV=<id>: read-only plan: exact incarnation, owned resources, resources left in place, retention destination
+	@$(RUN) env-teardown-plan
+
+env-teardown: ## ENV=<id> [REASON=]: guarded teardown of an owned preview/staging (fence, drain, export+validate, exact removal); main/local/unowned refused
+	@$(RUN) env-teardown
+
+backup: ## ENV=<id>: coordinated logical backup of every database at verified writer quiescence (restores the prior service state)
+	@$(RUN) backup
+
+restore-check: ## BACKUP=<manifest>: restore into isolated temporary PostgreSQL 18/16 targets, verify, then dispose only those targets
+	@$(RUN) restore-check
+
+render-deployment: ## [OUT=dir]: render preview/staging/main Kubernetes manifests from the committed render inputs (never deployable while inputs are pending)
+	@$(RUN) render-deployment
+
+check-deployment: ## Render in memory and validate with the pinned Kubernetes/KEDA schemas and policy checks (offline; no cluster)
+	@$(RUN) check-deployment
+
+test-lifecycle: ## Lifecycle boundary regressions (deterministic clock, fake effects) and the shell-boundary tests; real Docker drills run in the acceptance harness
+	@$(RUN) test-lifecycle
+
+test-local-acceptance: ## [RUN_ID=] Consolidated P06 local acceptance (ops/evidence/p06-evidence.sh): required-scenario manifest and every local gate
+	@$(RUN) test-local-acceptance

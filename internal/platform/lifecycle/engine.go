@@ -100,6 +100,9 @@ func (en *Engine) Apply(e *Event) (Decision, error) {
 	}
 	defer unlock()
 	id, kind, _ := e.Target()
+	if err := en.inMaintenance(id); err != nil {
+		return Decision{ActReject, err.Error()}, err
+	}
 	st, err := en.Ledger.Load(id)
 	if err != nil {
 		return Decision{}, err
@@ -456,6 +459,9 @@ func (en *Engine) ExpireOnce() error {
 	}
 	var errs []error
 	for _, st := range states {
+		if m, err := en.Ledger.LoadMaintenance(st.ID); err != nil || m != nil {
+			continue // deferred while a backup holds the environment
+		}
 		if st.Operation != nil {
 			if err := en.run(st); err != nil {
 				errs = append(errs, fmt.Errorf("%s: %w", st.ID, err))
@@ -491,6 +497,9 @@ func (en *Engine) Teardown(id, reason string) error {
 		return err
 	}
 	defer unlock()
+	if err := en.inMaintenance(id); err != nil {
+		return err
+	}
 	st, err := en.Ledger.Load(id)
 	if err != nil {
 		return err

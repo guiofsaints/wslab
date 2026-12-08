@@ -305,10 +305,15 @@ func TestWebRoutes(t *testing.T) {
 // on every runtime image.
 func TestBuildRecordsItsSourceRef(t *testing.T) {
 	s := load(t)
-	if s.record.Source.Ref != "from-build" {
-		t.Fatalf("local record source.ref = %q, want from-build", s.record.Source.Ref)
-	}
 	ref := s.build["RDV2_SOURCE_REF"]
+	switch {
+	case s.record.Kind == "local" && s.record.Source.Ref != "from-build":
+		t.Fatalf("local record source.ref = %q, want from-build", s.record.Source.Ref)
+	case s.record.Kind != "local" && (s.record.Source.Revision != s.build["RDV2_SOURCE_REVISION"] || s.build["RDV2_SOURCE_STATE"] != "clean"):
+		// A realized preview/staging/main record (RDV2-WS-P06) names the
+		// exact clean revision its bound release was built from.
+		t.Fatalf("%s record revision %q, bound build %q (%s)", s.record.Kind, s.record.Source.Revision, s.build["RDV2_SOURCE_REVISION"], s.build["RDV2_SOURCE_STATE"])
+	}
 	if ref != "detached" && !regexp.MustCompile(`^refs/heads/[A-Za-z0-9._/-]{1,200}$`).MatchString(ref) {
 		t.Fatalf("RDV2_SOURCE_REF = %q, want refs/heads/<branch> or detached", ref)
 	}
@@ -326,11 +331,12 @@ func TestBuildRecordsItsSourceRef(t *testing.T) {
 }
 
 // allowedPublished lists every host port a local stack may publish. All of
-// them bind loopback only: the TLS entry, the Grafana UI and the collector's
-// Fluent Forward receiver, which the Docker daemon's fluentd log driver
-// reaches from the host network namespace (ADR 0011).
+// them bind loopback only: the Grafana UI and the collector's Fluent Forward
+// receiver, which the Docker daemon's fluentd log driver reaches from the
+// host network namespace (ADR 0011), on ports allocated per environment.
+// Since RDV2-WS-P06 the entry publishes nothing: 127.0.0.1:8443 belongs to
+// the access selector only (TestOnlyAccessSelectorPublishesEntry).
 var allowedPublished = map[string]string{
-	"entry/8443":           "TLS entry",
 	"otel-collector/3000":  "Grafana UI",
 	"otel-collector/24224": "Fluent Forward log route",
 }
@@ -355,6 +361,19 @@ func TestOnlyLoopbackEntryIsPublished(t *testing.T) {
 		}
 		t.Logf("%s: %s", svc, ports)
 	}
+}
+
+func TestOnlyAccessSelectorPublishesEntry(t *testing.T) {
+	out, err := exec.Command("docker", "ps", "--filter", "publish=8443", "--format", `{{.Names}} {{.Label "dev.rdv2.access.target"}} {{.Ports}}`).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	env := os.Getenv("RDV2_ENV_ID")
+	if len(lines) != 1 || !strings.HasPrefix(lines[0], "rdv2-access "+env+" ") || !strings.Contains(lines[0], "127.0.0.1:8443->8443/tcp") {
+		t.Fatalf("8443 publishers: %q (want only rdv2-access for %s on 127.0.0.1)", lines, env)
+	}
+	t.Log(lines[0])
 }
 
 // TestTracePropagationThroughEntry sends a caller-chosen W3C traceparent
