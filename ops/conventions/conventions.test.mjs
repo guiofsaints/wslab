@@ -406,6 +406,27 @@ test("a pending template is valid but never publication-ready", () => {
   );
 });
 
+test("a local-only candidate descriptor is never publication-ready", () => {
+  const f = fixtureRepo();
+  const d = join(f.dir, "local-candidate.yaml");
+  const dig = (c) => "sha256:" + c.repeat(64);
+  const comps = ["api", "web", "entry", "worker", "dispatcher"]
+    .map((n, i) => `  - {name: ${n}, implementation: implemented, image: rdv2-${n}, digest: "${dig("abcde"[i])}"}`)
+    .join("\n");
+  const body = (key, img) =>
+    `schemaVersion: rdv2.release/v1alpha1\nstatus: candidate\nreleaseId: local-0123456789ab\nsource:\n  repositoryKey: ${key}\n` +
+    `  ref: refs/heads/main\n  revision: ${"a".repeat(40)}\n  state: clean\n  contentDigest: ${dig("f")}\ncomponents:\n` +
+    comps.replaceAll("image: rdv2-", `image: ${img}rdv2-`) +
+    `\nversions:\n  contract: 0.4.0\n  schema: "8"\n  workflow: not_applicable\n  agent: not_applicable\n` +
+    `promotion:\n  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]\n  evidence: artifacts/evidence/v0.1.0/\n`;
+  writeFileSync(d, body("github:1485075807", ""));
+  rejects(run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], { repo: f.dir, config: f.config }), /local-only/);
+  writeFileSync(d, body("github:0", "registry.example.test/rdv2/"));
+  rejects(run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], { repo: f.dir, config: f.config }), /local-only/);
+  writeFileSync(d, body("github:1485075807", "registry.example.test/rdv2/"));
+  ok(run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], { repo: f.dir, config: f.config }));
+});
+
 // --- RDV2-WS-P02-A: prepared releases (G01) ---------------------------------
 const STABLE = "\n## [0.1.0] - 2026-12-20\n\n### Added\n\n- Foundation.\n";
 const prepared = (cl, version) =>

@@ -39,7 +39,7 @@ while (($#)); do
     *) echo "usage: p06-evidence.sh [--scenario <name>]... [--self-test]"; exit 2 ;;
   esac
 done
-ALL_SCENARIOS=(lifecycle recovery)
+ALL_SCENARIOS=(recovery candidate lifecycle main-protection)
 PARTIAL=0
 if ((${#SCENARIOS[@]} == 0)); then SCENARIOS=("${ALL_SCENARIOS[@]}"); else PARTIAL=1; fi
 
@@ -83,6 +83,12 @@ mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 # Required checks: the manifest lines of the selected scenarios.
 awk -v s=" ${SCENARIOS[*]} " '$0 !~ /^#/ && NF >= 2 && index(s, " " $2 " ")' "$MANIFEST_SRC" >"$OUT/manifest.txt"
 
+# Finite local admission for this run: two real previews, the fixture main
+# and one fixture preview or staging (P06 §5.4 profile plus the fixture
+# drill slot), recorded with the host headroom.
+export RDV2_MAX_RUNTIMES="${RDV2_MAX_RUNTIMES:-4}"
+echo "admission RDV2_MAX_RUNTIMES=$RDV2_MAX_RUNTIMES; cpus $(nproc); memory total $(awk '/MemTotal/ {print int($2/1024) " MiB"}' /proc/meminfo); disk free $(df -h --output=avail "$ROOT" | tail -1 | tr -d ' ')" >>"$OUT/run.txt"
+
 FX_ROOT="${RDV2_FIXTURE_ROOT:-/tmp/rdv2-p06-fixture}"
 FX_SCOPE=p06fx
 need_fixture() {
@@ -111,6 +117,8 @@ for s in "${SCENARIOS[@]}"; do
   case "$s" in
     lifecycle) need_fixture && scenario_lifecycle ;;
     recovery) need_peers && scenario_recovery ;;
+    candidate) need_fixture && scenario_candidate ;;
+    main-protection) need_fixture && scenario_main_protection ;;
     *) echo "unknown scenario $s"; exit 2 ;;
   esac
 done

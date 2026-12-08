@@ -47,15 +47,25 @@ func ledgerDir() string {
 	return filepath.Join("artifacts", "private", "lifecycle")
 }
 
-func newEngine() (*lifecycle.Engine, error) {
-	scope := os.Getenv("RDV2_SCOPE")
-	key, repo := realRepositoryKey, realRepository
+// repositoryIdentity is the repository key this checkout serves: the real
+// key, or github:0 only inside an isolated fixture scope.
+func repositoryIdentity() (key, repo, scope string, err error) {
+	scope = os.Getenv("RDV2_SCOPE")
+	key, repo = realRepositoryKey, realRepository
 	switch {
 	case scope == "":
 	case !scopePattern.MatchString(scope):
-		return nil, errors.New("RDV2_SCOPE must be 2-16 lowercase letters/digits")
+		return "", "", "", errors.New("RDV2_SCOPE must be 2-16 lowercase letters/digits")
 	case os.Getenv("RDV2_FIXTURE") == "1":
 		key, repo = fixtureRepositoryKey, "fixture.invalid/rdv2-lifecycle-fixture"
+	}
+	return key, repo, scope, nil
+}
+
+func newEngine() (*lifecycle.Engine, error) {
+	key, repo, scope, err := repositoryIdentity()
+	if err != nil {
+		return nil, err
 	}
 	l, err := lifecycle.OpenLedger(ledgerDir())
 	if err != nil {
@@ -69,7 +79,8 @@ func newEngine() (*lifecycle.Engine, error) {
 		Ledger: l, Effects: &dockerEffects{scope: scope, ledger: l}, Now: time.Now, Out: os.Stderr,
 		RepositoryKey: key, Repository: repo, Scope: scope,
 		BuildDir: filepath.Join("artifacts", "private", "build", "releases"), ContractVersion: cv, SchemaVersion: sv,
-		Wait: 10 * time.Minute,
+		CandidateDir: candidateRoot(),
+		Wait:         10 * time.Minute,
 	}, nil
 }
 
@@ -365,10 +376,10 @@ func admit(project string) error {
 			names = append(names, p)
 		}
 		sort.Strings(names)
-		return fmt.Errorf("admission refused: %d/%d runtimes running (%s); stop one with make down or dispose one first", len(running), maxRuntimes(), strings.Join(names, ", "))
+		return fmt.Errorf("%w: %d/%d runtimes running (%s); stop one with make down or dispose one first", lifecycle.ErrAdmission, len(running), maxRuntimes(), strings.Join(names, ", "))
 	}
 	if avail := memAvailable(); avail > 0 && avail < minAvailableMemory {
-		return fmt.Errorf("admission refused: %d MiB available, %d MiB required", avail>>20, minAvailableMemory>>20)
+		return fmt.Errorf("%w: %d MiB available, %d MiB required", lifecycle.ErrAdmission, avail>>20, minAvailableMemory>>20)
 	}
 	fmt.Printf("admission: %s admitted (%d/%d running, %d MiB available)\n", project, len(running)+1, maxRuntimes(), memAvailable()>>20)
 	return nil

@@ -44,6 +44,8 @@ func main() {
 		err = sourceID(os.Args[2:])
 	case "lifecycle":
 		err = lifecycleCmd(os.Args[2:])
+	case "candidate":
+		err = candidateCmd(os.Args[2:])
 	default:
 		usage()
 	}

@@ -17,12 +17,14 @@ components:
   - {name: api, implementation: implemented, image: pending-registry/rdv2-api, digest: pending}
   - {name: web, implementation: implemented, image: pending-registry/rdv2-web, digest: pending}
   - {name: entry, implementation: implemented, image: pending-registry/rdv2-entry, digest: pending}
-  - {name: worker, implementation: not_implemented, image: not_applicable, digest: not_applicable}
-  - {name: dispatcher, implementation: not_implemented, image: not_applicable, digest: not_applicable}
+  - {name: worker, implementation: implemented, image: pending-registry/rdv2-worker, digest: pending}
+  # The dispatcher runs the worker image with another entrypoint
+  # (/usr/local/bin/dispatcher): same image, same digest, no fifth image.
+  - {name: dispatcher, implementation: implemented, image: pending-registry/rdv2-worker, digest: pending}
 versions:
   contract: pending
   schema: pending
-  workflow: not_applicable
+  workflow: pending
   agent: not_applicable
 promotion:
   path: [main-revision, immutable-candidate, ephemeral-staging, main-production]

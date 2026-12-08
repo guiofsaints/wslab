@@ -21,3 +21,11 @@ P06-RC-04 recovery P06-A19
 P06-RC-05 recovery P06-A19
 P06-RC-06 recovery P06-A20
 P06-RC-07 recovery P06-A19
+P06-LC-14 lifecycle P06-A04
+P06-CD-01 candidate P06-A21
+P06-CD-02 candidate P06-A21
+P06-CD-03 candidate P06-A22
+P06-CD-04 candidate P06-A22
+P06-CD-05 candidate P06-A22
+P06-CD-06 candidate P06-A23
+P06-CD-07 main-protection P06-A14

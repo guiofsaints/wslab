@@ -87,6 +87,13 @@ scenario_lifecycle() {
     bash -c 'grep -q "belong to another owner\|refusing to adopt" "$1" && diff <(tail -n +2 "$2") <(tail -n +2 "$3")' _ \
     "$d/c-competing-open.log" "$d/c-inventory-before-competing.txt" "$d/c-inventory-after-competing.txt"
 
+  # Finite admission: with the configured maximum of full runtimes
+  # running, one more is refused (exit 75) before anything is created.
+  docker ps --filter label=com.docker.compose.service=postgres --format '{{.Label "com.docker.compose.project"}}' | sort >"$d/running-runtimes.txt"
+  expect_rc 75 admission-refused fx_ctl lifecycle admit -project "rdv2-$FX_SCOPE--admission-probe"
+  check P06-LC-14 "admission is finite: with RDV2_MAX_RUNTIMES full runtimes running, another is refused" lifecycle/admission-refused.log \
+    bash -c '[[ "$(wc -l <"$1")" -ge "${RDV2_MAX_RUNTIMES:-3}" ]] && grep -q "expected exit 75, observed 75" "$2"' _ "$d/running-runtimes.txt" "$d/admission-refused.log"
+
   # 3. Push (generation 2), duplicate, stale generation.
   rev2="$(fx_commit feat/rdv2-ws-p06-fixture-preview HEAD c2)" && rel2="$(fx_build)" || return 1
   echo "C2 $rev2 $rel2" >>"$d/releases.txt"

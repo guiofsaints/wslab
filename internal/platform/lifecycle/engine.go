@@ -50,6 +50,7 @@ type Engine struct {
 	Repository      string
 	Scope           string // isolated test scope ("" for the real repository)
 	BuildDir        string // retained build bindings <release>.env
+	CandidateDir    string // local candidate inventories <release>/ (staging and main)
 	ContractVersion string
 	SchemaVersion   string
 	Wait            time.Duration
@@ -117,6 +118,11 @@ func (en *Engine) Apply(e *Event) (Decision, error) {
 	}
 	d := Decide(st, e)
 	now := en.Now().UTC()
+	if d.Action == ActCreate || d.Action == ActUpdate {
+		if err := en.checkCandidate(e, kind, st); err != nil {
+			d = Decision{ActReject, err.Error()}
+		}
+	}
 	if d.Action == ActCreate {
 		if err := en.prepareCreate(&st, e, id, kind, now); err != nil {
 			d = Decision{ActReject, err.Error()}
@@ -184,6 +190,45 @@ func (en *Engine) checkBuild(e *Event, kind environment.Kind) error {
 		return fmt.Errorf("release %s has no retained build binding: %w", e.Release, err)
 	}
 	return b.CheckSource(e, kind)
+}
+
+// checkCandidate gates staging and main: staging realizes only a verified
+// candidate of the event's revision; main additionally needs a retained
+// passed staging acceptance, no revocation and no schema downgrade.
+func (en *Engine) checkCandidate(e *Event, kind environment.Kind, st *State) error {
+	if kind != environment.KindStaging && kind != environment.KindMain {
+		return nil
+	}
+	if en.CandidateDir == "" {
+		return errors.New("no candidate directory configured")
+	}
+	b, err := LoadBuild(filepath.Join(en.BuildDir, e.Release+".env"))
+	if err != nil {
+		return fmt.Errorf("release %s has no retained build binding: %w", e.Release, err)
+	}
+	dir, err := CandidatePath(en.CandidateDir, e.Release)
+	if err != nil {
+		return err
+	}
+	c, err := VerifyCandidate(dir, b)
+	if err != nil {
+		return fmt.Errorf("candidate %s does not verify: %w", e.Release, err)
+	}
+	if c.Source.Revision != e.Revision || c.Source.RepositoryKey != en.RepositoryKey {
+		return fmt.Errorf("candidate %s was built from %s %s, not the event's %s", e.Release, c.Source.RepositoryKey, c.Source.Revision, e.Revision)
+	}
+	if kind == environment.KindStaging {
+		return nil
+	}
+	mainSchema := ""
+	if st != nil && st.Release != "" {
+		if cur, err := CandidatePath(en.CandidateDir, st.Release); err == nil {
+			if cc, err := LoadCandidate(cur); err == nil {
+				mainSchema = cc.Versions.Schema
+			}
+		}
+	}
+	return Eligible(dir, c, mainSchema)
 }
 
 func (en *Engine) prepareCreate(stp **State, e *Event, id string, kind environment.Kind, now time.Time) error {

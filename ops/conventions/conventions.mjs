@@ -406,6 +406,15 @@ export function checkRelease(repo, cfg, version, opts = {}) {
           `release descriptor ${opts.descriptor} is not publication-ready: it is a template or carries pending references`,
         );
       }
+      // A local rehearsal inventory (RDV2-WS-P06) names local images or the
+      // fixture repository key: never publication-ready.
+      const images = [...d.matchAll(/\bimage:\s*([^,}\s]+)/g)].map((m) => m[1]).filter((i) => i !== "not_applicable");
+      const local = images.filter((i) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?\//.test(i) || /^localhost[:/]/.test(i));
+      if (local.length > 0 || /repositoryKey:\s*github:0\b/.test(d)) {
+        fail(
+          `release descriptor ${opts.descriptor} is not publication-ready: local-only images or fixture repository (${local.join(", ") || "github:0"})`,
+        );
+      }
     }
   } else if (opts.publicationReady) {
     fail("--publication-ready requires --descriptor <file>");
