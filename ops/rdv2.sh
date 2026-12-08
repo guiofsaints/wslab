@@ -173,6 +173,7 @@ ensure_tls() {
 # the local images tagged with the release.
 BUILD_KEYS=(RDV2_RELEASE_ID RDV2_SOURCE_REVISION RDV2_SOURCE_REF RDV2_SOURCE_STATE RDV2_SOURCE_CONTENT_DIGEST
   RDV2_SOURCE_FILE_COUNT RDV2_API_IMAGE_ID RDV2_WEB_IMAGE_ID RDV2_ENTRY_IMAGE_ID RDV2_WORKER_IMAGE_ID RDV2_BUILT_AT)
+NO_CREATE= # set only by `prepare_runtime no-create`, never inherited from the caller
 load_build() { # load_build [rebind]
   if [[ "${1:-}" == rebind && -z "$MANAGED" ]]; then
     [[ -s "$BUILD_DIR/build.env" ]] || die "no local build found: run make build"
@@ -186,6 +187,11 @@ load_build() { # load_build [rebind]
   read_assignments "$BINDING" "${BUILD_KEYS[@]}" <"$BINDING"
   export "${BUILD_KEYS[@]}"
   [[ -n "${RDV2_RELEASE_ID:-}" ]] || die "$BINDING has no RDV2_RELEASE_ID"
+  # A command that creates no container (stop, exec, ps, logs, the
+  # teardown export) never starts an image by its tag, so it does not need
+  # the tags: a teardown must work even if the release was retagged or its
+  # images are gone from the image store.
+  [[ "${NO_CREATE:-}" == 1 ]] && return 0
   local img var id
   for img in api web entry worker; do
     var="RDV2_${img^^}_IMAGE_ID"
@@ -220,11 +226,13 @@ compose() {
   docker compose --project-directory "$ROOT" -f "$COMPOSE_FILE" --env-file "$COMPOSE_ENV" "$@"
 }
 
-# prepare_runtime [materialize]: only `up`, `migrate`, `seed` (developer
-# records) and a lifecycle create may create private state or bind a
-# release; every other command reads what exists and fails otherwise.
+# prepare_runtime [materialize|no-create]: only `up`, `migrate`, `seed`
+# (developer records) and a lifecycle create may create private state or
+# bind a release; every other command reads what exists and fails otherwise.
+# no-create: the command creates no container (see load_build).
 prepare_runtime() {
   select_env
+  [[ "${1:-}" == no-create ]] && NO_CREATE=1
   if [[ "${1:-}" == materialize ]]; then
     [[ -n "$MANAGED" && "${RDV2_LIFECYCLE_OP:-}" != create && ! -s "$ENV_DIR/instance.env" ]] &&
       die "$ENV_ID is managed: its private state is created only by its lifecycle create"
@@ -743,7 +751,7 @@ cmd_lifecycle_up() {
 # contact data or payloads. rdv2ctl validates it by reading it back.
 cmd_lifecycle_export() {
   [[ -n "${RDV2_EXPORT_DIR:-}" && -d "$RDV2_EXPORT_DIR" ]] || die "lifecycle-export is run by rdv2ctl lifecycle"
-  prepare_runtime
+  prepare_runtime no-create
   q() { compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -d rdv2_app -c "$1"; }
   q "select coalesce(json_agg(o), '[]') from (select environment_id, environment_kind, repository_key, created_by_event, initialized_by_release, created_at from rdv2_foundation.environment_ownership) o" >"$RDV2_EXPORT_DIR/ownership.json"
   q "select coalesce(json_agg(e order by e.created_at), '[]') from (select execution_id, tenant_id, state, error_code, workflow_id, workflow_run_id, created_at, updated_at,
@@ -1059,7 +1067,9 @@ main() {
     live-permit) cmd_live_permit ;;
     resolve-live-permit) cmd_resolve_live_permit ;;
     test-entry) cmd_test_entry ;;
-    compose) prepare_runtime; compose "$@" ;; # operator passthrough for the selected environment
+    compose) # operator passthrough for the selected environment
+      case "${1:-}" in stop | exec | ps | logs) prepare_runtime no-create ;; *) prepare_runtime ;; esac
+      compose "$@" ;;
     *) die "unknown command: $cmd (see make help)" ;;
   esac
 }

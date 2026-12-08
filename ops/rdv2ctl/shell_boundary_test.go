@@ -230,6 +230,17 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 			}
 		})
 	}
+	// Only commands that create no container skip the bound-image check
+	// (RDV2-WS-P06); the switch is never inherited from the caller.
+	t.Run("build.env/no-create-not-inherited", func(t *testing.T) {
+		if err := os.WriteFile(buildEnv, []byte("RDV2_RELEASE_ID=local-fixture\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		out, err := script([]string{"ENV=local-dev", "NO_CREATE=1"}, "up")
+		if err == nil || !strings.Contains(out, "image rdv2-api:local-fixture missing") {
+			t.Fatalf("up with an inherited NO_CREATE skipped the image check: %v\n%s", err, out)
+		}
+	})
 	for _, key := range []string{"BASH_ENV", "PATH", "RDV2_RELEASE_ID RDV2_SOURCE_REVISION"} {
 		t.Run("build.env/unknown-key/"+strings.ReplaceAll(key, " ", "_"), func(t *testing.T) {
 			out := load(t, "RDV2_RELEASE_ID=local-fixture\n"+key+"=/nonexistent\n")
