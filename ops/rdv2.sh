@@ -25,7 +25,14 @@ COMPOSE_FILE="platform/local/compose.yaml"
 log() { printf '\033[1m==>\033[0m %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-ctl() { go run ./ops/rdv2ctl "$@"; }
+# ctl runs the repository's rdv2ctl, built (cached) into the private bin
+# directory: `go run` would turn every non-zero exit into 1, hiding the
+# rejection (4) and admission (75) codes of the lifecycle commands.
+ctl() {
+  local bin="$ROOT/artifacts/private/bin/rdv2ctl"
+  (umask 077; mkdir -p "${bin%/*}") && go build -o "$bin" ./ops/rdv2ctl || return 1
+  "$bin" "$@"
+}
 
 # Reads KEY=VALUE lines from stdin as data: a key must equal one of the
 # listed names, and its value is assigned literally, never evaluated or
@@ -669,7 +676,7 @@ up_inner() {
     log "https://localhost:8443 stays selected for ${t%% *}; select this one with make access ENV=$ENV_ID"
   fi
   cmd_status_inner
-  echo "next: make seed ENV=$ENV_ID (realm, client, fixture users and memberships; idempotent)"
+  [[ -n "$MANAGED" ]] || echo "next: make seed ENV=$ENV_ID (realm, client, fixture users and memberships; idempotent)"
 }
 
 # Lifecycle effect (RDV2-WS-P06), run by `rdv2ctl lifecycle` under the ledger
