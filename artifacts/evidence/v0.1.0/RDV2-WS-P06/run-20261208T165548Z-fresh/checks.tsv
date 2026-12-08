@@ -1,0 +1,44 @@
+P06-FR-01	fresh	pass	fresh/inspection-a.txt	storage inspection succeeded and found nothing of A or B (record absent or deleted; no container, volume, network or private directory)
+P06-FR-02	fresh	pass	fresh/state-a.json	A and B created by this run: active generation 1, new incarnation, every volume created after the run started
+P06-RC-01	recovery	fail	recovery/backup-manifest.json	backup of all four databases at verified quiescence; manifest complete; prior service state restored [evidence missing or empty: recovery/backup-manifest.json]
+P06-RC-02	recovery	pass	recovery/failed-backup-listing.txt	a failed dump publishes no manifest and restores the prior service state
+P06-RC-03	recovery	pass	recovery/maintenance-after-crash.json	process death after quiescence is recovered from the durable record before another backup; lifecycle refused meanwhile
+P06-RC-04	recovery	fail	recovery/restore-temporal-summary.txt	isolated restore: databases, roles, ownership, records and Temporal history/visibility match the backup [evidence missing or empty: recovery/restore-temporal-summary.txt]
+P06-RC-05	recovery	fail	recovery/restore-corrupt.log	incomplete, corrupt, missing, foreign-ownership backups and an existing target are refused
+P06-RC-06	recovery	fail	recovery/restore-disposal.txt	restore-target disposal removed only registered resources; no residual, no new volume; record readable [evidence missing or empty: recovery/restore-disposal.txt]
+P06-RC-07	recovery	pass	recovery/a-sentinel-after.txt	source data and service state, and the peer, are unchanged by backup and restore
+P06-IS-01	isolation	pass	isolation/version-b.json	A and B run concurrently; access A->B->A serves each runtime's own identity and release; no runtime restarted
+P06-IS-02	isolation	pass	isolation/journey-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4.log	in each runtime: follow-up journey completes once; tenant/action/record/field denials and pooled-connection isolation hold
+P06-IS-03	isolation	pass	isolation/tokens-verify-in-b.log	tokens valid in A are refused by B and vice versa (HTTP me/contact, MCP tools/list); the peer's execution is absent; A's earlier tokens survive A->B->A
+P06-IS-04	isolation	pass	isolation/workflow-network.txt	A's engine and tooling cannot reach B's engine (controls reach A's own); B's namespace and workflow are unknown to A (describe, signal fail); B describes it
+P06-IS-05	isolation	pass	isolation/resources.txt	separate owner tokens, volumes, credentials and ports; migrate/seed refuse managed targets
+P06-IS-06	isolation	pass	isolation/tempo-a-own.json	each sentinel execution is found in its own Tempo and Loki and absent from the peer's; metrics carry only the own namespace and release
+P06-IS-07	build-selection	pass	build-selection/a-version-after.json	after B is rebuilt in its checkout (new global latest build) and updated, A's recreated application keeps A's release, images, realization and data
+P06-SU-01	suites	pass	suites/smoke-a.log	smoke passes on A and B (no skips)
+P06-SU-02	suites	pass	suites/e2e-a.log	real-browser e2e on A incl. identity-outage and trace scenarios; only the 2 MCP-driven open-execution tests skipped, and the MCP suite ran them (2 passed)
+P06-SU-03	suites	pass	suites/mcp-a.log	real MCP client suite on A (discovery/profile, journey, independent approval, browser opening, negatives, identity outage) with no skip
+P06-SU-04	suites	pass	suites/workflows-a.log	workflow regressions on A (restart, deadline, duplicate, revocation, unknown outcome, real expiry, cross-environment probe to B) with no skip
+P06-SU-05	suites	pass	suites/maestro-a.log	Maestro budget and unknown-outcome regressions on A with no skip
+P06-SU-06	suites	pass	suites/observability-a.log	observability on A: known execution in traces/logs/metrics, collector outage keeps audit/usage, redaction and cardinality hold; no skip
+P06-CD-01	candidate	pass	candidate/r0-candidate.json	candidate inventory: clean main source, 5 components (dispatcher = worker image), OCI digests verified against the bound images; never recreated
+P06-CD-02	candidate	pass	candidate/publication-ready-refused.log	PUBLICATION_READY=1 rejects the local candidate descriptor
+P06-CD-03	candidate	pass	candidate/r0-acceptance.json	staging ran the candidate images, passed acceptance (retained), was disposed; the candidate stays readable
+P06-CD-04	candidate	pass	candidate/promote-tampered-artifact.log	promotion refused without acceptance, for a mismatched source, a tampered and a missing artifact
+P06-CD-05	candidate	pass	candidate/main-version-r1.json	main runs exactly the staged candidate artifacts (no rebuild) at generation 2; its data and storage survive
+P06-CD-06	candidate	pass	candidate/rollback-revoked.log	rollback candidate held, then revoked and refused; failed acceptance and schema downgrade ineligible; main unchanged
+P06-LC-01	lifecycle	pass	lifecycle/c-state-after-resume.json	interrupted create resumed to active from the persisted step (no second create)
+P06-LC-02	lifecycle	pass	lifecycle/c-competing-open.log	a competing checkout cannot adopt or change C's resources
+P06-LC-14	lifecycle	pass	lifecycle/admission-refused.log	admission is finite: with RDV2_MAX_RUNTIMES full runtimes running, another is refused
+P06-LC-03	lifecycle	pass	lifecycle/c-state-after-push.json	push updates C to generation 2; the duplicate is a no-op; a stale generation is rejected
+P06-LC-04	lifecycle	pass	lifecycle/c-version.json	the update runs the new release through the selected entry
+P06-LC-05	lifecycle	pass	lifecycle/c-state-export-failed.json	an export failure blocks teardown before deletion; volumes and containers remain
+P06-LC-06	lifecycle	pass	lifecycle/c-retained-manifest.json	close drains, exports and deletes only C's owned resources; evidence retained with a manifest
+P06-LC-07	lifecycle	pass	lifecycle/c-state-reopened.json	late push refused; reopen creates incarnation 2 with a new owner token
+P06-LC-08	lifecycle	pass	lifecycle/c-state-blocked.json	a partial deletion ends teardown_blocked with recorded residuals; unowned obstacle untouched
+P06-LC-09	lifecycle	pass	lifecycle/c-state-after-partial.json	resume after the obstacle is removed completes the teardown with no residual
+P06-LC-10	lifecycle	pass	lifecycle/c-state-expired.json	short TTL expires through a restarted expiry runner, exactly once
+P06-LC-13	lifecycle	pass	lifecycle/c-state-final.json	branch deletion after teardown adds no effect; tombstones are kept per incarnation
+P06-LC-11	lifecycle	pass	lifecycle/teardown-main.log	teardown refuses main, unowned and local environments
+P06-LC-12	lifecycle	pass	lifecycle/sentinels-diff.txt	no real environment, volume or ledger record changed during the fixture lifecycle
+P06-CD-07	main-protection	pass	main-protection/main-sentinel-after.txt	fixture main keeps release, data and health after preview close/expiry, refused cleanup and staging disposal
+P06-FX-01	disposal	fail	disposal/removed.txt	planned fixture disposal: every fixture environment deleted by its ledger; only rdv2-p06fx-- objects removed, none left, no image removed; clone removed

@@ -1,0 +1,4 @@
+### 2026-12-08T15:00:15-0300 $ fx env ENV=main REASON=p06 refusal drill bash ops/rdv2.sh env-teardown
+rdv2ctl: event rejected: main is main and protected; nothing changed
+### exit=4
+expected exit 4, observed 4

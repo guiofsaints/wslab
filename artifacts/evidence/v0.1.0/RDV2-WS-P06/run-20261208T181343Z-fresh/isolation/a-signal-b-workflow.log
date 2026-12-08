@@ -1,0 +1,6 @@
+### 2026-12-08T15:23:56-0300 $ iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli workflow signal -n rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 -w rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:23c9ec52-7be7-4dfc-8d36-f40ccdf98d46 --name decision --input {}
+ Container rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-cli-run-bd5c1be60ece Creating 
+ Container rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-cli-run-bd5c1be60ece Created 
+Error: failed signalling workflow: workflow not found for ID: rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:23c9ec52-7be7-4dfc-8d36-f40ccdf98d46
+
+### exit=1

@@ -1,0 +1,36 @@
+$ docker buildx prune -f --max-used-space 8GB
+Total:	0B
+exit=0
+$ docker buildx prune -f --filter until=3h
+ID						RECLAIMABLE	SIZE		LAST ACCESSED
+i7t21wwn6rbdjflphoc109796*              	true 		8.192kB   	3 hours ago
+gxvpe0v671r28oqobgux7vq4y*              	true 	1.229MB   	7 hours ago
+hbb35tvh1bylfrlg9h64rsv6m*              	true 	8.192kB   	4 hours ago
+5w7fo80pjggie7lubb64tn36p*              	true 	2.925MB   	5 hours ago
+cildfotw6kxj1tjzy2641l3az*              	true 	8.192kB   	5 hours ago
+hofwlx4gvihz0yoad8llus3mn*              	true 	2.945MB   	4 hours ago
+bwmo85al02mzmm1ow0khmfwwa*              	true 	77.84MB   	4 hours ago
+14yz1a2iygbqyijx3c8wn1fkt*              	true 	8.192kB   	5 hours ago
+najg2n3veoyq6wzhpnfng7u69*              	true 	8.192kB   	5 hours ago
+fmocgewsr1dby15miyljqpoxe*              	true 	2.925MB   	5 hours ago
+yikod7z6v454r9di11c3apbuf*              	true 	8.192kB   	7 hours ago
+wiuzzhjfzgnprc789m49xbpij*              	true 	77.85MB   	3 hours ago
+ai8yj3topmu3u8faqhjzrin0p*              	true 	8.192kB   	5 hours ago
+5bjiizenx7ogolltx6jxg6kf3               	true 	97.54MB   	5 hours ago
+v9zqll7828rh7afaqe5d8oib2*              	true 	8.192kB   	3 hours ago
+w5r9dvy2kudxu3j7mkjs1jmpq*              	true 	8.192kB   	7 hours ago
+onxuum5jd78bcgz3jyi27ruh2               	true 	65.93MB   	6 hours ago
+i4osdzzg1yce8jsh912a4z2he*              	true 	2.961MB   	3 hours ago
+io8vdo6pb9q4c8v0l6r1vivqk*              	true 	77.85MB   	7 hours ago
+70o1jit9yf969eqeflau5sehd*              	true 	8.192kB   	4 hours ago
+Total:	410.1MB
+exit=0
+$ docker buildx prune -f --min-free-space 30GB --reserved-space 8GB
+Total:	0B
+exit=0
+$ docker buildx prune -f --filter until=20m   # 19:54:55Z, during the final fresh run, free 8022M
+Total:	5.939MB
+exit=0 free after 8027M
+$ docker buildx prune -f --filter until=1h   # 20:48:33Z, after the final fresh run and the removal of the superseded tags, free 6151M
+Total:	4.254GB
+exit=0 free after 10209M

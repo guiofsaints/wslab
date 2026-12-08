@@ -1,0 +1,15 @@
+### 2026-12-08T16:52:42-0300 $ env -C /home/user/rdv2-peer make build
+==> building release local-dfdf0cb33af3 (source refs/heads/feat/rdv2-ws-p06-peer-preview clean 7dcdd9829dc6f5eb7c8bc8e3d84a8c432e260eee, 431 inputs)
+RDV2_RELEASE_ID=local-dfdf0cb33af3
+RDV2_SOURCE_REVISION=7dcdd9829dc6f5eb7c8bc8e3d84a8c432e260eee
+RDV2_SOURCE_REF=refs/heads/feat/rdv2-ws-p06-peer-preview
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:dfdf0cb33af3d68198d75b0c2749ca0ff569e25fc6ad4e8097e4195854374114
+RDV2_SOURCE_FILE_COUNT=431
+RDV2_API_IMAGE_ID=sha256:48b3c1a85e1e8e1c50bf964d78ad30d00d7d810971f9542ddcc4ab85cff7d6ad
+RDV2_WEB_IMAGE_ID=sha256:7dab184545c11e7306857732a869e672be5bf076efd01a673b51e83b4f1b95be
+RDV2_ENTRY_IMAGE_ID=sha256:d316951a61193c35f4e331b5a8d79fecf2bb45811d0b04abb5245b536563d9bf
+RDV2_WORKER_IMAGE_ID=sha256:4292009dbfeabb6542b5b4903eaf8d3130e9d70832beede67c1a2abbe9473487
+RDV2_BUILT_AT=2026-12-08T19:54:11Z
+Local image IDs are not registry digests; nothing was published.
+### exit=0

@@ -1,0 +1,1 @@
+api dispatcher entry keycloak otel-collector postgres temporal temporal-postgres web worker

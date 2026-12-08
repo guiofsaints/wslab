@@ -1,0 +1,141 @@
+### 2026-12-08T14:07:55-0300 $ env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/build-selection/events/b-push.json bash /home/user/rdv2-lab/ops/rdv2.sh env-reconcile
+event p06-b-push-run-20261208T165548Z-fresh (push) -> update: accepted update
+update pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: realization
+update pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: materialize
+admission: rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc already running
+==> starting pv-feat-rdv2-ws-p06-peer-preview-787f6682dc (release local-b0dc159e1257)
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Healthy 
+==> verifying/provisioning identity storage for pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
+rdv2: identity storage verified for environment pv-feat-rdv2-ws-p06-peer-preview-787f6682dc (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-migrate-run-7e5d0355b4be Creating 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-migrate-run-7e5d0355b4be Created 
+{"time":"2026-12-08T17:08:08.188245307Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"pv-feat-rdv2-ws-p06-peer-preview-787f6682dc","rdv2.release.id":"local-b0dc159e1257","waited_ms":1}
+{"time":"2026-12-08T17:08:08.229911867Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"pv-feat-rdv2-ws-p06-peer-preview-787f6682dc","rdv2.release.id":"local-b0dc159e1257","applied":[],"version":8,"expected":8,"ownership_initialized":false,"lock_waited_ms":1}
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Running 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Running 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1 Healthy 
+==> starting the workflow engine of pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Healthy 
+rdv2: workflow storage verified for environment pv-feat-rdv2-ws-p06-peer-preview-787f6682dc (schema role temporal_schema, runtime role temporal_runtime)
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-schema-run-cbf770e87334 Creating 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-schema-run-cbf770e87334 Created 
+rdv2: workflow schema of temporal is current
+rdv2: workflow schema of temporal_visibility is current
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Running 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-namespace-run-32d157841356 Creating 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-namespace-run-32d157841356 Created 
+rdv2: workflow namespace rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc verified (retention 72h)
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Running 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Running 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Running 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Running 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1 Recreate 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1 Recreated 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1 Starting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1 Started 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Waiting 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1 Healthy 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1 Healthy 
+==> https://localhost:8443 stays selected for pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4; select this one with make access ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
+NAME                                                                   IMAGE                                                                                               COMMAND                  SERVICE             CREATED          STATUS                    PORTS
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1                 rdv2-api:local-b0dc159e1257                                                                         "/usr/local/bin/api"     api                 42 seconds ago   Up 37 seconds (healthy)   8080/tcp
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1          rdv2-worker:local-b0dc159e1257                                                                      "/usr/local/bin/disp…"   dispatcher          6 seconds ago    Up 5 seconds (healthy)    
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1               rdv2-entry:local-b0dc159e1257                                                                       "/docker-entrypoint.…"   entry               41 seconds ago   Up 32 seconds (healthy)   8080/tcp, 8443/tcp
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3    "/bin/bash -c 'expor…"   keycloak            42 seconds ago   Up 39 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1      grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1    "/otel-lgtm/entrypoi…"   otel-collector      49 seconds ago   Up 43 seconds (healthy)   3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:3302->3000/tcp, 127.0.0.1:24226->24224/tcp
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5    "docker-entrypoint.s…"   postgres            52 seconds ago   Up 51 seconds (healthy)   5432/tcp
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670    "sh -c 'export POSTG…"   temporal            14 seconds ago   Up 12 seconds (healthy)   
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06   "docker-entrypoint.s…"   temporal-postgres   18 seconds ago   Up 17 seconds (healthy)   5432/tcp
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1                 rdv2-web:local-b0dc159e1257                                                                         "docker-entrypoint.s…"   web                 42 seconds ago   Up 37 seconds (healthy)   3000/tcp
+rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1              rdv2-worker:local-b0dc159e1257                                                                      "/usr/local/bin/work…"   worker              6 seconds ago    Up 5 seconds (healthy)    
+environment: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc kind preview target local (lifecycle-managed, realization i2-g2)
+bound release: local-b0dc159e1257 from refs/heads/feat/rdv2-ws-p06-peer-preview at 32e20627f906b73fc30d9e7eadd0511d29084c9a (clean)
+host ports: RDV2_FLUENT_PORT=24226 RDV2_GRAFANA_PORT=3302 ; grafana http://127.0.0.1:3302
+public entry: not selected (https://localhost:8443 -> pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4); the runtime is private
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-run-fe1191ad035b Creating 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-run-fe1191ad035b Created 
+{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":0,"findings":{},"actions":[]}}
+update pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: inventory
+update pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: active at i2-g2 (release local-b0dc159e1257)
+decision: update (accepted update)
+### exit=0

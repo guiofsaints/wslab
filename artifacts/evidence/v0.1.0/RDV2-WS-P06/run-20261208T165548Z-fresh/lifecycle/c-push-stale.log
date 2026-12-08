@@ -1,0 +1,6 @@
+### 2026-12-08T14:55:01-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/lifecycle/events/c-push-stale.json bash ops/rdv2.sh env-reconcile
+event fx-c-push-stale (push) -> reject: stale update: expected generation 1, current 2
+decision: reject (stale update: expected generation 1, current 2)
+rdv2ctl: event rejected: stale update: expected generation 1, current 2
+### exit=4
+expected exit 4, observed 4

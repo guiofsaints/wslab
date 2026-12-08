@@ -1,0 +1,54 @@
+### 2026-12-08T17:31:04-0300 $ fx env ENV=stg-11605ec099df bash ops/rdv2.sh smoke
+==> access: https://localhost:8443 -> stg-11605ec099df (staging, target local, release local-3fa4bf960773, source 11605ec099dfe69c6beaaae8e58ae3bdd9ce2a43)
+=== RUN   TestTLSIsVerifiedAgainstProjectCA
+    smoke_test.go:109: protocol=HTTP/2.0 tls=304 leaf-issuer="mkcert root@vm" notAfter=2029-03-08T20:25:29Z
+--- PASS: TestTLSIsVerifiedAgainstProjectCA (0.01s)
+=== RUN   TestOperationalEndpoints
+--- PASS: TestOperationalEndpoints (0.01s)
+=== RUN   TestVersionMatchesBuildAndEnvironmentRecord
+    smoke_test.go:164: version: {"component":"api","configVersion":"p06-i1-g1","contractVersion":"0.4.0","environmentId":"stg-11605ec099df","environmentKind":"staging","imageId":"sha256:803f4fd2d7f9f9af4369447ea974ac86ecffc3c02d38358a2c07e9f3ce4396ae","releaseId":"local-3fa4bf960773","runtimeTarget":"local","schemaVersion":8,"sourceContentDigest":"sha256:3fa4bf96077395cd7d4cd5bad75b913aa9faa6554c71253db329320c80b2dc94","sourceRevision":"11605ec099dfe69c6beaaae8e58ae3bdd9ce2a43","sourceState":"clean"}
+--- PASS: TestVersionMatchesBuildAndEnvironmentRecord (0.00s)
+=== RUN   TestMethodsOutsideContractAreRejected
+--- PASS: TestMethodsOutsideContractAreRejected (0.01s)
+=== RUN   TestReservedAndUnknownAPIRoutes
+--- PASS: TestReservedAndUnknownAPIRoutes (0.01s)
+=== RUN   TestMCPEndpointAndDiscovery
+    smoke_test.go:267: mcp: challenge ok, PRM resource=https://localhost:8443/mcp issuer=https://localhost:8443/auth/realms/rdv2-stg-11605ec099df, AS alias issuer matches
+--- PASS: TestMCPEndpointAndDiscovery (0.05s)
+=== RUN   TestWebRoutes
+    smoke_test.go:287: asset /_next/static/chunks/3j29avevlr67g.css cache-control="public, max-age=31536000, immutable"
+--- PASS: TestWebRoutes (0.14s)
+=== RUN   TestBuildRecordsItsSourceRef
+    smoke_test.go:330: build local-3fa4bf960773: refs/heads/main at 11605ec099dfe69c6beaaae8e58ae3bdd9ce2a43 (clean)
+--- PASS: TestBuildRecordsItsSourceRef (0.19s)
+=== RUN   TestOnlyLoopbackEntryIsPublished
+    smoke_test.go:362: worker: 
+    smoke_test.go:362: dispatcher: 
+    smoke_test.go:362: temporal: 
+    smoke_test.go:362: temporal-postgres: 5432/tcp
+    smoke_test.go:362: entry: 8080/tcp, 8443/tcp
+    smoke_test.go:362: api: 8080/tcp
+    smoke_test.go:362: web: 3000/tcp
+    smoke_test.go:362: keycloak: 8080/tcp, 8443/tcp, 9000/tcp
+    smoke_test.go:362: otel-collector: 3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:3303->3000/tcp, 127.0.0.1:24227->24224/tcp
+    smoke_test.go:362: postgres: 5432/tcp
+--- PASS: TestOnlyLoopbackEntryIsPublished (0.08s)
+=== RUN   TestOnlyAccessSelectorPublishesEntry
+    smoke_test.go:376: rdv2-access stg-11605ec099df 8080/tcp, 127.0.0.1:8443->8443/tcp
+--- PASS: TestOnlyAccessSelectorPublishesEntry (0.05s)
+=== RUN   TestTracePropagationThroughEntry
+    smoke_test.go:403: api span "GET /version" parent=511445f5271f1fc1 instance=3f886f519ac0115771b8e740097ef315
+    smoke_test.go:405: web span "load route module" parent=b5432f695ce82dfa instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "resolve page components" parent=150a703514fc5c74 instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "prepare route module" parent=150a703514fc5c74 instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "resolve segment modules" parent=39cef1e6fd1a5efb instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "resolve segment modules" parent=39cef1e6fd1a5efb instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "build component tree" parent=73d98805b9551e3b instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "render route (app) /" parent=150a703514fc5c74 instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "NextNodeServer.clientComponentLoading" parent=150a703514fc5c74 instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "start response" parent=73d98805b9551e3b instance=217842c9-4633-4698-9fd2-8d319fba52a0
+    smoke_test.go:405: web span "GET /" parent=511445f5271f1fc1 instance=217842c9-4633-4698-9fd2-8d319fba52a0
+--- PASS: TestTracePropagationThroughEntry (1.03s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/smoke	1.580s
+### exit=0

@@ -46,7 +46,7 @@ Proposed deployment configuration (`rdv2.deployment/v1alpha1`, `config/deploymen
 
 ## Amendment A4 — RDV2-WS-P06 (2026-12-08): offline rendering, local candidate and promotion eligibility
 
-**Status:** implemented locally on the P06 branch; **not verified** (final acceptance runs pending). It corrects the A2 line "**Not implemented:** … rendering" for the offline part only; CI publication, registry digests, Argo CD and controller behavior remain P07/P08.
+**Status:** implemented locally on the P06 branch; the final runs on `064735e` passed with a fixture main (CD-01..07), so the genuine main candidate waits for the authorized integration. It corrects the A2 line "**Not implemented:** … rendering" for the offline part only; CI publication, registry digests, Argo CD and controller behavior remain P07/P08.
 
 - **Rendering.** `make render-deployment [OUT=dir]` and `make check-deployment` (`ops/rdv2deploy`) render preview/staging/main Kubernetes objects from `config/deployment/proposed/` plus strict render inputs and validate the rendered objects offline against pinned Kubernetes v1.35.0 and KEDA v2.21.1 schemas and the policy checks; see [deployment rendering](../../platform/deployment-rendering.md). The committed inputs are non-deployable templates (fixture digests, pending cloud values). Rendering is not server admission, a dry run or a rollout.
 - **Packaging.** Four images: api, web, entry and worker; the dispatcher runs the worker image with the entrypoint `/usr/local/bin/dispatcher` and the migration Job the api image, so there is no fifth image. `releases/examples/candidate-template.yaml` and the proposed deployment records list worker and dispatcher as implemented.

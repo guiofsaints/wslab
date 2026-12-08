@@ -1,0 +1,25 @@
+### 2026-12-08T16:13:47-0300 $ fx env RDV2_LIFECYCLE_TEST=1 RDV2_LIFECYCLE_FAIL_EXPORT=pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-close.json bash ops/rdv2.sh env-reconcile
+event fx-c-close (close) -> teardown: close converges on owned ephemeral teardown
+teardown pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: fence
+fence: access selector rdv2-access removed (it targeted pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3)
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Stopping 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 Stopped 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Stopping 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Stopping 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 Stopped 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 Stopped 
+teardown pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: drain
+teardown pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: drain disposition: outbox open=0; non-terminal executions left waiting at teardown: none
+teardown pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: stop-writers
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Stopping 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Stopping 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Stopping 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 Stopped 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 Stopped 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Stopping 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 Stopped 
+ Container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 Stopped 
+teardown pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: export
+decision: teardown (close converges on owned ephemeral teardown)
+rdv2ctl: export: injected export acquisition failure (test)
+### exit=1

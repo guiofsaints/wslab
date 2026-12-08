@@ -1,0 +1,12 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "fx-r0-dispose",
+  "type": "dispose",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/main",
+  "occurredAt": "2026-12-08T20:26:45Z",
+  "revision": "75e01327cf5e34df361177de72f115520475b09f",
+  "release": "local-ac14e6f20ac8",
+  "expectedGeneration": 1,
+  "incarnation": 1
+}

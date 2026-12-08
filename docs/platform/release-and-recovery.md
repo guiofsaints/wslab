@@ -75,7 +75,7 @@ This is logical backup/restore evidence. It is not HA, point-in-time recovery, a
 
 ### Local backup and restore check (RDV2-WS-P06)
 
-Implemented locally, not yet verified (final acceptance runs pending); decision record [ADR-0010 A3](../architecture/adr/0010-data-and-recovery.md#amendment-a3--rdv2-ws-p06-2026-12-08-coordinated-local-backup-and-isolated-restore-check). There is no Argo or KEDA locally; their holds are not applicable here and remain pending remotely.
+Implemented locally and passed in the final fresh and retained runs on `064735e` (RC-01..07); decision record [ADR-0010 A3](../architecture/adr/0010-data-and-recovery.md#amendment-a3--rdv2-ws-p06-2026-12-08-coordinated-local-backup-and-isolated-restore-check). There is no Argo or KEDA locally; their holds are not applicable here and remain pending remotely.
 
 ```bash
 make backup ENV=<id>                                                  # coordinated backup of the running environment

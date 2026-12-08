@@ -1,0 +1,12 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "p06-b-push-run-20261208T165548Z-fresh",
+  "type": "push",
+  "repositoryKey": "github:1485075807",
+  "ref": "refs/heads/feat/rdv2-ws-p06-peer-preview",
+  "occurredAt": "2026-12-08T17:07:55Z",
+  "revision": "32e20627f906b73fc30d9e7eadd0511d29084c9a",
+  "release": "local-b0dc159e1257",
+  "expectedGeneration": 1,
+  "incarnation": 2
+}

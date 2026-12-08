@@ -1,4 +1,4 @@
-# RDV2-WS-P06 capability-extension drill (P06-A23)
+# RDV2-WS-P06 capability-extension drill (P06-A25)
 
 - Date: 2026-12-08. Clone `/tmp/rdv2-onboarding` (see `../onboarding/`), local branch
   `feat/rdv2-ws-p06-extension-drill` (not pushed), commit

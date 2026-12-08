@@ -1,0 +1,16 @@
+# 2026-12-08T19:10:11Z project rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1 7eaa27abe006eb53 running
+container rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1 7eaa27abe006eb53 running
+network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default 7eaa27abe006eb53
+network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow 7eaa27abe006eb53
+network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow-db 7eaa27abe006eb53
+volume rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_pgdata
+volume rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_temporaldata

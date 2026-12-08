@@ -1,0 +1,140 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "kind": "preview",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "workspace": "522d6e4ded6da9eadd71402f141cc3b1",
+  "composeProject": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "incarnation": 1,
+  "ownerToken": "7caab6aa90d01036",
+  "generation": 2,
+  "phase": "active",
+  "revision": "df39c9daed33b791c65846924d009d5ed8abe924",
+  "release": "local-86cf2a1ea4d7",
+  "realization": "i1-g2",
+  "ttl": "168h0m0s",
+  "grace": "24h0m0s",
+  "lastUpdate": "2026-12-08T17:53:59.425308659Z",
+  "expiresAt": "2026-12-15T17:53:59.425308659Z",
+  "resources": [
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow-db",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+      "created": "7caab6aa90d01036"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_pgdata",
+      "created": "2026-12-08T17:50:33Z"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_temporaldata",
+      "created": "2026-12-08T17:51:05Z"
+    }
+  ],
+  "history": [
+    {
+      "eventId": "fx-c-open",
+      "type": "open",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T17:50:30.521235633Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "update",
+      "reason": "accepted update",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T17:53:59.425308659Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "none",
+      "reason": "duplicate event fx-c-push: already accepted, no effect",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T17:55:01.585708552Z"
+    },
+    {
+      "eventId": "fx-c-push-stale",
+      "type": "push",
+      "action": "reject",
+      "reason": "stale update: expected generation 1, current 2",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T17:55:01.90633004Z"
+    }
+  ]
+}

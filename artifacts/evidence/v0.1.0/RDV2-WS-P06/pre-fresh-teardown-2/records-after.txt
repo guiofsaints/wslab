@@ -1,0 +1,4 @@
+{"id":"pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4","phase":"deleted","incarnation":2,"generation":1,"removed":16}
+residual: 0 containers, 0 volumes, 0 networks; private dir absent
+{"id":"pv-feat-rdv2-ws-p06-peer-preview-787f6682dc","phase":"deleted","incarnation":2,"generation":2,"removed":16}
+residual: 0 containers, 0 volumes, 0 networks; private dir absent

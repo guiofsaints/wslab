@@ -1,0 +1,8 @@
+pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 owner e55b2486675b0e20 workspace bc335a8aff78bd22ff52dc33ad9f97cb
+pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 volumes rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_pgdata rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_temporaldata
+pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 secrets 53478d73eee7278b
+pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 ports {"fluent":24225,"grafana":3301}
+pv-feat-rdv2-ws-p06-peer-preview-787f6682dc owner 9fbccfe8d21ed2e8 workspace bc335a8aff78bd22ff52dc33ad9f97cb
+pv-feat-rdv2-ws-p06-peer-preview-787f6682dc volumes rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_pgdata rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_temporaldata
+pv-feat-rdv2-ws-p06-peer-preview-787f6682dc secrets 42cdf9e53903ca91
+pv-feat-rdv2-ws-p06-peer-preview-787f6682dc ports {"fluent":24226,"grafana":3302}

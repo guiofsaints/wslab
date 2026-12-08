@@ -1,0 +1,3 @@
+### 2026-12-08T15:22:24-0300 $ docker network create --label dev.rdv2.p06.decoy=1 rdv2-restore-rst-p06-decoy-20261208t181343z-fresh
+0a4c9a5980076b1774673c028eb772e4c0e76c0decc5fc9adb5f1c87af57d7fb
+### exit=0

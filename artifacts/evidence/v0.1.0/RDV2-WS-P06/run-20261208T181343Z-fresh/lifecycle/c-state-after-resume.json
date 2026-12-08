@@ -1,0 +1,113 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "kind": "preview",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "workspace": "6b91ed88aaaeb9119dc236ed936958f9",
+  "composeProject": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "incarnation": 1,
+  "ownerToken": "7eaa27abe006eb53",
+  "generation": 1,
+  "phase": "active",
+  "revision": "74516cfe7e953bbbe372fc03a0089764a82b90f7",
+  "release": "local-fc100f12b787",
+  "realization": "i1-g1",
+  "ttl": "168h0m0s",
+  "grace": "24h0m0s",
+  "lastUpdate": "2026-12-08T19:08:16.329675083Z",
+  "expiresAt": "2026-12-15T19:08:16.329675083Z",
+  "resources": [
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow-db",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_pgdata",
+      "created": "2026-12-08T19:08:19Z"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_temporaldata",
+      "created": "2026-12-08T19:09:01Z"
+    }
+  ],
+  "history": [
+    {
+      "eventId": "fx-c-open",
+      "type": "open",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T19:08:16.329675083Z"
+    }
+  ]
+}

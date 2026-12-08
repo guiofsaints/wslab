@@ -1,0 +1,26 @@
+### 2026-12-08T14:47:28-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/candidate/events/r1-dispose.json bash ops/rdv2.sh env-reconcile
+event fx-r1-dispose (dispose) -> teardown: dispose converges on owned ephemeral teardown
+teardown stg-964f0ce25c98: fence
+fence: access selector rdv2-access removed (it targeted stg-964f0ce25c98)
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Stopping 
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Stopped 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Stopping 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Stopping 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Stopped 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Stopped 
+teardown stg-964f0ce25c98: drain
+teardown stg-964f0ce25c98: drain disposition: outbox open=0; non-terminal executions left waiting at teardown: none
+teardown stg-964f0ce25c98: stop-writers
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Stopping 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Stopping 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Stopping 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Stopped 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Stopped 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Stopping 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Stopped 
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Stopped 
+teardown stg-964f0ce25c98: export
+==> exported retained evidence of stg-964f0ce25c98 to artifacts/private/lifecycle/retained/stg-964f0ce25c98/i1.partial
+teardown stg-964f0ce25c98: deleted incarnation 1 (16 resources), evidence retained in artifacts/private/lifecycle/retained/stg-964f0ce25c98/i1
+decision: teardown (dispose converges on owned ephemeral teardown)
+### exit=0

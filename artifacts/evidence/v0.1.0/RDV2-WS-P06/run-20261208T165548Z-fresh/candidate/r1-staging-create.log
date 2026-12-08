@@ -1,0 +1,214 @@
+### 2026-12-08T14:45:52-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/candidate/events/r1-candidate.json bash ops/rdv2.sh env-reconcile
+admission: rdv2-p06fx--stg-964f0ce25c98 admitted (4/4 running, 10583 MiB available)
+event fx-r1-candidate (candidate) -> create: first accepted event
+create stg-964f0ce25c98: realization
+create stg-964f0ce25c98: materialize
+==> generated local secret postgres_superuser_password for stg-964f0ce25c98 (not printed)
+==> generated local secret migrator_password for stg-964f0ce25c98 (not printed)
+==> generated local secret app_runtime_password for stg-964f0ce25c98 (not printed)
+==> generated local secret keycloak_db_password for stg-964f0ce25c98 (not printed)
+==> generated local secret keycloak_bootstrap_secret for stg-964f0ce25c98 (not printed)
+==> generated local secret temporal_superuser_password for stg-964f0ce25c98 (not printed)
+==> generated local secret temporal_schema_password for stg-964f0ce25c98 (not printed)
+==> generated local secret temporal_runtime_password for stg-964f0ce25c98 (not printed)
+==> generated local secret grafana_admin_password for stg-964f0ce25c98 (not printed)
+==> generated fixture password for tenant-a-operator in stg-964f0ce25c98 (not printed)
+==> generated fixture password for tenant-a-viewer in stg-964f0ce25c98 (not printed)
+==> generated fixture password for tenant-b-operator in stg-964f0ce25c98 (not printed)
+==> generated fixture password for multi-tenant-operator in stg-964f0ce25c98 (not printed)
+==> generated fixture password for foreign-operator in stg-964f0ce25c98 (not printed)
+==> materialized instance record /tmp/rdv2-p06-fixture/run-20261208T165548Z-fresh/artifacts/private/environments/stg-964f0ce25c98/instance.env
+admission: rdv2-p06fx--stg-964f0ce25c98 admitted (4/4 running, 10617 MiB available)
+==> starting stg-964f0ce25c98 (release local-382b2caeade9)
+ Volume rdv2-p06fx--stg-964f0ce25c98_pgdata Creating 
+ Network rdv2-p06fx--stg-964f0ce25c98_default Creating 
+ Volume rdv2-p06fx--stg-964f0ce25c98_pgdata Created 
+ Network rdv2-p06fx--stg-964f0ce25c98_default Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Healthy 
+==> verifying/provisioning identity storage for stg-964f0ce25c98
+rdv2: created identity role
+rdv2: created identity database
+rdv2: identity storage verified for environment stg-964f0ce25c98 (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-migrate-run-158307ada9ed Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-migrate-run-158307ada9ed Created 
+{"time":"2026-12-08T17:46:00.903212859Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"stg-964f0ce25c98","rdv2.release.id":"local-382b2caeade9","waited_ms":1}
+{"time":"2026-12-08T17:46:01.262359063Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"stg-964f0ce25c98","rdv2.release.id":"local-382b2caeade9","applied":[1,2,3,4,5,6,7,8],"version":8,"expected":8,"ownership_initialized":true,"lock_waited_ms":1}
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Running 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Running 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-api-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-web-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-entry-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-keycloak-1 Healthy 
+==> starting the workflow engine of stg-964f0ce25c98
+ Volume rdv2-p06fx--stg-964f0ce25c98_temporaldata Creating 
+ Network rdv2-p06fx--stg-964f0ce25c98_workflow-db Creating 
+ Volume rdv2-p06fx--stg-964f0ce25c98_temporaldata Created 
+ Network rdv2-p06fx--stg-964f0ce25c98_workflow-db Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Healthy 
+rdv2: created workflow schema role
+rdv2: created workflow runtime role
+rdv2: created workflow persistence database
+rdv2: created workflow visibility database
+rdv2: workflow storage verified for environment stg-964f0ce25c98 (schema role temporal_schema, runtime role temporal_runtime)
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-schema-run-244ab8595e89 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-schema-run-244ab8595e89 Created 
+rdv2: workflow schema of temporal set up from empty
+rdv2: workflow schema of temporal is current
+rdv2: workflow schema of temporal_visibility set up from empty
+rdv2: workflow schema of temporal_visibility is current
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Running 
+ Network rdv2-p06fx--stg-964f0ce25c98_workflow Creating 
+ Network rdv2-p06fx--stg-964f0ce25c98_workflow Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-namespace-run-36cdd11781a5 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-namespace-run-36cdd11781a5 Created 
+Namespace rdv2-stg-964f0ce25c98 successfully registered.
+rdv2: created workflow namespace rdv2-stg-964f0ce25c98
+rdv2: workflow namespace rdv2-stg-964f0ce25c98 verified (retention 72h)
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Running 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Running 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Running 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Running 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Created 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Starting 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Started 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Waiting 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-postgres-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-temporal-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-otel-collector-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-1 Healthy 
+ Container rdv2-p06fx--stg-964f0ce25c98-dispatcher-1 Healthy 
+==> https://localhost:8443 stays selected for main; select this one with make access ENV=stg-964f0ce25c98
+NAME                                               IMAGE                                                                                               COMMAND                  SERVICE             CREATED          STATUS                    PORTS
+rdv2-p06fx--stg-964f0ce25c98-api-1                 rdv2-api:local-382b2caeade9                                                                         "/usr/local/bin/api"     api                 45 seconds ago   Up 36 seconds (healthy)   8080/tcp
+rdv2-p06fx--stg-964f0ce25c98-dispatcher-1          rdv2-worker:local-382b2caeade9                                                                      "/usr/local/bin/disp…"   dispatcher          5 seconds ago    Up 5 seconds (healthy)    
+rdv2-p06fx--stg-964f0ce25c98-entry-1               rdv2-entry:local-382b2caeade9                                                                       "/docker-entrypoint.…"   entry               45 seconds ago   Up 30 seconds (healthy)   8080/tcp, 8443/tcp
+rdv2-p06fx--stg-964f0ce25c98-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3    "/bin/bash -c 'expor…"   keycloak            45 seconds ago   Up 45 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-p06fx--stg-964f0ce25c98-otel-collector-1      grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1    "/otel-lgtm/entrypoi…"   otel-collector      46 seconds ago   Up 46 seconds (healthy)   3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:3303->3000/tcp, 127.0.0.1:24227->24224/tcp
+rdv2-p06fx--stg-964f0ce25c98-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5    "docker-entrypoint.s…"   postgres            50 seconds ago   Up 50 seconds (healthy)   5432/tcp
+rdv2-p06fx--stg-964f0ce25c98-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670    "sh -c 'export POSTG…"   temporal            12 seconds ago   Up 12 seconds (healthy)   
+rdv2-p06fx--stg-964f0ce25c98-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06   "docker-entrypoint.s…"   temporal-postgres   18 seconds ago   Up 18 seconds (healthy)   5432/tcp
+rdv2-p06fx--stg-964f0ce25c98-web-1                 rdv2-web:local-382b2caeade9                                                                         "docker-entrypoint.s…"   web                 45 seconds ago   Up 36 seconds (healthy)   3000/tcp
+rdv2-p06fx--stg-964f0ce25c98-worker-1              rdv2-worker:local-382b2caeade9                                                                      "/usr/local/bin/work…"   worker              5 seconds ago    Up 5 seconds (healthy)    
+environment: stg-964f0ce25c98 kind staging target local (lifecycle-managed, realization i1-g1)
+bound release: local-382b2caeade9 from refs/heads/main at 964f0ce25c98c35331ab64e99eff924a9c7958a5 (clean)
+host ports: RDV2_FLUENT_PORT=24227 RDV2_GRAFANA_PORT=3303 ; grafana http://127.0.0.1:3303
+public entry: not selected (https://localhost:8443 -> main rdv2-p06fx--main); the runtime is private
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-run-d1f41e94aa29 Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-worker-run-d1f41e94aa29 Created 
+{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":0,"findings":{},"actions":[]}}
+ Container rdv2-p06fx--stg-964f0ce25c98-tester-run-45ad74df764a Creating 
+ Container rdv2-p06fx--stg-964f0ce25c98-tester-run-45ad74df764a Created 
+keycloak: created realm rdv2-stg-964f0ce25c98
+keycloak: created client rdv2-web-stg-964f0ce25c98 in rdv2-stg-964f0ce25c98
+keycloak: disabled self-service client account-console in rdv2-stg-964f0ce25c98
+keycloak: disabled self-service client account in rdv2-stg-964f0ce25c98
+keycloak: created client scope contacts:read in rdv2-stg-964f0ce25c98
+keycloak: created client scope contacts:read-sensitive in rdv2-stg-964f0ce25c98
+keycloak: created client scope followups:request in rdv2-stg-964f0ce25c98
+keycloak: created client scope executions:read in rdv2-stg-964f0ce25c98
+keycloak: created MCP client rdv2-mcp-cli-stg-964f0ce25c98 in rdv2-stg-964f0ce25c98
+keycloak: MCP client rdv2-mcp-cli-stg-964f0ce25c98 in rdv2-stg-964f0ce25c98 verified: public=true pkce=S256 redirect=http://127.0.0.1:8765/oauth/callback standardFlow=true implicit=false password=false serviceAccount=false device=false ciba=false audience=https://localhost:8443/mcp optionalScopes=[contacts:read contacts:read-sensitive followups:request executions:read] offlineAccess=false
+keycloak: created user tenant-a-operator in rdv2-stg-964f0ce25c98
+keycloak: created user tenant-a-viewer in rdv2-stg-964f0ce25c98
+keycloak: created user tenant-b-operator in rdv2-stg-964f0ce25c98
+keycloak: created user multi-tenant-operator in rdv2-stg-964f0ce25c98
+keycloak: realm rdv2-stg-964f0ce25c98, client rdv2-web-stg-964f0ce25c98 (audience rdv2-api-stg-964f0ce25c98), 4 users ready
+keycloak: created realm rdv2-local-foreign
+keycloak: created client rdv2-web-local-foreign in rdv2-local-foreign
+keycloak: disabled self-service client account-console in rdv2-local-foreign
+keycloak: disabled self-service client account in rdv2-local-foreign
+keycloak: created client scope contacts:read in rdv2-local-foreign
+keycloak: created client scope contacts:read-sensitive in rdv2-local-foreign
+keycloak: created client scope followups:request in rdv2-local-foreign
+keycloak: created client scope executions:read in rdv2-local-foreign
+keycloak: created MCP client rdv2-mcp-cli-local-foreign in rdv2-local-foreign
+keycloak: MCP client rdv2-mcp-cli-local-foreign in rdv2-local-foreign verified: public=true pkce=S256 redirect=http://127.0.0.1:8765/oauth/callback standardFlow=true implicit=false password=false serviceAccount=false device=false ciba=false audience=https://localhost:8443/mcp optionalScopes=[contacts:read contacts:read-sensitive followups:request executions:read] offlineAccess=false
+keycloak: created user foreign-operator in rdv2-local-foreign
+keycloak: foreign identity-only realm rdv2-local-foreign, client rdv2-web-local-foreign (audience rdv2-api-local-foreign) ready
+database: grant set p04-journey applied to 0a000000-0000-4000-8000-00000000000a/tenant-a-operator: [followups:request executions:read followups:approve]
+database: grant set p04-journey applied to 0b000000-0000-4000-8000-00000000000b/tenant-b-operator: [followups:request executions:read followups:approve]
+database: grant set p04-journey applied to 0a000000-0000-4000-8000-00000000000a/tenant-a-viewer: [executions:read]
+database: grant set p04-journey applied to 0a000000-0000-4000-8000-00000000000a/multi-tenant-operator: [executions:read]
+database: grant set p04-journey applied to 0b000000-0000-4000-8000-00000000000b/multi-tenant-operator: [followups:request executions:read followups:approve]
+database: grant set p05-usage applied to 0a000000-0000-4000-8000-00000000000a/tenant-a-operator: [usage:read]
+database: grant set p05-usage applied to 0b000000-0000-4000-8000-00000000000b/tenant-b-operator: [usage:read]
+database: 17 rows created, 0 existing rows verified
+create stg-964f0ce25c98: inventory
+create stg-964f0ce25c98: active at i1-g1 (release local-382b2caeade9)
+decision: create (first accepted event)
+### exit=0

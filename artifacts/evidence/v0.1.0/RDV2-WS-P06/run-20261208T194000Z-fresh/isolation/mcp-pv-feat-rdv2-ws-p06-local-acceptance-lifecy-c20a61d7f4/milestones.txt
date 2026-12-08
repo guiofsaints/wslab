@@ -1,0 +1,15 @@
+2026-12-08T19:51:11Z TestRealClientFollowupJourney: P04 tools/list with followups scopes: [contacts_get executions_get followups_request]; published schemas equal contracts/mcp; no approval tool
+2026-12-08T19:51:12Z TestRealClientFollowupJourney: P04 MCP followups_request accepted (state=requested) and exact replay returned the same execution; one start command
+2026-12-08T19:51:13Z TestRealClientFollowupJourney: P04 awaiting_approval with proposal revision 1 (hash and expiry identical over HTTP and MCP); MCP allowedActions=[]
+2026-12-08T19:51:16Z TestRealClientFollowupJourney: P04 MCP request + human API decision -> succeeded with exactly one follow-up bound to revision 1; MCP token decision -> 401
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: operator read+sensitive: MCP structuredContent == HTTP ContactView for 2 contacts (email present in both)
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: operator token limited to contacts:read -> keys=[contactId displayName] (email absent)
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: viewer with sensitive scope in token: assigned contact keys=[contactId displayName] == HTTP; email absent (membership)
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment absent:                MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment foreign tenant:        MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment unassigned (viewer):   MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment unauthorized selector: MCP isError contact_not_found | HTTP 404 contact_not_found
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment: the 4 MCP tool results are byte-identical
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: multi-tenant: no selector -> tools [] + tenant_selection_required (== HTTP); selector A -> keys=[contactId displayName]; selector B -> keys=[contactId displayName email] (== HTTP)
+2026-12-08T19:51:26Z TestPolicyParityAndConcealment: unauthorized selector -> tools []
+2026-12-08T19:51:26Z TestConcurrentPrincipals: 80 concurrent calls (operator/viewer/multi A/multi B): projections never crossed principals

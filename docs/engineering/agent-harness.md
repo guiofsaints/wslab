@@ -52,7 +52,7 @@ Implementation: `Makefile` → `ops/rdv2.sh` (native Go, pnpm, Docker Compose, m
 
 ### Local acceptance harness (RDV2-WS-P06)
 
-`make test-local-acceptance [MODE=fresh|retained]` runs `ops/evidence/p06-evidence.sh`; status: implemented, final fresh and retained runs pending. Scenarios live in `ops/evidence/p06/*.sh` and the required checks in `ops/evidence/p06/manifest.txt` (`<check-id> <scenario> <gate>`). Every check writes `pass`/`fail` and a non-empty evidence file to `checks.tsv`; a manifest check that is absent (skipped), failed or has empty evidence fails the run. `--scenario <name>` (repeatable) runs a subset and labels the run partial; `--self-test` exercises the accounting.
+`make test-local-acceptance [MODE=fresh|retained]` runs `ops/evidence/p06-evidence.sh`; status: the final fresh (`run-20261208T194000Z-fresh`) and retained (`run-20261208T204842Z-retained`) runs passed on `064735e`. Scenarios live in `ops/evidence/p06/*.sh` and the required checks in `ops/evidence/p06/manifest.txt` (`<check-id> <scenario> <gate>`). Every check writes `pass`/`fail` and a non-empty evidence file to `checks.tsv`; a manifest check that is absent (skipped), failed or has empty evidence fails the run. `--scenario <name>` (repeatable) runs a subset and labels the run partial; `--self-test` exercises the accounting.
 
 | Mode | Scenarios | Peers |
 | --- | --- | --- |

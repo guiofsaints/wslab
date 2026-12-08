@@ -1,0 +1,151 @@
+### 2026-12-08T17:48:47-0300 $ env ENV=local-p05-verify make up
+==> bound local-p05-verify to release local-5eddcefb7d89
+admission: rdv2-local-p05-verify admitted (3/4 running, 12226 MiB available)
+==> starting local-p05-verify (release local-5eddcefb7d89)
+ Container rdv2-local-p05-verify-postgres-1 Stopping 
+ Container rdv2-local-p05-verify-postgres-1 Stopped 
+ Network rdv2-local-p05-verify_default Removing 
+ Network rdv2-local-p05-verify_default Removed 
+ Network rdv2-local-p05-verify_default Creating 
+ Network rdv2-local-p05-verify_default Created 
+ Container rdv2-local-p05-verify-postgres-1 Recreate 
+ Container rdv2-local-p05-verify-postgres-1 Recreated 
+ Container rdv2-local-p05-verify-postgres-1 Starting 
+ Container rdv2-local-p05-verify-postgres-1 Started 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+==> verifying/provisioning identity storage for local-p05-verify
+rdv2: identity storage verified for environment local-p05-verify (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-local-p05-verify-otel-collector-1 Creating 
+ Container rdv2-local-p05-verify-otel-collector-1 Created 
+ Container rdv2-local-p05-verify-otel-collector-1 Starting 
+ Container rdv2-local-p05-verify-otel-collector-1 Started 
+ Container rdv2-local-p05-verify-migrate-run-fff44d111388 Creating 
+ Container rdv2-local-p05-verify-migrate-run-fff44d111388 Created 
+{"time":"2026-12-08T20:48:54.127323523Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"local-p05-verify","rdv2.release.id":"local-5eddcefb7d89","waited_ms":2}
+{"time":"2026-12-08T20:48:54.165741065Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"local-p05-verify","rdv2.release.id":"local-5eddcefb7d89","applied":[],"version":8,"expected":8,"ownership_initialized":false,"lock_waited_ms":2}
+ Container rdv2-local-p05-verify-otel-collector-1 Running 
+ Container rdv2-local-p05-verify-postgres-1 Running 
+ Container rdv2-local-p05-verify-api-1 Creating 
+ Container rdv2-local-p05-verify-keycloak-1 Creating 
+ Container rdv2-local-p05-verify-web-1 Creating 
+ Container rdv2-local-p05-verify-web-1 Created 
+ Container rdv2-local-p05-verify-keycloak-1 Created 
+ Container rdv2-local-p05-verify-api-1 Created 
+ Container rdv2-local-p05-verify-entry-1 Creating 
+ Container rdv2-local-p05-verify-entry-1 Created 
+ Container rdv2-local-p05-verify-otel-collector-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-keycloak-1 Starting 
+ Container rdv2-local-p05-verify-keycloak-1 Started 
+ Container rdv2-local-p05-verify-otel-collector-1 Healthy 
+ Container rdv2-local-p05-verify-api-1 Starting 
+ Container rdv2-local-p05-verify-web-1 Starting 
+ Container rdv2-local-p05-verify-api-1 Started 
+ Container rdv2-local-p05-verify-api-1 Waiting 
+ Container rdv2-local-p05-verify-web-1 Started 
+ Container rdv2-local-p05-verify-web-1 Waiting 
+ Container rdv2-local-p05-verify-api-1 Healthy 
+ Container rdv2-local-p05-verify-web-1 Healthy 
+ Container rdv2-local-p05-verify-entry-1 Starting 
+ Container rdv2-local-p05-verify-entry-1 Started 
+ Container rdv2-local-p05-verify-otel-collector-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-web-1 Waiting 
+ Container rdv2-local-p05-verify-keycloak-1 Waiting 
+ Container rdv2-local-p05-verify-api-1 Waiting 
+ Container rdv2-local-p05-verify-entry-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-otel-collector-1 Healthy 
+ Container rdv2-local-p05-verify-web-1 Healthy 
+ Container rdv2-local-p05-verify-api-1 Healthy 
+ Container rdv2-local-p05-verify-entry-1 Healthy 
+ Container rdv2-local-p05-verify-keycloak-1 Healthy 
+==> starting the workflow engine of local-p05-verify
+ Container rdv2-local-p05-verify-temporal-postgres-1 Stopping 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Stopped 
+ Network rdv2-local-p05-verify_workflow-db Removing 
+ Network rdv2-local-p05-verify_workflow-db Removed 
+ Network rdv2-local-p05-verify_workflow-db Creating 
+ Network rdv2-local-p05-verify_workflow-db Created 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Recreate 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Recreated 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Starting 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Started 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Healthy 
+rdv2: workflow storage verified for environment local-p05-verify (schema role temporal_schema, runtime role temporal_runtime)
+ Container rdv2-local-p05-verify-temporal-schema-run-c663572dc69b Creating 
+ Container rdv2-local-p05-verify-temporal-schema-run-c663572dc69b Created 
+rdv2: workflow schema of temporal is current
+rdv2: workflow schema of temporal_visibility is current
+ Container rdv2-local-p05-verify-temporal-postgres-1 Running 
+ Network rdv2-local-p05-verify_workflow Creating 
+ Network rdv2-local-p05-verify_workflow Created 
+ Container rdv2-local-p05-verify-temporal-1 Creating 
+ Container rdv2-local-p05-verify-temporal-1 Created 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-temporal-1 Starting 
+ Container rdv2-local-p05-verify-temporal-1 Started 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-temporal-1 Healthy 
+ Container rdv2-local-p05-verify-temporal-namespace-run-38df2fb3c595 Creating 
+ Container rdv2-local-p05-verify-temporal-namespace-run-38df2fb3c595 Created 
+rdv2: workflow namespace rdv2-local-p05-verify verified (retention 72h)
+ Container rdv2-local-p05-verify-temporal-1 Running 
+ Container rdv2-local-p05-verify-otel-collector-1 Running 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Running 
+ Container rdv2-local-p05-verify-postgres-1 Running 
+ Container rdv2-local-p05-verify-worker-1 Creating 
+ Container rdv2-local-p05-verify-dispatcher-1 Creating 
+ Container rdv2-local-p05-verify-worker-1 Created 
+ Container rdv2-local-p05-verify-dispatcher-1 Created 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-otel-collector-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-temporal-1 Waiting 
+ Container rdv2-local-p05-verify-otel-collector-1 Healthy 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-temporal-1 Healthy 
+ Container rdv2-local-p05-verify-worker-1 Starting 
+ Container rdv2-local-p05-verify-dispatcher-1 Starting 
+ Container rdv2-local-p05-verify-worker-1 Started 
+ Container rdv2-local-p05-verify-dispatcher-1 Started 
+ Container rdv2-local-p05-verify-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-dispatcher-1 Waiting 
+ Container rdv2-local-p05-verify-worker-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-1 Waiting 
+ Container rdv2-local-p05-verify-otel-collector-1 Waiting 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Waiting 
+ Container rdv2-local-p05-verify-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-temporal-1 Healthy 
+ Container rdv2-local-p05-verify-temporal-postgres-1 Healthy 
+ Container rdv2-local-p05-verify-otel-collector-1 Healthy 
+ Container rdv2-local-p05-verify-dispatcher-1 Healthy 
+ Container rdv2-local-p05-verify-worker-1 Healthy 
+==> https://localhost:8443 stays selected for pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4; select this one with make access ENV=local-p05-verify
+NAME                                        IMAGE                                                                                               COMMAND                  SERVICE             CREATED          STATUS                    PORTS
+rdv2-local-p05-verify-api-1                 rdv2-api:local-5eddcefb7d89                                                                         "/usr/local/bin/api"     api                 39 seconds ago   Up 34 seconds (healthy)   8080/tcp
+rdv2-local-p05-verify-dispatcher-1          rdv2-worker:local-5eddcefb7d89                                                                      "/usr/local/bin/disp…"   dispatcher          6 seconds ago    Up 5 seconds (healthy)    
+rdv2-local-p05-verify-entry-1               rdv2-entry:local-5eddcefb7d89                                                                       "/docker-entrypoint.…"   entry               39 seconds ago   Up 29 seconds (healthy)   8080/tcp, 8443/tcp
+rdv2-local-p05-verify-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3    "/bin/bash -c 'expor…"   keycloak            39 seconds ago   Up 38 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-local-p05-verify-otel-collector-1      grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1    "/otel-lgtm/entrypoi…"   otel-collector      41 seconds ago   Up 40 seconds (healthy)   3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:3303->3000/tcp, 127.0.0.1:24227->24224/tcp
+rdv2-local-p05-verify-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5    "docker-entrypoint.s…"   postgres            44 seconds ago   Up 43 seconds (healthy)   5432/tcp
+rdv2-local-p05-verify-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670    "sh -c 'export POSTG…"   temporal            13 seconds ago   Up 12 seconds (healthy)   
+rdv2-local-p05-verify-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06   "docker-entrypoint.s…"   temporal-postgres   17 seconds ago   Up 16 seconds (healthy)   5432/tcp
+rdv2-local-p05-verify-web-1                 rdv2-web:local-5eddcefb7d89                                                                         "docker-entrypoint.s…"   web                 39 seconds ago   Up 34 seconds (healthy)   3000/tcp
+rdv2-local-p05-verify-worker-1              rdv2-worker:local-5eddcefb7d89                                                                      "/usr/local/bin/work…"   worker              6 seconds ago    Up 5 seconds (healthy)    
+environment: local-p05-verify kind local target local
+bound release: local-5eddcefb7d89 from refs/heads/feat/rdv2-ws-p06-local-acceptance-lifecycle at 064735ecb5a38b4f07c5606f6acfc3ad8c1135f8 (clean)
+host ports: RDV2_FLUENT_PORT=24227 RDV2_GRAFANA_PORT=3303 ; grafana http://127.0.0.1:3303
+public entry: not selected (https://localhost:8443 -> pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4); the runtime is private
+ Container rdv2-local-p05-verify-worker-run-0f0a8af5dd76 Creating 
+ Container rdv2-local-p05-verify-worker-run-0f0a8af5dd76 Created 
+{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":0,"findings":{},"actions":[]}}
+next: make seed ENV=local-p05-verify (realm, client, fixture users and memberships; idempotent)
+### exit=0

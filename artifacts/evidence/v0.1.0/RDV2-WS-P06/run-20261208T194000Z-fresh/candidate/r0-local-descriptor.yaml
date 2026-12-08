@@ -1,0 +1,24 @@
+schemaVersion: rdv2.release/v1alpha1
+status: candidate
+releaseId: local-ac14e6f20ac8
+source:
+  repositoryKey: github:0
+  ref: refs/heads/main
+  revision: 75e01327cf5e34df361177de72f115520475b09f
+  state: clean
+  contentDigest: sha256:ac14e6f20ac8be1d3657ea393075f76c31a091ce3772c33305307bdf6d7fe6c8
+components:
+  - {name: api, implementation: implemented, image: rdv2-api, digest: "sha256:2864064ab7643b20b897aed8dc063a76f8460c28ea18fdb44e0ddab900bc2e88"}
+  - {name: web, implementation: implemented, image: rdv2-web, digest: "sha256:295d087b55a231df6d3ad38bd091e69d0d9d3eea979c07575fb2b99b8971865c"}
+  - {name: entry, implementation: implemented, image: rdv2-entry, digest: "sha256:37ebd8fa10129afde65bb3c92bd3716e367e284ce8273908ceda37bd1c3f07ed"}
+  - {name: worker, implementation: implemented, image: rdv2-worker, digest: "sha256:ac002cc4dcd0e2f2038d3b7f92c49c74b4741373d2af4253fe4d2ffbe8432b7e"}
+  - {name: dispatcher, implementation: implemented, image: rdv2-worker, digest: "sha256:ac002cc4dcd0e2f2038d3b7f92c49c74b4741373d2af4253fe4d2ffbe8432b7e"}
+versions:
+  contract: 0.4.0
+  schema: "8"
+  workflow: not_applicable
+  agent: not_applicable
+promotion:
+  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]
+  evidence: artifacts/evidence/v0.1.0/
+

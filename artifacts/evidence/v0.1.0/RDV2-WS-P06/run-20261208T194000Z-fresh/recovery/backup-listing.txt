@@ -1,0 +1,17 @@
+total 528
+-r-------- 1 root root      0 Dec  8 19:47 COMPLETE
+-rw------- 1 root root   2430 Dec  8 19:47 MANIFEST.json
+-rw------- 1 root root    530 Dec  8 19:47 expected.txt
+-rw------- 1 root root 105257 Dec  8 19:47 postgres--rdv2_app.dump
+-rw------- 1 root root      0 Dec  8 19:47 postgres--rdv2_app.dump.stderr
+-rw------- 1 root root 285267 Dec  8 19:47 postgres--rdv2_identity.dump
+-rw------- 1 root root      0 Dec  8 19:47 postgres--rdv2_identity.dump.stderr
+-rw------- 1 root root    932 Dec  8 19:47 postgres--roles.sql
+-rw------- 1 root root      0 Dec  8 19:47 postgres--roles.stderr
+-rw------- 1 root root    165 Dec  8 19:47 prior-states.json
+-rw------- 1 root root    802 Dec  8 19:47 temporal-postgres--roles.sql
+-rw------- 1 root root      0 Dec  8 19:47 temporal-postgres--roles.stderr
+-rw------- 1 root root  77105 Dec  8 19:47 temporal-postgres--temporal.dump
+-rw------- 1 root root      0 Dec  8 19:47 temporal-postgres--temporal.dump.stderr
+-rw------- 1 root root  48851 Dec  8 19:47 temporal-postgres--temporal_visibility.dump
+-rw------- 1 root root      0 Dec  8 19:47 temporal-postgres--temporal_visibility.dump.stderr

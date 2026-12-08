@@ -1,0 +1,30 @@
+### 2026-12-08T14:05:55-0300 $ iso pv-feat-rdv2-ws-p06-peer-preview-787f6682dc compose --profile tools run --rm --no-deps -T temporal-cli workflow describe -n rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc -w rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:41650fe6-d4c6-4e4c-858a-4d7eb42ba810
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-cli-run-56f86513df89 Creating 
+ Container rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-cli-run-56f86513df89 Created 
+Execution Info:
+  WorkflowId            rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:41650fe6-d4c6-4e4c-858a-4d7eb42ba810
+  RunId                 01a2569d-7a08-74a0-b2d2-9a1109ba3333
+  Type                  FollowupWorkflow@1
+  Namespace             rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
+  TaskQueue             rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-followups-v1
+  AssignedBuildId        
+  StartTime             1 minute ago
+  CloseTime             1 minute ago
+  ExecutionTime         1 minute ago
+  Memo                  map[requestHash:metadata:{key:"encoding" value:"json/plain"} data:"\"sha256:ba930c109d2abd128b1c1d1f73de18485540dc06576596be46f499eaf17f77f3\""]
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:01fc56c4975df1655ed591bccc6936d8\"]"]
+  StateTransitionCount  30
+  HistoryLength         47
+  HistorySize           11477
+  RootWorkflowId        rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:41650fe6-d4c6-4e4c-858a-4d7eb42ba810
+  RootRunId             01a2569d-7a08-74a0-b2d2-9a1109ba3333
+Extended Execution Info:
+  CancelRequested    false
+  OriginalStartTime  1 minute ago
+
+Results:
+  RunTime         3.06s
+  Status          COMPLETED
+  Result          {"followupId":"ead2f12e-51bb-48e4-91fd-a6a19eddc446","state":"succeeded"}
+  ResultEncoding  json/plain
+### exit=0

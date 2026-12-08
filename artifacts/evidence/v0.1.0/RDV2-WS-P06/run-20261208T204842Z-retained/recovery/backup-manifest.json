@@ -1,0 +1,74 @@
+{
+  "schema": "rdv2.backup/v1",
+  "backupId": "bk-20261208T204959Z",
+  "environmentId": "pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4",
+  "kind": "preview",
+  "releaseId": "local-5eddcefb7d89",
+  "sourceRevision": "064735ecb5a38b4f07c5606f6acfc3ad8c1135f8",
+  "appDatabase": "rdv2_app",
+  "identityDatabase": "rdv2_identity",
+  "workflowNamespace": "rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4",
+  "started": "2026-12-08T20:50:03Z",
+  "finished": "2026-12-08T20:50:05Z",
+  "consistency": "writers stopped (entry, web, api, dispatcher, worker, keycloak, temporal); pg_stat_activity empty",
+  "servers": {
+    "postgres": {
+      "version": "18.7",
+      "tool": "pg_dump (PostgreSQL) 18.7"
+    },
+    "temporal-postgres": {
+      "version": "16.16",
+      "tool": "pg_dump (PostgreSQL) 16.16"
+    }
+  },
+  "files": [
+    {
+      "name": "postgres--rdv2_app.dump",
+      "sha256": "35b98e93ef8bdc738e768fc20440eaead2cd99882a643a9f7a292b7802ad6486",
+      "bytes": 139695
+    },
+    {
+      "name": "postgres--rdv2_identity.dump",
+      "sha256": "4cfc5b06c5237762e6e427946c873557a791c9f6e03fc796e7f933279679fbf9",
+      "bytes": 285734
+    },
+    {
+      "name": "temporal-postgres--temporal.dump",
+      "sha256": "1f667e097da3ca622b8a3000e1a732f83c48e691ae374434f7ba5e10f8e12068",
+      "bytes": 172929
+    },
+    {
+      "name": "temporal-postgres--temporal_visibility.dump",
+      "sha256": "f2864dc321ee9b98654679975d87fabfd17d9669a0d56510d4347d22ce78c3e6",
+      "bytes": 53167
+    },
+    {
+      "name": "postgres--roles.sql",
+      "sha256": "8262a74c649825ab8c72b47610633a73e16289967271a3978eb4dce3e40d36fe",
+      "bytes": 932
+    },
+    {
+      "name": "temporal-postgres--roles.sql",
+      "sha256": "c8610eb445edfae821ba05c496b84b8cc0c159d6d87df05e877beb5e608cad3f",
+      "bytes": 802
+    },
+    {
+      "name": "expected.txt",
+      "sha256": "22995c181333fd5ea74df3833f12198dd9718159e9cad752b6a4c6cdb5572dfd",
+      "bytes": 536
+    },
+    {
+      "name": "prior-states.json",
+      "sha256": "b9b2b2d574704a5b73d58481559eab1773cff96dd5b902286c3eb27b7acd683c",
+      "bytes": 165
+    }
+  ],
+  "warnings": {
+    "postgres--rdv2_app.dump.stderr": "",
+    "postgres--rdv2_identity.dump.stderr": "",
+    "postgres--roles.stderr": "",
+    "temporal-postgres--roles.stderr": "",
+    "temporal-postgres--temporal.dump.stderr": "",
+    "temporal-postgres--temporal_visibility.dump.stderr": ""
+  }
+}

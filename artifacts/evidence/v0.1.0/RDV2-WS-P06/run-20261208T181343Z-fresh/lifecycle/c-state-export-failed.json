@@ -1,0 +1,164 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "kind": "preview",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "workspace": "6b91ed88aaaeb9119dc236ed936958f9",
+  "composeProject": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "incarnation": 1,
+  "ownerToken": "7eaa27abe006eb53",
+  "generation": 2,
+  "phase": "teardown_blocked",
+  "revision": "57c879981d703270cc185d5d1f44d478c4ed6a7a",
+  "release": "local-e23085700c76",
+  "realization": "i1-g2",
+  "ttl": "168h0m0s",
+  "grace": "24h0m0s",
+  "lastUpdate": "2026-12-08T19:12:44.991052794Z",
+  "expiresAt": "2026-12-15T19:12:44.991052794Z",
+  "graceUntil": "2026-12-09T19:13:47.583061815Z",
+  "operation": {
+    "kind": "teardown",
+    "eventId": "fx-c-close",
+    "reason": "close converges on owned ephemeral teardown",
+    "incarnation": 1,
+    "generation": 2,
+    "acceptedAt": "2026-12-08T19:13:47.583061815Z",
+    "steps": [
+      "fence",
+      "drain",
+      "stop-writers"
+    ],
+    "lastError": "export: injected export acquisition failure (test)"
+  },
+  "resources": [
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow-db",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+      "created": "7eaa27abe006eb53"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_pgdata",
+      "created": "2026-12-08T19:08:19Z"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_temporaldata",
+      "created": "2026-12-08T19:09:01Z"
+    }
+  ],
+  "history": [
+    {
+      "eventId": "fx-c-open",
+      "type": "open",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T19:08:16.329675083Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "update",
+      "reason": "accepted update",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:12:44.991052794Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "none",
+      "reason": "duplicate event fx-c-push: already accepted, no effect",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:13:45.48704488Z"
+    },
+    {
+      "eventId": "fx-c-push-stale",
+      "type": "push",
+      "action": "reject",
+      "reason": "stale update: expected generation 1, current 2",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:13:45.688521377Z"
+    },
+    {
+      "eventId": "fx-c-close",
+      "type": "close",
+      "action": "teardown",
+      "reason": "close converges on owned ephemeral teardown",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:13:47.583061815Z"
+    }
+  ]
+}

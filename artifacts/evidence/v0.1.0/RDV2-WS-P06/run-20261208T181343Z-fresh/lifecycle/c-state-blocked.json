@@ -1,0 +1,261 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "kind": "preview",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "workspace": "6b91ed88aaaeb9119dc236ed936958f9",
+  "composeProject": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "incarnation": 2,
+  "ownerToken": "7784f4827779c8ec",
+  "generation": 1,
+  "phase": "teardown_blocked",
+  "revision": "57c879981d703270cc185d5d1f44d478c4ed6a7a",
+  "release": "local-e23085700c76",
+  "realization": "i2-g1",
+  "ttl": "168h0m0s",
+  "grace": "24h0m0s",
+  "lastUpdate": "2026-12-08T19:13:57.469434175Z",
+  "expiresAt": "2026-12-15T19:13:57.469434175Z",
+  "graceUntil": "2026-12-09T19:15:14.859603655Z",
+  "operation": {
+    "kind": "teardown",
+    "eventId": "fx-c-merge",
+    "reason": "merge converges on owned ephemeral teardown",
+    "incarnation": 2,
+    "generation": 1,
+    "acceptedAt": "2026-12-08T19:15:14.859603655Z",
+    "steps": [
+      "fence",
+      "drain",
+      "stop-writers",
+      "export"
+    ],
+    "lastError": "remove: 1 residual resources: docker network rm rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default: exit status 1: Error response from daemon: error while removing network: network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default has active endpoints (name:\"rdv2-p06-obstacle-p06fx\" id:\"978826f3e96a\")\nexit status 1"
+  },
+  "resources": [
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-api-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-dispatcher-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-entry-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-keycloak-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-otel-collector-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-postgres-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-temporal-postgres-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-web-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3-worker-1",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_workflow-db",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+      "created": "7784f4827779c8ec"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_pgdata",
+      "created": "2026-12-08T19:13:59Z"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_temporaldata",
+      "created": "2026-12-08T19:14:25Z"
+    }
+  ],
+  "residual": [
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default",
+      "created": "7784f4827779c8ec"
+    }
+  ],
+  "retained": {
+    "dir": "artifacts/private/lifecycle/retained/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3/i2",
+    "files": {
+      "execution-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "executions.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "inventory.json": "dece15cc03d14e40830d11411228a4741d82362326567fd3617236268ccf3ae7",
+      "lifecycle-state.json": "98d1c7b691b64e2445f967642e55236f1d5aafce2bef45897978cb02aea64f37",
+      "outbox.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "ownership.json": "059eedc14be401d599608f6b3216398787a2ff38a5376a126c30a877db6fb346",
+      "usage-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "records": {
+      "execution-events": 0,
+      "executions": 0,
+      "inventory": 10,
+      "lifecycle-state": 1,
+      "outbox": 0,
+      "ownership": 1,
+      "usage-events": 0
+    },
+    "verified": "2026-12-08T19:15:21.562145178Z"
+  },
+  "history": [
+    {
+      "eventId": "fx-c-open",
+      "type": "open",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T19:08:16.329675083Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "update",
+      "reason": "accepted update",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:12:44.991052794Z"
+    },
+    {
+      "eventId": "fx-c-push",
+      "type": "push",
+      "action": "none",
+      "reason": "duplicate event fx-c-push: already accepted, no effect",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:13:45.48704488Z"
+    },
+    {
+      "eventId": "fx-c-push-stale",
+      "type": "push",
+      "action": "reject",
+      "reason": "stale update: expected generation 1, current 2",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:13:45.688521377Z"
+    },
+    {
+      "eventId": "fx-c-close",
+      "type": "close",
+      "action": "teardown",
+      "reason": "close converges on owned ephemeral teardown",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:13:47.583061815Z"
+    },
+    {
+      "eventId": "fx-c-late",
+      "type": "push",
+      "action": "reject",
+      "reason": "tombstoned: a late push cannot resurrect it; send an explicit reopen",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T19:13:57.33679313Z"
+    },
+    {
+      "eventId": "fx-c-reopen",
+      "type": "reopen",
+      "action": "create",
+      "reason": "explicit reopen after verified teardown",
+      "incarnation": 2,
+      "generation": 1,
+      "at": "2026-12-08T19:13:57.469434175Z"
+    },
+    {
+      "eventId": "fx-c-close",
+      "type": "close",
+      "action": "none",
+      "reason": "duplicate event fx-c-close: already accepted, no effect",
+      "incarnation": 2,
+      "generation": 1,
+      "at": "2026-12-08T19:15:14.320176877Z"
+    },
+    {
+      "eventId": "fx-c-merge",
+      "type": "merge",
+      "action": "teardown",
+      "reason": "merge converges on owned ephemeral teardown",
+      "incarnation": 2,
+      "generation": 1,
+      "at": "2026-12-08T19:15:14.859603655Z"
+    }
+  ],
+  "tombstones": [
+    {
+      "incarnation": 1,
+      "generation": 2,
+      "reason": "close converges on owned ephemeral teardown",
+      "deletedAt": "2026-12-08T19:13:57.078978089Z",
+      "retained": {
+        "dir": "artifacts/private/lifecycle/retained/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3/i1",
+        "files": {
+          "execution-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "executions.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "inventory.json": "dece15cc03d14e40830d11411228a4741d82362326567fd3617236268ccf3ae7",
+          "lifecycle-state.json": "8fdb2ef42234fdbe467c55983a6fa56b45ed33b84b08651f1ceea272a0036e6e",
+          "outbox.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "ownership.json": "987645c9c91caa6870fd779f8bac41b0611e3a62d67fe6bc5833e588c2cd774d",
+          "usage-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "records": {
+          "execution-events": 0,
+          "executions": 0,
+          "inventory": 10,
+          "lifecycle-state": 1,
+          "outbox": 0,
+          "ownership": 1,
+          "usage-events": 0
+        },
+        "verified": "2026-12-08T19:13:54.233839805Z"
+      },
+      "removedResources": 16
+    }
+  ]
+}

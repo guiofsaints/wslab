@@ -1,0 +1,13 @@
+[1m==>[0m building release local-c0d68a7edde3 (source refs/heads/feat/rdv2-ws-p06-fixture-preview clean 914a1f02ee61842a5a5acf83e9d3bf014c339dcf, 433 inputs)
+RDV2_RELEASE_ID=local-c0d68a7edde3
+RDV2_SOURCE_REVISION=914a1f02ee61842a5a5acf83e9d3bf014c339dcf
+RDV2_SOURCE_REF=refs/heads/feat/rdv2-ws-p06-fixture-preview
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:c0d68a7edde301678d4ec2734a9991877cc9d9cebddc1cb06c0cf4b3fb47f552
+RDV2_SOURCE_FILE_COUNT=433
+RDV2_API_IMAGE_ID=sha256:dd8d80d02ecae794b6ba2a5cbaac345d8bc456fe444a15ea13be6aa35d71c5b9
+RDV2_WEB_IMAGE_ID=sha256:574c26c8d481cb5d67effe2716a173116d2094f2d80f917ff8c5cfab5be24c44
+RDV2_ENTRY_IMAGE_ID=sha256:124191116867d051d5d4ea8fc9770ce9dced5488bbeeb1a8ebc76fb50c5054db
+RDV2_WORKER_IMAGE_ID=sha256:32c1ca8af3fbb319cee37197b29571f0f62f8e8dceaeb91c83eabf6f712857da
+RDV2_BUILT_AT=2026-12-08T20:37:13Z
+Local image IDs are not registry digests; nothing was published.

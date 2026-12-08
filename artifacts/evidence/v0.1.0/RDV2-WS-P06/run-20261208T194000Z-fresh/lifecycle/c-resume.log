@@ -1,0 +1,5 @@
+### 2026-12-08T17:35:16-0300 $ fx bash ops/rdv2.sh env-reconcile
+resuming create fx-c-open of pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
+create pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: inventory
+create pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: active at i1-g1 (release local-44ca0c11756f)
+### exit=0

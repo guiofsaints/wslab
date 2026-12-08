@@ -1,0 +1,43 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "kind": "preview",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "workspace": "522d6e4ded6da9eadd71402f141cc3b1",
+  "composeProject": "rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3",
+  "incarnation": 1,
+  "ownerToken": "7caab6aa90d01036",
+  "generation": 1,
+  "phase": "creating",
+  "ttl": "168h0m0s",
+  "grace": "24h0m0s",
+  "lastUpdate": "2026-12-08T17:50:30.521235633Z",
+  "expiresAt": "2026-12-15T17:50:30.521235633Z",
+  "operation": {
+    "kind": "create",
+    "eventId": "fx-c-open",
+    "reason": "",
+    "incarnation": 1,
+    "generation": 1,
+    "realization": "i1-g1",
+    "revision": "28912d9818896fce857f54a0ffb2b0d7773e47a3",
+    "release": "local-133b10c5e63b",
+    "acceptedAt": "2026-12-08T17:50:30.521235633Z",
+    "steps": [
+      "realization",
+      "materialize"
+    ]
+  },
+  "history": [
+    {
+      "eventId": "fx-c-open",
+      "type": "open",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T17:50:30.521235633Z"
+    }
+  ]
+}

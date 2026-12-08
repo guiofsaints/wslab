@@ -1,0 +1,20 @@
+### 2026-12-08T15:00:28-0300 $ fx_ctl lifecycle dispose-fixture -id main
+dispose main: container rdv2-p06fx--main-api-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-dispatcher-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-entry-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-keycloak-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-otel-collector-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-postgres-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-temporal-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-temporal-postgres-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-web-1 65b86cc55ed280ab
+dispose main: container rdv2-p06fx--main-worker-1 65b86cc55ed280ab
+dispose main: network rdv2-p06fx--main_default 65b86cc55ed280ab
+dispose main: network rdv2-p06fx--main_workflow 65b86cc55ed280ab
+dispose main: network rdv2-p06fx--main_workflow-db 65b86cc55ed280ab
+dispose main: path artifacts/private/environments/main 65b86cc55ed280ab
+dispose main: volume rdv2-p06fx--main_pgdata 2026-12-08T17:42:32Z
+dispose main: volume rdv2-p06fx--main_temporaldata 2026-12-08T17:43:03Z
+rdv2ctl: fixture disposal of main incomplete: 1 residual resources (docker network rm rdv2-p06fx--main_default: exit status 1: Error response from daemon: error while removing network: network rdv2-p06fx--main_default has active endpoints (name:"rdv2-access" id:"11084e64a00a")
+exit status 1)
+### exit=1

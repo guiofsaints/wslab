@@ -1,0 +1,54 @@
+### 2026-12-08T14:40:32-0300 $ env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc bash /home/user/rdv2-lab/ops/rdv2.sh smoke
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-peer-preview-787f6682dc (preview, target local, release local-b0dc159e1257, source 32e20627f906b73fc30d9e7eadd0511d29084c9a)
+=== RUN   TestTLSIsVerifiedAgainstProjectCA
+    smoke_test.go:109: protocol=HTTP/2.0 tls=304 leaf-issuer="mkcert root@vm" notAfter=2029-03-08T12:52:34Z
+--- PASS: TestTLSIsVerifiedAgainstProjectCA (0.01s)
+=== RUN   TestOperationalEndpoints
+--- PASS: TestOperationalEndpoints (0.01s)
+=== RUN   TestVersionMatchesBuildAndEnvironmentRecord
+    smoke_test.go:164: version: {"component":"api","configVersion":"p06-i2-g2","contractVersion":"0.4.0","environmentId":"pv-feat-rdv2-ws-p06-peer-preview-787f6682dc","environmentKind":"preview","imageId":"sha256:ed10fc061c3fb7e77bac3de10051cba3d6915570e8d3bdcbe753c6f1fc18e4e8","releaseId":"local-b0dc159e1257","runtimeTarget":"local","schemaVersion":8,"sourceContentDigest":"sha256:b0dc159e125717a1f07e81203b25d0b6d47fd8097a9ac45ab1877cec8a77623b","sourceRevision":"32e20627f906b73fc30d9e7eadd0511d29084c9a","sourceState":"clean"}
+--- PASS: TestVersionMatchesBuildAndEnvironmentRecord (0.00s)
+=== RUN   TestMethodsOutsideContractAreRejected
+--- PASS: TestMethodsOutsideContractAreRejected (0.01s)
+=== RUN   TestReservedAndUnknownAPIRoutes
+--- PASS: TestReservedAndUnknownAPIRoutes (0.01s)
+=== RUN   TestMCPEndpointAndDiscovery
+    smoke_test.go:267: mcp: challenge ok, PRM resource=https://localhost:8443/mcp issuer=https://localhost:8443/auth/realms/rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc, AS alias issuer matches
+--- PASS: TestMCPEndpointAndDiscovery (0.33s)
+=== RUN   TestWebRoutes
+    smoke_test.go:287: asset /_next/static/chunks/3j29avevlr67g.css cache-control="public, max-age=31536000, immutable"
+--- PASS: TestWebRoutes (0.23s)
+=== RUN   TestBuildRecordsItsSourceRef
+    smoke_test.go:330: build local-b0dc159e1257: refs/heads/feat/rdv2-ws-p06-peer-preview at 32e20627f906b73fc30d9e7eadd0511d29084c9a (clean)
+--- PASS: TestBuildRecordsItsSourceRef (0.31s)
+=== RUN   TestOnlyLoopbackEntryIsPublished
+    smoke_test.go:362: worker: 
+    smoke_test.go:362: dispatcher: 
+    smoke_test.go:362: temporal: 
+    smoke_test.go:362: temporal-postgres: 5432/tcp
+    smoke_test.go:362: entry: 8080/tcp, 8443/tcp
+    smoke_test.go:362: api: 8080/tcp
+    smoke_test.go:362: keycloak: 8080/tcp, 8443/tcp, 9000/tcp
+    smoke_test.go:362: web: 3000/tcp
+    smoke_test.go:362: otel-collector: 3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:3302->3000/tcp, 127.0.0.1:24226->24224/tcp
+    smoke_test.go:362: postgres: 5432/tcp
+--- PASS: TestOnlyLoopbackEntryIsPublished (0.13s)
+=== RUN   TestOnlyAccessSelectorPublishesEntry
+    smoke_test.go:376: rdv2-access pv-feat-rdv2-ws-p06-peer-preview-787f6682dc 8080/tcp, 127.0.0.1:8443->8443/tcp
+--- PASS: TestOnlyAccessSelectorPublishesEntry (0.06s)
+=== RUN   TestTracePropagationThroughEntry
+    smoke_test.go:403: api span "GET /version" parent=7a9ee8e29aae8169 instance=a1276db35d09459772d0acecf3e0e134
+    smoke_test.go:405: web span "load route module" parent=0e20b4ce63b46607 instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "resolve page components" parent=073721976e65399b instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "prepare route module" parent=073721976e65399b instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "resolve segment modules" parent=7f36c5dc1c192a7a instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "resolve segment modules" parent=7f36c5dc1c192a7a instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "build component tree" parent=cf717c495e76cb40 instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "render route (app) /" parent=073721976e65399b instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "NextNodeServer.clientComponentLoading" parent=073721976e65399b instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "start response" parent=cf717c495e76cb40 instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+    smoke_test.go:405: web span "GET /" parent=7a9ee8e29aae8169 instance=2dbf9c4a-6a40-4a62-8e39-dd3f7105de61
+--- PASS: TestTracePropagationThroughEntry (3.03s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/smoke	4.151s
+### exit=0

@@ -1,0 +1,6 @@
+# disposal 2026-12-08T20:52:56Z of restore rst-20261208-205249-bd64f4
+removed container rdv2-restore-rst-20261208-205249-bd64f4-temporal
+removed container rdv2-restore-rst-20261208-205249-bd64f4-pg16
+removed container rdv2-restore-rst-20261208-205249-bd64f4-pg18
+removed network rdv2-restore-rst-20261208-205249-bd64f4
+residual: 0 containers, 0 networks

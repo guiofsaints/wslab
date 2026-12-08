@@ -1,0 +1,8 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "fx-c-branch-delete",
+  "type": "branch_delete",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/feat/rdv2-ws-p06-fixture-preview",
+  "occurredAt": "2026-12-08T20:43:28Z"
+}

@@ -1,0 +1,4 @@
+### 2026-12-08T15:00:16-0300 $ env ENV=main bash /home/user/rdv2-lab/ops/rdv2.sh access
+rdv2ctl: main is neither a config/environments record nor owned by this ledger
+error: no environment record config/environments/main.yaml and no lifecycle realization for main
+### exit=1

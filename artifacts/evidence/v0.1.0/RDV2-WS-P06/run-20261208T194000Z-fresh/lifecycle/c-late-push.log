@@ -1,0 +1,6 @@
+### 2026-12-08T17:38:31-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T194000Z-fresh/lifecycle/events/c-late-push.json bash ops/rdv2.sh env-reconcile
+event fx-c-late (push) -> reject: tombstoned: a late push cannot resurrect it; send an explicit reopen
+decision: reject (tombstoned: a late push cannot resurrect it; send an explicit reopen)
+rdv2ctl: event rejected: tombstoned: a late push cannot resurrect it; send an explicit reopen
+### exit=4
+expected exit 4, observed 4

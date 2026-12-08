@@ -1,0 +1,102 @@
+{
+  "composeProject": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc",
+  "delete": [
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-api-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-dispatcher-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-entry-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-keycloak-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-otel-collector-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-postgres-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-temporal-postgres-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-web-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc-worker-1",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_default",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_workflow",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_workflow-db",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/pv-feat-rdv2-ws-p06-peer-preview-787f6682dc",
+      "created": "dc7c41d5e14c4ec0"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_pgdata",
+      "created": "2026-12-08T16:59:58Z"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_temporaldata",
+      "created": "2026-12-08T17:00:24Z"
+    }
+  ],
+  "environment": "pv-feat-rdv2-ws-p06-peer-preview-787f6682dc",
+  "generation": 2,
+  "incarnation": 2,
+  "kind": "preview",
+  "leaveInPlace": null,
+  "phase": "active",
+  "preserved": [
+    "shared CA material (artifacts/private/ca, tls)",
+    "source checkout",
+    "lifecycle ledger and realizations",
+    "retained evidence",
+    "images and build bindings (artifacts/private/build)",
+    "candidate and rollback artifacts"
+  ],
+  "realization": "i2-g2",
+  "retainTo": "artifacts/private/lifecycle/retained/pv-feat-rdv2-ws-p06-peer-preview-787f6682dc/i2",
+  "workspace": "bc335a8aff78bd22ff52dc33ad9f97cb"
+}

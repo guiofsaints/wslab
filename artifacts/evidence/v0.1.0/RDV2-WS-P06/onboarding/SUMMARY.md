@@ -1,4 +1,4 @@
-# RDV2-WS-P06 clean-checkout onboarding (P06-A22)
+# RDV2-WS-P06 clean-checkout onboarding (P06-A25)
 
 - Date: 2026-12-08, host facts in `host-facts.txt`.
 - Source: `git clone --no-local /home/user/rdv2-lab /tmp/rdv2-onboarding`, branch

@@ -1,0 +1,155 @@
+{
+  "schema": "rdv2.lifecycle-state/v1",
+  "id": "main",
+  "kind": "main",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/main",
+  "workspace": "522d6e4ded6da9eadd71402f141cc3b1",
+  "composeProject": "rdv2-p06fx--main",
+  "incarnation": 1,
+  "ownerToken": "65b86cc55ed280ab",
+  "generation": 2,
+  "phase": "active",
+  "revision": "964f0ce25c98c35331ab64e99eff924a9c7958a5",
+  "release": "local-382b2caeade9",
+  "realization": "i1-g2",
+  "lastUpdate": "2026-12-08T17:47:42.354821603Z",
+  "resources": [
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-api-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-dispatcher-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-entry-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-keycloak-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-otel-collector-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-postgres-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-temporal-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-temporal-postgres-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-web-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "container",
+      "name": "rdv2-p06fx--main-worker-1",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--main_default",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--main_workflow",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "network",
+      "name": "rdv2-p06fx--main_workflow-db",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "path",
+      "name": "artifacts/private/environments/main",
+      "created": "65b86cc55ed280ab"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--main_pgdata",
+      "created": "2026-12-08T17:42:32Z"
+    },
+    {
+      "type": "volume",
+      "name": "rdv2-p06fx--main_temporaldata",
+      "created": "2026-12-08T17:43:03Z"
+    }
+  ],
+  "history": [
+    {
+      "eventId": "fx-r0-promote",
+      "type": "promote",
+      "action": "create",
+      "reason": "first accepted event",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T17:42:29.723438186Z"
+    },
+    {
+      "eventId": "fx-r1-promote",
+      "type": "promote",
+      "action": "reject",
+      "reason": "no retained staging acceptance: open artifacts/private/candidates/local-382b2caeade9/acceptance.json: no such file or directory",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T17:45:52.187713916Z"
+    },
+    {
+      "eventId": "fx-r1-promote-wrong",
+      "type": "promote",
+      "action": "reject",
+      "reason": "candidate local-382b2caeade9 was built from github:0 964f0ce25c98c35331ab64e99eff924a9c7958a5, not the event's 2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T17:45:52.532010218Z"
+    },
+    {
+      "eventId": "fx-r1-promote",
+      "type": "promote",
+      "action": "reject",
+      "reason": "candidate local-382b2caeade9 does not verify: component api: blob sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0 does not match its digest or size",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T17:47:41.983256839Z"
+    },
+    {
+      "eventId": "fx-r1-promote",
+      "type": "promote",
+      "action": "reject",
+      "reason": "candidate local-382b2caeade9 does not verify: component api: blob sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0 missing: open artifacts/private/candidates/local-382b2caeade9/oci/api/blobs/sha256/ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0: no such file or directory",
+      "incarnation": 1,
+      "generation": 1,
+      "at": "2026-12-08T17:47:42.149545314Z"
+    },
+    {
+      "eventId": "fx-r1-promote",
+      "type": "promote",
+      "action": "update",
+      "reason": "accepted update",
+      "incarnation": 1,
+      "generation": 2,
+      "at": "2026-12-08T17:47:42.354821603Z"
+    }
+  ]
+}

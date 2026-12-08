@@ -1,0 +1,107 @@
+scenario	name	command	exit	seconds
+fresh	build-a	env -C /home/user/rdv2-lab make build	0	84
+fresh	open-a	env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/fresh/events/open-a.json bash /home/user/rdv2-lab/ops/rdv2.sh env-reconcile	0	71
+fresh	build-b	env -C /home/user/rdv2-peer make build	0	90
+fresh	open-b	env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/fresh/events/open-b.json bash /home/user/rdv2-lab/ops/rdv2.sh env-reconcile	0	71
+recovery	access-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access	0	2
+recovery	known-execution	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh test-mcp -run ^TestRealClientFollowupJourney$	0	10
+recovery	backup	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh backup	0	56
+recovery	backup-failed-dump	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_LIFECYCLE_TEST=1 RDV2_BACKUP_TEST_FAIL_DUMP=temporal bash /home/user/rdv2-lab/ops/rdv2.sh backup	1	56
+recovery	backup-crash	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_LIFECYCLE_TEST=1 RDV2_BACKUP_TEST_CRASH=after-quiesce bash /home/user/rdv2-lab/ops/rdv2.sh backup	137	5
+recovery	lifecycle-during-maintenance	env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/recovery/push-during-maintenance.json bash /home/user/rdv2-lab/ops/rdv2.sh env-reconcile	4	1
+recovery	backup-recovers	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh backup	1	50
+recovery	restore-check	env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4/bk-20261208T181916Z bash /home/user/rdv2-lab/ops/rdv2.sh restore-check	0	11
+recovery	restore-incomplete	env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4/bk-20261208T182014Z.failed bash /home/user/rdv2-lab/ops/rdv2.sh restore-check	1	0
+recovery	restore-corrupt	env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T181343Z-fresh/corrupt bash /home/user/rdv2-lab/ops/rdv2.sh restore-check	1	0
+recovery	restore-missing	env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T181343Z-fresh/missing bash /home/user/rdv2-lab/ops/rdv2.sh restore-check	1	0
+recovery	restore-foreign	env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T181343Z-fresh/foreign bash /home/user/rdv2-lab/ops/rdv2.sh restore-check	1	5
+recovery	decoy-network	docker network create --label dev.rdv2.p06.decoy=1 rdv2-restore-rst-p06-decoy-20261208t181343z-fresh	0	0
+recovery	restore-existing-target	env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4/bk-20261208T181916Z RESTORE_ID=rst-p06-decoy-20261208t181343z-fresh bash /home/user/rdv2-lab/ops/rdv2.sh restore-check	1	0
+recovery	decoy-network-remove	docker network rm rdv2-restore-rst-p06-decoy-20261208t181343z-fresh	0	1
+isolation	journey-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/isolation/mcp-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh test-mcp -run ^(TestRealClientFollowupJourney|TestPolicyParityAndConcealment|TestConcurrentPrincipals)$	0	22
+isolation	journey-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc	env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/isolation/mcp-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc bash /home/user/rdv2-lab/ops/rdv2.sh test-mcp -run ^(TestRealClientFollowupJourney|TestPolicyParityAndConcealment|TestConcurrentPrincipals)$	0	19
+isolation	tokens-export-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_ISOLATION_MODE=export RDV2_PEER_TOKEN_FILE=/home/user/rdv2-lab/artifacts/private/p06-tokens.GQRjuy/a.json RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/isolation/iso-a-export bash /home/user/rdv2-lab/ops/rdv2.sh test-isolation	0	5
+isolation	tokens-verify-in-b	env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc RDV2_ISOLATION_MODE=verify RDV2_PEER_TOKEN_FILE=/home/user/rdv2-lab/artifacts/private/p06-tokens.GQRjuy/a.json RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/isolation/iso-b-verify bash /home/user/rdv2-lab/ops/rdv2.sh test-isolation	0	5
+isolation	tokens-export-b	env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc RDV2_ISOLATION_MODE=export RDV2_PEER_TOKEN_FILE=/home/user/rdv2-lab/artifacts/private/p06-tokens.GQRjuy/b.json RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/isolation/iso-b-export bash /home/user/rdv2-lab/ops/rdv2.sh test-isolation	0	5
+isolation	tokens-verify-in-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_ISOLATION_MODE=verify RDV2_PEER_TOKEN_FILE=/home/user/rdv2-lab/artifacts/private/p06-tokens.GQRjuy/b.json RDV2_OWN_TOKEN_FILE=/home/user/rdv2-lab/artifacts/private/p06-tokens.GQRjuy/a.json RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/isolation/iso-a-verify bash /home/user/rdv2-lab/ops/rdv2.sh test-isolation	0	5
+isolation	a-cli-own-health	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli operator cluster health --command-timeout 10s	0	2
+isolation	a-cli-health-b-172.24.0.2	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli operator cluster health --address 172.24.0.2:7233 --command-timeout 10s	1	2
+isolation	a-cli-health-b-172.23.0.3	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli operator cluster health --address 172.23.0.3:7233 --command-timeout 10s	1	1
+isolation	a-describe-b-namespace	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli operator namespace describe -n rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc	1	2
+isolation	a-describe-b-workflow	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli workflow describe -n rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 -w rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:23c9ec52-7be7-4dfc-8d36-f40ccdf98d46	1	2
+isolation	a-signal-b-workflow	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli workflow signal -n rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 -w rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:23c9ec52-7be7-4dfc-8d36-f40ccdf98d46 --name decision --input {}	1	2
+isolation	b-describe-own-workflow	iso pv-feat-rdv2-ws-p06-peer-preview-787f6682dc compose --profile tools run --rm --no-deps -T temporal-cli workflow describe -n rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc -w rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:23c9ec52-7be7-4dfc-8d36-f40ccdf98d46	0	2
+isolation	migrate-refused	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 migrate	1	0
+isolation	seed-refused	iso pv-feat-rdv2-ws-p06-peer-preview-787f6682dc seed	1	0
+build-selection	b-build	env -C /home/user/rdv2-peer make build	0	108
+build-selection	b-update	env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/build-selection/events/b-push.json bash /home/user/rdv2-lab/ops/rdv2.sh env-reconcile	0	61
+build-selection	a-recreate	iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose up -d --wait --wait-timeout 240 --no-deps --force-recreate api web worker dispatcher	0	8
+build-selection	access-restore	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access	0	2
+suites	access-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access	0	2
+suites	smoke-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh smoke	0	4
+suites	e2e-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_E2E_OUTAGE=1 RDV2_E2E_TRACE_ALLOWED=70b0f4739e8ffc8b0af063d1f1c20472 RDV2_E2E_TRACE_DENIED=24bd67d9929aa3c65608df0872a6d9c0 RDV2_E2E_SCREENSHOT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/suites/status-page-a.png bash /home/user/rdv2-lab/ops/rdv2.sh test-e2e	0	110
+suites	mcp-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_MCP_OUTAGE=1 RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/suites/mcp bash /home/user/rdv2-lab/ops/rdv2.sh test-mcp	0	71
+suites	workflows-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_PEER_PROJECT=rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/suites/workflows bash /home/user/rdv2-lab/ops/rdv2.sh test-workflows	0	620
+suites	maestro-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/suites/maestro bash /home/user/rdv2-lab/ops/rdv2.sh test-maestro	0	323
+suites	quiet-a	quiet_since pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 330	0	275
+suites	observability-a	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/suites/observability bash /home/user/rdv2-lab/ops/rdv2.sh test-observability	0	322
+suites	access-b	env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc bash /home/user/rdv2-lab/ops/rdv2.sh access	0	4
+suites	smoke-b	env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc bash /home/user/rdv2-lab/ops/rdv2.sh smoke	0	3
+suites	access-restore	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access	0	1
+fixture	init	fx_init p06fx /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh	0	1
+candidate	r0-candidate	fx_ctl candidate create -release local-ec51bbf9e28b	0	5
+candidate	r0-candidate-recreate-refused	fx_ctl candidate create -release local-ec51bbf9e28b	4	0
+candidate	publication-ready-refused	env RELEASE_VERSION=v0.1.0-rc.1 RELEASE_DESCRIPTOR=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/r0-local-descriptor.yaml PUBLICATION_READY=1 bash /home/user/rdv2-lab/ops/rdv2.sh check-release	1	0
+candidate	r0-staging-create	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r0-candidate.json bash ops/rdv2.sh env-reconcile	0	84
+candidate	r0-staging-access	fx env ENV=stg-4bab8eb0b05b bash ops/rdv2.sh access	0	2
+candidate	r0-staging-smoke	fx env ENV=stg-4bab8eb0b05b bash ops/rdv2.sh smoke	0	4
+candidate	r0-accept	fx_ctl candidate accept -release local-ec51bbf9e28b -staging stg-4bab8eb0b05b -incarnation 1 -result passed -checks 11 -evidence /home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/r0-staging-smoke.log	0	0
+candidate	r0-staging-dispose	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r0-dispose.json bash ops/rdv2.sh env-reconcile	0	10
+candidate	r0-verify-after-dispose	fx_ctl candidate verify -release local-ec51bbf9e28b	0	0
+candidate	r0-promote	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r0-promote.json bash ops/rdv2.sh env-reconcile	0	91
+candidate	r1-candidate	fx_ctl candidate create -release local-6d444ef836e7	0	6
+candidate	promote-without-acceptance	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r1-promote.json bash ops/rdv2.sh env-reconcile	4	0
+candidate	promote-mismatched-source	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r1-promote-wrong-source.json bash ops/rdv2.sh env-reconcile	4	0
+candidate	r1-staging-create	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r1-candidate.json bash ops/rdv2.sh env-reconcile	0	88
+candidate	r1-staging-access	fx env ENV=stg-94226c71fd5a bash ops/rdv2.sh access	0	3
+candidate	r1-staging-smoke	fx env ENV=stg-94226c71fd5a bash ops/rdv2.sh smoke	0	5
+candidate	r1-accept	fx_ctl candidate accept -release local-6d444ef836e7 -staging stg-94226c71fd5a -incarnation 1 -result passed -checks 11 -evidence /home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/r1-staging-smoke.log	0	0
+candidate	r1-staging-dispose	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r1-dispose.json bash ops/rdv2.sh env-reconcile	0	12
+candidate	promote-tampered-artifact	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r1-promote.json bash ops/rdv2.sh env-reconcile	4	0
+candidate	promote-missing-artifact	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r1-promote.json bash ops/rdv2.sh env-reconcile	4	0
+candidate	r1-promote	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r1-promote.json bash ops/rdv2.sh env-reconcile	0	63
+candidate	r0-rollback-eligible	fx_ctl candidate eligible -release local-ec51bbf9e28b -main-schema 8	0	1
+candidate	r0-revoke	fx_ctl candidate revoke -release local-ec51bbf9e28b -reason p06 revocation drill	0	0
+candidate	rollback-revoked	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/events/r0-rollback.json bash ops/rdv2.sh env-reconcile	4	0
+candidate	eligible-failed-acceptance	fx_ctl candidate eligible -release local-6d444ef836e7 -dir /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh/artifacts/private/candidate-copies/failed	4	1
+candidate	eligible-schema-downgrade	fx_ctl candidate eligible -release local-6d444ef836e7 -dir /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh/artifacts/private/candidate-copies/downgrade -main-schema 8	4	0
+candidate	access-restore	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access	0	3
+lifecycle	c-open-crash	fx env RDV2_LIFECYCLE_TEST=1 RDV2_LIFECYCLE_CRASH_AFTER=create:materialize env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-open.json bash ops/rdv2.sh env-reconcile	86	113
+lifecycle	c-resume	fx bash ops/rdv2.sh env-reconcile	0	0
+lifecycle	c-competing-open	bash -c cd "$1" && RDV2_SCOPE="$2" RDV2_FIXTURE=1 EVENT="$3" bash ops/rdv2.sh env-reconcile _ /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh-competing p06fx /home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-open.json	1	7
+lifecycle	admission-refused	fx_ctl lifecycle admit -project rdv2-p06fx--admission-probe	75	1
+lifecycle	c-push	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-push.json bash ops/rdv2.sh env-reconcile	0	61
+lifecycle	c-push-duplicate	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-push.json bash ops/rdv2.sh env-reconcile	0	0
+lifecycle	c-push-stale	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-push-stale.json bash ops/rdv2.sh env-reconcile	4	0
+lifecycle	c-close-export-fails	fx env RDV2_LIFECYCLE_TEST=1 RDV2_LIFECYCLE_FAIL_EXPORT=pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3 env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-close.json bash ops/rdv2.sh env-reconcile	1	5
+lifecycle	c-close-resume	fx bash ops/rdv2.sh env-reconcile	0	5
+lifecycle	c-late-push	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-late-push.json bash ops/rdv2.sh env-reconcile	4	0
+lifecycle	c-reopen	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-reopen.json bash ops/rdv2.sh env-reconcile	0	77
+lifecycle	c-old-close-replay	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-close.json bash ops/rdv2.sh env-reconcile	0	0
+lifecycle	c-obstacle	docker run -d --name rdv2-p06-obstacle-p06fx --label dev.rdv2.p06.obstacle=1 --network rdv2-p06fx--pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3_default --entrypoint sleep postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5 3600	0	0
+lifecycle	c-merge-blocked	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-merge.json bash ops/rdv2.sh env-reconcile	1	10
+lifecycle	c-obstacle-remove	docker rm -f -v rdv2-p06-obstacle-p06fx	0	0
+lifecycle	c-teardown-resume	fx bash ops/rdv2.sh env-reconcile	0	1
+lifecycle	c-reopen-ttl	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-reopen-ttl.json TTL=3m GRACE=1m bash ops/rdv2.sh env-reconcile	0	82
+lifecycle	c-branch-delete	fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/lifecycle/events/c-branch-delete.json bash ops/rdv2.sh env-reconcile	0	0
+lifecycle	teardown-main	fx env ENV=main REASON=p06 refusal drill bash ops/rdv2.sh env-teardown	4	0
+lifecycle	teardown-unowned	fx env ENV=pv-not-owned-by-this-ledger REASON=p06 refusal drill bash ops/rdv2.sh env-teardown	4	0
+lifecycle	teardown-local	fx env ENV=local-dev REASON=p06 refusal drill bash ops/rdv2.sh env-teardown	4	1
+lifecycle	access-restore	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access	0	1
+main-protection	main-smoke	fx env ENV=main bash ops/rdv2.sh smoke	0	4
+main-protection	access-restore	env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access	0	1
+disposal	dispose-main	fx_ctl lifecycle dispose-fixture -id main	0	4
+disposal	make-writable-run-20261208T181343Z-fresh	chmod -R u+w -- /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh	0	0
+disposal	remove-run-20261208T181343Z-fresh	rm -rf -- /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh	0	0
+disposal	make-writable-run-20261208T181343Z-fresh-competing	chmod -R u+w -- /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh-competing	0	0
+disposal	remove-run-20261208T181343Z-fresh-competing	rm -rf -- /tmp/rdv2-p06-fixture/run-20261208T181343Z-fresh-competing	0	1

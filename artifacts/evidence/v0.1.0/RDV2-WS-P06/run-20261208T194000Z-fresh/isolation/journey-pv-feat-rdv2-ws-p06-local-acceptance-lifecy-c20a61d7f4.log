@@ -1,0 +1,37 @@
+### 2026-12-08T16:51:07-0300 $ env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T194000Z-fresh/isolation/mcp-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh test-mcp -run ^(TestRealClientFollowupJourney|TestPolicyParityAndConcealment|TestConcurrentPrincipals)$
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 (preview, target local, release local-5eddcefb7d89, source 064735ecb5a38b4f07c5606f6acfc3ad8c1135f8)
+=== RUN   TestRealClientFollowupJourney
+    journey_test.go:147: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    followups_test.go:151: 2026-12-08T19:51:11Z TestRealClientFollowupJourney: P04 tools/list with followups scopes: [contacts_get executions_get followups_request]; published schemas equal contracts/mcp; no approval tool
+    followups_test.go:167: 2026-12-08T19:51:12Z TestRealClientFollowupJourney: P04 MCP followups_request accepted (state=requested) and exact replay returned the same execution; one start command
+    followups_test.go:170: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    followups_test.go:184: 2026-12-08T19:51:13Z TestRealClientFollowupJourney: P04 awaiting_approval with proposal revision 1 (hash and expiry identical over HTTP and MCP); MCP allowedActions=[]
+    followups_test.go:203: 2026-12-08T19:51:16Z TestRealClientFollowupJourney: P04 MCP request + human API decision -> succeeded with exactly one follow-up bound to revision 1; MCP token decision -> 401
+--- PASS: TestRealClientFollowupJourney (7.25s)
+=== RUN   TestPolicyParityAndConcealment
+    matrix_test.go:41: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    matrix_test.go:43: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    matrix_test.go:44: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    matrix_test.go:45: browser (tenant-a-viewer): mcp-browser-login: redirect reached
+    matrix_test.go:46: browser (multi-tenant-operator): mcp-browser-login: redirect reached
+    matrix_test.go:47: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    matrix_test.go:48: browser (tenant-a-viewer): mcp-browser-login: redirect reached
+    matrix_test.go:49: browser (multi-tenant-operator): mcp-browser-login: redirect reached
+    matrix_test.go:50: browser (foreign-operator): mcp-browser-login: redirect reached
+    matrix_test.go:190: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: operator read+sensitive: MCP structuredContent == HTTP ContactView for 2 contacts (email present in both)
+    matrix_test.go:198: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: operator token limited to contacts:read -> keys=[contactId displayName] (email absent)
+    matrix_test.go:209: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: viewer with sensitive scope in token: assigned contact keys=[contactId displayName] == HTTP; email absent (membership)
+    matrix_test.go:237: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment absent:                MCP isError contact_not_found | HTTP 404 contact_not_found
+    matrix_test.go:237: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment foreign tenant:        MCP isError contact_not_found | HTTP 404 contact_not_found
+    matrix_test.go:237: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment unassigned (viewer):   MCP isError contact_not_found | HTTP 404 contact_not_found
+    matrix_test.go:237: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment unauthorized selector: MCP isError contact_not_found | HTTP 404 contact_not_found
+    matrix_test.go:244: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: concealment: the 4 MCP tool results are byte-identical
+    matrix_test.go:260: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: multi-tenant: no selector -> tools [] + tenant_selection_required (== HTTP); selector A -> keys=[contactId displayName]; selector B -> keys=[contactId displayName email] (== HTTP)
+    matrix_test.go:266: 2026-12-08T19:51:26Z TestPolicyParityAndConcealment: unauthorized selector -> tools []
+--- PASS: TestPolicyParityAndConcealment (10.10s)
+=== RUN   TestConcurrentPrincipals
+    matrix_test.go:409: 2026-12-08T19:51:26Z TestConcurrentPrincipals: 80 concurrent calls (operator/viewer/multi A/multi B): projections never crossed principals
+--- PASS: TestConcurrentPrincipals (0.18s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	17.545s
+### exit=0

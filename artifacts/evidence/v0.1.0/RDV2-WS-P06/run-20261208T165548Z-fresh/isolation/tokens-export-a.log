@@ -1,0 +1,11 @@
+### 2026-12-08T14:05:08-0300 $ env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_ISOLATION_MODE=export RDV2_PEER_TOKEN_FILE=/home/user/rdv2-lab/artifacts/private/p06-tokens.NI7vF0/a.json RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/isolation/iso-a-export bash /home/user/rdv2-lab/ops/rdv2.sh test-isolation
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 (preview, target local, release local-d1099d9ff2d8, source 2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e)
+=== RUN   TestIsolationPeerTokens
+    isolation_test.go:41: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    isolation_test.go:42: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    isolation_test.go:50: 2026-12-08T17:05:13Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4: own web and MCP tokens accepted (GET /api/v1/me 200, tools/list non-empty)
+    isolation_test.go:61: 2026-12-08T17:05:14Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4: exported its tokens privately with sentinel execution f5ebbe9c-3101-4d15-b45d-59c9797878fb
+--- PASS: TestIsolationPeerTokens (4.01s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	4.025s
+### exit=0

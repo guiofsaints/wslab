@@ -1,0 +1,71 @@
+### 2026-12-08T16:58:16-0300 $ env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_PEER_PROJECT=rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T194000Z-fresh/suites/workflows bash /home/user/rdv2-lab/ops/rdv2.sh test-workflows
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 (preview, target local, release local-5eddcefb7d89, source 064735ecb5a38b4f07c5606f6acfc3ad8c1135f8)
+=== RUN   TestWorkflowCReconcileRefusesActiveRuns
+    corrections_test.go:187: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    corrections_test.go:205: 2026-12-08T19:58:39Z TestWorkflowCReconcileRefusesActiveRuns: P04-C02 awaiting_approval: active run refused ({"executionId":"28f15405-7e40-412d-8f97-69ca34a73929","state":"awaiting_approval","workflowRunId":"01a2573c-83c3-70c0-b306-96b7e090ed7b","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","outcome":"active_run"}); state/decision/events/effect/budgets unchanged: awaiting_approval|-|3|1|1|2|2026-12-08 20:00:03.54035+00|2026-12-08 20:03:33.56908+00|0|3|0
+    corrections_test.go:205: 2026-12-08T19:58:44Z TestWorkflowCReconcileRefusesActiveRuns: P04-C02 scheduled: active run refused ({"executionId":"28f15405-7e40-412d-8f97-69ca34a73929","state":"scheduled","workflowRunId":"01a2573c-83c3-70c0-b306-96b7e090ed7b","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","outcome":"active_run"}); state/decision/events/effect/budgets unchanged: scheduled|-|4|1|1|2|2026-12-08 20:00:03.54035+00|2026-12-08 20:03:33.56908+00|1|4|0
+--- PASS: TestWorkflowCReconcileRefusesActiveRuns (92.85s)
+=== RUN   TestWorkflowCUnboundStartAfterOutage
+    corrections_test.go:228: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    corrections_test.go:248: 2026-12-08T20:00:11Z TestWorkflowCUnboundStartAfterOutage: P04-C04 start delivered while the worker is paused: run 01a2573d-ef06-7260-a3a5-9f91053f74ac accepted, recorded binding "01a2573d-ef06-7260-a3a5-9f91053f74ac", start delivered:1:-
+    corrections_test.go:257: 2026-12-08T20:00:52Z TestWorkflowCUnboundStartAfterOutage: P04-C04 outage outlasted binding and failure-recording retries: engine WORKFLOW_EXECUTION_STATUS_FAILED, application requested|-|1|0|0|0|-|0|1|0, recorded binding "01a2573d-ef06-7260-a3a5-9f91053f74ac"
+    corrections_test.go:276: 2026-12-08T20:01:01Z TestWorkflowCUnboundStartAfterOutage: P04-C04 diagnose {ExecutionID:d3d2cf80-4d18-4db0-b87f-f8123593f953 State:requested Engine:WORKFLOW_EXECUTION_STATUS_FAILED Finding:closed_run Action:reconcile}; reconcile: {"executionId":"d3d2cf80-4d18-4db0-b87f-f8123593f953","state":"failed","workflowRunId":"01a2573d-ef06-7260-a3a5-9f91053f74ac","engine":"WORKFLOW_EXECUTION_STATUS_FAILED","outcome":"recorded_workflow_finalization_failed"}; then {"executionId":"d3d2cf80-4d18-4db0-b87f-f8123593f953","state":"failed","workflowRunId":"01a2573d-ef06-7260-a3a5-9f91053f74ac","engine":"unchecked","outcome":"terminal_unchanged"}; binding 01a2573d-ef06-7260-a3a5-9f91053f74ac, one run, no effect
+--- PASS: TestWorkflowCUnboundStartAfterOutage (57.26s)
+=== RUN   TestWorkflowCLegacyUnboundRepair
+    corrections_test.go:290: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    corrections_test.go:316: 2026-12-08T20:01:50Z TestWorkflowCLegacyUnboundRepair: P04-C04 legacy state (controlled fixture (binding cleared by the superuser on a real run)): execution a5f4f85e-729a-4f7d-b32f-982c53e51a9d requested, start delivered:1:-, binding NULL, engine run 01a2573e-cdb3-7ed5-9a31-42cb77859fd3 WORKFLOW_EXECUTION_STATUS_FAILED
+    corrections_test.go:334: 2026-12-08T20:01:58Z TestWorkflowCLegacyUnboundRepair: P04-C04 diagnose {ExecutionID:a5f4f85e-729a-4f7d-b32f-982c53e51a9d State:requested Engine:WORKFLOW_EXECUTION_STATUS_FAILED Finding:unbound_closed_run Action:reconcile}; reconcile discovered and verified run 01a2573e-cdb3-7ed5-9a31-42cb77859fd3, bound it and recorded the failure: {"executionId":"a5f4f85e-729a-4f7d-b32f-982c53e51a9d","state":"failed","workflowRunId":"01a2573e-cdb3-7ed5-9a31-42cb77859fd3","engine":"WORKFLOW_EXECUTION_STATUS_FAILED","binding":"recorded","outcome":"recorded_workflow_finalization_failed"}; then {"executionId":"a5f4f85e-729a-4f7d-b32f-982c53e51a9d","state":"failed","workflowRunId":"01a2573e-cdb3-7ed5-9a31-42cb77859fd3","engine":"unchecked","outcome":"terminal_unchanged"}; before requested|-|1|0|0|0|-|0|1|0
+--- PASS: TestWorkflowCLegacyUnboundRepair (57.57s)
+=== RUN   TestWorkflowCDispatcherCrashAfterAcceptedStart
+    corrections_test.go:345: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    corrections_test.go:362: 2026-12-08T20:02:05Z TestWorkflowCDispatcherCrashAfterAcceptedStart: P04-C09 barrier confirmed ({"time":"2026-12-08T20:02:02.641602477Z","level":"WARN","msg":"test barrier reached","service.name":"rdv2-dispatcher","service.instance.id":"32f9eb4fa8cc36e8474496d7c6d0ee63","rdv2.environment.id":"pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4","rdv2.release.id":"local-5eddcefb7d89","point":"dispatcher.start.accepted","execution_id":"66126063-f391-4844-b622-b4058779e3c3","trace_id":"af25e68fa742e2bd8e25c8451efd26e5","span_id":"96055818dd05e95b"}); dispatcher container 3fc5fcd49e80 killed; engine run 01a2573f-b50d-7253-91e5-4520bde32815; recorded binding ""; start command inflight:1:-
+    corrections_test.go:373: 2026-12-08T20:02:37Z TestWorkflowCDispatcherCrashAfterAcceptedStart: P04-C09 replacement (worker still paused) verified the already-started run and bound it before acknowledging: binding 01a2573f-b50d-7253-91e5-4520bde32815, start delivered:2:-
+    corrections_test.go:385: 2026-12-08T20:02:43Z TestWorkflowCDispatcherCrashAfterAcceptedStart: P04-C09 replacement reclaimed and acknowledged the same run: start delivered:2:-, binding 01a2573f-b50d-7253-91e5-4520bde32815, one run, one effect, succeeded|-|5|1|1|2|2026-12-08 20:04:08.234223+00|2026-12-08 20:07:38.256422+00|1|5|1
+--- PASS: TestWorkflowCDispatcherCrashAfterAcceptedStart (46.18s)
+=== RUN   TestWorkflowCWorkerCrashAfterEffectCommit
+    corrections_test.go:394: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    corrections_test.go:412: 2026-12-08T20:02:53Z TestWorkflowCWorkerCrashAfterEffectCommit: P04-C10 barrier confirmed ({"time":"2026-12-08T20:02:49.101428401Z","level":"WARN","msg":"test barrier reached","service.name":"rdv2-worker","service.instance.id":"b0b4b6bbf740c142414e91406002a1d0","rdv2.environment.id":"pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4","rdv2.release.id":"local-5eddcefb7d89","point":"worker.effect.committed","execution_id":"ddd0cced-bc00-40a8-9d3b-2006f5f2221f"}); worker container 6ae4743c3a93 killed; committed follow-up 1d1369b7-bdd0-4a4a-9b90-294bb2dcf94a; succeeded|-|5|1|1|2|2026-12-08 20:04:16.109251+00|2026-12-08 20:07:46.121097+00|1|5|1
+    corrections_test.go:429: 2026-12-08T20:03:13Z TestWorkflowCWorkerCrashAfterEffectCommit: P04-C10 replacement retried the activity: same follow-up 1d1369b7-bdd0-4a4a-9b90-294bb2dcf94a, one effect, one success event, budgets 1|1|2|2026-12-08 20:04:16.109251+00 unchanged, run 01a25740-5e9b-793f-8b50-bca70e673ef7 completed
+--- PASS: TestWorkflowCWorkerCrashAfterEffectCommit (30.75s)
+=== RUN   TestWorkflowAExpiryStart
+    workflows_test.go:133: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:134: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:135: 2026-12-08T20:03:17Z TestWorkflowAExpiryStart: P04-A12 expiry execution reached awaiting_approval; no decision will be sent (checked by TestWorkflowZRealExpiry)
+--- PASS: TestWorkflowAExpiryStart (2.35s)
+=== RUN   TestWorkflowApprovalWaitRestart
+    workflows_test.go:143: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:144: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:151: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:168: 2026-12-08T20:03:39Z TestWorkflowApprovalWaitRestart: P04-A13 worker killed and replaced while awaiting_approval: same run/proposal/deadline/budget; approval after a past due time -> one effect after the decision; one engine run
+--- PASS: TestWorkflowApprovalWaitRestart (21.92s)
+=== RUN   TestWorkflowScheduledEngineRestart
+    workflows_test.go:177: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:178: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:196: 2026-12-08T20:04:02Z TestWorkflowScheduledEngineRestart: P04-A14 scheduled execution survived worker replacement and an engine restart with no early effect
+    workflows_test.go:197: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:206: 2026-12-08T20:05:23Z TestWorkflowScheduledEngineRestart: P04-A14 completed at the original due time (effect >= dueAt), one effect, same run
+--- PASS: TestWorkflowScheduledEngineRestart (103.94s)
+=== RUN   TestWorkflowRedeliveryAfterCompletion
+    workflows_test.go:236: 2026-12-08T20:05:32Z TestWorkflowRedeliveryAfterCompletion: P04-A05/A06 start+decision redelivered after completion: delivered idempotently; still succeeded, one effect, one run, no new events
+--- PASS: TestWorkflowRedeliveryAfterCompletion (8.37s)
+=== RUN   TestWorkflowDatabaseOutageReconcile
+    workflows_test.go:245: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:275: 2026-12-08T20:06:39Z TestWorkflowDatabaseOutageReconcile: P04-A15 database outage outlasted completion/failure-recording retries: run WORKFLOW_EXECUTION_STATUS_FAILED, application projection still `scheduled` (unreconciled), no effect
+    workflows_test.go:301: 2026-12-08T20:06:47Z TestWorkflowDatabaseOutageReconcile: P04-A15 reconcile-execution: first {"executionId":"f2873367-c35c-4a5a-b473-708c1e95cd2b","state":"failed","workflowRunId":"01a25742-eedd-789a-ac8a-f8fce93b8304","engine":"WORKFLOW_EXECUTION_STATUS_FAILED","outcome":"recorded_workflow_finalization_failed"}; second {"executionId":"f2873367-c35c-4a5a-b473-708c1e95cd2b","state":"failed","workflowRunId":"01a25742-eedd-789a-ac8a-f8fce93b8304","engine":"unchecked","outcome":"terminal_unchanged"}; failed/workflow_finalization_failed, no effect, same run/budget, one run
+--- PASS: TestWorkflowDatabaseOutageReconcile (75.48s)
+=== RUN   TestWorkflowHistoryReplayAndSentinels
+    workflows_test.go:331: 2026-12-08T20:06:50Z TestWorkflowHistoryReplayAndSentinels: P04-A18 real history of the approved execution (36257 bytes) replayed with the final workflow code
+    workflows_test.go:357: 2026-12-08T20:06:51Z TestWorkflowHistoryReplayAndSentinels: P04-A21 10 needles (instruction sentinel + 9 environment secrets) scanned in history, service logs and telemetry: 0 found; control: sentinel present in its owning table
+--- PASS: TestWorkflowHistoryReplayAndSentinels (4.04s)
+=== RUN   TestWorkflowIsolation
+    workflows_test.go:409: 2026-12-08T20:06:53Z TestWorkflowIsolation: P04-A19 api -> temporal:7233 / temporal-postgres:5432 refused; worker -> own temporal:7233 connected
+    workflows_test.go:433: 2026-12-08T20:07:03Z TestWorkflowIsolation: P04-A19 worker of pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 -> peer rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc engine/engine-db/app-db by resolved address: all refused; positive control from the peer network connected
+--- PASS: TestWorkflowIsolation (12.02s)
+=== RUN   TestWorkflowZRealExpiry
+    workflows_test.go:445: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:453: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    workflows_test.go:456: 2026-12-08T20:08:20Z TestWorkflowZRealExpiry: P04-A12 real 300-second window (no accelerated clock) ended `expired` after the deadline; zero effect, no decision; late approval refused
+--- PASS: TestWorkflowZRealExpiry (77.08s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	589.848s
+### exit=0

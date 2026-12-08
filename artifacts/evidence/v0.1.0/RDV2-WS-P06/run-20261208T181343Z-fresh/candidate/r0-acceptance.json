@@ -1,0 +1,14 @@
+{
+  "schema": "rdv2.candidate-acceptance/v1",
+  "releaseId": "local-ec51bbf9e28b",
+  "staging": "stg-4bab8eb0b05b",
+  "incarnation": 1,
+  "result": "passed",
+  "versions": {
+    "contract": "0.4.0",
+    "schema": "8"
+  },
+  "evidence": "/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/candidate/r0-staging-smoke.log",
+  "checks": 11,
+  "at": "2026-12-08T18:59:23.906759757Z"
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "fx-r0-candidate",
+  "type": "candidate",
+  "repositoryKey": "github:0",
+  "ref": "refs/heads/main",
+  "occurredAt": "2026-12-08T18:57:53Z",
+  "revision": "4bab8eb0b05b8305b3d11d988c98045072dde9bd",
+  "release": "local-ec51bbf9e28b"
+}

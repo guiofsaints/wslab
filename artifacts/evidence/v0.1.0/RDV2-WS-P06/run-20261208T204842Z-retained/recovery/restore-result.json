@@ -1,0 +1,7 @@
+{
+  "schema": "rdv2.restore-check/v1",
+  "restoreId": "rst-20261208-205249-bd64f4",
+  "backupId": "bk-20261208T204959Z",
+  "environmentId": "pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4",
+  "result": "verified"
+}

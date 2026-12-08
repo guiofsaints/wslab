@@ -1,0 +1,30 @@
+### 2026-12-08T15:50:39-0300 $ env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T181343Z-fresh/suites/observability bash /home/user/rdv2-lab/ops/rdv2.sh test-observability
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 (preview, target local, release local-315b48fb3afb, source cd1f465f6e9f46cd718b924702025b90041a2864)
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	0.015s
+=== RUN   TestObservabilitySignals
+    observability_live_test.go:314: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:354: 2026-12-08T18:51:58Z TestObservabilitySignals: P05-A19/A20 execution ac522aad-e48b-4784-980a-e65dda76f2af: request trace 15065c94bb292fb6c6ada8c0763c414b; execution spans api=173 dispatcher=5 worker=19 with namespace rdv2.pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 release local-315b48fb3afb
+    observability_live_test.go:374: 2026-12-08T18:52:04Z TestObservabilitySignals: P05-A19 Loki: records for api/worker/dispatcher (OTLP bridge) and web/entry (fluentd forward); execution ac522aad-e48b-4784-980a-e65dda76f2af: 2 Go records by execution_id, 36 entry records
+    observability_live_test.go:394: 2026-12-08T18:52:09Z TestObservabilitySignals: P05-A19 Prometheus: journey, outbox, usage, route, model, approval, dispatcher and process series present for rdv2.pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4
+--- PASS: TestObservabilitySignals (87.00s)
+=== RUN   TestObservabilityDashboards
+    observability_live_test.go:487: 2026-12-08T18:52:19Z TestObservabilityDashboards: P05-A21 dashboard rdv2-reference-journey: 10 of 10 query panels populated for rdv2.pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 / execution ac522aad-e48b-4784-980a-e65dda76f2af
+    observability_live_test.go:487: 2026-12-08T18:52:29Z TestObservabilityDashboards: P05-A21 dashboard rdv2-platform-health: 10 of 13 query panels populated for rdv2.pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 / execution ac522aad-e48b-4784-980a-e65dda76f2af
+    observability_live_test.go:487: 2026-12-08T18:52:34Z TestObservabilityDashboards: P05-A21 dashboard rdv2-study-cost-usage: 6 of 8 query panels populated for rdv2.pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 / execution ac522aad-e48b-4784-980a-e65dda76f2af
+--- PASS: TestObservabilityDashboards (24.75s)
+=== RUN   TestObservabilityCollectorOutage
+    observability_live_test.go:498: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:518: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:541: 2026-12-08T18:53:23Z TestObservabilityCollectorOutage: P05-A22 execution 1d4fd989-17a2-43ae-baf3-450b0f6768ac succeeded with the collector stopped and api+worker recreated (7s): succeeded|1|1|2|5|4|model1:reserved:reserved,model1:completed:succeeded,tool1:reserved:reserved,tool1:completed:succeeded|1|2
+    observability_live_test.go:562: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:587: 2026-12-08T18:54:50Z TestObservabilityCollectorOutage: P05-A22 after the collector returned, unsampled execution b3a8cc62-7d70-4bd5-a7d7-50e67067ae30 (trace f6ca8a3dd177193eff927b00c14b53f4) succeeded with the same durable record and no exported trace, while the sampled control execution 33697973-240a-423e-b5c9-ea62c666373f (trace c543fbab815b410e0d12fd926272f628) is in Tempo; telemetry resumed and export errors are queryable
+--- PASS: TestObservabilityCollectorOutage (135.73s)
+=== RUN   TestObservabilityRedactionAndCardinality
+    observability_live_test.go:596: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    observability_live_test.go:717: 2026-12-08T18:55:57Z TestObservabilityRedactionAndCardinality: P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export (5764327 bytes), Loki and 48 Prometheus label names' values of this window and API errors: none found; positive controls read before the scan: execution 60a36edc-30dc-40b4-9ce9-295121b8e742 in workflow history rdv2:pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4:followup:60a36edc-30dc-40b4-9ce9-295121b8e742, service logs, trace export and 2 Loki records; the forged-token (401, trace 32d967d40e93b54c780637b04e91af69) and rejected-body (400, trace a409107ac7ba6d29f9b41474d56cbcc4) requests in Loki API records, service logs and trace export; route /api/v1/followups among label values; marker present in executions.instruction and contacts.display_name
+    observability_live_test.go:782: 2026-12-08T18:55:59Z TestObservabilityRedactionAndCardinality: P05-A23 286 rdv2/http series for rdv2.pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4; metric labels [__name__ deployment_environment_name http_request_method http_response_status_code http_route job le network_protocol_name network_protocol_version rdv2_attempt_kind rdv2_cost_status rdv2_decision rdv2_error_code rdv2_execution_state rdv2_measure rdv2_model_mode rdv2_operation rdv2_outbox_kind rdv2_outbox_status rdv2_outcome rdv2_permit_state rdv2_quantity_source service_name service_namespace service_version url_scheme]; Loki index labels of 5 streams in the window [deployment_environment_name service_name service_namespace]
+    observability_live_test.go:800: 2026-12-08T18:56:00Z TestObservabilityRedactionAndCardinality: P05-A23 collector unprivileged without Docker socket or host PID; OTLP not published; entry /v1/traces 404
+--- PASS: TestObservabilityRedactionAndCardinality (71.13s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	318.630s
+### exit=0

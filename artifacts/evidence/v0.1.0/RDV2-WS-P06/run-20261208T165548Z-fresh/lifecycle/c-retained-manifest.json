@@ -1,0 +1,22 @@
+{
+  "dir": "",
+  "files": {
+    "execution-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "executions.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "inventory.json": "87f445361e8d2f1a7fb1e4099b7889a8f993da4a53986b8f697e225ffe46fa85",
+    "lifecycle-state.json": "bbd041cce2cbe0c19da8dcedf73a1e1a7f9a00f908486addc228628a347bdb23",
+    "outbox.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "ownership.json": "0c1afc1a2504b77086c64bc24b2dfddad0690ad76e73b5a6b74ffca2e3aa91ba",
+    "usage-events.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "records": {
+    "execution-events": 0,
+    "executions": 0,
+    "inventory": 10,
+    "lifecycle-state": 1,
+    "outbox": 0,
+    "ownership": 1,
+    "usage-events": 0
+  },
+  "verified": "2026-12-08T17:55:16.115991943Z"
+}
