@@ -1,0 +1,9 @@
+# Tempo queries against the local-dev environment (otel-collector container, Tempo :3200), window start=1796746893 end=1796747303 (epoch s)
+# Command form: ENV=local-dev bash ops/rdv2.sh compose exec -T otel-collector curl -sS --fail-with-body -G http://127.0.0.1:3200/api/search --data-urlencode 'q=<TraceQL>' --data-urlencode start=<s> --data-urlencode end=<s> --data-urlencode limit=100
+{ name = "customer_service.GetContactCard" }	traces=14
+{ name = "customer_service.GetContactCard" && span.rdv2.authz.outcome = "allowed" }	traces=5
+{ name = "customer_service.GetContactCard" && span.rdv2.authz.outcome = "not_found" }	traces=7
+{ name = "customer_service.GetContactCard" && span.rdv2.authz.outcome = "action_forbidden" }	traces=2
+{ span.rdv2.mcp.tool = "contacts_card" }	traces=8
+{ span.http.route = "/api/v1/contacts/{contactId}/card" }	traces=6
+{ resource.service.namespace = "rdv2.local-dev" && name = "customer_service.GetContactCard" && resource.service.version = "local-5a41933b6888" }	traces=14

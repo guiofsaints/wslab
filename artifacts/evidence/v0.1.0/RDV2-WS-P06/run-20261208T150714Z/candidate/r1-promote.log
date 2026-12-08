@@ -1,0 +1,156 @@
+### 2026-12-08T12:19:44-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T150714Z/candidate/events/r1-promote.json bash ops/rdv2.sh env-reconcile
+event fx-r1-promote (promote) -> update: accepted update
+update main: realization
+update main: materialize
+admission: rdv2-p06fx--main already running
+==> starting main (release local-10385718ae92)
+ Container rdv2-p06fx--main-postgres-1 Recreate 
+ Container rdv2-p06fx--main-postgres-1 Recreated 
+ Container rdv2-p06fx--main-postgres-1 Starting 
+ Container rdv2-p06fx--main-postgres-1 Started 
+ Container rdv2-p06fx--main-postgres-1 Waiting 
+ Container rdv2-p06fx--main-postgres-1 Healthy 
+==> verifying/provisioning identity storage for main
+rdv2: identity storage verified for environment main (rdv2_identity owned by rdv2_keycloak)
+ Container rdv2-p06fx--main-otel-collector-1 Recreate 
+ Container rdv2-p06fx--main-otel-collector-1 Recreated 
+ Container rdv2-p06fx--main-otel-collector-1 Starting 
+ Container rdv2-p06fx--main-otel-collector-1 Started 
+ Container rdv2-p06fx--main-migrate-run-a15957e3b153 Creating 
+ Container rdv2-p06fx--main-migrate-run-a15957e3b153 Created 
+{"time":"2026-12-08T15:19:58.368151313Z","level":"INFO","msg":"migration lock acquired","service.name":"rdv2-migrate","rdv2.environment.id":"main","rdv2.release.id":"local-10385718ae92","waited_ms":1}
+{"time":"2026-12-08T15:19:58.389138045Z","level":"INFO","msg":"migration complete","service.name":"rdv2-migrate","rdv2.environment.id":"main","rdv2.release.id":"local-10385718ae92","applied":[],"version":8,"expected":8,"ownership_initialized":false,"lock_waited_ms":1}
+ Container rdv2-p06fx--main-postgres-1 Running 
+ Container rdv2-p06fx--main-otel-collector-1 Running 
+ Container rdv2-p06fx--main-api-1 Recreate 
+ Container rdv2-p06fx--main-keycloak-1 Recreate 
+ Container rdv2-p06fx--main-web-1 Recreate 
+ Container rdv2-p06fx--main-web-1 Recreated 
+ Container rdv2-p06fx--main-api-1 Recreated 
+ Container rdv2-p06fx--main-entry-1 Recreate 
+ Container rdv2-p06fx--main-entry-1 Recreated 
+ Container rdv2-p06fx--main-keycloak-1 Recreated 
+ Container rdv2-p06fx--main-postgres-1 Waiting 
+ Container rdv2-p06fx--main-otel-collector-1 Waiting 
+ Container rdv2-p06fx--main-postgres-1 Healthy 
+ Container rdv2-p06fx--main-keycloak-1 Starting 
+ Container rdv2-p06fx--main-keycloak-1 Started 
+ Container rdv2-p06fx--main-otel-collector-1 Healthy 
+ Container rdv2-p06fx--main-web-1 Starting 
+ Container rdv2-p06fx--main-api-1 Starting 
+ Container rdv2-p06fx--main-web-1 Started 
+ Container rdv2-p06fx--main-web-1 Waiting 
+ Container rdv2-p06fx--main-api-1 Started 
+ Container rdv2-p06fx--main-api-1 Waiting 
+ Container rdv2-p06fx--main-api-1 Healthy 
+ Container rdv2-p06fx--main-web-1 Healthy 
+ Container rdv2-p06fx--main-entry-1 Starting 
+ Container rdv2-p06fx--main-entry-1 Started 
+ Container rdv2-p06fx--main-api-1 Waiting 
+ Container rdv2-p06fx--main-entry-1 Waiting 
+ Container rdv2-p06fx--main-keycloak-1 Waiting 
+ Container rdv2-p06fx--main-postgres-1 Waiting 
+ Container rdv2-p06fx--main-web-1 Waiting 
+ Container rdv2-p06fx--main-otel-collector-1 Waiting 
+ Container rdv2-p06fx--main-postgres-1 Healthy 
+ Container rdv2-p06fx--main-api-1 Healthy 
+ Container rdv2-p06fx--main-otel-collector-1 Healthy 
+ Container rdv2-p06fx--main-web-1 Healthy 
+ Container rdv2-p06fx--main-entry-1 Healthy 
+ Container rdv2-p06fx--main-keycloak-1 Healthy 
+==> starting the workflow engine of main
+ Container rdv2-p06fx--main-temporal-postgres-1 Recreate 
+ Container rdv2-p06fx--main-temporal-postgres-1 Recreated 
+ Container rdv2-p06fx--main-temporal-postgres-1 Starting 
+ Container rdv2-p06fx--main-temporal-postgres-1 Started 
+ Container rdv2-p06fx--main-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--main-temporal-postgres-1 Healthy 
+rdv2: workflow storage verified for environment main (schema role temporal_schema, runtime role temporal_runtime)
+ Container rdv2-p06fx--main-temporal-schema-run-2bfc71c2d174 Creating 
+ Container rdv2-p06fx--main-temporal-schema-run-2bfc71c2d174 Created 
+rdv2: workflow schema of temporal is current
+rdv2: workflow schema of temporal_visibility is current
+ Container rdv2-p06fx--main-temporal-postgres-1 Running 
+ Container rdv2-p06fx--main-temporal-1 Recreate 
+ Container rdv2-p06fx--main-temporal-1 Recreated 
+ Container rdv2-p06fx--main-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--main-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--main-temporal-1 Starting 
+ Container rdv2-p06fx--main-temporal-1 Started 
+ Container rdv2-p06fx--main-temporal-1 Waiting 
+ Container rdv2-p06fx--main-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--main-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--main-temporal-1 Healthy 
+ Container rdv2-p06fx--main-temporal-namespace-run-f43602279473 Creating 
+ Container rdv2-p06fx--main-temporal-namespace-run-f43602279473 Created 
+rdv2: workflow namespace rdv2-main verified (retention 72h)
+ Container rdv2-p06fx--main-postgres-1 Running 
+ Container rdv2-p06fx--main-temporal-postgres-1 Running 
+ Container rdv2-p06fx--main-otel-collector-1 Running 
+ Container rdv2-p06fx--main-temporal-1 Running 
+ Container rdv2-p06fx--main-dispatcher-1 Recreate 
+ Container rdv2-p06fx--main-worker-1 Recreate 
+ Container rdv2-p06fx--main-dispatcher-1 Recreated 
+ Container rdv2-p06fx--main-worker-1 Recreated 
+ Container rdv2-p06fx--main-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--main-postgres-1 Waiting 
+ Container rdv2-p06fx--main-otel-collector-1 Waiting 
+ Container rdv2-p06fx--main-postgres-1 Healthy 
+ Container rdv2-p06fx--main-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--main-temporal-1 Waiting 
+ Container rdv2-p06fx--main-otel-collector-1 Healthy 
+ Container rdv2-p06fx--main-temporal-1 Healthy 
+ Container rdv2-p06fx--main-worker-1 Starting 
+ Container rdv2-p06fx--main-dispatcher-1 Starting 
+ Container rdv2-p06fx--main-worker-1 Started 
+ Container rdv2-p06fx--main-dispatcher-1 Started 
+ Container rdv2-p06fx--main-otel-collector-1 Waiting 
+ Container rdv2-p06fx--main-dispatcher-1 Waiting 
+ Container rdv2-p06fx--main-temporal-1 Waiting 
+ Container rdv2-p06fx--main-worker-1 Waiting 
+ Container rdv2-p06fx--main-postgres-1 Waiting 
+ Container rdv2-p06fx--main-temporal-postgres-1 Waiting 
+ Container rdv2-p06fx--main-temporal-postgres-1 Healthy 
+ Container rdv2-p06fx--main-postgres-1 Healthy 
+ Container rdv2-p06fx--main-temporal-1 Healthy 
+ Container rdv2-p06fx--main-otel-collector-1 Healthy 
+ Container rdv2-p06fx--main-worker-1 Healthy 
+ Container rdv2-p06fx--main-dispatcher-1 Healthy 
+==> edge readiness: 200 (TLS verified)
+==> access: https://localhost:8443 -> main (main, target local, release local-10385718ae92, source e4199b3882720526f08dd77ae409341073ffa921)
+NAME                                   IMAGE                                                                                               COMMAND                  SERVICE             CREATED          STATUS                    PORTS
+rdv2-p06fx--main-api-1                 rdv2-api:local-10385718ae92                                                                         "/usr/local/bin/api"     api                 48 seconds ago   Up 44 seconds (healthy)   8080/tcp
+rdv2-p06fx--main-dispatcher-1          rdv2-worker:local-10385718ae92                                                                      "/usr/local/bin/disp…"   dispatcher          9 seconds ago    Up 8 seconds (healthy)    
+rdv2-p06fx--main-entry-1               rdv2-entry:local-10385718ae92                                                                       "/docker-entrypoint.…"   entry               48 seconds ago   Up 38 seconds (healthy)   8080/tcp, 8443/tcp
+rdv2-p06fx--main-keycloak-1            keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3    "/bin/bash -c 'expor…"   keycloak            49 seconds ago   Up 46 seconds (healthy)   8080/tcp, 8443/tcp, 9000/tcp
+rdv2-p06fx--main-otel-collector-1      grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1    "/otel-lgtm/entrypoi…"   otel-collector      56 seconds ago   Up 50 seconds (healthy)   3200/tcp, 4040/tcp, 4317-4318/tcp, 9090/tcp, 127.0.0.1:24224->24224/tcp, 127.0.0.1:3300->3000/tcp
+rdv2-p06fx--main-postgres-1            postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5    "docker-entrypoint.s…"   postgres            59 seconds ago   Up 58 seconds (healthy)   5432/tcp
+rdv2-p06fx--main-temporal-1            temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670    "sh -c 'export POSTG…"   temporal            16 seconds ago   Up 14 seconds (healthy)   
+rdv2-p06fx--main-temporal-postgres-1   postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06   "docker-entrypoint.s…"   temporal-postgres   21 seconds ago   Up 20 seconds (healthy)   5432/tcp
+rdv2-p06fx--main-web-1                 rdv2-web:local-10385718ae92                                                                         "docker-entrypoint.s…"   web                 49 seconds ago   Up 44 seconds (healthy)   3000/tcp
+rdv2-p06fx--main-worker-1              rdv2-worker:local-10385718ae92                                                                      "/usr/local/bin/work…"   worker              9 seconds ago    Up 8 seconds (healthy)    
+environment: main kind main target local (lifecycle-managed, realization i1-g2)
+bound release: local-10385718ae92 from refs/heads/main at e4199b3882720526f08dd77ae409341073ffa921 (clean)
+host ports: RDV2_FLUENT_PORT=24224 RDV2_GRAFANA_PORT=3300 ; grafana http://127.0.0.1:3300
+{
+  "component": "api",
+  "configVersion": "p06-i1-g2",
+  "contractVersion": "0.4.0",
+  "environmentId": "main",
+  "environmentKind": "main",
+  "imageId": "sha256:4ee08ae860bcf5771b5edb0cff4bc0b7a8ba047a7282ac3dd9bab2442eda380c",
+  "releaseId": "local-10385718ae92",
+  "runtimeTarget": "local",
+  "schemaVersion": 8,
+  "sourceContentDigest": "sha256:10385718ae92b997fbfad02dd43239f2426cdc927307862360ae6605c796da68",
+  "sourceRevision": "e4199b3882720526f08dd77ae409341073ffa921",
+  "sourceState": "clean"
+}
+{"environmentId":"main","expectedSchemaVersion":8,"observedSchemaVersion":8,"status":"ready"}
+ Container rdv2-p06fx--main-worker-run-a806b7ad097d Creating 
+ Container rdv2-p06fx--main-worker-run-a806b7ad097d Created 
+{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":0,"findings":{},"actions":[]}}
+update main: inventory
+update main: active at i1-g2 (release local-10385718ae92)
+decision: update (accepted update)
+### exit=0

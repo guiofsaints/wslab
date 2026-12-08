@@ -1,0 +1,35 @@
+commit: eb3e2bf1217e8232a68e2930010c8e98ee84358a
+parent: 970417289518a047a9ee83cf5351b2da04ed4ea1
+branch: feat/rdv2-ws-p06-extension-drill (local only, not pushed)
+clone: /tmp/rdv2-onboarding (git clone --no-local /home/user/rdv2-lab)
+subject: feat(api): add the contact card read for the extension drill
+author: Claude <noreply@anthropic.com> at 2026-12-08T16:21:53+00:00
+
+ CHANGELOG.md                                       |   1 +
+ apps/api/internal/httpapi/contactcard.go           |  35 ++
+ apps/api/internal/httpapi/contactcard_test.go      |  62 +++
+ apps/api/internal/httpgen/httpgen.gen.go           | 586 ++++++++++++++++-----
+ apps/api/internal/mcpapi/card.go                   |  63 +++
+ apps/api/internal/mcpapi/card_test.go              | 107 ++++
+ apps/api/internal/mcpapi/journey_test.go           |   4 +-
+ apps/api/internal/mcpapi/mcpapi.go                 |   5 +-
+ apps/api/internal/mcpapi/mcpapi_test.go            |  16 +-
+ apps/api/internal/mcpapi/tool.go                   |  32 +-
+ capabilities/customer-service/application/card.go  |  35 ++
+ .../customer-service/application/card_test.go      |  69 +++
+ capabilities/customer-service/domain/contact.go    |  12 +
+ capabilities/customer-service/public.go            |   5 +
+ contracts/check.go                                 |   4 +-
+ contracts/contract_test.go                         |   1 +
+ contracts/http/openapi.yaml                        |  69 +++
+ contracts/mcp/README.md                            |   1 +
+ contracts/mcp/contacts_card.fixtures.json          |  70 +++
+ contracts/mcp/contacts_card.input.schema.json      |  14 +
+ contracts/mcp/contacts_card.output.schema.json     |  13 +
+ contracts/mcp/profile.json                         |  20 +-
+ packages/api-client/src/schema.gen.ts              |  82 +++
+ tests/mcp/contactcard_test.go                      | 216 ++++++++
+ tests/mcp/followups_test.go                        |   2 +-
+ tests/mcp/journey_test.go                          |  11 +-
+ tests/mcp/matrix_test.go                           |   8 +-
+ 27 files changed, 1376 insertions(+), 167 deletions(-)

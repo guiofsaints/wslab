@@ -1,0 +1,11 @@
+# label: 13a-make-smoke-before-access
+# start: 2026-12-08T13:08:31-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: make smoke ENV=local-dev
+# ---- output ----
+error: https://localhost:8443 is not selected for local-dev (selected: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4); run make access ENV=local-dev
+make: *** [Makefile:82: smoke] Error 1
+# ---- end ----
+# end: 2026-12-08T13:08:33-0300
+# exit: 2
+# duration_s: 1.5

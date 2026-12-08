@@ -1,0 +1,11 @@
+# label: 13b-make-access
+# start: 2026-12-08T13:08:35-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: make access ENV=local-dev
+# ---- output ----
+[1m==>[0m edge readiness: 200 (TLS verified)
+[1m==>[0m access: https://localhost:8443 -> local-dev (local, target local, release local-2437b0111d96, source 970417289518a047a9ee83cf5351b2da04ed4ea1)
+# ---- end ----
+# end: 2026-12-08T13:08:38-0300
+# exit: 0
+# duration_s: 2.2

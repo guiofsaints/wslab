@@ -1,0 +1,50 @@
+# label: 09-go-test
+# start: 2026-12-08T13:19:17-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: go test -count=1 ./...
+# ---- output ----
+?   	github.com/guiofsaints/rdv2-lab/agents/followup-assistant	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/api	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/migrate	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/internal/config	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	0.481s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.172s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.445s
+?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/dispatcher	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/worker	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	0.042s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	0.155s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.023s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	0.011s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/contracts	0.427s
+ok  	github.com/guiofsaints/rdv2-lab/database/migrations	0.024s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/authz	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/deployment	0.568s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/environment	0.031s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/identity	2.232s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle	0.622s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	0.005s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	0.269s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/outbox	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/procid	0.004s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/readiness	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/release	0.004s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	0.041s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	10.569s
+?   	github.com/guiofsaints/rdv2-lab/ops/rdv2deploy	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/ops/rdv2seed	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/tests/architecture	0.484s
+?   	github.com/guiofsaints/rdv2-lab/tests/entry/echoupstream	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence	0.033s
+# ---- end ----
+# end: 2026-12-08T13:19:33-0300
+# exit: 0
+# duration_s: 15.9

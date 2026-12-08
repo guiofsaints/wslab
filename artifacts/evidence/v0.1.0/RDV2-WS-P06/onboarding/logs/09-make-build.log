@@ -1,0 +1,22 @@
+# label: 09-make-build
+# start: 2026-12-08T13:03:34-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: make build
+# ---- output ----
+[1m==>[0m building release local-2437b0111d96 (source refs/heads/feat/rdv2-ws-p06-local-acceptance-lifecycle clean 970417289518a047a9ee83cf5351b2da04ed4ea1, 429 inputs)
+RDV2_RELEASE_ID=local-2437b0111d96
+RDV2_SOURCE_REVISION=970417289518a047a9ee83cf5351b2da04ed4ea1
+RDV2_SOURCE_REF=refs/heads/feat/rdv2-ws-p06-local-acceptance-lifecycle
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:2437b0111d967b505db156f94b1d52a6749a796301d8ab911c464721899ec15f
+RDV2_SOURCE_FILE_COUNT=429
+RDV2_API_IMAGE_ID=sha256:a2ea7864b297154fd0e439bfae0d57bcffa102407e5ce222704750958b5ed600
+RDV2_WEB_IMAGE_ID=sha256:eda7278082542aee552c7741d51a9cbfd9bfd9e730b2438a5a0a03ef3a0dd3f7
+RDV2_ENTRY_IMAGE_ID=sha256:5727db7621a4a27b20a89bff3cb06ca70326da297e4b624af63311d3bd568625
+RDV2_WORKER_IMAGE_ID=sha256:36a5a0894c6e5c8b51fe0ae1d1b0a4b7e5438b00c97b3133677648244c2c6e54
+RDV2_BUILT_AT=2026-12-08T16:05:44Z
+Local image IDs are not registry digests; nothing was published.
+# ---- end ----
+# end: 2026-12-08T13:05:44-0300
+# exit: 0
+# duration_s: 130.2

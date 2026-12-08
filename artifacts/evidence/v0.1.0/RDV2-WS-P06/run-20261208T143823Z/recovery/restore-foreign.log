@@ -1,0 +1,5 @@
+### 2026-12-08T11:41:23-0300 $ env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T143823Z/foreign bash /home/user/rdv2-lab/ops/rdv2.sh restore-check
+==> restore rst-20261208-144123-0f5bc0 of bk-20261208T143828Z (pv-foreign-environment-0000000000): isolated targets ready
+error: refused: restored ownership names pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4, the manifest claims pv-foreign-environment-0000000000
+### exit=1
+expected exit 1, observed 1

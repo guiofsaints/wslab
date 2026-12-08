@@ -1,0 +1,10 @@
+# label: 01-clone
+# start: 2026-12-08T12:57:12-0300 (America/Sao_Paulo)
+# cwd: /tmp
+# command: git clone --no-local /home/user/rdv2-lab /tmp/rdv2-onboarding
+# ---- output ----
+Cloning into '/tmp/rdv2-onboarding'...
+# ---- end ----
+# end: 2026-12-08T12:57:12-0300
+# exit: 0
+# duration_s: 0.8

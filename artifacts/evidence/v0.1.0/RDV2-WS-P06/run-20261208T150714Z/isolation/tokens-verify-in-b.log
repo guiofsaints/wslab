@@ -1,0 +1,12 @@
+### 2026-12-08T12:08:15-0300 $ env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc RDV2_ISOLATION_MODE=verify RDV2_PEER_TOKEN_FILE=/home/user/rdv2-lab/artifacts/private/p06-tokens.UmZ80s/a.json RDV2_MCP_OUT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T150714Z/isolation/iso-b-verify bash /home/user/rdv2-lab/ops/rdv2.sh test-isolation
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-peer-preview-787f6682dc (preview, target local, release local-815f611a60f7, source e08321ad59ed9a1527e20b000edb69255af1289d)
+=== RUN   TestIsolationPeerTokens
+    isolation_test.go:41: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    isolation_test.go:42: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    isolation_test.go:50: 2026-12-08T15:08:19Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: own web and MCP tokens accepted (GET /api/v1/me 200, tools/list non-empty)
+    isolation_test.go:84: 2026-12-08T15:08:19Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: tokens of pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 refused over HTTP (me, contact) and MCP (tools/list) with 401
+    isolation_test.go:111: 2026-12-08T15:08:20Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: the peer's execution 05dad1cc-1fc2-4e54-a33c-738a3849bf27 is absent (API 404, no row)
+--- PASS: TestIsolationPeerTokens (3.96s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	3.966s
+### exit=0

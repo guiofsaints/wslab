@@ -1,0 +1,27 @@
+# label: 10-focused-tests
+# start: 2026-12-08T13:19:33-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: go test -count=1 -v -run Card ./capabilities/customer-service/application/ ./apps/api/internal/httpapi/ ./apps/api/internal/mcpapi/
+# ---- output ----
+=== RUN   TestContactCardIsTheAuthorizedViewNarrowed
+--- PASS: TestContactCardIsTheAuthorizedViewNarrowed (0.00s)
+=== RUN   TestContactCardHidesEmailWithoutSensitiveAction
+--- PASS: TestContactCardHidesEmailWithoutSensitiveAction (0.00s)
+=== RUN   TestContactCardActionCheckPrecedesRecordLookup
+--- PASS: TestContactCardActionCheckPrecedesRecordLookup (0.00s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.008s
+=== RUN   TestGetContactCardHTTP
+--- PASS: TestGetContactCardHTTP (0.03s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	0.046s
+=== RUN   TestContactsCardListingAndPublishedSchemas
+--- PASS: TestContactsCardListingAndPublishedSchemas (0.02s)
+=== RUN   TestContactsCardParityWithContactsGet
+--- PASS: TestContactsCardParityWithContactsGet (0.05s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.088s
+# ---- end ----
+# end: 2026-12-08T13:19:34-0300
+# exit: 0
+# duration_s: 1.3

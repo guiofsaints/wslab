@@ -1,0 +1,22 @@
+# label: 15-git-commit
+# start: 2026-12-08T13:21:53-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: git commit -F /tmp/p06-onb-tools/commit-msg-attrib.txt
+# ---- output ----
+message: OK
+[feat/rdv2-ws-p06-extension-drill eb3e2bf] feat(api): add the contact card read for the extension drill
+ 27 files changed, 1376 insertions(+), 167 deletions(-)
+ create mode 100644 apps/api/internal/httpapi/contactcard.go
+ create mode 100644 apps/api/internal/httpapi/contactcard_test.go
+ create mode 100644 apps/api/internal/mcpapi/card.go
+ create mode 100644 apps/api/internal/mcpapi/card_test.go
+ create mode 100644 capabilities/customer-service/application/card.go
+ create mode 100644 capabilities/customer-service/application/card_test.go
+ create mode 100644 contracts/mcp/contacts_card.fixtures.json
+ create mode 100644 contracts/mcp/contacts_card.input.schema.json
+ create mode 100644 contracts/mcp/contacts_card.output.schema.json
+ create mode 100644 tests/mcp/contactcard_test.go
+# ---- end ----
+# end: 2026-12-08T13:21:53-0300
+# exit: 0
+# duration_s: 0.6

@@ -1,0 +1,4 @@
+### 2026-12-08T12:11:54-0300 $ env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access
+==> edge readiness: 200 (TLS verified)
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 (preview, target local, release local-0f2708913d80, source 9f3e932e97c1d554d69aae3f11a6d8a442d00292)
+### exit=0

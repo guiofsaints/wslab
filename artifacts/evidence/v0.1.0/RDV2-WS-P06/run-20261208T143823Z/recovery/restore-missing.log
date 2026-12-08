@@ -1,0 +1,5 @@
+### 2026-12-08T11:41:23-0300 $ env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T143823Z/missing bash /home/user/rdv2-lab/ops/rdv2.sh restore-check
+==> backup file temporal-postgres--temporal.dump is missing or empty
+error: refused: /home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T143823Z/missing is not a verified complete backup
+### exit=1
+expected exit 1, observed 1

@@ -1,0 +1,4 @@
+### 2026-12-08T12:51:59-0300 $ env ENV=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc bash /home/user/rdv2-lab/ops/rdv2.sh access
+==> edge readiness: 200 (TLS verified)
+==> access: https://localhost:8443 -> pv-feat-rdv2-ws-p06-peer-preview-787f6682dc (preview, target local, release local-e67d08056557, source a0e7fd82fd11184080a37f756a49db5be8ac741e)
+### exit=0

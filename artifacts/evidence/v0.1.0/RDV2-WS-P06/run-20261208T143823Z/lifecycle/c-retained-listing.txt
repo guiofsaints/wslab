@@ -1,0 +1,11 @@
+total 44
+-rw------- 1 root root  898 Dec  8 14:46 MANIFEST.json
+-r--r--r-- 1 root root  707 Dec  8 14:46 binding.env
+-r--r--r-- 1 root root 3354 Dec  8 14:46 environment.yaml
+-rw-r--r-- 1 root root    3 Dec  8 14:46 execution-events.json
+-rw-r--r-- 1 root root    3 Dec  8 14:46 executions.json
+-rw-r--r-- 1 root root 2234 Dec  8 14:46 inventory.json
+-rw------- 1 root root 4598 Dec  8 14:46 lifecycle-state.json
+-rw-r--r-- 1 root root    3 Dec  8 14:46 outbox.json
+-rw-r--r-- 1 root root  339 Dec  8 14:46 ownership.json
+-rw-r--r-- 1 root root    3 Dec  8 14:46 usage-events.json

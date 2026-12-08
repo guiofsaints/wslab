@@ -1,0 +1,5 @@
+### 2026-12-08T11:40:22-0300 $ env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T143823Z/recovery/push-during-maintenance.json bash /home/user/rdv2-lab/ops/rdv2.sh env-reconcile
+decision: reject (event rejected: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 is under maintenance (backup bk-20261208T144017Z, phase quiesced); run make backup ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 to recover it first)
+rdv2ctl: event rejected: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 is under maintenance (backup bk-20261208T144017Z, phase quiesced); run make backup ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 to recover it first
+### exit=4
+expected exit 4, observed 4

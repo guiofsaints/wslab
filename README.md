@@ -52,7 +52,7 @@ Implemented, not verified: the final fresh and retained acceptance runs are pend
 
 ## Prerequisites
 
-Linux, macOS or WSL 2 with: Docker Engine + Compose v2, Go 1.26.11, Node 24.23.0 (Corepack enables pnpm 10.34.9), GNU Make, `curl`, `jq`, `openssl`. Linux browsers additionally need `certutil` (`libnss3-tools`) for `make trust`. No cloud account or credential is required.
+Linux, macOS or WSL 2 with: Docker Engine with the Docker Compose plugin (`docker compose`; verified with Engine 29.9.3 and Compose 5.7.1), Go 1.26.11, Node 24.23.0 (Corepack enables pnpm 10.34.9), GNU Make, `curl`, `jq`, `openssl`. Linux browsers additionally need `certutil` (`libnss3-tools`) for `make trust`. No cloud account or credential is required.
 
 ## Onboarding sequence
 
@@ -61,6 +61,7 @@ Copy and run from the repository root. `local-dev` is the committed local enviro
 ```bash
 corepack enable                      # pnpm version comes from package.json
 make doctor                          # versions, Docker, CA, port 8443 (no cloud calls)
+make hooks                           # repository-local commit-msg/pre-push hooks; run once per clone before the first commit
 make bootstrap ENV=local-dev         # locked deps, project CA + leaf cert, local secrets (never overwritten)
 make trust                           # explicit: adds the project CA to this machine's trust stores
 make check                           # contracts, formatting, lint, tests, vuln scan, records, boundaries, generated drift
@@ -68,6 +69,7 @@ make build                           # api/web/entry/worker images (the dispatch
 make up ENV=local-dev                # postgres -> identity storage -> serialized migration -> keycloak/api/web/entry -> trusted readiness
 make seed ENV=local-dev SEED_FOREIGN=1  # realm, browser + MCP clients, MCP scopes, 4 users, memberships, contacts; + foreign realm (idempotent)
 make status ENV=local-dev
+make access ENV=local-dev            # point https://localhost:8443 at local-dev (no-op when already selected)
 make smoke ENV=local-dev             # TLS-verified edge checks and negative routes
 make test-integration ENV=local-dev  # migrations, readiness, tenant policy, pool reuse, identity DB isolation
 make test-entry ENV=local-dev        # entry trust-header policy against an echo upstream
@@ -86,6 +88,8 @@ curl --cacert artifacts/private/ca/rootCA.pem https://localhost:8443/version
 make logs ENV=local-dev SERVICE=api TAIL=50
 make down ENV=local-dev              # stops containers; keeps volumes, secrets, certificates and evidence
 ```
+
+Before `make down` of the environment that holds `https://localhost:8443`, run `make access ENV=<other running id>` if another environment should keep serving it. The `rdv2-access` selector stays attached to the stopped environment's `<project>_default` network otherwise, so that network is left in place until access moves or the environment is started again.
 
 **Windows with WSL 2:** run the commands inside WSL. A Windows browser does not read the WSL trust store: import `artifacts/private/ca/rootCA.pem` (public certificate only, never `rootCA-key.pem`) into the current user's *Trusted Root Certification Authorities* store and restart the browser. See [local foundation guide](docs/engineering/local-foundation.md#trust-the-local-ca).
 
@@ -116,7 +120,7 @@ No target publishes images, calls a cloud API or deploys anything. No target del
 
 ## Extending
 
-Add an operation by changing the contract first: edit `contracts/http/openapi.yaml`, run `make generate`, implement the generated strict-server method in `apps/api/internal/httpapi`, call it from the web through `@rdv2/api-client`, and add tests. `make check` fails on generated drift and on dependency-rule violations. Details and the capability path for later prompts: [local foundation guide](docs/engineering/local-foundation.md#extension-path).
+Add an operation by changing the contract first: edit `contracts/http/openapi.yaml`, run `make generate`, implement the use case once behind the capability's public facade (`capabilities/<name>/public.go`), call it from the generated strict-server method in `apps/api/internal/httpapi`, and from the web through `@rdv2/api-client`. To expose it to agents too, add the MCP tool contract under `contracts/mcp/`, register it in `contracts/check.go` and `apps/api/internal/mcpapi`, and call the same facade. `make check` fails on contract, generated drift and dependency-rule violations. Steps and verification: [local foundation guide](docs/engineering/local-foundation.md#extension-path) and the [capability playbook](docs/engineering/playbooks/capability-api-mcp.md); the P06 extension drill is a worked example.
 
 ## Documentation
 

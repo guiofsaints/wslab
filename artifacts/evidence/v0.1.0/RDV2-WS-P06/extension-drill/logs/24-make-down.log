@@ -1,0 +1,56 @@
+# label: 24-make-down
+# start: 2026-12-08T13:29:14-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: make down ENV=local-dev
+# ---- output ----
+[1m==>[0m stopping local-dev; volumes, secrets, certificates and evidence are preserved
+ Container rdv2-local-dev-entry-1 Stopping 
+ Container rdv2-local-dev-keycloak-1 Stopping 
+ Container rdv2-local-dev-worker-1 Stopping 
+ Container rdv2-local-dev-dispatcher-1 Stopping 
+ Container rdv2-local-dev-entry-1 Stopped 
+ Container rdv2-local-dev-entry-1 Removing 
+ Container rdv2-local-dev-entry-1 Removed 
+ Container rdv2-local-dev-web-1 Stopping 
+ Container rdv2-local-dev-api-1 Stopping 
+ Container rdv2-local-dev-worker-1 Stopped 
+ Container rdv2-local-dev-worker-1 Removing 
+ Container rdv2-local-dev-dispatcher-1 Stopped 
+ Container rdv2-local-dev-dispatcher-1 Removing 
+ Container rdv2-local-dev-worker-1 Removed 
+ Container rdv2-local-dev-dispatcher-1 Removed 
+ Container rdv2-local-dev-temporal-1 Stopping 
+ Container rdv2-local-dev-api-1 Stopped 
+ Container rdv2-local-dev-api-1 Removing 
+ Container rdv2-local-dev-api-1 Removed 
+ Container rdv2-local-dev-web-1 Stopped 
+ Container rdv2-local-dev-web-1 Removing 
+ Container rdv2-local-dev-web-1 Removed 
+ Container rdv2-local-dev-otel-collector-1 Stopping 
+ Container rdv2-local-dev-keycloak-1 Stopped 
+ Container rdv2-local-dev-keycloak-1 Removing 
+ Container rdv2-local-dev-temporal-1 Stopped 
+ Container rdv2-local-dev-temporal-1 Removing 
+ Container rdv2-local-dev-keycloak-1 Removed 
+ Container rdv2-local-dev-postgres-1 Stopping 
+ Container rdv2-local-dev-temporal-1 Removed 
+ Container rdv2-local-dev-temporal-postgres-1 Stopping 
+ Container rdv2-local-dev-postgres-1 Stopped 
+ Container rdv2-local-dev-postgres-1 Removing 
+ Container rdv2-local-dev-postgres-1 Removed 
+ Container rdv2-local-dev-temporal-postgres-1 Stopped 
+ Container rdv2-local-dev-temporal-postgres-1 Removing 
+ Container rdv2-local-dev-temporal-postgres-1 Removed 
+ Container rdv2-local-dev-otel-collector-1 Stopped 
+ Container rdv2-local-dev-otel-collector-1 Removing 
+ Container rdv2-local-dev-otel-collector-1 Removed 
+ Network rdv2-local-dev_workflow-db Removing 
+ Network rdv2-local-dev_workflow Removing 
+ Network rdv2-local-dev_default Removing 
+ Network rdv2-local-dev_default Resource is still in use 
+ Network rdv2-local-dev_workflow Removed 
+ Network rdv2-local-dev_workflow-db Removed 
+# ---- end ----
+# end: 2026-12-08T13:29:22-0300
+# exit: 0
+# duration_s: 7.1

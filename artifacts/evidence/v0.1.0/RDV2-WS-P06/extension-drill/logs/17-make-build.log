@@ -1,0 +1,22 @@
+# label: 17-make-build
+# start: 2026-12-08T13:22:48-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: make build
+# ---- output ----
+[1m==>[0m building release local-5a41933b6888 (source refs/heads/feat/rdv2-ws-p06-extension-drill clean eb3e2bf1217e8232a68e2930010c8e98ee84358a, 439 inputs)
+RDV2_RELEASE_ID=local-5a41933b6888
+RDV2_SOURCE_REVISION=eb3e2bf1217e8232a68e2930010c8e98ee84358a
+RDV2_SOURCE_REF=refs/heads/feat/rdv2-ws-p06-extension-drill
+RDV2_SOURCE_STATE=clean
+RDV2_SOURCE_CONTENT_DIGEST=sha256:5a41933b688823eccae241303a43f80977f583f92d682f4cfba9f3ff489babff
+RDV2_SOURCE_FILE_COUNT=439
+RDV2_API_IMAGE_ID=sha256:1774ecf9cfb4d752848920e472c051099298da89b05c113c7d2643ba65d5c14f
+RDV2_WEB_IMAGE_ID=sha256:79457880f831330807dd10c2413a8a24c36508b13b021aacb7d5378932622b42
+RDV2_ENTRY_IMAGE_ID=sha256:698507caddd764e05897b8d71ef957f431636dce0cf7b3b7398e4b5cfb293c3f
+RDV2_WORKER_IMAGE_ID=sha256:ef1bd1c3bd9643dbf61f13f1fb46e0001ab9551c5c92d2965e1e96052b455c7c
+RDV2_BUILT_AT=2026-12-08T16:24:53Z
+Local image IDs are not registry digests; nothing was published.
+# ---- end ----
+# end: 2026-12-08T13:24:53-0300
+# exit: 0
+# duration_s: 124.7

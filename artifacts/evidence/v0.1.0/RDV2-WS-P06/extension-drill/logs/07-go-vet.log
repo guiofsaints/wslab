@@ -1,0 +1,9 @@
+# label: 07-go-vet
+# start: 2026-12-08T13:19:02-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: go vet ./...
+# ---- output ----
+# ---- end ----
+# end: 2026-12-08T13:19:03-0300
+# exit: 0
+# duration_s: 1.0

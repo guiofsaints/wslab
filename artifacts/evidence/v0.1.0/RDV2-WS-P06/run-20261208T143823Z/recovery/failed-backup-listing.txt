@@ -1,0 +1,10 @@
+new: bk-20261208T143922Z.failed
+total 448
+-rw------- 1 root root    536 Dec  8 14:39 expected.txt
+-rw------- 1 root root 158404 Dec  8 14:39 postgres--rdv2_app.dump
+-rw------- 1 root root      0 Dec  8 14:39 postgres--rdv2_app.dump.stderr
+-rw------- 1 root root 285137 Dec  8 14:39 postgres--rdv2_identity.dump
+-rw------- 1 root root      0 Dec  8 14:39 postgres--rdv2_identity.dump.stderr
+-rw------- 1 root root    165 Dec  8 14:39 prior-states.json
+-rw------- 1 root root      0 Dec  8 14:39 temporal-postgres--temporal.dump
+-rw------- 1 root root    148 Dec  8 14:39 temporal-postgres--temporal.dump.stderr

@@ -1,0 +1,376 @@
+# label: 08-make-check
+# start: 2026-12-08T12:58:22-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: make check
+# ---- output ----
+[1m==>[0m contracts
+ok  	github.com/guiofsaints/rdv2-lab/contracts	0.345s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.136s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.141s
+[1m==>[0m Go formatting
+[1m==>[0m go vet
+[1m==>[0m golangci-lint
+Unable to find image 'golangci/golangci-lint:v2.15.0-alpine@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf' locally
+docker.io/golangci/golangci-lint@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf: Pulling from golangci/golangci-lint
+97da82dfdfff: Pulling fs layer
+b2b6413ae8f3: Pulling fs layer
+e2de96513ba9: Pulling fs layer
+e2443a591f62: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+6ff05f868da7: Pulling fs layer
+7320965ea60b: Pulling fs layer
+e9759dbf8e4e: Pulling fs layer
+44136fa355b3: Already exists
+4f4fb700ef54: Already exists
+e2443a591f62: Download complete
+6ff05f868da7: Download complete
+e2de96513ba9: Download complete
+97da82dfdfff: Download complete
+e2de96513ba9: Pull complete
+e9759dbf8e4e: Download complete
+e2443a591f62: Pull complete
+7320965ea60b: Download complete
+37e1adb74505: Download complete
+d810874d2d60: Download complete
+b2b6413ae8f3: Download complete
+b2b6413ae8f3: Pull complete
+4f4fb700ef54: Pull complete
+6ff05f868da7: Pull complete
+7320965ea60b: Pull complete
+e9759dbf8e4e: Pull complete
+97da82dfdfff: Pull complete
+Digest: sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf
+Status: Downloaded newer image for golangci/golangci-lint@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf
+internal/platform/lifecycle/realization.go:251:14: Error return value of `fmt.Fprintf` is not checked (errcheck)
+		fmt.Fprintf(h, "%s %x\n", f, sha256.Sum256(files[f]))
+		           ^
+internal/platform/lifecycle/realization.go:306:14: Error return value of `fmt.Fprintf` is not checked (errcheck)
+		fmt.Fprintf(h, "%s %x\n", f, sha256.Sum256(data))
+		           ^
+internal/platform/deployment/check.go:307:36: QF1001: could apply De Morgan's law (staticcheck)
+			if secretName.MatchString(n) && !(strings.HasSuffix(n, "_FILE") && strings.HasPrefix(v, "/run/secrets/")) {
+			                                ^
+3 issues:
+* errcheck: 2
+* staticcheck: 1
+[1m==>[0m golangci-lint (tagged tests)
+0 issues.
+[1m==>[0m go test (unit, contract, architecture)
+?   	github.com/guiofsaints/rdv2-lab/agents/followup-assistant	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/api	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/migrate	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/api/internal/config	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	0.369s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.069s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.452s
+?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/dispatcher	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/worker	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	0.046s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	0.094s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.008s
+ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	0.006s
+?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/contracts	0.469s
+ok  	github.com/guiofsaints/rdv2-lab/database/migrations	0.004s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/authz	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/deployment	0.531s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/environment	0.026s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/identity	2.034s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle	0.763s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	0.003s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	0.271s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/outbox	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/procid	0.003s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/readiness	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/release	0.003s
+ok  	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	0.014s
+?   	github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	8.358s
+?   	github.com/guiofsaints/rdv2-lab/ops/rdv2deploy	[no test files]
+?   	github.com/guiofsaints/rdv2-lab/ops/rdv2seed	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/tests/architecture	0.746s
+?   	github.com/guiofsaints/rdv2-lab/tests/entry/echoupstream	[no test files]
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence	0.037s
+[1m==>[0m govulncheck
+go: downloading golang.org/x/vuln v1.10.0
+go: golang.org/x/vuln@v1.10.0 requires go >= 1.26.0; switching to go1.26.11
+go: downloading golang.org/x/telemetry v0.0.0-20261116191925-e77a43154acb
+govulncheck: fetching vulnerabilities: Get "https://vuln.go.dev/index/modules.json.gz": Forbidden (agent proxy: no rule or network setting allows this host)
+exit status 1
+[1m==>[0m records and proposals
+[1m==>[0m prettier
+
+> rdv2-lab@ format:check /tmp/rdv2-onboarding
+> prettier --check "**/*.{ts,tsx,mjs,css,json}"
+
+Checking formatting...
+[warn] internal/platform/deployment/schemas/configmap-v1.json
+[warn] internal/platform/deployment/schemas/deployment-apps-v1.json
+[warn] internal/platform/deployment/schemas/job-batch-v1.json
+[warn] internal/platform/deployment/schemas/namespace-v1.json
+[warn] internal/platform/deployment/schemas/scaledobject-keda-v1alpha1.json
+[warn] internal/platform/deployment/schemas/service-v1.json
+[warn] internal/platform/deployment/schemas/triggerauthentication-keda-v1alpha1.json
+[warn] ops/conventions/conventions.mjs
+[warn] ops/conventions/conventions.test.mjs
+[warn] Code style issues found in 9 files. Run Prettier with --write to fix.
+ ELIFECYCLE  Command failed with exit code 1.
+[1m==>[0m eslint
+
+> rdv2-lab@ lint /tmp/rdv2-onboarding
+> pnpm -r --if-present lint
+
+Scope: 4 of 5 workspace projects
+apps/web lint$ eslint .
+apps/web lint: Done
+[1m==>[0m tsc
+
+> rdv2-lab@ typecheck /tmp/rdv2-onboarding
+> pnpm -r --if-present typecheck
+
+Scope: 4 of 5 workspace projects
+packages/api-client typecheck$ tsc --noEmit -p .
+packages/ui typecheck$ tsc --noEmit -p .
+tests/e2e typecheck$ tsc --noEmit -p .
+packages/api-client typecheck: Done
+packages/ui typecheck: Done
+tests/e2e typecheck: Done
+apps/web typecheck$ tsc --noEmit -p .
+apps/web typecheck: Done
+[1m==>[0m web unit tests
+
+> @rdv2/web@0.1.0 test /tmp/rdv2-onboarding/apps/web
+> node --test "app/**/*.test.ts"
+
+✔ a refresh released after logout cannot leave tokens on the retired adapter (12.368362ms)
+✔ a late refresh of the old adapter never touches a replacement session (2.19752ms)
+✔ a late refresh failure of the old adapter does not end the new session (4.089344ms)
+✔ concurrent callers share one refresh of the current session (1.400156ms)
+✔ a refresh failure of the current session ends it exactly once (1.154831ms)
+✔ retire can keep the logout hint until the protocol request is prepared (0.505048ms)
+✔ an adapter retired during initialization is scrubbed when its result arrives (0.532292ms)
+✔ stripQuery drops query and fragment only (0.725732ms)
+✔ exported spans carry no query value in names or attributes (0.52047ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 221.978855
+[1m==>[0m web boundary
+web boundary: OK
+[1m==>[0m generated outputs
+Unable to find image 'sqlc/sqlc:1.31.1@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537' locally
+docker.io/sqlc/sqlc@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537: Pulling from sqlc/sqlc
+f30d2a71c277: Pulling fs layer
+3214acf345c0: Pulling fs layer
+526604835308: Pulling fs layer
+990a9c434e5e: Pulling fs layer
+ef49c20a7b35: Pulling fs layer
+bf7a4185f015: Pulling fs layer
+2780920e5dbf: Pulling fs layer
+7c12895b777b: Pulling fs layer
+dcaa5a89b0cc: Pulling fs layer
+52630fc75a18: Pulling fs layer
+dd64bf2dd177: Pulling fs layer
+b839dfae01f6: Pulling fs layer
+c65bb0c25578: Pulling fs layer
+069d1e267530: Pulling fs layer
+09a293e23ad4: Pulling fs layer
+52630fc75a18: Already exists
+b839dfae01f6: Already exists
+2780920e5dbf: Already exists
+7c12895b777b: Already exists
+dd64bf2dd177: Already exists
+3214acf345c0: Already exists
+0c2aca2cc1f3: Download complete
+990a9c434e5e: Download complete
+526604835308: Download complete
+526604835308: Pull complete
+bf7a4185f015: Download complete
+ef49c20a7b35: Download complete
+990a9c434e5e: Pull complete
+dcaa5a89b0cc: Download complete
+09a293e23ad4: Download complete
+f30d2a71c277: Download complete
+c65bb0c25578: Download complete
+069d1e267530: Download complete
+ef49c20a7b35: Pull complete
+52630fc75a18: Pull complete
+b839dfae01f6: Pull complete
+2780920e5dbf: Pull complete
+7c12895b777b: Pull complete
+dd64bf2dd177: Pull complete
+3214acf345c0: Pull complete
+bf7a4185f015: Pull complete
+dcaa5a89b0cc: Pull complete
+069d1e267530: Pull complete
+c65bb0c25578: Pull complete
+09a293e23ad4: Pull complete
+f30d2a71c277: Pull complete
+Digest: sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537
+Status: Downloaded newer image for sqlc/sqlc@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537
+check-generated: 8 declared outputs match two isolated regenerations
+[1m==>[0m convention fixtures
+✔ valid branch names pass (286.176212ms)
+✔ invalid branch names fail (823.074775ms)
+✔ compliant messages pass (1667.334662ms)
+✔ a missing commitlint install fails with the install command, not a TypeError (41.967877ms)
+✔ invalid type, scope, trailer and header fail (5019.88395ms)
+✔ malformed breaking markers fail (797.902976ms)
+✔ merge, revert, version-only and fixup messages are not ignored (2749.773411ms)
+✔ message mode also validates the intended branch (478.979832ms)
+✔ every introduced commit is validated; one invalid commit between valid ones fails (1674.150312ms)
+✔ hook bypass (--no-verify) is still rejected by the authoritative checker (577.797086ms)
+✔ merge commits fail even with a compliant message (909.087093ms)
+✔ detached CI head uses the given source branch, never HEAD (725.743941ms)
+✔ empty, truncated, unrelated and narrowed ranges fail (466.905439ms)
+✔ frozen historical exception passes only at its exact SHA (127.61637ms)
+✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (2627.096549ms)
+✔ contract path changes require an entry; docs-only changes do not (1499.872945ms)
+✔ an invented released section without its tag fails (433.462807ms)
+✔ release version policy (493.374894ms)
+✔ a pending template is valid but never publication-ready (871.479323ms)
+✔ a local-only candidate descriptor is never publication-ready (652.554092ms)
+✔ G01 a declared prepared stable release passes before its tag exists (2593.733759ms)
+✔ G01 untagged historical or undeclared extra sections still fail (1755.598569ms)
+✔ G02 release candidates and stable versions follow SemVer precedence (931.960397ms)
+✔ G03 consecutive main pushes each need their own CHANGELOG entry (2447.740876ms)
+✔ G03 trusted inputs are required and consistent (871.889649ms)
+✔ G03 first push and rebased work branches use the increment main lacks (5500.374786ms)
+✔ G03 pull requests use the trusted base and its merge base (1110.302085ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38349.034141
+[1m==>[0m repository conventions
+skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+check-conventions: branch feat/rdv2-ws-p06-local-acceptance-lifecycle OK; 109 commit(s) after adoption baseline 304864cefbc0 validated:
+  ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+  ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+  7d4228d4eec732bdb98c954295bdccbb7313122a
+  290a7337574ef3d1e879225b903aad0fb4419149
+  629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+  717cd5f56da339b42b3082ac8d98ee160fd839be
+  df6422e73c640e7c7d85245887e96c09321ffac4
+  3dc225dcb7a8cdff3032e93123037958b44104ad
+  837004910ecc331dc5694b4bbbd48ac0facf749e
+  1b6d40c5bb585321fed3554502ec690ad125ec2a
+  471170f1572c119de95cab7826b71d3bf8044c92
+  183a8254ba8031c5dd811bc52e7628e9665e99af
+  d92e3a72df6e46f69024ded23da2d7c8a9288f90
+  3ce118d8459d01385a2cd1bb8a6db316b542c4f9
+  468b4eb114324c6d512c325262df40d5d70d5e42
+  6fa55682d2605c287ff3ededc76851e3735c5d30
+  a8404d691189242dcf3718236b0a833ce1bb5018
+  9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f
+  0524687f2d0af0e4d528c623e3b32f3afe65cfb1
+  42a04a9a5b61d84153172c29b7de0dd291e288d3
+  d0adfdbdc7454fdd299e6957734fa5b0c1cafb20
+  d4ae02328ed8e9b69a00e586f7ee506c50a19866
+  2c46258e30f5f25102da027432636c9e9eb25186
+  cfe26c737be7ecb099e7f27b58cddfbe873bfe25
+  6b81d6ace27c05d10a11a62565bd446e15b6fead
+  323432bf510a8b7dba510257662b497cef677685
+  59efe76a18983f19c714671a6958f4d6a18ec602
+  ae519711284e741dcefe3c4c89ee3ce593c792fe
+  ef407076692cc29b2108c0b99cf5709c6f0f2f5e
+  4aaefde7783f6ab99638bc803d6f8426422a07e8
+  7aaa9c367f9b920feee98832ba60eec40caeb32a
+  ec8a0a53431bc7072d9c978b57aba97f3c1ff821
+  7e9bdc5db6bca73d99c9a588ffc3e62ea4bb6194
+  5c316760998316d7a1d66319921023531a96e6eb
+  3381411a332e75d8d1c1ead8d3575560eadc665c
+  542af6c93fdf1bdf13485fe65a8503dce75a09cb
+  bc4ca9ca59b8b0f96fbc042b8941bbdfecab7670
+  95a93958815a11d42bcf42ecea0a17869a9308bc
+  f911ff872f751d07bafd69c29ce5e9926535cf49
+  24511fbdf1229e1d402b41a64f16e41cc16f08ae
+  fd6ed6c80b4454064a80c8e2652d6d15318c4a0b
+  9d4d1544811792bae67919fb82619c0c86694291
+  ee10a72e81df7dd490f6ab085de0de6d1bf4319d
+  04d888971c608d13608c170dd665fb8c29d81cc5
+  381d608a3dc9c3892717e91846ae0e668ea772c0
+  f8c3929455544d0e88509c67e1d595e6f08d6d13
+  7807892bf42486c749bf47b5a9d00f96408e62f8
+  0eaa0f2a1cc704415e194281b0711ae384acfa31
+  85cd47cd4d3427d831c718f923ad96f92cb5308b
+  b29d2d59428f772d14fa2ff5fc055d3e6f2bf0ed
+  cda0c0e257d77c53575bccaf98c7ae0db77c2d41
+  53b4cf91d29aed2822657e3cd758f9b96da6ce02
+  d07e17ff45668439375eb89f9e6913c4bf00c00b
+  13a66e36f93ce8fae4d9f8a235e6056acb41a030
+  2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+  0496ba7182a1de5da7a009eb65850937868d7b4e
+  eb81fa830054920c4b9e3dcc352fe47208e7d294
+  8d72ce8e90f47a8320d533173c43b98d47717153
+  721468fe38d9aa897886425c74deda7149538e35
+  b7f86c2854d1c0a66a440e9506d78e79119ce417
+  9993fd7bc8f33ebed4c85d91be4e9e71a5631642
+  333f79740b7525485552d3004628d8035df0f5a3
+  9576ea93930b3d303b03518ebf9df56ecaec5e6d
+  b572052f21cf4c3064317fc758eec68f81bec468
+  8edfd9154f2937d6040fe53f2c37d651f349072f
+  e3915554958d502605dddc743288e9dc135b36f3
+  2428e3afd48b4542a5b192de69ae82d5b5bf4ed7
+  967f6b5bd44a0cbb7fbeece0b59c50838df9764b
+  a40a624daf1013b038c6b55349fc690a2abf98bc
+  74db2e297ecde77b91da6a558d49829d64b6649b
+  06d0d19fbe24af7d642ba6f91e57a045b7da98b2
+  00dafb2cc22b6adae99c1e1d237b0278b20e4d28
+  d0122e7f86815ee8dd0a096a7f269dda9db6e6a0
+  67281af904121154df5c9eba3475ca97d8a9d698
+  a3129961606884f1170a357e2942cbb573f7f6f7
+  bcb0cdee730737979dd3adad75349e37cf7b404f
+  78592933ac71ba1ad9834b4b98e8602864e59529
+  da01317e9a0216dcfc4b31f457541ffcad95ca9a
+  182fcf9160a5677b1d35a2e36fdd99966fb96ac8
+  d6bbdc147136f1aa4aa2616d0dbaba6f8f6a3ae8
+  f6af80b039b355082124fcd836e824897d15dc4d
+  320b42298153eef9ce1f298a9e4cd27d2ca83c59
+  8542cf13bd3874127f2229f119a862da8a64b1f5
+  6de8264f75385d2e88f7115338f4ee237ea738df
+  8e4cab0c30875bb3e9859dac06cedabfc6417afe
+  a05edb5ea5d0ed3888f406978bcc20a4ccd79958
+  f6bc282b14154aa865a2a3037e271477f64a529f
+  a47898ea95571b8420be4ae1f8f4d92c356da8c7
+  4e773d59e2374ae088ef0fdbce992ab5f77aeec1
+  391a2a3390439ec3bd7adf23e3ca6b585e739a00
+  b5267c89131edbaf321346df9810d9ae911d5dea
+  08b6b34ee5cd753c0c9ce413ed3d020172c8d834
+  4c45322ee80f4ef7535f8de407c8fc8df80b4cce
+  15bfe1f95a184efe024c9fa394ee5b8e62acb4ae
+  014b06f2c6847d53db37f6202a1b43f562a6ca39
+  07b0c4a463663b00103feab64f0ce59ec910e685
+  dbb2e373b989b8802fd8db2ee2e3b9ed08cec4c5
+  8c428098cd4c0650f9287e90b9a4f862de8bbdf8
+  de877dbc8aab2bd8adbbbbd1a4b1489081f2299f
+  9f3e932e97c1d554d69aae3f11a6d8a442d00292
+  1d71db9295c78da97512a22ec8fee93fe6bcf9ac
+  b76986c1ebcadd1bf61e8bd36348aa2c74aad528
+  79bae3f502ee4d3719f1d635667d7a812d665682
+  b9872189a8a77be70fbee54a2cbe0ac6a75b6ea9
+  95ef713dd77d7c6268b4a7d832e650da58684ab3
+  46243b0c59bd01ec68a005a6e8b506e0e95fe182
+  ff1f205d3beffb83ca7004b9e255d17466492040
+  a477eff3166f26a906f876c4b82aff86fe440331
+  970417289518a047a9ee83cf5351b2da04ed4ea1
+check-conventions: CHANGELOG entry present for 07b0c4a46366..970417289518 (10 trigger(s))
+check: FAILED steps: golangci-lint,govulncheck,prettier
+make: *** [Makefile:64: check] Error 1
+# ---- end ----
+# end: 2026-12-08T13:03:04-0300
+# exit: 2
+# duration_s: 282.3

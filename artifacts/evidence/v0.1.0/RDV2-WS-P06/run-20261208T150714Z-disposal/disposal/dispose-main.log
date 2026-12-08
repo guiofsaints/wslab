@@ -1,0 +1,18 @@
+### 2026-12-08T12:54:01-0300 $ fx_ctl lifecycle dispose-fixture -id main
+dispose main: container rdv2-p06fx--main-api-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-dispatcher-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-entry-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-keycloak-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-otel-collector-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-postgres-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-temporal-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-temporal-postgres-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-web-1 bc3865006815565d
+dispose main: container rdv2-p06fx--main-worker-1 bc3865006815565d
+dispose main: network rdv2-p06fx--main_default bc3865006815565d
+dispose main: network rdv2-p06fx--main_workflow bc3865006815565d
+dispose main: network rdv2-p06fx--main_workflow-db bc3865006815565d
+dispose main: path artifacts/private/environments/main bc3865006815565d
+dispose main: volume rdv2-p06fx--main_pgdata 2026-12-08T15:15:09Z
+dispose main: volume rdv2-p06fx--main_temporaldata 2026-12-08T15:15:35Z
+### exit=0

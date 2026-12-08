@@ -1,0 +1,11 @@
+# label: 02-switch
+# start: 2026-12-08T12:57:12-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: git switch feat/rdv2-ws-p06-local-acceptance-lifecycle
+# ---- output ----
+Already on 'feat/rdv2-ws-p06-local-acceptance-lifecycle'
+Your branch is up to date with 'origin/feat/rdv2-ws-p06-local-acceptance-lifecycle'.
+# ---- end ----
+# end: 2026-12-08T12:57:12-0300
+# exit: 0
+# duration_s: 0.1

@@ -1,0 +1,6 @@
+### 2026-12-08T12:20:55-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T150714Z/candidate/events/r0-rollback.json bash ops/rdv2.sh env-reconcile
+event fx-r0-rollback (promote) -> reject: candidate eligibility revoked: 2026-12-08T15:20:55Z p06 revocation drill
+decision: reject (candidate eligibility revoked: 2026-12-08T15:20:55Z p06 revocation drill)
+rdv2ctl: event rejected: candidate eligibility revoked: 2026-12-08T15:20:55Z p06 revocation drill
+### exit=4
+expected exit 4, observed 4

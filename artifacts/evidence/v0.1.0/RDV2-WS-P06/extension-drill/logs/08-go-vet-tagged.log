@@ -1,0 +1,9 @@
+# label: 08-go-vet-tagged
+# start: 2026-12-08T13:19:03-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: go vet -tags entry\ integration\ smoke\ mcp ./tests/...
+# ---- output ----
+# ---- end ----
+# end: 2026-12-08T13:19:14-0300
+# exit: 0
+# duration_s: 10.9

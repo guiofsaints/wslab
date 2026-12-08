@@ -1,0 +1,25 @@
+# label: 02a-check-contracts-before-checklists
+# start: 2026-12-08T13:16:47-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: make check-contracts
+# ---- output ----
+--- FAIL: TestContractOpenAPIProfile (0.02s)
+    contract_test.go:33: paths [/api/v1/auth/config /api/v1/contacts/{contactId} /api/v1/contacts/{contactId}/card /api/v1/executions/{executionId} /api/v1/executions/{executionId}/decision /api/v1/followups /api/v1/me /api/v1/usage /health/live /health/ready /version], want [/api/v1/auth/config /api/v1/contacts/{contactId} /api/v1/executions/{executionId} /api/v1/executions/{executionId}/decision /api/v1/followups /api/v1/me /api/v1/usage /health/live /health/ready /version]
+--- FAIL: TestContractMCPProfileSchemasAndMapping (0.03s)
+    contract_test.go:39: profile: tools must be exactly [contacts_get executions_get followups_request], got [contacts_card contacts_get executions_get followups_request]
+FAIL
+FAIL	github.com/guiofsaints/rdv2-lab/contracts	0.452s
+--- FAIL: TestContractProfile (0.01s)
+    contract_test.go:38: paths [/api/v1/auth/config /api/v1/contacts/{contactId} /api/v1/contacts/{contactId}/card /api/v1/executions/{executionId} /api/v1/executions/{executionId}/decision /api/v1/followups /api/v1/me /api/v1/usage /health/live /health/ready /version], want [/api/v1/auth/config /api/v1/contacts/{contactId} /api/v1/executions/{executionId} /api/v1/executions/{executionId}/decision /api/v1/followups /api/v1/me /api/v1/usage /health/live /health/ready /version]
+--- FAIL: TestEmbeddedSpecMatchesCanonicalFile (0.06s)
+    contract_test.go:62: first difference at byte 5167: file "\"serverUrl\",\"realm\",\"issuer\",\"clientId\",\"apiAudience\"],\"type\":\"object\"},\"ContactCard\":{\"additionalProperties\":false,\"description\":\"Strict subset of `ContactView" embedded "\"serverUrl\",\"realm\",\"issuer\",\"clientId\",\"apiAudience\"],\"type\":\"object\"},\"ContactView\":{\"additionalProperties\":false,\"properties\":{\"contactId\":{\"$ref\":\"#/compone"
+    contract_test.go:63: generated server embeds a stale contract; run `make generate`
+FAIL
+FAIL	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.112s
+ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.199s
+FAIL
+make: *** [Makefile:61: check-contracts] Error 1
+# ---- end ----
+# end: 2026-12-08T13:16:50-0300
+# exit: 2
+# duration_s: 2.1

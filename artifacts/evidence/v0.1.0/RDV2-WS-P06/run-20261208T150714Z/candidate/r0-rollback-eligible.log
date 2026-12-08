@@ -1,0 +1,3 @@
+### 2026-12-08T12:20:54-0300 $ fx_ctl candidate eligible -release local-5b1fe897e8db -main-schema 8
+candidate local-5b1fe897e8db eligible for promotion
+### exit=0

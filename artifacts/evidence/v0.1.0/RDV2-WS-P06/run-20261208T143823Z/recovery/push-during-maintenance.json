@@ -1,0 +1,12 @@
+{
+  "schema": "rdv2.lifecycle-event/v1",
+  "eventId": "p06-maint-1796740822",
+  "type": "push",
+  "repositoryKey": "github:1485075807",
+  "ref": "refs/heads/feat/rdv2-ws-p06-local-acceptance-lifecycle",
+  "occurredAt": "2026-12-08T14:40:22Z",
+  "revision": "9f3e932e97c1d554d69aae3f11a6d8a442d00292",
+  "release": "local-0f2708913d80",
+  "expectedGeneration": 2,
+  "incarnation": 1
+}

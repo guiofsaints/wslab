@@ -1,0 +1,28 @@
+# label: 21-live-drill-test
+# start: 2026-12-08T13:26:33-0300 (America/Sao_Paulo)
+# cwd: /tmp/rdv2-onboarding
+# command: env ENV=local-dev bash ops/rdv2.sh test-mcp -run \^TestContactCardExtensionDrill\$
+# ---- output ----
+[1m==>[0m access: https://localhost:8443 -> local-dev (local, target local, release local-5a41933b6888, source eb3e2bf1217e8232a68e2930010c8e98ee84358a)
+=== RUN   TestContactCardExtensionDrill
+    journey_test.go:147: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    contactcard_test.go:30: browser (tenant-a-operator): mcp-browser-login: redirect reached
+    contactcard_test.go:31: browser (tenant-a-viewer): mcp-browser-login: redirect reached
+    contactcard_test.go:32: browser (tenant-a-viewer): mcp-browser-login: redirect reached
+    contactcard_test.go:33: 2026-12-08T16:26:43Z TestContactCardExtensionDrill: D0 real tokens: MCP SDK session (operator, Code+PKCE S256 via browser), MCP viewer token, web API tokens (operator, viewer)
+    contactcard_test.go:64: 2026-12-08T16:26:43Z TestContactCardExtensionDrill: D1 tools/list (SDK client) = [contacts_card contacts_get]; contacts_card schemas equal contracts/mcp files; readOnly+idempotent
+    contactcard_test.go:89: 2026-12-08T16:26:43Z TestContactCardExtensionDrill: D2 operator: MCP SDK tools/call contacts_card isError=false keys=[displayName email] == HTTP GET /api/v1/contacts/{id}/card 200 keys=[displayName email] == contacts_get/getContact minus contactId (both transports); output schema valid
+    contactcard_test.go:99: 2026-12-08T16:26:43Z TestContactCardExtensionDrill: D3 viewer (sensitive scope in token, not in membership): MCP keys=[displayName] == HTTP 200 keys=[displayName]; email absent
+    contactcard_test.go:115: 2026-12-08T16:26:43Z TestContactCardExtensionDrill: D4 other tenant:        MCP contacts_card contact_not_found (== contacts_get) | HTTP card 404 contact_not_found (== getContact)
+    contactcard_test.go:115: 2026-12-08T16:26:43Z TestContactCardExtensionDrill: D4 unassigned (viewer): MCP contacts_card contact_not_found (== contacts_get) | HTTP card 404 contact_not_found (== getContact)
+    contactcard_test.go:115: 2026-12-08T16:26:43Z TestContactCardExtensionDrill: D4 absent:              MCP contacts_card contact_not_found (== contacts_get) | HTTP card 404 contact_not_found (== getContact)
+    contactcard_test.go:147: 2026-12-08T16:26:44Z TestContactCardExtensionDrill: D5 viewer without contacts:read (same tokens): tools/list [], MCP contacts_card action_forbidden, HTTP card 403 action_forbidden
+    contactcard_test.go:152: 2026-12-08T16:26:47Z TestContactCardExtensionDrill: D5 fixture restored: viewer card succeeds again
+    contactcard_test.go:162: 2026-12-08T16:26:47Z TestContactCardExtensionDrill: D6 without a token: HTTP card 401 unauthenticated, MCP 401 challenge
+--- PASS: TestContactCardExtensionDrill (13.26s)
+PASS
+ok  	github.com/guiofsaints/rdv2-lab/tests/mcp	13.276s
+# ---- end ----
+# end: 2026-12-08T13:26:49-0300
+# exit: 0
+# duration_s: 15.6
