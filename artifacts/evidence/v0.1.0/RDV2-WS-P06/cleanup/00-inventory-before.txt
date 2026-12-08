@@ -1,0 +1,170 @@
+== 2026-12-08T22:42:30Z inventory before cleanup
+/dev/vda        252G   66G  3.7G  95% /
+== worktrees
+/home/user/rdv2-lab       cd22c8f [main]
+/home/user/rdv2-baseline  07b0c4a (detached HEAD)
+/home/user/rdv2-fix       cd22c8f [fix/rdv2-ws-p06-expiry-runner-and-main-evidence]
+/home/user/rdv2-peer      7dcdd98 [feat/rdv2-ws-p06-peer-preview]
+/home/user/rdv2-wip       064735e [feat/rdv2-ws-p06-docs-wip]
+/tmp/rdv2-ci              5fe72df [ci/rdv2-ws-p06-source-check]
+-- /home/user/rdv2-wip: feat/rdv2-ws-p06-docs-wip 064735e; changes: 3; unpushed: 0; size 648M
+ M artifacts/evidence/v0.1.0/RDV2-WS-P06/extension-drill/SUMMARY.md
+ M artifacts/evidence/v0.1.0/RDV2-WS-P06/onboarding/SUMMARY.md
+?? artifacts/evidence/v0.1.0/RDV2-WS-P06/deployment-check/
+-- /home/user/rdv2-peer: feat/rdv2-ws-p06-peer-preview 7dcdd98; changes: 1; unpushed: 0; size 648M
+?? artifacts/private
+-- /home/user/rdv2-baseline: HEAD 07b0c4a; changes: 1; unpushed: 0; size 643M
+?? artifacts/private
+-- /home/user/rdv2-fix: fix/rdv2-ws-p06-expiry-runner-and-main-evidence cd22c8f; changes: 0; unpushed: 0; size 657M
+-- /tmp/rdv2-ci: ci/rdv2-ws-p06-source-check 5fe72df; changes: 0; unpushed: 0; size 642M
+== local branches
++ ci/rdv2-ws-p06-source-check                     5fe72df (/tmp/rdv2-ci) ci(repo): check the P06 record branch head at cd22c8f
++ feat/rdv2-ws-p06-docs-wip                       064735e (/home/user/rdv2-wip) fix(platform): reuse a retained release instead of rebuildin
+  feat/rdv2-ws-p06-local-acceptance-lifecycle     e34ea63 docs(docs): record the P06 final acceptance runs and evidence
++ feat/rdv2-ws-p06-peer-preview                   7dcdd98 (/home/user/rdv2-peer) docs(docs): change the peer preview content for build selec
++ fix/rdv2-ws-p06-expiry-runner-and-main-evidence cd22c8f (/home/user/rdv2-fix) docs(docs): record the P06 integration and genuine-main obse
+* main                                            cd22c8f [origin/main] docs(docs): record the P06 integration and genuine-main observations
+== remote branches
+ci/rdv2-ws-p06-source-check 5fe72dfa5eda0aecad4ee5439a8c3619a56876ae
+feat/rdv2-ws-p06-local-acceptance-lifecycle e34ea638c03026c84cc73be8dffe7c110c4b7f2b
+fix/rdv2-ws-p06-expiry-runner-and-main-evidence cd22c8f0905085bfe02ac777824ce8e977e1d119
+main cd22c8f0905085bfe02ac777824ce8e977e1d119
+== tmp dirs
+751M	/tmp/rdv2-onboarding
+49M	/tmp/rdv2-p06-fixture/run-20261208T141517Z
+48M	/tmp/rdv2-p06-fixture/run-20261208T141517Z-competing
+49M	/tmp/rdv2-p06-fixture/run-20261208T143823Z
+49M	/tmp/rdv2-p06-fixture/run-20261208T143823Z-competing
+43M	/tmp/rdv2-p06-fixture/run-20261208T165548Z-fresh-competing
+364K	/tmp/p06-onb-work
+120K	/tmp/p06-onb-tools
+44M	/tmp/p06-idx
+832K	/tmp/p06-docs-dry
+== onboarding clone
+* feat/rdv2-ws-p06-extension-drill            eb3e2bf feat(api): add the contact card read for the extension drill
+  feat/rdv2-ws-p06-local-acceptance-lifecycle 9704172 [origin/feat/rdv2-ws-p06-local-acceptance-lifecycle] docs(docs): document the P06 life
+== volumes
+rdv2-local-dev_pgdata rdv2-local-dev
+rdv2-local-dev_temporaldata rdv2-local-dev
+rdv2-local-p05-fresh_pgdata rdv2-local-p05-fresh
+rdv2-local-p05-fresh_temporaldata rdv2-local-p05-fresh
+rdv2-local-p05-verify_pgdata rdv2-local-p05-verify
+rdv2-local-p05-verify_temporaldata rdv2-local-p05-verify
+rdv2-main_pgdata rdv2-main
+rdv2-main_temporaldata rdv2-main
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_pgdata rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_temporaldata rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4
+== containers
+rdv2-access running nginxinc/nginx-unprivileged:1.30.3-alpine3.23
+rdv2-local-p05-verify-api-1 running rdv2-api:local-5eddcefb7d89
+rdv2-local-p05-verify-dispatcher-1 running rdv2-worker:local-5eddcefb7d89
+rdv2-local-p05-verify-entry-1 running rdv2-entry:local-5eddcefb7d89
+rdv2-local-p05-verify-keycloak-1 running keycloak/keycloak:26.8.2
+rdv2-local-p05-verify-otel-collector-1 running grafana/otel-lgtm:0.42.0
+rdv2-local-p05-verify-postgres-1 running postgres:18.7-alpine3.23
+rdv2-local-p05-verify-temporal-1 running temporalio/server:1.32.2
+rdv2-local-p05-verify-temporal-postgres-1 running postgres:16.16-alpine3.23
+rdv2-local-p05-verify-web-1 running rdv2-web:local-5eddcefb7d89
+rdv2-local-p05-verify-worker-1 running rdv2-worker:local-5eddcefb7d89
+rdv2-main-api-1 running rdv2-api:local-d04ea03cc35c
+rdv2-main-dispatcher-1 running rdv2-worker:local-d04ea03cc35c
+rdv2-main-entry-1 running rdv2-entry:local-d04ea03cc35c
+rdv2-main-keycloak-1 running keycloak/keycloak:26.8.2
+rdv2-main-otel-collector-1 running grafana/otel-lgtm:0.42.0
+rdv2-main-postgres-1 running postgres:18.7-alpine3.23
+rdv2-main-temporal-1 running temporalio/server:1.32.2
+rdv2-main-temporal-postgres-1 running postgres:16.16-alpine3.23
+rdv2-main-web-1 running rdv2-web:local-d04ea03cc35c
+rdv2-main-worker-1 running rdv2-worker:local-d04ea03cc35c
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-api-1 running rdv2-api:local-5eddcefb7d89
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-dispatcher-1 running rdv2-worker:local-5eddcefb7d89
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-entry-1 running rdv2-entry:local-5eddcefb7d89
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-keycloak-1 running keycloak/keycloak:26.8.2
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-otel-collector-1 running grafana/otel-lgtm:0.42.0
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-postgres-1 running postgres:18.7-alpine3.23
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-1 running temporalio/server:1.32.2
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-postgres-1 running postgres:16.16-alpine3.23
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-web-1 running rdv2-web:local-5eddcefb7d89
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-worker-1 running rdv2-worker:local-5eddcefb7d89
+== networks
+bridge 
+host 
+none 
+rdv2-local-dev_default rdv2-local-dev
+rdv2-local-p05-verify_default rdv2-local-p05-verify
+rdv2-local-p05-verify_workflow rdv2-local-p05-verify
+rdv2-local-p05-verify_workflow-db rdv2-local-p05-verify
+rdv2-main_default rdv2-main
+rdv2-main_workflow rdv2-main
+rdv2-main_workflow-db rdv2-main
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_default rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_workflow rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_workflow-db rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4
+== rdv2 image tags
+rdv2-api:local-09129704f2ea 448e662fd3d7 72.6MB
+rdv2-api:local-3fa4bf960773 803f4fd2d7f9 72.6MB
+rdv2-api:local-44ca0c11756f 9412bff6ad0c 72.6MB
+rdv2-api:local-5a41933b6888 1774ecf9cfb4 72.6MB
+rdv2-api:local-5eddcefb7d89 15d9f1ff5550 72.6MB
+rdv2-api:local-6bde0a82ee5a c00b27e7e200 72.6MB
+rdv2-api:local-ac14e6f20ac8 0534f1ba57be 72.6MB
+rdv2-api:local-b359bc9a820e 3c4701f835af 72.6MB
+rdv2-api:local-bba51b226224 7d54ed2c2bb0 72.6MB
+rdv2-api:local-c0d68a7edde3 dd8d80d02eca 72.6MB
+rdv2-api:local-d04ea03cc35c fcf8b469a62e 72.6MB
+rdv2-api:local-d618e5874131 c0aebef25753 72.6MB
+rdv2-api:local-df87ecbe4cd5 7552a373ff8c 72.6MB
+rdv2-api:local-dfdf0cb33af3 48b3c1a85e1e 72.6MB
+rdv2-entry:local-09129704f2ea 0a4f501b9dcd 81.1MB
+rdv2-entry:local-3fa4bf960773 51d2767f8df0 81.1MB
+rdv2-entry:local-44ca0c11756f 979e39a4f40b 81.1MB
+rdv2-entry:local-5a41933b6888 698507caddd7 81.1MB
+rdv2-entry:local-5eddcefb7d89 e8afdc4a7add 81.1MB
+rdv2-entry:local-6bde0a82ee5a ccad1fdda752 81.1MB
+rdv2-entry:local-ac14e6f20ac8 0e49b6706a1a 81.1MB
+rdv2-entry:local-b359bc9a820e 083b625ba021 81.1MB
+rdv2-entry:local-bba51b226224 a02c878eff11 81.1MB
+rdv2-entry:local-c0d68a7edde3 124191116867 81.1MB
+rdv2-entry:local-d04ea03cc35c 048284d504d3 81.1MB
+rdv2-entry:local-d618e5874131 563d6febe1f2 81.1MB
+rdv2-entry:local-df87ecbe4cd5 03d8042b79c8 81.1MB
+rdv2-entry:local-dfdf0cb33af3 d316951a6119 81.1MB
+rdv2-web:local-09129704f2ea 25827c874773 293MB
+rdv2-web:local-3fa4bf960773 48a007570405 293MB
+rdv2-web:local-44ca0c11756f 4b8aeaccf30a 293MB
+rdv2-web:local-5a41933b6888 79457880f831 293MB
+rdv2-web:local-5eddcefb7d89 090499948dd1 293MB
+rdv2-web:local-6bde0a82ee5a 331d8d0012eb 293MB
+rdv2-web:local-ac14e6f20ac8 cdbe57a6cb0e 293MB
+rdv2-web:local-b359bc9a820e 3b2468cc012f 293MB
+rdv2-web:local-bba51b226224 23ffb4e7216d 293MB
+rdv2-web:local-c0d68a7edde3 574c26c8d481 293MB
+rdv2-web:local-d04ea03cc35c fd85baac5ab4 293MB
+rdv2-web:local-d618e5874131 801bdad74c73 293MB
+rdv2-web:local-df87ecbe4cd5 a33cc12c5015 293MB
+rdv2-web:local-dfdf0cb33af3 7dab184545c1 293MB
+rdv2-worker:local-09129704f2ea db3ccff684e9 104MB
+rdv2-worker:local-3fa4bf960773 b134c56a8fb6 104MB
+rdv2-worker:local-44ca0c11756f 87f949713cd3 104MB
+rdv2-worker:local-5a41933b6888 ef1bd1c3bd96 104MB
+rdv2-worker:local-5eddcefb7d89 3ce70c3ccc64 104MB
+rdv2-worker:local-6bde0a82ee5a 0bf2c5a90722 104MB
+rdv2-worker:local-ac14e6f20ac8 96bc2ce9024e 104MB
+rdv2-worker:local-b359bc9a820e 0ffb86bb8f8b 104MB
+rdv2-worker:local-bba51b226224 34396e7e8e92 104MB
+rdv2-worker:local-c0d68a7edde3 32c1ca8af3fb 104MB
+rdv2-worker:local-d04ea03cc35c 3af1f160db40 104MB
+rdv2-worker:local-d618e5874131 2bda0a286138 104MB
+rdv2-worker:local-df87ecbe4cd5 3f48b89b9975 104MB
+rdv2-worker:local-dfdf0cb33af3 4292009dbfea 104MB
+== docker df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          66        14        10GB      3.745GB (37%)
+Containers      31        31        534.2MB   0B (0%)
+Local Volumes   10        6         801.6MB   319.5MB (39%)
+Build Cache     250       0         45.26GB   799.5MB
+== ROOT private environments
+local-p05-fresh
+local-p05-verify
+main
+pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4

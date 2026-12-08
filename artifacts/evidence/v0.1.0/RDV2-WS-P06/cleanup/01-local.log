@@ -1,0 +1,175 @@
+== 2026-12-08T22:43:32Z onboarding CA uninstall
+rootCA-key.pem
+rootCA.pem
+subject=O = mkcert development CA, OU = root@vm, CN = mkcert root@vm
+sha256 Fingerprint=3A:17:FB:61:E7:25:9B:CF:D1:A6:0C:5B:84:5C:8E:F0:96:36:35:E1:D2:D6:90:C4:B6:CE:56:DA:18:86:85:00
+system bundle certs before: 122
+The local CA is now uninstalled from the system trust store(s)! 👋
+
+exit=0
+system bundle certs after: 121
+== 2026-12-08T22:43:44Z volumes and network of local-dev (onboarding) and local-p05-fresh
+rdv2-local-dev containers: 0
+volume rdv2-local-dev_pgdata 2026-12-08T16:06:41Z
+rdv2-local-dev_pgdata
+volume rdv2-local-dev_temporaldata 2026-12-08T16:07:18Z
+rdv2-local-dev_temporaldata
+network rdv2-local-dev_default
+71ab57a13ece
+rdv2-local-p05-fresh containers: 0
+volume rdv2-local-p05-fresh_pgdata 2026-12-08T13:22:57Z
+rdv2-local-p05-fresh_pgdata
+volume rdv2-local-p05-fresh_temporaldata 2026-12-08T13:23:21Z
+rdv2-local-p05-fresh_temporaldata
+== 2026-12-08T22:43:46Z unbound release tags
+untag rdv2-api:local-3fa4bf960773 sha256:803f4fd2d7f9f9af4369447ea974ac86ecffc3c02d38358a2c07e9f3ce4396ae
+  removed
+untag rdv2-web:local-3fa4bf960773 sha256:48a00757040573214450c47323264e3448e017de6ad4eec9b15244618fb3ea64
+  removed
+untag rdv2-entry:local-3fa4bf960773 sha256:51d2767f8df013c07204bf5c5afb2050ce2add69007cb0d547aa000698b4f926
+  removed
+untag rdv2-worker:local-3fa4bf960773 sha256:b134c56a8fb63317cd67e63c70cf9b00b4cd0e631351519a8fb1aecc4173ce26
+  removed
+untag rdv2-api:local-ac14e6f20ac8 sha256:0534f1ba57befc6a2f5d52a401a35c00ef4c243293f89a6db68c453312273729
+  removed
+untag rdv2-web:local-ac14e6f20ac8 sha256:cdbe57a6cb0eeecd6727e8835b75c19939917eb7f9e7ec7195705199277a1a84
+  removed
+untag rdv2-entry:local-ac14e6f20ac8 sha256:0e49b6706a1a12fed4d5053a0d0d1b3d9f58b0601d0269428c8d32d0979e9157
+  removed
+untag rdv2-worker:local-ac14e6f20ac8 sha256:96bc2ce9024ec805fb5958a73477cd7b5de29aacceeed5e890ad7a610ed77b91
+  removed
+untag rdv2-api:local-44ca0c11756f sha256:9412bff6ad0c283ab5bbf67dc6291fd6aaf640505dfece2a96ebe0a009459ad1
+  removed
+untag rdv2-web:local-44ca0c11756f sha256:4b8aeaccf30ae51a89f7716a7ea80b4372934d2cde8d721d4dfd1da994e579c3
+  removed
+untag rdv2-entry:local-44ca0c11756f sha256:979e39a4f40b3461b2e155c3ce0d0d914bbed2243b2b277672d695468da27e82
+  removed
+untag rdv2-worker:local-44ca0c11756f sha256:87f949713cd3bef2b6fa8f007e81dd85e3267e9446407c1f661b1a08e8f18a39
+  removed
+untag rdv2-api:local-c0d68a7edde3 sha256:dd8d80d02ecae794b6ba2a5cbaac345d8bc456fe444a15ea13be6aa35d71c5b9
+  removed
+untag rdv2-web:local-c0d68a7edde3 sha256:574c26c8d481cb5d67effe2716a173116d2094f2d80f917ff8c5cfab5be24c44
+  removed
+untag rdv2-entry:local-c0d68a7edde3 sha256:124191116867d051d5d4ea8fc9770ce9dced5488bbeeb1a8ebc76fb50c5054db
+  removed
+untag rdv2-worker:local-c0d68a7edde3 sha256:32c1ca8af3fbb319cee37197b29571f0f62f8e8dceaeb91c83eabf6f712857da
+  removed
+untag rdv2-api:local-d618e5874131 sha256:c0aebef25753f0a966b44db61f77027a8cde5f6642af213d80864b8dfe2f2a11
+  removed
+untag rdv2-web:local-d618e5874131 sha256:801bdad74c731058d96dcbc19280c373a78cb46a9490fff2ba8d3dfb03867b71
+  removed
+untag rdv2-entry:local-d618e5874131 sha256:563d6febe1f2166a147f890914c6287a483ff6d3c540bdda3560b771e0bfae2e
+  removed
+untag rdv2-worker:local-d618e5874131 sha256:2bda0a286138686c8acbdb58f2b16ba4f433a1fb99614798ad4d3386cb7f6f7a
+  removed
+untag rdv2-api:local-dfdf0cb33af3 sha256:48b3c1a85e1e8e1c50bf964d78ad30d00d7d810971f9542ddcc4ab85cff7d6ad
+  removed
+untag rdv2-web:local-dfdf0cb33af3 sha256:7dab184545c11e7306857732a869e672be5bf076efd01a673b51e83b4f1b95be
+  removed
+untag rdv2-entry:local-dfdf0cb33af3 sha256:d316951a61193c35f4e331b5a8d79fecf2bb45811d0b04abb5245b536563d9bf
+  removed
+untag rdv2-worker:local-dfdf0cb33af3 sha256:4292009dbfeabb6542b5b4903eaf8d3130e9d70832beede67c1a2abbe9473487
+  removed
+untag rdv2-api:local-6bde0a82ee5a sha256:c00b27e7e2004821edb0de29cc09a49402f9a31c6a045a5ed3e844e875747a07
+  removed
+untag rdv2-web:local-6bde0a82ee5a sha256:331d8d0012eb91e49e20b4a29fe0dc0d9308a4f889e0cf72161dbee3cb86e699
+  removed
+untag rdv2-entry:local-6bde0a82ee5a sha256:ccad1fdda752d10ced58657973c320947f2daafd9a714a976b1da919abff8f36
+  removed
+untag rdv2-worker:local-6bde0a82ee5a sha256:0bf2c5a907225aa3ce3c5c8001affa9e7a3b3062babbdbb5a45022eec7cdb3bb
+  removed
+untag rdv2-api:local-09129704f2ea sha256:448e662fd3d7c96d84388c4df2866d3c98a8fe2bdee0a643cd37cd61c3d27adf
+  removed
+untag rdv2-web:local-09129704f2ea sha256:25827c87477362ce8c9d513ca806331c9117599f615a29dc720251546ce3c9b6
+  removed
+untag rdv2-entry:local-09129704f2ea sha256:0a4f501b9dcd0e00ea6c660052af9a800d321ac1de7c3c67a28f384d67356cf2
+  removed
+untag rdv2-worker:local-09129704f2ea sha256:db3ccff684e91dfde1a7ff91bb6dcc9cbd0f4bb5576e96575fc8b852a2c4f813
+  removed
+untag rdv2-api:local-bba51b226224 sha256:7d54ed2c2bb0a05f938fa41620c5ba414dc1d624eb647afc493d0d15b61e691e
+  removed
+untag rdv2-web:local-bba51b226224 sha256:23ffb4e7216d939abc57182dceaac72d5602ee2c28ffdd889092732a12bf1c5f
+  removed
+untag rdv2-entry:local-bba51b226224 sha256:a02c878eff11490b9cf451c6866f9d7a28335b3000c330b4a7a22e2ea0ed216b
+  removed
+untag rdv2-worker:local-bba51b226224 sha256:34396e7e8e92931ffd5d88dfabe7f316a32ba5d5e3cfdfcd5e5343dd5ec3876b
+  removed
+untag rdv2-api:local-df87ecbe4cd5 sha256:7552a373ff8c81df438199d5a763a2f33059d8e521f3a48d7128793f80aaf3e2
+  removed
+untag rdv2-web:local-df87ecbe4cd5 sha256:a33cc12c501505d8f9a68b2391b4131f0e2562b7853bcd6509c62bea9a75359a
+  removed
+untag rdv2-entry:local-df87ecbe4cd5 sha256:03d8042b79c86fb008cf0acff035a39952c5f08c663cf47bc554d22caf4cffbd
+  removed
+untag rdv2-worker:local-df87ecbe4cd5 sha256:3f48b89b99759c670a446adfcd2ee583b5e3decbf4ae2424d6441b7d4d1b0057
+  removed
+== 2026-12-08T22:44:03Z worktrees
+removed symlink /home/user/rdv2-peer/artifacts/private (target ROOT private kept)
+removed symlink /home/user/rdv2-baseline/artifacts/private (target ROOT private kept)
+local-p05-fresh local-p05-verify main pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 (ROOT private intact)
+removed worktree /home/user/rdv2-peer
+removed worktree /home/user/rdv2-baseline
+removed worktree /home/user/rdv2-fix
+removed worktree /tmp/rdv2-ci
+removed worktree /home/user/rdv2-wip (its 3 changes are identical to main)
+/home/user/rdv2-lab  cd22c8f [main]
+== 2026-12-08T22:44:08Z local branches
+Deleted branch feat/rdv2-ws-p06-docs-wip (was 064735e).
+Deleted branch feat/rdv2-ws-p06-local-acceptance-lifecycle (was e34ea63).
+Deleted branch fix/rdv2-ws-p06-expiry-runner-and-main-evidence (was cd22c8f).
+Deleted branch feat/rdv2-ws-p06-peer-preview (was 7dcdd98).
+Deleted branch ci/rdv2-ws-p06-source-check (was 5fe72df).
+* main cd22c8f [origin/main] docs(docs): record the P06 integration and genuine-main observations
+== 2026-12-08T22:44:08Z onboarding clone, old fixture clones, scratch
+removed /tmp/rdv2-onboarding
+removed /tmp/rdv2-p06-fixture/run-20261208T141517Z
+removed /tmp/rdv2-p06-fixture/run-20261208T141517Z-competing
+removed /tmp/rdv2-p06-fixture/run-20261208T143823Z
+removed /tmp/rdv2-p06-fixture/run-20261208T143823Z-competing
+removed /tmp/rdv2-p06-fixture/run-20261208T165548Z-fresh-competing
+removed /tmp/p06-onb-work
+removed /tmp/p06-onb-tools
+removed /tmp/p06-idx
+removed /tmp/p06-docs-dry
+removed empty /tmp/rdv2-p06-fixture
+== 2026-12-08T22:44:19Z after local cleanup
+/dev/vda        252G   64G  5.7G  92% /
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          26        14        8.365GB   2.109GB (25%)
+Containers      31        31        534.3MB   0B (0%)
+Local Volumes   6         6         482.1MB   0B (0%)
+Build Cache     250       0         45.26GB   2.434GB
+rdv2-api:local-5a41933b6888
+rdv2-api:local-5eddcefb7d89
+rdv2-api:local-b359bc9a820e
+rdv2-api:local-d04ea03cc35c
+rdv2-local-p05-verify_pgdata
+rdv2-local-p05-verify_temporaldata
+rdv2-main_pgdata
+rdv2-main_temporaldata
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_pgdata
+rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_temporaldata
+p06-ci-msg.txt
+p06-docs-msg.txt
+p06-docs3-msg.txt
+p06-fix-msg.txt
+p06-fix2-msg.txt
+p06-hosted-9704172.log
+p06-lc-run1.log
+p06-lint.log
+p06-msg.txt
+p06-msg1.txt
+p06-msg2.txt
+p06-msg3.txt
+p06-msg4.txt
+p06-msg5.txt
+p06-pr-patch.json
+p06-pr.json
+p06-reuse.patch
+p06-run2.log
+p06-runner-test
+p06edit
+rdv2ctl-p06
+rdv2r1
+rdv2r2
+{"environmentId":"main","releaseId":"local-d04ea03cc35c"}
+31

@@ -6,7 +6,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 | --- | --- |
 | Repository | <https://github.com/guiofsaints/rdv2-lab> (immutable key `github:1485075807`) |
 | Go module | `github.com/guiofsaints/rdv2-lab` |
-| Current increment | `RDV2-WS-P05` — bounded Maestro, OTel/LGTM, audit/usage and failure behavior, `verified` locally with the deterministic `mock` model after its review corrections and integrated into `main` (`014b06f`, 2026-12-08). P01–P04 are `verified` and integrated. `RDV2-WS-P06` (local acceptance and ephemeral lifecycle) is `verified` locally and integrated into `main` (`e34ea63`, 2026-12-08): final fresh and retained acceptance runs passed on `064735e`, and the genuine main-derived candidate was staged, accepted and promoted into the local main on `e34ea63` ([status](docs/execution/status.md)). |
+| Current increment | `RDV2-WS-P06` — local acceptance and ephemeral lifecycle, `verified` locally and integrated into `main` (`cd22c8f`, 2026-12-08); P01–P05 are `verified` and integrated, the model is the deterministic `mock`, and P07–P08 (private GCP and remote acceptance) are `planned` ([roadmap status report](artifacts/evidence/v0.1.0/RELATORIO-ESTADO-ROADMAP-2026-12-08.md), pt-BR). Earlier text: `RDV2-WS-P06` is `verified` locally and integrated into `main` (`e34ea63`, 2026-12-08): final fresh and retained acceptance runs passed on `064735e`, and the genuine main-derived candidate was staged, accepted and promoted into the local main on `e34ea63` ([status](docs/execution/status.md)). |
 | Runtime | Local Docker Compose only. No GCP, registry, deployment or model inference exists yet. |
 | Entry | `https://localhost:8443` (one selected environment at a time) |
 
