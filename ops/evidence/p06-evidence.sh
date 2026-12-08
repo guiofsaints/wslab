@@ -6,7 +6,16 @@
 # manifest (ops/evidence/p06/manifest.txt) passed: a missing check is a
 # skipped check and fails the run, as does empty or missing evidence.
 #
-#   ops/evidence/p06-evidence.sh [--scenario <name>]... [--self-test]
+#   ops/evidence/p06-evidence.sh [--fresh | --retained] [--scenario <name>]... [--dispose] [--self-test]
+#
+# Modes (final acceptance runs both on the same frozen commit):
+#   --fresh     the run first creates its own peers A and B from storage
+#               that a successful inspection found absent (scenario fresh),
+#               then runs every scenario against them.
+#   --retained  upgrade and preservation of a recorded legacy local
+#               environment (scenario retained), then recovery and
+#               isolation on the existing peers RDV2_P06_A and RDV2_P06_B.
+#   neither     development run of every scenario on RDV2_P06_A/B.
 #
 # Output: ${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P06}/run-<utc>/
 # The run starts only from a committed source tree (exit 97 otherwise;
@@ -36,15 +45,22 @@ for f in ops/evidence/p06/[a-z]*.sh; do
   [[ "$f" == */lib.sh ]] || source "$f" # shellcheck disable=SC1090
 done
 
-SCENARIOS=() SELF_TEST=0
+SCENARIOS=() SELF_TEST=0 MODE=development DISPOSE=0
 while (($#)); do
   case "$1" in
     --scenario) SCENARIOS+=("${2:?--scenario needs a name}"); shift 2 ;;
+    --fresh) MODE=fresh; shift ;;
+    --retained) MODE=retained; shift ;;
+    --dispose) DISPOSE=1; shift ;;
     --self-test) SELF_TEST=1; shift ;;
-    *) echo "usage: p06-evidence.sh [--scenario <name>]... [--self-test]"; exit 2 ;;
+    *) echo "usage: p06-evidence.sh [--fresh | --retained] [--scenario <name>]... [--dispose] [--self-test]"; exit 2 ;;
   esac
 done
 ALL_SCENARIOS=(recovery isolation build-selection suites candidate lifecycle main-protection)
+case "$MODE" in
+  fresh) ALL_SCENARIOS=(fresh "${ALL_SCENARIOS[@]}") ;;
+  retained) ALL_SCENARIOS=(retained recovery isolation) ;;
+esac
 PARTIAL=0
 if ((${#SCENARIOS[@]} == 0)); then SCENARIOS=("${ALL_SCENARIOS[@]}"); else PARTIAL=1; fi
 
@@ -74,14 +90,14 @@ if [[ -n "$(git status --porcelain --untracked-files=all -- . ':(exclude)artifac
   echo "refusing to run: the source tree has uncommitted changes (commit first; artifacts/ excluded)"; exit 97
 fi
 FREEZE="$(fingerprint)"
-RUN="run-$(date -u +%Y%m%dT%H%M%SZ)"
+RUN="run-$(date -u +%Y%m%dT%H%M%SZ)-$MODE"
 OUT="${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P06}/$RUN"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 : >"$OUT/checks.tsv"; printf 'scenario\tname\tcommand\texit\tseconds\n' >"$OUT/commands.tsv"
 {
   echo "run $RUN started $(utc) ($(now))"
   echo "source $(git rev-parse HEAD) ($(git rev-parse --abbrev-ref HEAD)); harness digest ${FREEZE%% *}"
-  echo "scenarios ${SCENARIOS[*]}$( ((PARTIAL)) && echo ' (partial run)')"
+  echo "mode $MODE; scenarios ${SCENARIOS[*]}$( ((PARTIAL)) && echo ' (partial run)')"
   echo "docker $(docker version -f '{{.Server.Version}}' 2>/dev/null); compose $(docker compose version --short 2>/dev/null)"
   echo "memory available $(awk '/MemAvailable/ {print int($2/1024) " MiB"}' /proc/meminfo)"
 } >"$OUT/run.txt"
@@ -107,7 +123,8 @@ need_fixture() {
 # must be active lifecycle records of this checkout; missing peers fail.
 P06_KEY="github:1485075807"
 need_peers() {
-  P06_A="${RDV2_P06_A:-}" P06_B="${RDV2_P06_B:-}"
+  [[ -n "${PEERS_OK:-}" ]] && return 0
+  P06_A="${P06_A:-${RDV2_P06_A:-}}" P06_B="${P06_B:-${RDV2_P06_B:-}}"
   local e
   for e in "$P06_A" "$P06_B"; do
     [[ -n "$e" && "$(jq -r .phase "artifacts/private/lifecycle/envs/$e.json" 2>/dev/null)" == active ]] ||
@@ -115,11 +132,14 @@ need_peers() {
   done
   [[ "$P06_A" != "$P06_B" ]] || { echo "RDV2_P06_A and RDV2_P06_B must differ"; return 1; }
   echo "peers A=$P06_A B=$P06_B" >>"$OUT/run.txt"
+  PEERS_OK=1
 }
 
 for s in "${SCENARIOS[@]}"; do
   echo "== scenario $s ($(now))"
   case "$s" in
+    fresh) scenario_fresh || { echo "fresh peers not created: run ended"; break; } ;;
+    retained) scenario_retained ;;
     lifecycle) need_fixture && scenario_lifecycle ;;
     recovery) need_peers && scenario_recovery ;;
     isolation) need_peers && scenario_isolation ;;
@@ -130,6 +150,10 @@ for s in "${SCENARIOS[@]}"; do
     *) echo "unknown scenario $s"; exit 2 ;;
   esac
 done
+
+# Planned fixture disposal, only when asked (--dispose) and only of this
+# run's own fixture; its check joins the verdict.
+if ((DISPOSE)) && [[ -n "${FX:-}" ]]; then echo "== fixture disposal ($(now))"; scenario_dispose; fi
 
 SCENARIO=verdict
 if manifest_verdict "$OUT/manifest.txt" >"$OUT/verdict.txt" 2>&1; then

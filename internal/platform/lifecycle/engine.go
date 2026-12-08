@@ -447,6 +447,62 @@ func (en *Engine) runTeardown(st *State) error {
 	return en.Ledger.Save(st)
 }
 
+// FixtureRepositoryKey is the reserved repository key of isolated
+// lifecycle fixtures (never a real repository).
+const FixtureRepositoryKey = "github:0"
+
+// DisposeFixture is the planned disposal of one fixture environment of any
+// kind, the fixture main included: after an inventory, only resources the
+// ledger recorded with the same identity are removed, through the same
+// guarded removal as a teardown; no export is taken (fixture data is
+// synthetic machinery evidence). Anything outside the fixture key or this
+// workspace is refused before any change.
+func (en *Engine) DisposeFixture(id string) error {
+	unlock, err := en.Ledger.Lock("ledger.lock", en.Wait)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	st, err := en.Ledger.Load(id)
+	switch {
+	case err != nil:
+		return err
+	case st == nil:
+		return fmt.Errorf("%w: %s is not in this ledger; nothing changed", ErrRejected, id)
+	case st.RepositoryKey != FixtureRepositoryKey || en.RepositoryKey != FixtureRepositoryKey || st.Workspace != en.Ledger.Workspace:
+		return fmt.Errorf("%w: %s is not a fixture environment of this workspace; nothing changed", ErrRejected, id)
+	case st.Phase == PhaseDeleted:
+		en.logf("%s already deleted", id)
+		return nil
+	}
+	present, err := en.Effects.Inventory(st)
+	if err != nil {
+		return fmt.Errorf("inventory before disposal: %w", err)
+	}
+	for _, r := range present {
+		en.logf("dispose %s: %s %s %s", id, r.Type, r.Name, r.Created)
+	}
+	owned, unknown := Owned(st.Resources, present)
+	residual, rmErr := en.Effects.Remove(st, owned)
+	residual = append(residual, unknown...)
+	if rmErr != nil || len(residual) > 0 {
+		st.Residual = residual
+		_ = en.Ledger.Save(st)
+		return fmt.Errorf("fixture disposal of %s incomplete: %d residual resources (%v)", id, len(residual), rmErr)
+	}
+	if err := en.Effects.Release(st); err != nil {
+		return err
+	}
+	now := en.Now().UTC()
+	const reason = "planned fixture disposal"
+	st.History = append(st.History, Record{EventID: "fixture-disposal-" + id, Type: "fixture_disposal", Action: ActTeardown,
+		Reason: reason, Incarnation: st.Incarnation, Generation: st.Generation, At: now})
+	st.Tombstones = append(st.Tombstones, Tombstone{Incarnation: st.Incarnation, Generation: st.Generation, Reason: reason,
+		DeletedAt: now, Removed: len(owned)})
+	st.Phase, st.Operation, st.Resources, st.Residual, st.ExpiresAt, st.GraceUntil = PhaseDeleted, nil, nil, nil, nil, nil
+	return en.Ledger.Save(st)
+}
+
 // Owned splits the resources present now into those the ledger recorded
 // with the same identity (deletable) and anything else (left in place and
 // reported). A name match alone is never ownership.

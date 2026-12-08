@@ -35,7 +35,7 @@ import (
 const (
 	realRepositoryKey    = "github:1485075807"
 	realRepository       = "github.com/guiofsaints/rdv2-lab"
-	fixtureRepositoryKey = "github:0"
+	fixtureRepositoryKey = lifecycle.FixtureRepositoryKey
 )
 
 var scopePattern = regexp.MustCompile(`^[a-z0-9]{2,16}$`)
@@ -108,7 +108,7 @@ func compatibility() (contract, schema string, err error) {
 
 func lifecycleCmd(args []string) error {
 	if len(args) == 0 {
-		return errors.New("lifecycle needs a subcommand: apply|resume|expire|teardown|teardown-plan|status|resolve|ports|admit")
+		return errors.New("lifecycle needs a subcommand: apply|resume|expire|teardown|teardown-plan|status|resolve|ports|admit|dispose-fixture")
 	}
 	sub, args := args[0], args[1:]
 	fs := flag.NewFlagSet("lifecycle "+sub, flag.ExitOnError)
@@ -169,6 +169,8 @@ func lifecycleCmd(args []string) error {
 		return en.Teardown(*id, *reason)
 	case "teardown-plan":
 		return teardownPlan(en, *id)
+	case "dispose-fixture":
+		return en.DisposeFixture(*id)
 	case "status":
 		return statusCmd(en, *id)
 	case "resolve":

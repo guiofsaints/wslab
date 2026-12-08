@@ -24,7 +24,7 @@ import (
 //
 // Layout: <CandidateDir>/<release>/
 //
-//	candidate.json   the inventory (written once, 0444)
+//	candidate.json   the inventory (written once, 0400)
 //	oci/<component>/ OCI image layout exported with `docker save`
 //	acceptance.json  staging acceptance (written once, after the staging run)
 //	REVOKED          eligibility revoked (reason inside)

@@ -430,3 +430,35 @@ func TestRealizationIsImmutable(t *testing.T) {
 		t.Fatal("modified realization verified")
 	}
 }
+
+func TestDisposeFixtureOnlyInFixtureScope(t *testing.T) {
+	f, c := &fake{}, &clock{time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
+	en := newEngine(t, f, c)
+	id := previewID(t)
+	if _, err := en.Apply(ev("e1", Open, revA1, relA1, 0)); err != nil {
+		t.Fatal(err)
+	}
+	// The real repository key: refused, nothing removed.
+	if err := en.DisposeFixture(id); !errors.Is(err, ErrRejected) || count(f.calls, "remove ") != 0 {
+		t.Fatalf("real key: %v %v", err, f.calls)
+	}
+	// A fixture environment (any kind): exact owned removal, tombstone, no export.
+	st, _ := en.Ledger.Load(id)
+	st.RepositoryKey, st.Kind = FixtureRepositoryKey, environment.KindMain
+	if err := en.Ledger.Save(st); err != nil {
+		t.Fatal(err)
+	}
+	en.RepositoryKey = FixtureRepositoryKey
+	f.present = append(f.present, Resource{Type: "container", Name: "foreign", ID: "x"})
+	if err := en.DisposeFixture(id); err == nil || count(f.calls, "remove ") != 3 {
+		t.Fatalf("unknown resource must block: %v %v", err, f.calls)
+	}
+	f.present = f.present[:len(f.present)-1]
+	if err := en.DisposeFixture(id); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = en.Ledger.Load(id)
+	if st.Phase != PhaseDeleted || len(st.Tombstones) != 1 || count(f.calls, "export ") != 0 || count(f.calls, "release ") != 1 {
+		t.Fatalf("after disposal: %+v %v", st, f.calls)
+	}
+}

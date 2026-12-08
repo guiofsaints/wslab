@@ -1027,7 +1027,8 @@ main() {
     test-isolation) cmd_test_isolation ;;
     test-lifecycle) go test -count=1 ./internal/platform/lifecycle/ ./internal/platform/environment/ ./ops/rdv2ctl/ &&
       exec ops/evidence/p06-evidence.sh --scenario lifecycle ;;
-    test-local-acceptance) exec ops/evidence/p06-evidence.sh ;;
+    test-local-acceptance)
+      case "${MODE:-}" in fresh | retained) exec ops/evidence/p06-evidence.sh "--$MODE" ;; "") exec ops/evidence/p06-evidence.sh ;; *) die "MODE must be fresh or retained" ;; esac ;;
     backup) cmd_backup ;;
     restore-check) cmd_restore_check ;;
     lifecycle-export) cmd_lifecycle_export ;;

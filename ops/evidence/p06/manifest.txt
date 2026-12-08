@@ -42,3 +42,9 @@ P06-SU-03 suites P06-A15
 P06-SU-04 suites P06-A16
 P06-SU-05 suites P06-A16
 P06-SU-06 suites P06-A17
+P06-FR-01 fresh P06-A02
+P06-FR-02 fresh P06-A26
+P06-RT-01 retained P06-A02
+P06-RT-02 retained P06-A03
+P06-RT-03 retained P06-A26
+P06-RT-04 retained P06-A15

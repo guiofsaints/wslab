@@ -1,6 +1,9 @@
-# RDV2 command contract (P01: local only). Thin wrappers over native Go, pnpm,
+# RDV2 command contract (local only). Thin wrappers over native Go, pnpm,
 # Docker Compose and mkcert implemented in ops/rdv2.sh. No target calls a cloud
-# API, publishes images, deploys, promotes or destroys anything.
+# API, publishes images or deploys remotely. Only the lifecycle commands
+# (env-reconcile, env-expire, env-teardown) remove anything: the exact owned
+# resources of a lifecycle-managed preview/staging incarnation, after its
+# data export is validated; main, local records and unowned resources are refused.
 #
 # Environment-dependent targets require an explicit, validated selection:
 #   make up ENV=local-dev
@@ -11,7 +14,7 @@ export ENV
 # Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
 export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN EXECUTION_ID GENERATION RESOLUTION OPERATOR NOTE EVIDENCE_REF
 # Lifecycle/recovery inputs (RDV2-WS-P06).
-export EVENT TTL GRACE EXPIRE_LOOP REASON BACKUP OUT
+export EVENT TTL GRACE EXPIRE_LOOP REASON BACKUP OUT MODE
 
 RUN := ./ops/rdv2.sh
 
@@ -19,12 +22,13 @@ RUN := ./ops/rdv2.sh
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
-	@echo "Environment selection: ENV=<id> naming config/environments/<id>.yaml (e.g. ENV=local-dev)."
+	@echo "Environment selection: ENV=<id> naming config/environments/<id>.yaml (e.g. ENV=local-dev) or a lifecycle-managed id."
 	@echo
 	@awk 'BEGIN{FS=":.*## "} /^[a-z0-9-]+:.*## /{printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo
-	@echo "Destructive behavior: none. 'down' stops containers but keeps volumes, secrets,"
-	@echo "certificates and evidence. Deleting volumes/private material is a manual, owner-approved step."
+	@echo "'down' stops containers but keeps volumes, secrets, certificates and evidence. Only env-teardown,"
+	@echo "env-expire and lifecycle close/delete events remove the owned resources of a managed preview/staging"
+	@echo "(guarded, export first); anything else is a manual, owner-approved step."
 
 doctor: ## Inspect toolchains, Docker context, trust material, port 8443 and resources (no cloud calls)
 	@$(RUN) doctor
@@ -59,7 +63,7 @@ check-contracts: ## OpenAPI + MCP profile, JSON Schema 2020-12 schemas, fixtures
 check: ## Contracts, Go fmt/vet/lint/tests/vuln, JS/TS format/lint/types, records, boundaries, generated drift, conventions
 	@$(RUN) check
 
-build: ## Build api, web and entry runtime images from declared inputs (records source identity; no publication)
+build: ## Build api, web, entry and worker (also the dispatcher) images from declared inputs; records source identity and retains clean builds per release (no publication)
 	@$(RUN) build
 
 up: ## ENV=<id>: start the selected stack, run the serialized migration, wait for trusted edge readiness
@@ -131,7 +135,7 @@ env-teardown: ## ENV=<id> [REASON=]: guarded teardown of an owned preview/stagin
 backup: ## ENV=<id>: coordinated logical backup of every database at verified writer quiescence (restores the prior service state)
 	@$(RUN) backup
 
-restore-check: ## BACKUP=<manifest>: restore into isolated temporary PostgreSQL 18/16 targets, verify, then dispose only those targets
+restore-check: ## BACKUP=<completed backup directory>: restore into isolated temporary PostgreSQL 18/16 targets, verify, then dispose only those targets
 	@$(RUN) restore-check
 
 render-deployment: ## [OUT=dir]: render preview/staging/main Kubernetes manifests from the committed render inputs (never deployable while inputs are pending)
@@ -140,8 +144,8 @@ render-deployment: ## [OUT=dir]: render preview/staging/main Kubernetes manifest
 check-deployment: ## Render in memory and validate with the pinned Kubernetes/KEDA schemas and policy checks (offline; no cluster)
 	@$(RUN) check-deployment
 
-test-lifecycle: ## Lifecycle boundary regressions (deterministic clock, fake effects) and the shell-boundary tests; real Docker drills run in the acceptance harness
+test-lifecycle: ## Lifecycle boundary regressions (deterministic clock, fake effects), shell-boundary tests, then the real Docker lifecycle drills (harness scenario lifecycle; needs a committed tree)
 	@$(RUN) test-lifecycle
 
-test-local-acceptance: ## [RUN_ID=] Consolidated P06 local acceptance (ops/evidence/p06-evidence.sh): required-scenario manifest and every local gate
+test-local-acceptance: ## [MODE=fresh|retained] Consolidated P06 local acceptance (ops/evidence/p06-evidence.sh; peers RDV2_P06_A/B, see the harness guide): every required scenario, skips fail
 	@$(RUN) test-local-acceptance
