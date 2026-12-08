@@ -121,6 +121,12 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 				revision = git("rev-parse", "HEAD")
 				label = revision
 			}
+			// The cases share content, so one release id; retention refuses
+			// a second source for it (RDV2-WS-P06), which is not this
+			// test's subject: each case starts without retained releases.
+			if err := os.RemoveAll(filepath.Join(repo, "artifacts/private/build/releases")); err != nil {
+				t.Fatal(err)
+			}
 			out, err := script(nil, "build")
 			if err != nil {
 				t.Fatalf("build on a supported ref failed: %v\n%s", err, out)

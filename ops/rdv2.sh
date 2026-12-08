@@ -569,6 +569,16 @@ cmd_build() {
   local labels=(--label "dev.rdv2.release.id=$release" --label "dev.rdv2.source.revision=${SOURCE_REVISION:-unborn}"
     --label "dev.rdv2.source.ref=$SOURCE_REF"
     --label "dev.rdv2.source.state=$SOURCE_STATE" --label "dev.rdv2.source.content-digest=$SOURCE_CONTENT_DIGEST")
+  # Images carry their source labels, so one release id (content) built
+  # from another source would get other image IDs and move the release's
+  # tags under bound environments. Refuse that before any tag moves.
+  local kept="$BUILD_DIR/releases/$release.env" k
+  if [[ -s "$kept" ]]; then
+    for k in REF:"$SOURCE_REF" REVISION:"$SOURCE_REVISION" STATE:"$SOURCE_STATE"; do
+      [[ "$(sed -n "s/^RDV2_SOURCE_${k%%:*}=//p" "$kept")" == "${k#*:}" ]] ||
+        die "release $release was built from another source ($(sed -n 's/^RDV2_SOURCE_\(REF\|REVISION\|STATE\)=//p' "$kept" | paste -sd' ')); its images carry that source. Rebuild from that source, or change the content"
+    done
+  fi
   log "building release $release (source $SOURCE_REF $SOURCE_STATE ${SOURCE_REVISION:-<unborn>}, $SOURCE_FILE_COUNT inputs)"
   docker build -q -f apps/api/Dockerfile -t "rdv2-api:$release" "${labels[@]}" "${secret_args[@]}" \
     --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \
@@ -598,19 +608,18 @@ RDV2_WORKER_IMAGE_ID=$worker_id
 RDV2_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
   # Retained per-release binding (RDV2-WS-P06), the input of lifecycle
-  # events. A release id names content: a later build of the same id must
-  # produce the same images and content digest, otherwise it is refused
-  # instead of silently replaced. An identical build from another source
-  # (ref or revision whose inputs are equal) records that latest source, so a
-  # lifecycle event is accepted only for the source last built.
+  # events: clean builds only (a lifecycle event never accepts a dirty
+  # one), written once per release (same source, checked above); a rebuild
+  # must reproduce the same images, otherwise it is refused instead of
+  # silently replacing the binding.
   mkdir -p "$BUILD_DIR/releases"
-  local kept="$BUILD_DIR/releases/$release.env"
-  local identity='^RDV2_(RELEASE_ID|SOURCE_CONTENT_DIGEST|SOURCE_FILE_COUNT|[A-Z]+_IMAGE_ID)='
-  if [[ -s "$kept" ]] && ! diff <(grep -E "$identity" "$kept") <(grep -E "$identity" "$BUILD_DIR/build.env") >/dev/null; then
-    die "release $release was retained with different images or content ($kept); refusing to rebind it"
-  fi
-  if ! cmp -s <(grep -v '^RDV2_BUILT_AT=' "$kept" 2>/dev/null) <(grep -v '^RDV2_BUILT_AT=' "$BUILD_DIR/build.env"); then
-    cp "$BUILD_DIR/build.env" "$kept.tmp" && chmod 0444 "$kept.tmp" && mv -f "$kept.tmp" "$kept"
+  if [[ "$SOURCE_STATE" != clean ]]; then
+    log "dirty build: not retained for lifecycle events"
+  elif [[ -s "$kept" ]]; then
+    diff <(grep -v '^RDV2_BUILT_AT=' "$kept") <(grep -v '^RDV2_BUILT_AT=' "$BUILD_DIR/build.env") >/dev/null ||
+      die "release $release was retained with different images ($kept); refusing to rebind it"
+  else
+    cp "$BUILD_DIR/build.env" "$kept.tmp" && chmod 0444 "$kept.tmp" && mv "$kept.tmp" "$kept"
   fi
   cat "$BUILD_DIR/build.env"
   echo "Local image IDs are not registry digests; nothing was published."
