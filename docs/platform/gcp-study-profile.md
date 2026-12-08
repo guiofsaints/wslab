@@ -78,7 +78,7 @@ The expected issuer is exactly `https://localhost:8443/auth/realms/rdv2`. Go cli
 
 ## Data, execution and scaling
 
-> **Scope note (2026-12-05):** the fixed four-database list below is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement). P01 creates only `rdv2_app`; Keycloak and Temporal databases are added by their owning prompts. The text is kept as the original profile.
+> **Scope note (2026-12-05):** the fixed four-database list below is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement). P01 creates only `rdv2_app`; Keycloak and Temporal databases are added by their owning prompts. The text is kept as the original profile. *Actual local inventory (2026-12-08): `rdv2_app` and `rdv2_identity` on PostgreSQL 18.7, `temporal` and `temporal_visibility` on a separate PostgreSQL 16.16 server per environment.*
 
 Create separate `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` databases and users. Application roles must not receive PostgreSQL superuser access. Persist Temporal on PostgreSQL; do not use an in-memory or development SQLite server as cloud durability evidence. Coordinated backups follow the controller-aware [maintenance procedure](release-and-recovery.md#logical-backup-and-restore), including stopping Keycloak and Temporal Server writers.
 

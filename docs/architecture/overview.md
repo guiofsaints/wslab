@@ -68,7 +68,7 @@ The Next and Nginx containers have distinct images, processes and private health
 
 ## Data ownership
 
-Use one PostgreSQL server for the disposable study, with separate databases and credentials: `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal`, and `rdv2_temporal_visibility`. *P01 refinement ([ADR-0010 A1](adr/0010-data-and-recovery.md#amendment-a1--rdv2-ws-p01-2026-12-05)): this list becomes a versioned inventory per environment and shared service; P01 creates only `rdv2_app` per environment, with separate migrator and runtime principals.*
+Use one PostgreSQL server for the disposable study, with separate databases and credentials: `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal`, and `rdv2_temporal_visibility`. *P01 refinement ([ADR-0010 A1](adr/0010-data-and-recovery.md#amendment-a1--rdv2-ws-p01-2026-12-05)): this list becomes a versioned inventory per environment and shared service; P01 creates only `rdv2_app` per environment, with separate migrator and runtime principals. Actual local inventory (2026-12-08): `rdv2_app` and `rdv2_identity` on PostgreSQL 18.7, `temporal` and `temporal_visibility` on a separate PostgreSQL 16.16 server.*
 
 Within the product database, use explicit ownership boundaries:
 

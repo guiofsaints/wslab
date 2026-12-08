@@ -1,6 +1,6 @@
 # Study operations runbooks
 
-These are **implementation contracts**, not implemented commands. Attach timestamped execution evidence. Follow the [study profile](../platform/gcp-study-profile.md), [architecture](../architecture/overview.md), [acceptance](../delivery/acceptance.md), and [sources](../reference/sources.md).
+These are **implementation contracts**, not implemented commands. Attach timestamped execution evidence. Exception: the local subsets marked **RDV2-WS-P06** below (access selection, ephemeral lifecycle and teardown, backup and restore check) are implemented for the local Compose runtime; their final acceptance runs are pending, so they are not yet verified. Follow the [study profile](../platform/gcp-study-profile.md), [architecture](../architecture/overview.md), [acceptance](../delivery/acceptance.md), and [sources](../reference/sources.md).
 
 ## Command surface
 
@@ -31,6 +31,8 @@ Use `make up` and `make check` before cloud deployment. Bootstrap only the new p
 
 ## 2. Access and health
 
+**Local (RDV2-WS-P06):** `make access ENV=<id>` selects which running local environment answers at `https://localhost:8443`. The container `rdv2-access` publishes `127.0.0.1:8443` and forwards TLS unchanged to that environment's entry; the other environments keep running privately, and the command verifies the selected `/version` (environment and release). It never replaces a listener that is not `rdv2-access`. `make up` selects its environment only when nothing running is selected; otherwise run `make access ENV=<id>`. Smoke and test suites refuse to run against another selection. The cloud contract below (`PROFILE=…`, `make verify`) is not implemented.
+
 Use explicit `PROFILE=local` or `PROFILE=gcp-study` for `make access` and `make verify`. Both use port 8443. Check its listener ownership, then stop only the recorded study Compose listener or port-forward when switching. An unknown listener is a blocker, never a reason for a broad process kill. Every forward binds to `127.0.0.1`.
 
 Before verification, compare `/version` profile/project/release identity with direct inspection of the selected Compose project or locked Kubernetes context. A local response cannot satisfy cloud acceptance. Verify browser trust at `https://localhost:8443`, the exact issuer/redirects and the internal trusted JWKS/backchannel path. Do not bypass certificate checks.
@@ -55,17 +57,24 @@ Keep the workflow worker running throughout. Record actual timestamps and replic
 
 ## 5. Backup and restore check
 
-Execute the single [coordinated maintenance procedure](../platform/release-and-recovery.md#logical-backup-and-restore). It records and pauses only the study's Argo auto-sync/self-heal and KEDA controls, drains/stops application and migration writers, Keycloak and Temporal Server, verifies quiescence, then dumps `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` sequentially. A mandatory cleanup/finally path restores recorded replicas and controller settings in dependency order even when dumping fails. Do not disable unrelated applications.
+Execute the single [coordinated maintenance procedure](../platform/release-and-recovery.md#logical-backup-and-restore). It records and pauses only the study's Argo auto-sync/self-heal and KEDA controls, drains/stops application and migration writers, Keycloak and Temporal Server, verifies quiescence, then dumps the environment's inventoried databases sequentially: `rdv2_app` and `rdv2_identity` (PostgreSQL 18.7), `temporal` and `temporal_visibility` (PostgreSQL 16.16); the names `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` written here before 2026-12-08 were wrong. A mandatory cleanup/finally path restores recorded replicas and controller settings in dependency order even when dumping fails. Do not disable unrelated applications.
 
 Restore into an isolated temporary PostgreSQL target, using at most the additional 10 GiB PVC. Validate expected schema, synthetic row counts and representative records. Never overwrite the live study database to test restoration. Remove only the explicitly identified temporary target afterward.
 
 This proves logical restore, not PITR, HA or production recovery objectives. Exclude CA root private keys and access tokens from archives; protect dumps/recovery secrets outside Git.
 
+**Local procedure (RDV2-WS-P06, implemented, not yet verified):**
+
+1. The environment must be running (both PostgreSQL servers up) and have at least one succeeded execution, which the restore check uses as its known record. `make backup ENV=<id>`. It records the prior service states in a durable maintenance record (lifecycle updates, teardown, expiry and `make up` of that environment are refused meanwhile), stops the entry, drains the outbox, stops web, API, dispatcher, worker, Keycloak and the Temporal server, checks that `pg_stat_activity` shows no client session on either server, dumps the four databases and the roles, and writes `MANIFEST.json` and `COMPLETE` only after every dump succeeded. Output: `artifacts/private/backups/<id>/<bk-id>/` (owner-only).
+2. The prior service state is restored at the end, also after a failure. If the process died, run `make backup ENV=<id>` again: it first recovers the source from the maintenance record, keeps the incomplete directory as `<bk-id>.failed` and exits; then run it once more for a new backup. If recovery itself fails, the record stays and lifecycle mutation stays refused; fix the cause and repeat.
+3. `make restore-check BACKUP=artifacts/private/backups/<id>/<bk-id>` (the backup directory). It refuses an incomplete, corrupt, missing or foreign backup and existing restore names, restores into temporary tmpfs-only PostgreSQL 18 and 16 containers on an internal network, compares the recorded expectations, starts a restored Temporal server (its own writes stay in the target) and reads the known closed execution with the Temporal CLI.
+4. It then removes only the containers and network it registered; the record (`result.json`, comparison, Temporal output, logs) stays in `artifacts/private/restores/<rst-id>/`. Never point it at a live environment's storage.
+
 ## 6. Incident evidence and cost checks
 
 Capture release ID, execution ID, relevant trace IDs, sanitized logs, pod events and outstanding outbox state. Correlate API, MCP, workflow and tool activity in the development LGTM backend. Check the durable audit and consumption records independently of sampled telemetry.
 
-Locally (P05): open Grafana at `http://127.0.0.1:3300` (user `rdv2-admin`, password file `artifacts/private/environments/<id>/secrets/grafana_admin_password`), dashboard *RDV2 / Reference journey*, and enter the execution ID; follow the [investigation steps](../platform/observability-and-finops.md#implemented-locally-in-rdv2-ws-p05-2026-12-07). If the collector is down, the journey continues: restart it with `./ops/rdv2.sh compose up -d --wait --no-deps otel-collector` (ENV selected) and expect a gap, not a replay. A live permit in state `uncertain` (only possible with `vertex` on `main`) blocks every later live admission until an operator records an attributable resolution with the procedure below.
+Locally (P05): open Grafana at `http://127.0.0.1:3300` (since P06 the environment's allocated port, printed by `make status`; user `rdv2-admin`, password file `artifacts/private/environments/<id>/secrets/grafana_admin_password`), dashboard *RDV2 / Reference journey*, and enter the execution ID; follow the [investigation steps](../platform/observability-and-finops.md#implemented-locally-in-rdv2-ws-p05-2026-12-07). If the collector is down, the journey continues: restart it with `./ops/rdv2.sh compose up -d --wait --no-deps otel-collector` (ENV selected) and expect a gap, not a replay. A live permit in state `uncertain` (only possible with `vertex` on `main`) blocks every later live admission until an operator records an attributable resolution with the procedure below.
 
 ### Resolving an uncertain live permit
 
@@ -93,3 +102,15 @@ Compare the current resource inventory with the fixed envelope. Report unexpecte
 Delete only the locked disposable GCP project after warning that its state, secrets and backups will become unavailable. Report pending deletion honestly and verify that the GitHub repository remains intact.
 
 Preserve the private GitHub repository, local source, local evidence and unrelated cloud resources. Do not delete or disable the billing account. Provide a separate optional procedure to remove the project's local CA trust and private material, without affecting other development CAs. Record the final inventory and any remaining costs/resources; do not promise billing has instantly reached zero.
+
+## 8. Local ephemeral lifecycle and teardown (RDV2-WS-P06)
+
+Implemented for the local Compose runtime; final acceptance runs are pending. Decision record: [ADR-0013 A3](../architecture/adr/0013-environment-identity-and-lifecycle.md#amendment-a3--rdv2-ws-p06-2026-12-08-local-lifecycle-ledger-access-and-teardown); command details in the [local foundation guide](../engineering/local-foundation.md#lifecycle-access-and-recovery-p06). Routine preview/staging disposal needs no new approval; it never applies to `main`, committed `local` records, unowned resources, the CA, source, ledger, retained evidence, images or candidates.
+
+- **Create or update:** commit, `make build` on the clean checkout, then `make env-reconcile EVENT=<event.json>`. A refusal by the finite admission exits 75 and creates nothing (`RDV2_MAX_RUNTIMES`, default 3, and 2 GiB available memory); a rejected event exits 4 and is recorded with its reason.
+- **Interrupted operation:** `make env-reconcile` without `EVENT` resumes every pending operation from its last persisted step; `go run ./ops/rdv2ctl lifecycle status -id <id>` shows the phase, the operation and its `lastError`.
+- **Plan:** `make env-teardown-plan ENV=<id>` lists the incarnation, the resources that will be deleted (recorded identity matches), the resources left in place and the retention destination. It changes nothing.
+- **Teardown:** a `close`, `merge`, `branch_delete` or `dispose` event, the expiry runner `make env-expire [EXPIRE_LOOP=1]`, or `make env-teardown ENV=<id> [REASON=<text>]`. The sequence fences the entry, drains within the grace, stops writers, exports and validates the evidence to `artifacts/private/lifecycle/retained/<id>/i<incarnation>/`, then removes only the owned resources. A failed export stops before any deletion.
+- **Partial failure:** the phase becomes `teardown_blocked` with the residual resources recorded. Resolve the cause (an unowned resource is reported and never removed), then `make env-reconcile` or `make env-teardown ENV=<id>` again; only the remaining resources are removed.
+- **Reopen:** only after the phase is `deleted` with no residual; a `reopen` event creates a new incarnation with fresh data and credentials.
+- **Backup in progress:** lifecycle events and expiry for that environment are refused or skipped until `make backup ENV=<id>` releases its maintenance record.

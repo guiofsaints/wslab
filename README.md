@@ -6,7 +6,7 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 | --- | --- |
 | Repository | <https://github.com/guiofsaints/rdv2-lab> (immutable key `github:1485075807`) |
 | Go module | `github.com/guiofsaints/rdv2-lab` |
-| Current increment | `RDV2-WS-P05` — bounded Maestro, OTel/LGTM, audit/usage and failure behavior, `verified` locally with the deterministic `mock` model after its review corrections and integrated into `main` (`014b06f`, 2026-12-08). P01–P04 are `verified` and integrated. Next: `RDV2-WS-P06` (local acceptance and ephemeral lifecycle), not started. |
+| Current increment | `RDV2-WS-P05` — bounded Maestro, OTel/LGTM, audit/usage and failure behavior, `verified` locally with the deterministic `mock` model after its review corrections and integrated into `main` (`014b06f`, 2026-12-08). P01–P04 are `verified` and integrated. `RDV2-WS-P06` (local acceptance and ephemeral lifecycle) is `in_progress` since 2026-12-08: implemented on `feat/rdv2-ws-p06-local-acceptance-lifecycle`, final fresh and retained acceptance runs pending ([status](docs/execution/status.md)). |
 | Runtime | Local Docker Compose only. No GCP, registry, deployment or model inference exists yet. |
 | Entry | `https://localhost:8443` (one selected environment at a time) |
 
@@ -40,6 +40,16 @@ Reusable technical foundation for the RDV2 proposal: a Go API (ports and adapter
 - The official `grafana/otel-lgtm` bundle: traces in Tempo, logs from every component in Loki, metrics in Prometheus, three provisioned Grafana dashboards on `127.0.0.1:3300`.
 - `make test-maestro ENV=<id>`, `make test-observability ENV=<id>` and `ops/evidence/p05-evidence.sh`. See [the local guide](docs/engineering/local-foundation.md#checks) and [observability](docs/platform/observability-and-finops.md#implemented-locally-in-rdv2-ws-p05-2026-12-07).
 
+## What P06 adds
+
+Implemented, not verified: the final fresh and retained acceptance runs are pending.
+
+- Several full environments at once: `make access ENV=<id>` points `https://localhost:8443` at one running environment through the `rdv2-access` selector; the others keep running privately on their own Grafana/Fluent ports.
+- A local ephemeral lifecycle for preview, staging and main: trusted events through `make env-reconcile EVENT=<file>`, persisted expiry (`make env-expire`), and guarded teardown (`make env-teardown-plan ENV=<id>`, `make env-teardown ENV=<id>`) that exports and validates evidence, then removes only resources the environment provably owns.
+- `make backup ENV=<id>` (coordinated dump of every database at verified quiescence) and `make restore-check BACKUP=<backup directory>` (isolated restore, verification, disposal of the temporary targets only).
+- A verified local candidate with promotion eligibility checks, and offline deployment rendering (`make render-deployment`, `make check-deployment`).
+- `make test-lifecycle` and `make test-local-acceptance [MODE=fresh|retained]`. See [lifecycle, access and recovery](docs/engineering/local-foundation.md#lifecycle-access-and-recovery-p06) and the [harness guide](docs/engineering/agent-harness.md#local-acceptance-harness-rdv2-ws-p06).
+
 ## Prerequisites
 
 Linux, macOS or WSL 2 with: Docker Engine + Compose v2, Go 1.26.11, Node 24.23.0 (Corepack enables pnpm 10.34.9), GNU Make, `curl`, `jq`, `openssl`. Linux browsers additionally need `certutil` (`libnss3-tools`) for `make trust`. No cloud account or credential is required.
@@ -54,7 +64,7 @@ make doctor                          # versions, Docker, CA, port 8443 (no cloud
 make bootstrap ENV=local-dev         # locked deps, project CA + leaf cert, local secrets (never overwritten)
 make trust                           # explicit: adds the project CA to this machine's trust stores
 make check                           # contracts, formatting, lint, tests, vuln scan, records, boundaries, generated drift
-make build                           # api/web/entry images; records source identity (nothing published)
+make build                           # api/web/entry/worker images (the dispatcher runs from worker); records source identity (nothing published)
 make up ENV=local-dev                # postgres -> identity storage -> serialized migration -> keycloak/api/web/entry -> trusted readiness
 make seed ENV=local-dev SEED_FOREIGN=1  # realm, browser + MCP clients, MCP scopes, 4 users, memberships, contacts; + foreign realm (idempotent)
 make status ENV=local-dev
@@ -64,6 +74,8 @@ make test-entry ENV=local-dev        # entry trust-header policy against an echo
 make test-e2e ENV=local-dev          # Chrome: status page, real Keycloak login, contact reads, logout/refresh, foreign realm
 make test-mcp ENV=local-dev          # real MCP SDK client: discovery, Chrome login with PKCE, discover/list/call, negative matrix
 ```
+
+`make up` selects the environment for `https://localhost:8443` only when no running environment is selected. If another environment already holds it, run `make access ENV=local-dev` first; `make smoke`, `test-e2e`, `test-mcp` and the other entry-based suites refuse to run against an environment that is not selected.
 
 `make test-mcp` runs on the host: the test process, Chrome and the OAuth callback listener on `127.0.0.1:8765` share the host network, so `localhost:8443` is the published entry for all three. Port 8765 must be free; the test stops (and never kills a listener) if it is not.
 
@@ -83,7 +95,7 @@ make down ENV=local-dev              # stops containers; keeps volumes, secrets,
 
 `make help` lists every target. Environment-dependent targets require `ENV=<id>` naming a validated record; nothing falls back to a folder name or a cloud CLI default. Make delegates to [`ops/rdv2.sh`](ops/rdv2.sh), which runs native Go, pnpm, Docker Compose and mkcert commands you can also call directly. `ENV=<id> ./ops/rdv2.sh compose <args>` passes through to Compose for the selected environment.
 
-No target deletes volumes or private material, publishes images, calls a cloud API or deploys anything.
+No target publishes images, calls a cloud API or deploys anything. No target deletes volumes or private material, with two guarded exceptions since P06: the teardown of an owned, lifecycle-managed preview or staging environment (after its evidence is exported and validated; `main`, developer records and unowned resources are refused), and the disposal of the temporary targets that `make restore-check` created.
 
 ## Repository layout
 

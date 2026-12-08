@@ -49,7 +49,7 @@
 | 0005 | A4: contract 0.3.0 follow-up/execution routes and MCP tools `followups_request`, `executions_get` | Yes (local) |
 | 0006 | A2: per-environment Temporal 1.32.2 + PostgreSQL 16.16, leased/fenced outbox, durable deduplication, reconciliation | Yes (local); shared-cloud topology P07/P08 |
 | 0008 | A2: durable transition events and attempt reservations, correlation, web span redaction | Foundation only (P05 ledger) |
-| 0010 | A2: actual two-server database inventory per environment | Inventory yes; recovery no (P06) |
+| 0010 | A2: actual two-server database inventory per environment | Inventory yes; recovery no (local recovery: P06 A3) |
 | 0011 | A2: deterministic provider, durable 3/3/6 budgets, fixed 90-second preparation deadline | Yes (mock only) |
 | 0013 | A2: workflow/outbox scope implemented; engine ownership markers and isolation limits | Yes (local) |
 
@@ -60,6 +60,14 @@
 | 0005 | A5: contract 0.4.0, `GET /api/v1/usage`, `usage:read`, `costPerSuccess`, `vertex` mode label | Yes (HTTP; no MCP usage tool) |
 | 0008 | A3: official LGTM bundle, one log route per component, finite labels, durable audit/usage independent of telemetry, three dashboards | Yes (local) |
 | 0011 | A3: input/output reservations, append-only usage ledger, single live permit with uncertainty, trusted ToolInvoker, Vertex adapter | Yes (local, mock journey; live Vertex not executed) |
+
+### P06 amendments (2026-12-08)
+
+| ADR | Change recorded | Implemented in P06 |
+| --- | --- | --- |
+| 0009 | A4: offline preview/staging/main rendering, local candidate (OCI layouts, inventory), staging acceptance and promotion eligibility; local-only images never publication-ready | Yes (local; final acceptance pending) |
+| 0010 | A3: coordinated backup at verified writer quiescence (PostgreSQL 18.7 and 16.16), isolated restore check with a restored Temporal server | Yes (local; GCP backups P07+) |
+| 0013 | A3: durable local lifecycle ledger and events, kind/runtime-target independence, local defaults, finite admission, access selector, guarded teardown | Yes (local; final acceptance pending) |
 
 **Numbering:** ADR-0013 took the next free number and stays as is. **Provenance correction (2026-12-05, owner review of `4ade523`):** the claim that ADRs 0013-0016 (API governance), `docs/architecture/api-governance.md` and an OpenAPI 3.1.2 profile are required has no source in this repository, in the owner documents imported as baseline `29afc61`, or in the RDV2-WS-P01 prompt, which assigns API governance to ADR-0005 and the contract documents. It first entered the repository in new text of `6458c5b`, attributed to agent "project instructions" kept outside the repository. It is not an open owner question. This ADR keeps its number; nothing is renumbered and no placeholder is created. If an authentic external source appears, its decisions are reconciled through a new ADR at that time.
 

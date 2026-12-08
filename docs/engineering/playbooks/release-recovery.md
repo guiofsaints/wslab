@@ -12,6 +12,8 @@
 6. To rehearse data recovery, quiesce the stated writers, make protected dumps, restore into the separate bounded target and verify data/schema.
 7. Remove the temporary restore target, resume the study, and retain sanitized evidence.
 
+**Local rehearsal (RDV2-WS-P06; implemented, final acceptance pending):** build a clean `main`-source release with `make build`, record it with `go run ./ops/rdv2ctl candidate create -release <id>` (local OCI layouts, `publishable: false`), realize staging with a `candidate` event (`make env-reconcile EVENT=<file>`), run its acceptance, record it with `candidate accept`, dispose of staging with a `dispose` event and promote the same images into local main with a `promote` event; no image is rebuilt and no database is copied. `candidate revoke` withdraws eligibility. For data recovery use `make backup ENV=<id>` and `make restore-check BACKUP=<backup dir>`; `make check-deployment` validates the rendered manifests offline. Procedures: [release and recovery](../../platform/release-and-recovery.md#local-backup-and-restore-check-rdv2-ws-p06), [runbooks](../../operations/runbooks.md#8-local-ephemeral-lifecycle-and-teardown-rdv2-ws-p06). Until the authorized integration, this path has run only in a disposable fixture (key `github:0`), which is machinery evidence, not a genuine RDV2 main candidate.
+
 **Versioning, tags and changelog ([ADR-0014](../../architecture/adr/0014-repository-conventions-and-release-governance.md), [CONTRIBUTING.md](../../../CONTRIBUTING.md#releases)):**
 
 | Concern | Policy |
@@ -25,6 +27,6 @@
 | Preparation and publication | Freeze version/changelog text and source commit before building: the release-preparation commit adds the `## [X.Y.Z] - date` section below `Unreleased` and sets `release.prepared` in `config/repository-conventions.json`, which makes the untagged section valid for ordinary checks ([ADR-0009 A3](../../architecture/adr/0009-release-and-gitops.md), [ADR-0014 A1](../../architecture/adr/0014-repository-conventions-and-release-governance.md)); assemble the final descriptor from observed digests after building; record descriptor/config commits separately from artifact source; the stable tag points to the accepted artifact-source commit. A later change to any of these needs a new candidate. Publish only after mandatory acceptance and owner release authority. |
 | Rollback | Restore a known compatible descriptor/digest; never rewind committed data, rewrite a release or delete a changelog entry. |
 
-Before step 2, run the read-only `make check-release RELEASE_VERSION=<version>`; with `RELEASE_DESCRIPTOR=<file> PUBLICATION_READY=1` it rejects templates and `pending` digests.
+Before step 2, run the read-only `make check-release RELEASE_VERSION=<version>`; with `RELEASE_DESCRIPTOR=<file> PUBLICATION_READY=1` it rejects templates and `pending` digests and, since P06, local-only images (no registry host) and the fixture repository key `github:0`.
 
 Never treat code rollback as reversal of external effects, mix incompatible schema versions, let Argo prune the database accidentally, or overwrite the live database to prove a restore.

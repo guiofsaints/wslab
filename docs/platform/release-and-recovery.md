@@ -4,7 +4,7 @@
 
 Use one private GitHub repository, one study environment and GitHub Actions for verification/image publication. Use short-lived GitHub-to-GCP federation restricted to the actual immutable repository/owner identity and intended branch/environment. Inspect current supported OIDC claims; do not copy an old hard-coded subject pattern blindly.
 
-Build application images once, publish to Artifact Registry, and deploy by immutable digest. Record a release descriptor containing Go application, Next.js and Nginx sidecar image digests, database schema version, agent/prompt versions, workflow compatibility, tool contracts, configuration and evaluation results. References to secrets are allowed; secret values are not.
+Build application images once, publish to Artifact Registry, and deploy by immutable digest. Record a release descriptor containing the Go API, Go worker (the dispatcher runs the worker image with another entrypoint), Next.js and Nginx sidecar image digests, database schema version, agent/prompt versions, workflow compatibility, tool contracts, configuration and evaluation results. References to secrets are allowed; secret values are not.
 
 Argo CD reads the private Git repository using a dedicated read-only deploy key. Record the returned GitHub key ID, public-key fingerprint and repository ID during bootstrap, together with study release workflow/configuration identifiers. CI/cloud publication credentials are separate. The desired-state change is committed to Git; Argo reconciles it. Local CLI publication/deployment can bootstrap the first release, but CI publication and an observed GitOps reconciliation are required acceptance evidence.
 
@@ -19,6 +19,8 @@ Run one goose application-migration Job before dependent application rollout. Co
 Use startup/readiness/liveness probes with appropriate semantics. Drain HTTP work and handle termination signals. The dispatcher releases or expires leases safely; the workflow worker stops polling and shuts down through its SDK.
 
 While KEDA owns dispatcher scaling, omit or appropriately ignore its replica field in GitOps reconciliation. Argo self-heal must not overwrite autoscaling decisions. Maintenance temporarily suspends those controls using the procedure below.
+
+These policies are rendered and validated offline since RDV2-WS-P06 ([deployment rendering](deployment-rendering.md): `make render-deployment`, `make check-deployment`); that is not server admission, a dry run or a rollout.
 
 ## Database compatibility
 
@@ -46,8 +48,10 @@ With auto-sync enabled, do not rely on an imperative rollback that conflicts wit
 ## Logical backup and restore
 
 > **Scope note (2026-12-05):** the four-database list in this procedure is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement); the backup must cover the inventory recorded for the environment. The recovery procedure itself is still planned (P06/P08) and is kept as written.
+>
+> **Correction (2026-12-08, RDV2-WS-P06):** the names `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` used here earlier never existed as databases (`rdv2_keycloak` is the identity role). The actual inventory is below ([ADR-0010 A2](../architecture/adr/0010-data-and-recovery.md#amendment-a2--rdv2-ws-p04-2026-12-06-actual-per-environment-database-inventory)). The local subset of this procedure is implemented in [Local backup and restore check](#local-backup-and-restore-check-rdv2-ws-p06); the controller-aware cloud procedure below remains planned (P07/P08).
 
-The canonical databases are `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility`. Independent live dumps are not an atomic multi-database snapshot. Temporal Server itself writes internal state even when application workers have stopped.
+Each environment's databases are `rdv2_app` and `rdv2_identity` on its application server (PostgreSQL 18.7) and `temporal` and `temporal_visibility` on its engine server (PostgreSQL 16.16); dump and restore each with tools of the matching major version. Independent live dumps are not an atomic multi-database snapshot. Temporal Server itself writes internal state even when application workers have stopped.
 
 Implement this single controller-aware maintenance procedure for `make backup`:
 
@@ -56,18 +60,34 @@ Implement this single controller-aware maintenance procedure for `make backup`:
 3. Pause only the study outbox ScaledObject and its autoscaling control using the installed KEDA version's supported mechanism. Confirm that neither KEDA nor its HPA can undo the following maintenance replica changes. Suspend study periodic writers and prevent new migration Jobs.
 4. Drain API commands, dispatcher deliveries and workflow activities; wait for migration writers to complete. Stop all application writer pods, Keycloak and **all Temporal Server components**, not only workers or the frontend. Leave PostgreSQL running. If safe draining fails, abort the backup and restore service rather than claiming a coordinated dump.
 5. Verify quiescence: writer pods are stopped, relevant Jobs are finished/suspended, and the databases show no remaining application/identity/workflow write transactions. Record the consistency boundary before starting any dump.
-6. Dump the four databases sequentially; record database/tool versions, start/end times and checksums. Retain declarative role/grant bootstrap and protect credentials separately. Publish a completed backup manifest only after every dump succeeds.
+6. Dump every inventoried database sequentially; record database/tool versions, start/end times and checksums. Retain declarative role/grant bootstrap and protect credentials separately. Publish a completed backup manifest only after every dump succeeds.
 7. In a mandatory cleanup/finally path, including dump failures, restore recorded state in dependency order: confirm PostgreSQL health; restore Keycloak and Temporal Server; restore application/worker/dispatcher replicas and suspended writers; then restore the original KEDA/HPA and Argo settings. Confirm readiness before reopening commands/promotions and releasing the lock. Never assume controls were originally enabled. Report any incomplete restoration explicitly and retain the recovery record.
 
 This baseline uses an explicit reconciler hold around maintenance changes. If a GitOps maintenance desired-state mode is implemented later, prefer it only after it reproduces these drain, hold and restoration semantics; replace this procedure rather than mixing two workflows in one backup.
 
 Store encrypted-at-rest backup objects in the project's private GCS backup bucket with bounded retention. Keep database role/grant definitions in declarative bootstrap; protect credentials separately. Never commit a dump or secret-bearing state to Git.
 
-Restore into one separate temporary PostgreSQL target with at most a 10 GiB PVC. Recreate roles/grants, restore all four named databases, verify known synthetic records and schemas, and demonstrate readable reference data. Keep restored workers disconnected until the consistency boundary and potential duplicated external effects have been assessed; a data-readability check does not require resuming them.
+Restore into one separate temporary PostgreSQL target with at most a 10 GiB PVC. Recreate roles/grants, restore every inventoried database into a server of the matching PostgreSQL major, verify known synthetic records and schemas, and demonstrate readable reference data. Keep restored workers disconnected until the consistency boundary and potential duplicated external effects have been assessed; a data-readability check does not require resuming them.
 
 Clean up the temporary restore target after evidence collection. Do not replace the live study database during this verification.
 
 This is logical backup/restore evidence. It is not HA, point-in-time recovery, a measured production RPO/RTO, or proof that every external side effect can be undone.
+
+### Local backup and restore check (RDV2-WS-P06)
+
+Implemented locally, not yet verified (final acceptance runs pending); decision record [ADR-0010 A3](../architecture/adr/0010-data-and-recovery.md#amendment-a3--rdv2-ws-p06-2026-12-08-coordinated-local-backup-and-isolated-restore-check). There is no Argo or KEDA locally; their holds are not applicable here and remain pending remotely.
+
+```bash
+make backup ENV=<id>                                                  # coordinated backup of the running environment
+make restore-check BACKUP=artifacts/private/backups/<id>/<bk-id>      # the completed backup directory (holds MANIFEST.json)
+```
+
+- `make backup` takes a durable maintenance record (it fences lifecycle update/teardown/expiry and `make up` of that environment), records the prior service states, stops the entry, drains the outbox, stops web, API, dispatcher, worker, Keycloak and the Temporal server, verifies that `pg_stat_activity` shows no other client session on either server, dumps the four databases above with `pg_dump -Fc` and the roles with `pg_dumpall --roles-only --no-role-passwords`, and writes `expected.txt`, `MANIFEST.json` and `COMPLETE` only after every dump succeeded. The prior service state is restored on success, failure or interruption; after a process death the next `make backup ENV=<id>` recovers first and keeps the incomplete directory as `.failed`.
+- `make restore-check` verifies the manifest and checksums, restores into tmpfs-only PostgreSQL 18 and 16 containers on an `--internal` network (`pg_restore --exit-on-error --create`), compares ownership, schemas, grants and representative records with `expected.txt`, then starts a restored Temporal server (target-only engine writes) and reads the known closed execution with the Temporal CLI. Incomplete, corrupt, missing or foreign backups and existing target names are refused. Disposal removes only the registered restore resources; the record stays in `artifacts/private/restores/<rst-id>/`.
+
+### Local candidate and promotion eligibility (RDV2-WS-P06)
+
+Implemented locally, not yet verified; decision record [ADR-0009 A4](../architecture/adr/0009-release-and-gitops.md#amendment-a4--rdv2-ws-p06-2026-12-08-offline-rendering-local-candidate-and-promotion-eligibility). A clean `main`-source build becomes a local candidate (`rdv2.local-candidate/v1`, `artifacts/private/candidates/<release>/`: `candidate.json`, OCI layouts exported with `docker save`, write-once `acceptance.json`, optional `REVOKED`) through `go run ./ops/rdv2ctl candidate create -release <id>`. A `candidate` lifecycle event realizes it as staging `stg-<12 hex>`; after acceptance (`candidate accept`) a `dispose` event removes staging and a `promote` event runs the same images in local main. Staging and main operations verify the candidate's bytes and image IDs first; main also needs the retained passed acceptance, equal contract/schema versions, no schema downgrade and no revocation. The candidate is `publishable: false`; `make check-release … PUBLICATION_READY=1` rejects local-only images and the fixture key `github:0`. So far this path has run only in a disposable fixture; the genuine main-derived candidate follows the authorized integration.
 
 ## Cloud-project teardown
 

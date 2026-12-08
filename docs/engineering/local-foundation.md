@@ -1,6 +1,6 @@
 # Local foundation guide
 
-**Status:** implemented and verified locally by RDV2-WS-P01 (see [evidence index](../execution/evidence-index.md)); identity was added by RDV2-WS-P02, the MCP endpoint by RDV2-WS-P03 (`make test-mcp`), the durable journey by RDV2-WS-P04 and bounded Maestro accounting with the LGTM observability bundle by RDV2-WS-P05. Cloud and live inference are not part of this stack.
+**Status:** implemented and verified locally by RDV2-WS-P01 (see [evidence index](../execution/evidence-index.md)); identity was added by RDV2-WS-P02, the MCP endpoint by RDV2-WS-P03 (`make test-mcp`), the durable journey by RDV2-WS-P04 and bounded Maestro accounting with the LGTM observability bundle by RDV2-WS-P05. RDV2-WS-P06 adds lifecycle-managed preview/staging/main environments, the access selector, coordinated backup with an isolated restore check, local candidates and the consolidated acceptance harness: **implemented, final acceptance pending** (see [Lifecycle, access and recovery](#lifecycle-access-and-recovery-p06)). Cloud and live inference are not part of this stack.
 
 ## Stack
 
@@ -17,7 +17,7 @@ flowchart LR
   E -. "access log via Docker fluentd driver" .-> C
 ```
 
-All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.yaml`). Published ports bind loopback only: the entry (`127.0.0.1:8443`) and, since P05, Grafana (`127.0.0.1:3300`) and the collector's Fluent Forward receiver (`127.0.0.1:24224`, used by Docker's log driver on the host). The browser calls the Go API directly through the entry using relative same-origin paths; Next never proxies API calls and holds no database access.
+All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.yaml`). Published ports bind loopback only: the entry (`127.0.0.1:8443`) and, since P05, Grafana (`127.0.0.1:3300`) and the collector's Fluent Forward receiver (`127.0.0.1:24224`, used by Docker's log driver on the host). **Since P06** several environments run at once: the entry publishes nothing, the access selector container `rdv2-access` publishes `127.0.0.1:8443` for the one selected environment, and each environment gets its own Grafana port (from 3300) and Fluent Forward port (from 24224); `make status` prints them. The browser calls the Go API directly through the entry using relative same-origin paths; Next never proxies API calls and holds no database access.
 
 | Service | Image | Notes |
 | --- | --- | --- |
@@ -86,9 +86,11 @@ Command-line clients: `curl --cacert artifacts/private/ca/rootCA.pem …`; Node 
 | `local-verify` | Fresh task-owned storage for acceptance reruns (separate project, volume and secrets) |
 | `examples/{main,preview,staging}.yaml` | Templates for future cloud environments (`status: template`, not runnable) |
 
+**Lifecycle-managed IDs (P06).** An `ENV` without a committed record must be a preview (`pv-<slug>-<hash10>`), staging (`stg-<12 hex>`) or `main` environment owned by this checkout's lifecycle ledger; its record and release binding come from the active immutable realization under `artifacts/private/lifecycle/realizations/`. Such an environment changes only through `make env-reconcile`: `make up`, `make migrate` and `make seed` refuse it. Every command reads the release bound to the selected environment (`artifacts/private/environments/<id>/binding.env` for a committed record, rebound to the current build only by `make up`, `make migrate` or `make seed`), never the newest build.
+
 Per-environment private material lives under `artifacts/private/environments/<id>/` (secrets generated once with `openssl rand`, `instance.env` with the bootstrap event ID, rendered `compose.env`, collector output, E2E screenshots). `make up` never regenerates an existing value.
 
-**Build identity.** `make build` computes a content digest over the source inputs (excluding `.git/` and `artifacts/`), so uncommitted code is identified truthfully: `releaseId = local-<first 12 hex of the digest>`, plus `sourceRevision` (HEAD or absent when unborn), `sourceState` (`clean`, `dirty`, `unborn`) and the built ref `RDV2_SOURCE_REF` (`refs/heads/<branch>`, or `detached` for an exact-commit checkout; also the `dev.rdv2.source.ref` image label and shown by `make status`). A branch name outside letters, digits and `. _ / -` is refused before the build: Git accepts names with shell syntax that the branch policy never produces. The `rdv2ctl source-id` output and `build.env` are read as data (only the expected keys, values assigned literally), never evaluated or sourced. Local environment records declare `source.ref: from-build` because they select a profile, not an artifact origin ([ADR-0013 A1](../architecture/adr/0013-environment-identity-and-lifecycle.md)). The values are compiled into the Go binaries and passed to Next at runtime. `artifacts/private/build/build.env` records them with the local Docker image IDs, which are not registry digests.
+**Build identity.** `make build` computes a content digest over the source inputs (excluding `.git/` and `artifacts/`), so uncommitted code is identified truthfully: `releaseId = local-<first 12 hex of the digest>`, plus `sourceRevision` (HEAD or absent when unborn), `sourceState` (`clean`, `dirty`, `unborn`) and the built ref `RDV2_SOURCE_REF` (`refs/heads/<branch>`, or `detached` for an exact-commit checkout; also the `dev.rdv2.source.ref` image label and shown by `make status`). A branch name outside letters, digits and `. _ / -` is refused before the build: Git accepts names with shell syntax that the branch policy never produces. The `rdv2ctl source-id` output and `build.env` are read as data (only the expected keys, values assigned literally), never evaluated or sourced. Local environment records declare `source.ref: from-build` because they select a profile, not an artifact origin ([ADR-0013 A1](../architecture/adr/0013-environment-identity-and-lifecycle.md)). The values are compiled into the Go binaries and passed to Next at runtime. `artifacts/private/build/build.env` records them with the local Docker image IDs, which are not registry digests. `make build` builds the api, web, entry and worker images (the dispatcher runs the worker image). Since P06 a clean build is also retained once as `artifacts/private/build/releases/<release>.env`, the input of lifecycle events; a rebuild of the same release ID from another ref, revision or source state is refused before any tag moves.
 
 **Runtime identity.** `/version` returns environment, release, source, configuration and contract identity plus `schemaVersion`, the schema version the running build expects. `/health/ready` reports the observed schema version after a real query. The web page reads both through the generated client; no environment value is compiled into the browser bundle.
 
@@ -130,7 +132,7 @@ make seed ENV=local-dev SEED_FOREIGN=1  # additionally the identity-only realm r
 
 Both runtimes export OTLP/HTTP to the collector with 1s batching, 3s export timeout and bounded retry, propagate W3C `traceparent`, report export failures as structured warnings and flush on SIGTERM within a bounded time. The API's loopback container healthcheck is excluded from tracing and access logs. Go logs are JSON with `trace_id`/`span_id`. No request bodies, headers, query strings, credentials or tenant data are recorded; the collector also deletes HTTP header attributes. Metric labels with branch/request/tenant IDs are not used.
 
-**Since P05** the Go processes also export metrics and logs (one log route each: the `otelslog` bridge), the web and entry containers forward stdout through Docker's `fluentd` log driver, and Grafana shows three provisioned dashboards (folder RDV2) at `http://127.0.0.1:3300` as user `rdv2-admin` with the password in `artifacts/private/environments/<id>/secrets/grafana_admin_password` (never printed). Backends are queried through Grafana or inside the container (`./ops/rdv2.sh compose exec -T otel-collector curl -s ...`); none is published.
+**Since P05** the Go processes also export metrics and logs (one log route each: the `otelslog` bridge), the web and entry containers forward stdout through Docker's `fluentd` log driver, and Grafana shows three provisioned dashboards (folder RDV2) at `http://127.0.0.1:3300` (since P06 the environment's allocated port, printed by `make status`) as user `rdv2-admin` with the password in `artifacts/private/environments/<id>/secrets/grafana_admin_password` (never printed). Backends are queried through Grafana or inside the container (`./ops/rdv2.sh compose exec -T otel-collector curl -s ...`); none is published.
 
 ## Durable follow-up journey (P04)
 
@@ -150,6 +152,46 @@ Inspection and recovery:
 - `make reconcile-execution ENV=<id> EXECUTION_ID=<uuid>` looks the execution up by its exact ID in the environment and prints one outcome: `terminal_unchanged`, `recorded_workflow_finalization_failed` (once; repeating it gives `terminal_unchanged`), or a refusal with a non-zero exit and nothing changed: `absent`, `start_queued`, `active_run`, `unexpected_status`, `unverifiable`. For an execution whose start was delivered without a recorded run it first records the single matching run (`"binding":"recorded"`).
 - Logs and engine view: `make logs ENV=<id> SERVICE=worker` (or `dispatcher`, `temporal`), `./ops/rdv2.sh compose --profile tools run --rm --no-deps temporal-cli workflow describe -w rdv2:<env>:followup:<execution-id>`.
 
+## Lifecycle, access and recovery (P06)
+
+Implemented on the P06 branch; the final fresh and retained acceptance runs are pending, so none of this is `verified` yet. Decisions: [ADR-0013 A3](../architecture/adr/0013-environment-identity-and-lifecycle.md#amendment-a3--rdv2-ws-p06-2026-12-08-local-lifecycle-ledger-access-and-teardown) (lifecycle, access, teardown), [ADR-0010 A3](../architecture/adr/0010-data-and-recovery.md#amendment-a3--rdv2-ws-p06-2026-12-08-coordinated-local-backup-and-isolated-restore-check) (backup/restore) and [ADR-0009 A4](../architecture/adr/0009-release-and-gitops.md#amendment-a4--rdv2-ws-p06-2026-12-08-offline-rendering-local-candidate-and-promotion-eligibility) (candidate, rendering). Every runtime here uses the deterministic `mock` model.
+
+**Access.** `make access ENV=<id>` points `https://localhost:8443` at a running environment and verifies its `/version` (environment and release); every other environment keeps running privately. `make up` selects its environment only when nothing running is selected, otherwise it prints that the entry stays with the other one. `make smoke` and the `make test-*` suites refuse to run while the entry selects another environment. Tokens of one environment are refused by another: sign in again after switching.
+
+**Admission.** A new full runtime (`make up` or a lifecycle create) is refused before anything is created when `RDV2_MAX_RUNTIMES` runtimes (default 3) already run on the Docker daemon or less than 2 GiB of memory is available (`MemAvailable`). Stop one with `make down ENV=<id>` or dispose of one.
+
+**Lifecycle events.** Previews, staging and local main are driven by trusted local events (`rdv2.lifecycle-event/v1`, strict JSON) recorded in the ledger `artifacts/private/lifecycle/`. To open a preview of a branch: commit, run `make build` on that clean checkout (the build is retained), write the event and apply it:
+
+```json
+{"schema": "rdv2.lifecycle-event/v1", "eventId": "open-feat-example-1", "type": "open",
+ "repositoryKey": "github:1485075807", "ref": "refs/heads/feat/example",
+ "revision": "<40-hex commit of the clean build>", "release": "local-<12 hex>", "occurredAt": "2026-12-08T12:00:00Z"}
+```
+
+```bash
+make env-reconcile EVENT=open.json     # decision: create; the preview id is pv-<slug>-<hash10>
+go run ./ops/rdv2ctl env-id -repository-key github:1485075807 -ref refs/heads/feat/example   # the same id, derived
+make access ENV=pv-<slug>-<hash10>
+```
+
+A `push` carries the new revision and release and `expectedGeneration` (the generation it updates); `close`, `merge` and `branch_delete` carry no release and tear the preview down; `reopen` (with a release) is accepted only after a verified teardown. `candidate`/`dispose` (staging `stg-<12 hex>`) and `promote` (`main`) take `ref: refs/heads/main` and a verified local candidate. A repeated event ID changes nothing; a stale generation, a late push after close or a foreign repository key is rejected with a recorded reason.
+
+| Command | Effect |
+| --- | --- |
+| `make env-reconcile EVENT=<file> [TTL=<duration> GRACE=<duration>]` | Apply one event (TTL/GRACE are explicit test overrides, recorded); without `EVENT`, resume interrupted operations |
+| `make env-expire [EXPIRE_LOOP=1]` | Expiry runner over the persisted deadlines (preview 168h after the last update + 24h grace, staging 72h + 12h; main never expires) |
+| `make env-teardown-plan ENV=<id>` | Read-only plan: incarnation, owned resources, resources left in place, retention destination |
+| `make env-teardown ENV=<id> [REASON=<text>]` | Guarded teardown of an owned preview/staging: fence, drain, stop writers, export and validate evidence to `artifacts/private/lifecycle/retained/<id>/i<n>/`, remove only resources whose recorded identity matches; `main`, committed records and unowned IDs are refused before any change |
+| `go run ./ops/rdv2ctl lifecycle status [-id <id>]` | Ledger state as JSON (phase, incarnation, generation, release, expiry, residuals) |
+| `make backup ENV=<id>` | Coordinated backup of the four databases at verified writer quiescence to `artifacts/private/backups/<id>/<bk-id>/`; restores the prior service state |
+| `make restore-check BACKUP=artifacts/private/backups/<id>/<bk-id>` | Isolated restore into temporary PostgreSQL 18/16 and Temporal containers, verified, then disposed |
+| `go run ./ops/rdv2ctl candidate create\|verify\|accept\|revoke\|eligible -release <id>` | Local candidate of a clean `main`-source build (`artifacts/private/candidates/<release>/`) |
+| `make render-deployment [OUT=<dir>]`, `make check-deployment` | Offline Kubernetes render and validation ([deployment rendering](../platform/deployment-rendering.md)) |
+
+Exit codes of the lifecycle and candidate commands: 4 recorded rejection, 75 admission refused (retry later), 1 other error, 2 usage. `go run` reports every failure as 1; the make targets run the built `artifacts/private/bin/rdv2ctl` and keep the codes.
+
+Teardown never removes shared CA material, the source, the ledger and its realizations, retained evidence, images, build bindings or candidates, and uses no prune. `make down` stays non-destructive for every environment.
+
 ## Checks
 
 | Command | What it proves |
@@ -165,6 +207,9 @@ Inspection and recovery:
 | `make live-permit` / `make resolve-live-permit` | RDV2-WS-P05-CORRECTIONS: read the live permit case of one execution, and the evidence-bound release of an uncertain permit (no force option). Procedure and findings: [runbook](../operations/runbooks.md#resolving-an-uncertain-live-permit) |
 | `make test-observability` | P05 telemetry: exporter bound/drop/unsampled unit tests, then on the selected environment real traces/logs/metrics for a known journey, the three dashboards' queries, a collector outage across API and worker restarts plus an unsampled journey, and a marker/cardinality scan. Stops and restarts that environment's collector, API and worker; about 5 minutes. Queries and answers go to `artifacts/private/environments/<id>/observability-tests/` |
 | `make test-workflows` | P04 workflow suite against the selected environment: worker replacement, engine restart, database outage + reconciliation, redelivery, real 300-second expiry, history replay, sentinel scan, isolation probe (`RDV2_PEER_PROJECT=<project>` adds the cross-environment probe), and the corrective cases: reconcile refused for active runs, a start delivered without a recorded run, and crashes held at the test barriers after an accepted start (dispatcher) and after the effect commit (worker). It stops and restarts services of that environment only; about 12 minutes |
+| `make test-lifecycle` | P06 lifecycle boundary tests (deterministic clock, fake effects, `ops/rdv2ctl` shell boundary), then the lifecycle scenario of the P06 harness on real Docker resources inside a disposable fixture clone; needs a committed tree |
+| `make test-local-acceptance [MODE=fresh\|retained]` | P06 consolidated acceptance (`ops/evidence/p06-evidence.sh`); inputs and modes in the [harness guide](agent-harness.md#local-acceptance-harness-rdv2-ws-p06) |
+| `make check-deployment` | Offline render of preview/staging/main and validation against the pinned Kubernetes/KEDA schemas and policies |
 
 `ops/evidence/p05-evidence.sh <env-id> [--self-test]` records the P05 procedure: the P04 steps (migration 00005, grant set `p05-usage` and the new ledger/permit tables are the documented additions) plus `make test-maestro`, `make test-observability`, a check that every investigation query returned data, and the built release identity in the source freeze. Its redaction step scans the service logs followed from `make up` to the `down` of step 17 (including containers the suites recreate) and captured again at the end (a follower that stopped early or saw no line of a service, and a failed or empty capture, fail), the raw bytes of the run's trace export and the evidence files, and fails on a missing secret value or an unreadable source. `ops/evidence/p04-evidence.sh <env-id> [--self-test]` records the P04 procedure (retained upgrade or fresh start, workflow boundary, all regression suites, workflow suite, `down` preservation, redaction). It starts only from a committed source tree (exit 97 otherwise; `artifacts/` excluded). A fresh start is accepted only when a successful volume query finds no application volume for the environment (a failed query fails the step with the storage state `unknown`, never `absent`); upgrade differences must be the documented additions (migrations 00003/00004 strictly appended, each once and in order, the `p04-journey` grants as exact tenant/user/action rows from `database/seeds/p02-fixtures.json`, the exact 00004 constraint definitions, the documented MCP scopes); every execution and outbox command recorded before `down` must still exist after `up`, and every execution that was terminal must keep its state, events and effect; the run ends (exit 98) if the script or source changes while it runs, checked before each step and before the verdict. Corrective runs write to `RDV2_EVIDENCE_ROOT=artifacts/evidence/v0.1.0/RDV2-WS-P04/corrections`. `ops/evidence/p01-evidence.sh <env-id>` reruns the whole P01 procedure, including the entry header check, database outage, collector outage, port guard, restart persistence and unsupported-principal rejection, and writes sanitized evidence to `${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P01}/<env-id>/`. Each scenario returns nonzero on a failed operation or assertion and still restores what it stopped. `ops/evidence/p01-evidence.sh <env-id> --self-test` injects failures (TLS transport error, unexpected status, unrelated failure of the other environment, failed restart operation, changed persisted snapshot) and passes only when each one is detected.
 
@@ -180,7 +225,12 @@ Inspection and recovery:
 
 | Symptom | Cause and action |
 | --- | --- |
-| `port 8443 is published by another runtime` | Another environment is running. Stop it with its own `make down ENV=<other>`. The port is never reassigned and foreign listeners are never terminated. |
+| `127.0.0.1:8443 is already in use by … (not the RDV2 access selector)` | A process other than the access selector `rdv2-access` holds the port (before P06 the message was `port 8443 is published by another runtime`). Stop that process yourself; the port is never reassigned and foreign listeners are never terminated. |
+| `https://localhost:8443 stays selected for <other>` (from `make up`) or `https://localhost:8443 is not selected for <id>` | Another running environment holds the entry (P06). Run `make access ENV=<id>`; the other environment keeps running privately. |
+| `admission refused` (`rdv2ctl` exit 75) / `not started: admission refused` | `RDV2_MAX_RUNTIMES` runtimes (default 3) already run or less than 2 GiB is available. `make down ENV=<other>` or dispose of a preview, then retry. |
+| `<id> is lifecycle-managed: …` (from `make up`, `migrate` or `seed`) | `make up`, `make migrate` and `make seed` do not act on previews, staging or local main; send a lifecycle event instead. |
+| `<id> is under backup maintenance` | A backup was interrupted. `make backup ENV=<id>` first restores the recorded service state, then run it again for a new backup. |
+| `release local-… was built from another source` (from `make build`) | The same content was already built and retained from another ref, revision or source state. Rebuild from that source, or change the content. |
 | Browser shows a certificate warning | The CA is not trusted on the machine running the browser: `make trust` (Linux/macOS) or the Windows import above. Do not click through. |
 | Docker Hub `429` during build | Configure a registry mirror for the Docker daemon (digests are pinned, so content is unchanged). |
 | Builds fail TLS behind an intercepting proxy | Pass the proxy CA as a BuildKit secret: `RDV2_BUILD_EXTRA_CA=/path/to/ca.pem make build`. It is used only for dependency download and is not stored in the images. |
@@ -190,9 +240,10 @@ Inspection and recovery:
 
 ## Cleanup inventory (manual, owner-approved only)
 
-`make down` keeps everything below. Removing any of it is a deliberate manual step:
+`make down` keeps everything below. Removing any of it is a deliberate manual step. The only exception (P06) is the guarded teardown of a lifecycle-managed preview or staging (`make env-teardown`, `make env-expire` or a close/merge/branch-deletion/dispose event), which removes that incarnation's own containers, networks, volumes and private directory after its evidence export is validated:
 
 - Docker volumes `rdv2-<env-id>_pgdata` and `rdv2-<env-id>_temporaldata`, images `rdv2-{api,web,entry,worker}:<release>`, build cache.
-- `artifacts/private/` (CA, leaf, secrets, instance records, collector output, screenshots, build records).
+- `artifacts/private/` (CA, leaf, secrets, instance records, collector output, screenshots, build records; since P06 also the lifecycle ledger with realizations and retained teardown evidence, backups, restore records, candidates and the built `bin/rdv2ctl`).
+- The access selector container `rdv2-access` (stopped by removing it; no data).
 - Trust-store entries added by `make trust`: the scoped, identity-checked `CAROOT=artifacts/private/ca … -uninstall` in [Trust the local CA](#trust-the-local-ca), never a bare `mkcert -uninstall`.
 - `node_modules/`, `apps/web/.next/`, `tests/e2e/test-results/`.

@@ -1,7 +1,7 @@
 # RDV2 — v0.1.0 Walking Skeleton Roadmap
 
 **Target release:** `v0.1.0`  
-**Updated:** 2026-12-05 · America/Sao_Paulo  
+**Updated:** 2026-12-08 · America/Sao_Paulo  
 **Delivery method:** Guided Engineering  
 **Roadmap status:** Scope defined for refinement; implementation and verification are not certified by this document.  
 **Delivery order:** Local foundation → complete local acceptance → private GCP deployment → remote acceptance.  
@@ -26,6 +26,8 @@ The foundation includes Go ports and adapters, a pnpm/Next.js web workspace, lan
 **Update 2026-12-05 (-03:00), RDV2-WS-P02:** identity, authorization and the first reference capability are `implemented` locally with evidence for every product criterion (fresh and retained storage); P02 is not `verified` until the `govulncheck` sub-check passes on an unrestricted network and remote enforcement of the conventions is activated or accepted as a recorded gap. `main` still does not exist. P03 has not started. See [status](docs/execution/status.md).
 
 **Update 2026-12-06 (-03:00), RDV2-WS-P02-A:** the review findings were corrected and P02 is `verified`: complete `make check` on the corrected source (run 47629333594), runtime evidence on retained and upgraded storage, and the owner deferred server-side enforcement of the conventions (GitHub Pro later). `main` exists and holds P01, P02 and P02-A (`471170f`, PR #1). P03 has not started.
+
+**Update 2026-12-08 (-03:00), RDV2-WS-P06:** P03, P04 and P05 (with their corrections) are `verified` in their local scope and integrated into `main` (P05 at `014b06f`; `main` `07b0c4a`). RDV2-WS-P06 is `in_progress`: implemented on `feat/rdv2-ws-p06-local-acceptance-lifecycle`, not verified; the final fresh and retained acceptance runs, the onboarding/extension drill and the hosted complete `make check` are pending, so the local acceptance gate (§3.1) is not yet passed. The finite TTL, grace and retention values P06 uses ([ADR-0013 A3](docs/architecture/adr/0013-environment-identity-and-lifecycle.md#amendment-a3--rdv2-ws-p06-2026-12-08-local-lifecycle-ledger-access-and-teardown)) are local rehearsal defaults, not owner-approved durations for the remote lifecycle (§4). See [status](docs/execution/status.md).
 
 ## 2. Guided Engineering agreement
 

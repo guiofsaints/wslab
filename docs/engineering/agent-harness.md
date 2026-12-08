@@ -46,8 +46,32 @@ P01 implemented the local part of this contract with the names fixed by the P01 
 | `make check` | `make check`, `make check-contracts`, `make generate`, `make check-generated` | Plus `make smoke`, `make test-integration`, `make test-entry`, `make test-e2e`, `make test-mcp` (P03) |
 | `make build` | `make build` | Local images only; `make publish`/`deploy` do not exist yet |
 | `make infra-*`, `access`, `verify`, `rollback`, `backup`, `restore-check`, `destroy-*` | not implemented | Owned by P06-P08; not advertised as working |
+| `make access`, `make backup`, `make restore-check` (local subset) | RDV2-WS-P06 (implemented, not yet verified): `make access ENV=<id>`, `make backup ENV=<id>`, `make restore-check BACKUP=<dir>` | Local Compose only; plus `env-reconcile`, `env-expire`, `env-teardown-plan`, `env-teardown`, `render-deployment`, `check-deployment`, `test-lifecycle`, `test-local-acceptance`. `verify`, `rollback`, `publish`, `deploy`, `infra-*` and `destroy-*` remain P07/P08 |
 
-Implementation: `Makefile` → `ops/rdv2.sh` (native Go, pnpm, Docker Compose, mkcert) and `ops/rdv2ctl` (record validation). The P01 acceptance procedure is `ops/evidence/p01-evidence.sh <env-id>`; P02 and P03 add `ops/evidence/p02-evidence.sh` and `ops/evidence/p03-evidence.sh` (with `--self-test` for exit-code propagation). See the [local foundation guide](local-foundation.md).
+Implementation: `Makefile` → `ops/rdv2.sh` (native Go, pnpm, Docker Compose, mkcert) and `ops/rdv2ctl` (record validation; since P06 also `lifecycle` and `candidate` subcommands). The P01 acceptance procedure is `ops/evidence/p01-evidence.sh <env-id>`; P02 and P03 add `ops/evidence/p02-evidence.sh` and `ops/evidence/p03-evidence.sh` (with `--self-test` for exit-code propagation). See the [local foundation guide](local-foundation.md).
+
+### Local acceptance harness (RDV2-WS-P06)
+
+`make test-local-acceptance [MODE=fresh|retained]` runs `ops/evidence/p06-evidence.sh`; status: implemented, final fresh and retained runs pending. Scenarios live in `ops/evidence/p06/*.sh` and the required checks in `ops/evidence/p06/manifest.txt` (`<check-id> <scenario> <gate>`). Every check writes `pass`/`fail` and a non-empty evidence file to `checks.tsv`; a manifest check that is absent (skipped), failed or has empty evidence fails the run. `--scenario <name>` (repeatable) runs a subset and labels the run partial; `--self-test` exercises the accounting.
+
+| Mode | Scenarios | Peers |
+| --- | --- | --- |
+| `MODE=fresh` (`--fresh`) | `fresh`, then recovery, isolation, build-selection, suites, candidate, lifecycle, main-protection | Created by the run: A is the preview of this checkout's branch, B of the branch in `RDV2_P06_B_CHECKOUT`, each only after a successful inspection found its record, containers, volumes, networks and private directory absent |
+| `MODE=retained` (`--retained`) | `retained`, then recovery and isolation | Existing `RDV2_P06_A`/`RDV2_P06_B`; `retained` upgrades `RDV2_P06_RETAINED`, a legacy local record created by the pinned prior implementation in `RDV2_P06_BASELINE_CHECKOUT`, through `make up` and checks its preservation |
+| none (development) | every scenario except `fresh`/`retained` | Existing `RDV2_P06_A`/`RDV2_P06_B` |
+
+| Input | Meaning |
+| --- | --- |
+| `RDV2_P06_A`, `RDV2_P06_B` | Two different active managed previews of this checkout (A: the consolidated source) |
+| `RDV2_P06_B_CHECKOUT` | B's checkout (a worktree on B's branch), used by `fresh` and `build-selection` |
+| `RDV2_P06_RETAINED`, `RDV2_P06_BASELINE_CHECKOUT` | The retained legacy record and the prior implementation's checkout (`retained` only) |
+| `RDV2_FIXTURE_ROOT` | Parent of the disposable fixture clone (default `/tmp/rdv2-p06-fixture`) |
+| `RDV2_MAX_RUNTIMES` | Finite admission; the harness defaults it to 4 (main plus two previews, plus one fixture drill slot) and records host CPU, memory and disk |
+| `RDV2_EVIDENCE_ROOT` | Output root (default `artifacts/evidence/v0.1.0/RDV2-WS-P06`) |
+
+- **Freeze.** The run starts only from a committed tree (`artifacts/` excluded; exit 97 otherwise) and fingerprints the harness digest, `HEAD` and the tree state; a change during the run ends it with exit 98 and keeps the partial output.
+- **Output.** `run-<utc>-<mode>/` with `run.txt` (source, harness digest, mode, Docker/Compose versions, admission and host headroom, peer IDs), `manifest.txt` (required checks), `checks.tsv`, `commands.tsv` (every step's own exit code and duration), per-scenario logs and `verdict.txt`. One run can span several named environments; `run.txt` names each of them.
+- **Fixture.** The lifecycle, candidate and main-protection scenarios run in a disposable clone of the frozen source (`RDV2_SCOPE=p06fx`, `RDV2_FIXTURE=1`, repository key `github:0`, Compose projects `rdv2-p06fx--<id>`, its own ledger; only the CA is shared). Its `main` is a fixture-main made from the frozen revision, never pushed and never RDV2 main: results are **fixture machinery evidence** only. Its inventory is recorded in `fixture-inventory.txt`; it is never removed implicitly.
 
 ## Working loop and parallelism
 

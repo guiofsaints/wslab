@@ -85,11 +85,11 @@ Decision record: [ADR-0008 A3](../architecture/adr/0008-otel-audit-and-usage.md)
 
 | Component | Setting |
 | --- | --- |
-| Collector 0.166.0 | OTLP/HTTP `:4318` (internal only), Fluent Forward `127.0.0.1:24224`; `memory_limiter` 256 MiB (spike 64 MiB); `attributes/redact` drops credential-shaped and header attributes; batch 512 / max 2,048; exporters with queue 1,000 and 60 s retry; trace file export kept for the P01-P04 tests |
+| Collector 0.166.0 | OTLP/HTTP `:4318` (internal only), Fluent Forward on `127.0.0.1` (`24224` for the first environment; P06 allocates one port per environment, see `make status`); `memory_limiter` 256 MiB (spike 64 MiB); `attributes/redact` drops credential-shaped and header attributes; batch 512 / max 2,048; exporters with queue 1,000 and 60 s retry; trace file export kept for the P01-P04 tests |
 | Tempo 3.1.1 | block retention 24 h (`TEMPO_EXTRA_ARGS`) |
 | Loki 3.7.11 | `retention_period: 24h` with compactor retention; OTLP index labels `service.name`, `service.namespace`, `deployment.environment(.name)` only |
 | Prometheus 3.16 | `--storage.tsdb.retention.time=24h`; promoted resource attributes: service name, namespace, version, deployment environment |
-| Grafana 13.3.2 | `127.0.0.1:3300`, user `rdv2-admin`, password from the environment secret `grafana_admin_password`; anonymous access, sign-up, plugin pre-installation and update checks disabled |
+| Grafana 13.3.2 | `127.0.0.1:3300` for the first environment (P06: one allocated port per environment, shown by `make status`), user `rdv2-admin`, password from the environment secret `grafana_admin_password`; anonymous access, sign-up, plugin pre-installation and update checks disabled |
 | Go SDKs | trace and log batch queues 2,048, metric interval 10 s, export timeout 3 s, retry window 10 s; export errors counted in `rdv2.telemetry.export.errors` |
 
 Observed on `local-p05-verify` after the suites: collector container about 480 MiB RSS; data directory about 15 MiB Tempo, 2 MiB Prometheus, 1 MiB Loki and 75 MiB Pyroscope (bundled, unused, cannot be disabled without changing the image's start script). Docker volumes have no quota; these are measurements, not limits.
