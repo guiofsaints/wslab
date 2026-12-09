@@ -105,6 +105,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Security
 
+- Argo CD local admin (RDV2-WS-P07): disabled (`admin.enabled: "false"`) after the operator SSO login with the admin role was verified in the browser; the cloud study has no local Argo CD login any more, and recovery without the identity provider needs kubectl access.
 - Bearer access tokens are validated in Go (RS256 from the realm JWKS over verified TLS, exact issuer, API audience, expiry, token type and allowed client); missing or invalid tokens get `401` with a Bearer challenge, an unavailable key source `503`. Tokens from another environment realm are rejected.
 - Inaccessible and absent contacts share one `404 contact_not_found`; the email field is omitted without `contacts:read-sensitive`.
 - Keycloak's master realm, admin console and account console are not published through the entry.

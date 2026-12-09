@@ -16,9 +16,11 @@ configs:
     controller.operation.processors: "5"
   cm:
     url: https://argocd.rdv2.tmp.site
-    # Local admin stays enabled only until operator OIDC login is verified
-    # (P07-A13); the verification step sets this to "false" in Git.
-    admin.enabled: "true"
+    # Local admin is disabled: operator OIDC login with the admin role was
+    # verified on 2026-12-09 (P07-A13). To recover without the identity
+    # provider, set this back to "true" here (kubectl access is required to
+    # sync it) and reset the admin password as the Argo CD FAQ describes.
+    admin.enabled: "false"
     users.anonymous.enabled: "false"
     exec.enabled: "false"
     statusbadge.enabled: "false"
