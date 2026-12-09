@@ -12,7 +12,7 @@ rdv2_load_lock
 rdv2_guard_target
 rdv2_guard_repository
 
-revision=feat/rdv2-ws-p07-gcp-foundation-release
+revision=main
 for a in "$@"; do
   case $a in
     REVISION=*) revision=${a#REVISION=} ;;

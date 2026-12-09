@@ -144,7 +144,7 @@ P07 gates P07-A01..A29 ([acceptance](../../delivery/acceptance.md)); actual appl
 - Every project names the namespaces it may own: a destination pattern binds namespaced objects only, so an unnamed `Namespace` entry would let an application of one project create or delete any namespace. Previews are `rdv2-pv-*` and staging is `rdv2-stg-*`, the names `internal/platform/environment` renders.
 - The built-in `default` project allows no source and no destination. No RDV2 application uses it.
 - Namespaces and persistent volume claims carry `argocd.argoproj.io/sync-options: Prune=false,Delete=false`. Removing a manifest, an application or the root application never deletes data; disposal is an explicit step of `ops/gcp/destroy.sh`.
-- Applications follow one Git ref. It is the P07 work branch until the owner integrates P07, and `main` from the commit that follows that integration (`TestArgoProjectsAndApplications` accepts no mixture).
+- Applications follow one Git ref. It was the P07 work branch until the owner integrated P07, and is `main` from the commit that follows that integration (`TestArgoProjectsAndApplications` accepts no mixture).
 
 **Guards.**
 

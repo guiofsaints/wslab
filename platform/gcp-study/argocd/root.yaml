@@ -1,7 +1,6 @@
 # Root application of the platform (app of apps). Installed once by the
 # bootstrap owner; afterwards Argo CD reconciles it from Git.
-# targetRevision is the owner-reviewed ref: the P07 work branch until the
-# owner integrates it, then `main` (recorded in the evidence).
+# targetRevision is `main`, the owner-integrated ref (RDV2-WS-P07).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -11,7 +10,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/argocd/apps
   destination: {server: https://kubernetes.default.svc, namespace: argocd}
   syncPolicy:

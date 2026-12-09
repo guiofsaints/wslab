@@ -16,7 +16,7 @@ spec:
         releaseName: argocd
         valueFiles: [$values/platform/gcp-study/bootstrap/argocd-values.yaml]
     - repoURL: git@github.com:guiofsaints/rdv2-lab.git
-      targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+      targetRevision: main
       ref: values
   destination: {server: https://kubernetes.default.svc, namespace: argocd}
   syncPolicy:
@@ -32,7 +32,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/argocd
     directory: {include: projects.yaml}
   destination: {server: https://kubernetes.default.svc, namespace: argocd}
@@ -55,7 +55,7 @@ spec:
         releaseName: external-secrets
         valueFiles: [$values/platform/gcp-study/components/eso/values.yaml]
     - repoURL: git@github.com:guiofsaints/rdv2-lab.git
-      targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+      targetRevision: main
       ref: values
   destination: {server: https://kubernetes.default.svc, namespace: external-secrets}
   syncPolicy:
@@ -78,7 +78,7 @@ spec:
         releaseName: keda
         valueFiles: [$values/platform/gcp-study/components/keda/values.yaml]
     - repoURL: git@github.com:guiofsaints/rdv2-lab.git
-      targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+      targetRevision: main
       ref: values
   destination: {server: https://kubernetes.default.svc, namespace: keda}
   syncPolicy:
@@ -95,7 +95,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/components/edge
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-edge}
   syncPolicy:
@@ -111,7 +111,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/components/identity
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-platform}
   syncPolicy:
@@ -127,7 +127,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/components/observability
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-observability}
   syncPolicy:
@@ -143,7 +143,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/components/probes
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-probe-a}
   syncPolicy:
@@ -159,7 +159,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/components/argocd-route
   destination: {server: https://kubernetes.default.svc, namespace: argocd}
   syncPolicy:
@@ -175,7 +175,7 @@ spec:
   project: rdv2-main
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/components/temporal-main
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
   syncPolicy:
@@ -192,7 +192,7 @@ spec:
   project: rdv2-platform
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
-    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    targetRevision: main
     path: platform/gcp-study/components/identity-admin
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-platform}
   syncPolicy:

@@ -12,7 +12,6 @@ import (
 
 const (
 	studyRepo  = "git@github.com:guiofsaints/rdv2-lab.git"
-	workBranch = "feat/rdv2-ws-p07-gcp-foundation-release"
 	keepOption = "Prune=false,Delete=false"
 )
 
@@ -177,10 +176,9 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 			}
 		}
 	}
-	// One reviewed ref for every application: the P07 work branch until the
-	// owner integrates it, then main, in one change.
-	if len(revisions) != 1 || (!revisions["main"] && !revisions[workBranch]) {
-		t.Errorf("applications follow %v; want every one on main, or every one on the work branch before integration", revisions)
+	// Every application follows main, the owner-integrated ref.
+	if len(revisions) != 1 || !revisions["main"] {
+		t.Errorf("applications follow %v; want every one on main", revisions)
 	}
 	bootstrap := readFile(t, "ops/gcp/cluster-bootstrap.sh")
 	for r := range revisions {
