@@ -10,7 +10,11 @@ import (
 func TestValidRecords(t *testing.T) {
 	files, _ := filepath.Glob("../../../config/environments/*.yaml")
 	examples, _ := filepath.Glob("../../../config/environments/examples/*.yaml")
-	files = append(files, examples...)
+	cloud, _ := filepath.Glob("../../../config/environments/cloud/*.yaml")
+	if len(cloud) != 3 {
+		t.Fatalf("expected the main, staging and preview cloud records, found %v", cloud)
+	}
+	files = append(append(files, examples...), cloud...)
 	if len(files) < 5 {
 		t.Fatalf("expected local and example records, found %v", files)
 	}

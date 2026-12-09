@@ -1,0 +1,86 @@
+# Cloud profile record of a branch preview (RDV2-WS-P07, ADR-0015 A4), for
+# the owner's demonstration branch feat/rdv2-ws-p07-page-change. Its namespace
+# runs only the static page in P07 (ops/gcp/page-preview.sh); the application
+# profile below is rendered with the published candidate images and checked
+# by a server-side dry run. P08 builds and admits real previews.
+schemaVersion: rdv2.environment/v1
+status: materialized
+id: pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+kind: preview
+configVersion: "2026-12-09.1"
+owner:
+  repositoryKey: github:1485075807
+  repository: github.com/guiofsaints/rdv2-lab
+source:
+  ref: refs/heads/feat/rdv2-ws-p07-page-change
+  revision: a5b0c5661fa79a04fdcbd64b7011d11281fe2de7
+release:
+  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/rdv2, scanned,
+  # read back 2026-12-09; config/deployment/render-inputs/cloud/).
+  releaseId: main-b825505bf6f3
+  contractVersion: "0.4.0"
+  schemaVersion: "8"
+runtime:
+  target: gke
+  namespace:
+    status: implemented
+    value: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+  entry: https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57"]
+  resourceProfile: study-fixed-node
+  deploymentProfile: config/deployment/proposed/preview.yaml
+isolation:
+  database:
+    # Fixed principals of schema v1 on this environment's own PostgreSQL
+    # server in rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 (no cross-environment database server).
+    name: rdv2_app
+    runtimePrincipal: rdv2_app_runtime
+    migrationPrincipal: rdv2_migrator
+    secretRefs:
+      runtimePassword: secretmanager:rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57-app-runtime-password
+      migrationPassword: secretmanager:rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57-migrator-password
+  identity:
+    status: implemented
+    value: keycloak realm rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 of the environment's own Keycloak
+    realm: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    browserClientId: rdv2-web-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    apiAudience: rdv2-api-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    issuer: https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site/auth/realms/rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    # Keys over the private entry of the same namespace, TLS verified
+    # against the study's internal CA; never through the public edge.
+    jwksConnection: https://rdv2-entry.rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.svc.cluster.local:8443/auth/realms/rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57/protocol/openid-connect/certs
+    database: rdv2_identity
+    databasePrincipal: rdv2_keycloak
+    mcpClientId: rdv2-mcp-cli-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    mcpResource: https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site/mcp
+    mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
+  workflow:
+    status: implemented
+    value: temporal namespace rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 on the environment's own engine
+    namespace: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    taskQueue: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57-followups-v1
+    frontend: workflow:7233
+    retentionHours: 72
+  outbox:
+    status: implemented
+    value: postgres integration.outbox of pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+lifecycle:
+  state: active
+  ephemeral: true
+  protection: none
+  createdByEvent: p07-page-preview
+  expiry:
+    ttl: 168h
+    grace: 24h
+  evidenceRetention:
+    location: gs://rdv2-791811745515-backups/evidence/pv-feat-rdv2-ws-p07-page-change-e9eeb73d57/
+    retainFor: 2160h
+observability:
+  serviceNamespace: rdv2.pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+  deploymentTier: development
+  otlpEndpointRef: http://otel-collector.rdv2-observability.svc.cluster.local:4318
+model:
+  # Deterministic mock provider; live inference only on main.
+  mode: mock
+  status: deterministic
+  provider: mock-followup@1

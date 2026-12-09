@@ -20,7 +20,7 @@ runtime:
   namespace:
     status: not_implemented
     value: rdv2-main
-  entry: https://localhost:8443
+  entry: https://main.rdv2.tmp.site
   routes: ["/", "/api/", "/health/", "/version", "/mcp", "/auth/", "/.well-known/"]
   resourceProfile: study-fixed-node
   deploymentProfile: config/deployment/proposed/main.yaml

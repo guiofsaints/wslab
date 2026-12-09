@@ -21,7 +21,7 @@ runtime:
   namespace:
     status: not_implemented
     value: rdv2-stg-pending
-  entry: https://localhost:8443
+  entry: https://stg-pending.rdv2.tmp.site
   routes: ["/", "/api/", "/health/", "/version", "/mcp", "/auth/", "/.well-known/"]
   resourceProfile: study-preview-small
   deploymentProfile: config/deployment/proposed/staging.yaml

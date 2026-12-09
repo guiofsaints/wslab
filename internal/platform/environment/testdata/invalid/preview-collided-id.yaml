@@ -22,7 +22,7 @@ runtime:
   namespace:
     status: not_implemented
     value: rdv2-pv-feature-contact-search-7259707287
-  entry: https://localhost:8443
+  entry: https://pv-feature-contact-search-9e69ccca73.rdv2.tmp.site
   routes: ["/", "/api/", "/health/", "/version", "/mcp", "/auth/", "/.well-known/"]
   resourceProfile: study-preview-small
   deploymentProfile: config/deployment/proposed/preview.yaml

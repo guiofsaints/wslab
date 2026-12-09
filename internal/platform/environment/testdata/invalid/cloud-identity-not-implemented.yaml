@@ -1,0 +1,77 @@
+# Invalid: a materialized gke record without its own identity realm
+# Materialized cloud record of the permanent main environment (RDV2-WS-P07,
+# ADR-0015 A4). Rendered and checked by a server-side dry run in P07; the
+# application itself is promoted only in P08 (rdv2-main-app stays locked).
+# The data tier (PostgreSQL 16 + Temporal) of rdv2-main runs from P07.
+schemaVersion: rdv2.environment/v1
+status: materialized
+id: main
+kind: main
+configVersion: "2026-12-09.1"
+owner:
+  repositoryKey: github:1485075807
+  repository: github.com/guiofsaints/rdv2-lab
+source:
+  ref: refs/heads/main
+  revision: b825505bf6f30d57190090b6fbe0fb35c451737f
+release:
+  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/rdv2, scanned,
+  # read back 2026-12-09; config/deployment/render-inputs/cloud/).
+  releaseId: main-b825505bf6f3
+  contractVersion: "0.4.0"
+  schemaVersion: "8"
+runtime:
+  target: gke
+  namespace:
+    status: implemented
+    value: rdv2-main
+  entry: https://main.rdv2.tmp.site
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-main"]
+  resourceProfile: study-fixed-node
+  deploymentProfile: config/deployment/proposed/main.yaml
+isolation:
+  database:
+    # Fixed principals of schema v1 on this environment's own PostgreSQL
+    # server in rdv2-main (no cross-environment database server).
+    name: rdv2_app
+    runtimePrincipal: rdv2_app_runtime
+    migrationPrincipal: rdv2_migrator
+    secretRefs:
+      runtimePassword: secretmanager:rdv2-main-app-runtime-password
+      migrationPassword: secretmanager:rdv2-main-migrator-password
+  identity:
+    status: not_implemented
+    value: keycloak realm rdv2-main
+  workflow:
+    status: implemented
+    value: temporal namespace rdv2-main on the environment's own engine
+    namespace: rdv2-main
+    taskQueue: rdv2-main-followups-v1
+    frontend: main-workflow:7233
+    retentionHours: 72
+  outbox:
+    status: implemented
+    value: postgres integration.outbox of main
+lifecycle:
+  state: active
+  ephemeral: false
+  protection: permanent
+  createdByEvent: p07-main-foundation
+  evidenceRetention:
+    location: gs://rdv2-791811745515-backups/evidence/main/
+    retainFor: permanent
+observability:
+  serviceNamespace: rdv2.main
+  deploymentTier: production
+  otlpEndpointRef: http://otel-collector.rdv2-observability.svc.cluster.local:4318
+model:
+  # Vertex AI selected 2026-12-09 (RDV2-WS-P07-A27): GA publisher model read
+  # back in us-central1 (metadata only); USD 0.10 / 0.40 per 1M input /
+  # output tokens. No inference ran in P07; P08 enables it.
+  mode: vertex
+  status: configured
+  provider: vertex-followup@1
+  vertex:
+    project: tmp-site
+    location: us-central1
+    model: gemini-2.5-flash-lite

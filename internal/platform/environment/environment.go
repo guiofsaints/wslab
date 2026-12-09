@@ -49,6 +49,23 @@ const (
 // Pending marks a reference that is intentionally unresolved in a template.
 const Pending = "pending"
 
+// LocalEntry is the canonical origin of every local runtime.
+const LocalEntry = "https://localhost:8443"
+
+// CloudZone is the delegated DNS zone of the GCP study (ADR-0015 A4): a gke
+// environment is published at https://<id>.<CloudZone>, and its in-cluster
+// TLS entry is the Service rdv2-entry of namespace rdv2-<id>.
+const CloudZone = "rdv2.tmp.site"
+
+// CloudEntry is the public origin of a gke environment.
+func CloudEntry(id string) string { return "https://" + id + "." + CloudZone }
+
+// ClusterEntry is the private TLS origin of a gke environment's entry inside
+// the cluster: the JWKS and other backchannels use it with verified TLS.
+func ClusterEntry(id string) string {
+	return "https://rdv2-entry.rdv2-" + id + ".svc.cluster.local:8443"
+}
+
 // FromBuild marks a local source ref or revision taken from the build
 // identity (build.env and the image labels), not from the record.
 const FromBuild = "from-build"
@@ -428,18 +445,27 @@ func (r *Record) validateRuntime(add func(string, ...any)) {
 		if rt.Namespace.Status != NotApplicable {
 			add("runtime.namespace must be not_applicable for local")
 		}
+		if rt.Entry != LocalEntry {
+			add("runtime.entry must be the canonical %s for local", LocalEntry)
+		}
 	case "gke":
+		// RDV2-WS-P07 (ADR-0015 A4): a materialized gke record owns its
+		// namespace; a template keeps it planned.
 		if rt.ComposeProject != "" {
 			add("runtime.composeProject is only valid for local")
 		}
-		if rt.Namespace.Status != NotImplemented || rt.Namespace.Value != "rdv2-"+r.ID {
-			add("runtime.namespace must be planned (not_implemented) as rdv2-<id>")
+		want := NotImplemented
+		if r.Status == StatusMaterialized {
+			want = Implemented
+		}
+		if rt.Namespace.Status != want || rt.Namespace.Value != "rdv2-"+r.ID {
+			add("runtime.namespace must be %s as rdv2-<id> for a gke %s", want, r.Status)
+		}
+		if rt.Entry != CloudEntry(r.ID) {
+			add("runtime.entry must be %s for gke", CloudEntry(r.ID))
 		}
 	default:
 		add("runtime.target must be local or gke")
-	}
-	if rt.Entry != "https://localhost:8443" {
-		add("runtime.entry must be the canonical https://localhost:8443")
 	}
 	for _, want := range []string{"/", "/api/", "/health/", "/version"} {
 		if !slices.Contains(rt.Routes, want) {
@@ -496,10 +522,11 @@ func (r *Record) validateWorkflow(add func(string, ...any)) {
 		add("isolation.outbox.status must equal isolation.workflow.status")
 	}
 	local := r.Runtime.Target == "local" && r.Status == StatusMaterialized
+	cloud := r.Runtime.Target == "gke" && r.Status == StatusMaterialized
 	switch w.Status {
 	case Implemented:
-		if !local {
-			add("isolation.workflow is implemented only for materialized local-target environments")
+		if !local && !cloud {
+			add("isolation.workflow is implemented only for materialized environments")
 		}
 		if w.Namespace != "rdv2-"+r.ID || w.TaskQueue != "rdv2-"+r.ID+FollowupsQueueSuffix {
 			add("isolation.workflow namespace/taskQueue must be rdv2-%[1]s / rdv2-%[1]s%[2]s", r.ID, FollowupsQueueSuffix)
@@ -511,8 +538,8 @@ func (r *Record) validateWorkflow(add func(string, ...any)) {
 			add("isolation.workflow.retentionHours must be %d", WorkflowRetentionHours)
 		}
 	case NotImplemented:
-		if local {
-			add("isolation.workflow must be implemented for a materialized local environment (RDV2-WS-P04)")
+		if local || cloud {
+			add("isolation.workflow must be implemented for a materialized environment (RDV2-WS-P04, RDV2-WS-P07)")
 		}
 		if w.Namespace != "" || w.TaskQueue != "" || w.Frontend != "" || w.RetentionHours != 0 {
 			add("isolation.workflow names are set only when implemented")
@@ -528,6 +555,9 @@ func (r *Record) validateIdentity(add func(string, ...any)) {
 	id := r.Isolation.Identity
 	switch id.Status {
 	case NotImplemented:
+		if r.Runtime.Target == "gke" && r.Status == StatusMaterialized {
+			add("isolation.identity must be implemented for a materialized gke environment (RDV2-WS-P07)")
+		}
 		if !strings.Contains(id.Value, r.ID) {
 			add("isolation.identity planned scope must include the environment id")
 		}
@@ -536,8 +566,8 @@ func (r *Record) validateIdentity(add func(string, ...any)) {
 			add("isolation.identity: concrete identity fields require status implemented")
 		}
 	case Implemented:
-		if r.Runtime.Target != "local" {
-			add("isolation.identity implemented is only supported for local runtimes until P07")
+		if r.Runtime.Target != "local" && r.Status != StatusMaterialized {
+			add("isolation.identity implemented needs a materialized record")
 		}
 		realm := "rdv2-" + r.ID
 		want := map[string][2]string{
@@ -559,6 +589,10 @@ func (r *Record) validateIdentity(add func(string, ...any)) {
 		if err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" ||
 			u.Path != KeycloakPublicPath+"/realms/"+realm+"/protocol/openid-connect/certs" {
 			add("isolation.identity.jwksConnection must be an https URL ending in %s/realms/%s/protocol/openid-connect/certs", KeycloakPublicPath, realm)
+		} else if r.Runtime.Target == "gke" && u.Scheme+"://"+u.Host != ClusterEntry(r.ID) {
+			// The API fetches keys over the private, TLS-verified entry of its
+			// own namespace, never through the public edge or another one.
+			add("isolation.identity.jwksConnection must use the in-cluster entry %s", ClusterEntry(r.ID))
 		}
 		if !validLoopbackRedirect(id.MCPRedirectURI) {
 			add("isolation.identity.mcpRedirectUri must be http://127.0.0.1:<port>%s (exact loopback callback)", MCPCallbackPath)
