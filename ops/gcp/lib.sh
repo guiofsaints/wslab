@@ -18,7 +18,26 @@ esac
 rdv2_die() { echo "rdv2-gcp: $*" >&2; exit 1; }
 rdv2_log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2; }
 
-rdv2_infra() { (cd "$RDV2_ROOT" && go run ./ops/rdv2infra "$@"); }
+# The policy tool. On a Windows operator device with Smart App Control, the
+# unsigned executable that `go run` builds is refused. RDV2_INFRA_WSL=<distro>
+# builds the tool for Linux instead and runs it in that WSL distribution; the
+# Windows policy is left as it is. Git Bash paths (/c/...) in the arguments
+# become WSL paths (/mnt/c/...).
+rdv2_infra() {
+  if [[ -z ${RDV2_INFRA_WSL:-} ]]; then
+    (cd "$RDV2_ROOT" && go run ./ops/rdv2infra "$@")
+    return
+  fi
+  local bin=$RDV2_PRIVATE/rdv2infra-linux args=() a
+  mkdir -p "$RDV2_PRIVATE"
+  (cd "$RDV2_ROOT" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$bin" ./ops/rdv2infra) || return
+  for a in "$@"; do
+    [[ $a == /[a-zA-Z]/* ]] && a=/mnt$a
+    args+=("$a")
+  done
+  (cd "$RDV2_ROOT" && MSYS_NO_PATHCONV=1 WSLENV=${WSLENV:+$WSLENV:}GOOGLE_OAUTH_ACCESS_TOKEN \
+    wsl.exe -d "$RDV2_INFRA_WSL" -- "/mnt$bin" "${args[@]}")
+}
 
 rdv2_load_lock() {
   local env_lines
