@@ -28,9 +28,18 @@ cand_scanner_db=""
 # cand_scanner_install <dir>: builds the pinned scanner, checks the module
 # version it was built from, and downloads its database once, so every image
 # is judged against the same database. Runs before anything is pushed.
+# The build verifies some hundred modules against sum.golang.org; publish
+# runs 48378025064 and 48396797602 lost the build to an HTTP/2 stream reset
+# of that service. A failed build is retried at most twice (the module cache
+# keeps what was verified, and every module is still checksum-verified).
 cand_scanner_install() {
-  local dir="$1"
-  GOBIN="$dir" go install "$GRYPE_MODULE" >&2 || die "scanner build failed"
+  local dir="$1" attempt
+  for attempt in 1 2 3; do
+    GOBIN="$dir" go install "$GRYPE_MODULE" >&2 && break
+    [[ $attempt == 3 ]] && die "scanner build failed after 3 attempts"
+    echo "candidate: scanner build attempt $attempt failed; retrying in $((attempt * 20))s" >&2
+    sleep $((attempt * 20))
+  done
   go version -m "$dir/grype" | grep -Eq "^[[:space:]]+mod[[:space:]]+github.com/anchore/grype[[:space:]]+v0\.122\.1[[:space:]]" ||
     die "the scanner binary is not built from github.com/anchore/grype v0.122.1"
   export GRYPE="$dir/grype" GRYPE_CHECK_FOR_APP_UPDATE=false GRYPE_DB_CACHE_DIR="$dir/db"
