@@ -66,12 +66,14 @@ observability:
   otlpEndpointRef: http://otel-collector.rdv2-observability.svc.cluster.local:4318
 model:
   # Vertex AI selected 2026-12-09 (RDV2-WS-P07-A27): GA publisher model read
-  # back in us-central1 (metadata only); USD 0.10 / 0.40 per 1M input /
-  # output tokens. No inference ran in P07; P08 enables it.
+  # back in us-central1 (metadata only); gemini-2.5-flash-lite also answers
+  # there but passed its Vertex AI retirement date (2026-10-20). List price
+  # outside the global endpoint, read 2026-12-09: USD 0.33 / 2.75 per 1M
+  # input / output tokens. No inference ran in P07; P08 enables it.
   mode: vertex
   status: configured
   provider: vertex-followup@1
   vertex:
     project: tmp-site
     location: us-central1
-    model: gemini-2.5-flash-lite
+    model: gemini-3.5-flash-lite
