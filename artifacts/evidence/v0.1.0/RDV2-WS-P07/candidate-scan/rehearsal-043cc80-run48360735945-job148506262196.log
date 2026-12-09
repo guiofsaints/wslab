@@ -1,0 +1,1888 @@
+# Rehearsal 4 (final source) on 043cc80 (run 48360735945, job 148506262196): all four images pass, web and entry smoke pass
+# Trimmed for evidence: steps only (the post-job service container dump is cut), 1 line(s) with the
+# workflow event payload or e-mail addresses removed. Full log: gh api repos/guiofsaints/rdv2-lab/actions/jobs/<id>/logs
+
+2026-12-09T17:22:07.1892565Z Current runner version: '2.338.2'
+2026-12-09T17:22:07.1917653Z ##[group]Runner Image Provisioner
+2026-12-09T17:22:07.1918383Z Hosted Compute Agent
+2026-12-09T17:22:07.1919039Z Version: 20261111.635
+2026-12-09T17:22:07.1919598Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-09T17:22:07.1920271Z Build Date: 2026-11-11T01:49:01Z
+2026-12-09T17:22:07.1920882Z Worker ID: {2d0aa65f-9111-45a1-b2a5-56701fc55ecf}
+2026-12-09T17:22:07.1921522Z Region: westus3
+2026-12-09T17:22:07.1922110Z Cloud: Azure
+2026-12-09T17:22:07.1922579Z ##[endgroup]
+2026-12-09T17:22:07.1923872Z ##[group]Operating System
+2026-12-09T17:22:07.1924576Z Ubuntu
+2026-12-09T17:22:07.1925034Z 24.04.5
+2026-12-09T17:22:07.1925952Z LTS
+2026-12-09T17:22:07.1926406Z ##[endgroup]
+2026-12-09T17:22:07.1926864Z ##[group]Runner Image
+2026-12-09T17:22:07.1927457Z Image: ubuntu-24.04
+2026-12-09T17:22:07.1927985Z Version: 20261129.29.1
+2026-12-09T17:22:07.1929173Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-09T17:22:07.1930510Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-09T17:22:07.1931454Z ##[endgroup]
+2026-12-09T17:22:07.1932421Z ##[group]GITHUB_TOKEN Permissions
+2026-12-09T17:22:07.1934355Z Contents: read
+2026-12-09T17:22:07.1935163Z Metadata: read
+2026-12-09T17:22:07.1935729Z ##[endgroup]
+2026-12-09T17:22:07.1937520Z Secret source: Actions
+2026-12-09T17:22:07.1938401Z Cache mode: write
+2026-12-09T17:22:07.1939263Z Prepare workflow directory
+2026-12-09T17:22:07.2435768Z Prepare all required actions
+2026-12-09T17:22:07.2476874Z Getting action download info
+2026-12-09T17:22:07.6400398Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-09T17:22:07.8705106Z Download action repository 'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5' (SHA:d8cbb8045d7f43706b9177cceb36c1f91a6644d5)
+2026-12-09T17:22:08.5172033Z Download action repository 'docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069' (SHA:f87e5991a6d7451dcb8d9637bfbc97413f497069)
+2026-12-09T17:22:09.2249394Z Complete job name: rehearse
+2026-12-09T17:22:09.2656717Z ##[group]Checking docker version
+2026-12-09T17:22:09.2665298Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-12-09T17:22:09.3469493Z '1.48'
+2026-12-09T17:22:09.3489296Z Docker daemon API version: '1.48'
+2026-12-09T17:22:09.3490174Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+2026-12-09T17:22:09.3637704Z '1.48'
+2026-12-09T17:22:09.3653176Z Docker client API version: '1.48'
+2026-12-09T17:22:09.3658149Z ##[endgroup]
+2026-12-09T17:22:09.3659693Z ##[group]Clean up resources from previous jobs
+2026-12-09T17:22:09.3664584Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=8aa6b3"
+2026-12-09T17:22:09.3812747Z ##[command]/usr/bin/docker network prune --force --filter "label=8aa6b3"
+2026-12-09T17:22:09.3943011Z ##[endgroup]
+2026-12-09T17:22:09.3943797Z ##[group]Create local container network
+2026-12-09T17:22:09.3951855Z ##[command]/usr/bin/docker network create --label 8aa6b3 github_network_8bfb779698b640d68a5c455447281c43
+2026-12-09T17:22:09.4473570Z 41bb66459827df091040ce5d0fd52b0fc225ae3fa8569a58f232ccb1a5a2de4d
+2026-12-09T17:22:09.4496989Z ##[endgroup]
+2026-12-09T17:22:09.4515643Z ##[group]Starting registry service container
+2026-12-09T17:22:09.4530343Z ##[command]/usr/bin/docker pull registry:3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+2026-12-09T17:22:10.0567366Z docker.io/library/registry@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469: Pulling from library/registry
+2026-12-09T17:22:10.3143568Z 881fc932939e: Pulling fs layer
+2026-12-09T17:22:10.3144278Z 4ed7f01e1e04: Pulling fs layer
+2026-12-09T17:22:10.3148450Z 8a71e154adfb: Pulling fs layer
+2026-12-09T17:22:10.3148889Z dee62b1c76e6: Pulling fs layer
+2026-12-09T17:22:10.3149270Z 75163598c1d6: Pulling fs layer
+2026-12-09T17:22:10.3149777Z dee62b1c76e6: Waiting
+2026-12-09T17:22:10.3149945Z 75163598c1d6: Waiting
+2026-12-09T17:22:10.5153650Z 4ed7f01e1e04: Download complete
+2026-12-09T17:22:10.5304660Z 881fc932939e: Verifying Checksum
+2026-12-09T17:22:10.5315385Z 881fc932939e: Download complete
+2026-12-09T17:22:10.5526252Z 8a71e154adfb: Verifying Checksum
+2026-12-09T17:22:10.5526791Z 8a71e154adfb: Download complete
+2026-12-09T17:22:10.6196877Z 881fc932939e: Pull complete
+2026-12-09T17:22:10.6995000Z dee62b1c76e6: Verifying Checksum
+2026-12-09T17:22:10.7005712Z dee62b1c76e6: Download complete
+2026-12-09T17:22:10.7199113Z 75163598c1d6: Verifying Checksum
+2026-12-09T17:22:10.7199588Z 75163598c1d6: Download complete
+2026-12-09T17:22:13.2117955Z 4ed7f01e1e04: Pull complete
+2026-12-09T17:22:13.7847678Z 8a71e154adfb: Pull complete
+2026-12-09T17:22:13.8019696Z dee62b1c76e6: Pull complete
+2026-12-09T17:22:13.8139158Z 75163598c1d6: Pull complete
+2026-12-09T17:22:13.8175856Z Digest: sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+2026-12-09T17:22:13.8196795Z Status: Downloaded newer image for registry@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+2026-12-09T17:22:13.8204857Z docker.io/library/registry:3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+2026-12-09T17:22:13.8247907Z ##[command]/usr/bin/docker create --name 5e002831dc6f4b69a49b2022086d0525_registry3sha25629172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469_adb1ad --label 8aa6b3 --network github_network_8bfb779698b640d68a5c455447281c43 --network-alias registry -p 5000:5000  -e GITHUB_ACTIONS=true -e CI=true registry:3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+2026-12-09T17:22:13.8544901Z 4d7aa675cf4b7e8205ada8b258909f6506e6a82e1be27e998aab85a410942767
+2026-12-09T17:22:13.8567846Z ##[command]/usr/bin/docker start 4d7aa675cf4b7e8205ada8b258909f6506e6a82e1be27e998aab85a410942767
+2026-12-09T17:22:14.0586334Z 4d7aa675cf4b7e8205ada8b258909f6506e6a82e1be27e998aab85a410942767
+2026-12-09T17:22:14.0622209Z ##[command]/usr/bin/docker ps --all --filter id=4d7aa675cf4b7e8205ada8b258909f6506e6a82e1be27e998aab85a410942767 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-12-09T17:22:14.0797499Z 4d7aa675cf4b7e8205ada8b258909f6506e6a82e1be27e998aab85a410942767 Up Less than a second
+2026-12-09T17:22:14.0833389Z ##[command]/usr/bin/docker port 4d7aa675cf4b7e8205ada8b258909f6506e6a82e1be27e998aab85a410942767
+2026-12-09T17:22:14.0959984Z 5000/tcp -> 0.0.0.0:5000
+2026-12-09T17:22:14.0960589Z 5000/tcp -> [::]:5000
+2026-12-09T17:22:14.1002330Z ##[endgroup]
+2026-12-09T17:22:14.1008764Z ##[group]Waiting for all services to be ready
+2026-12-09T17:22:14.1018163Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 4d7aa675cf4b7e8205ada8b258909f6506e6a82e1be27e998aab85a410942767
+2026-12-09T17:22:14.1163786Z registry service is healthy.
+2026-12-09T17:22:14.1164623Z ##[endgroup]
+2026-12-09T17:22:14.1370363Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-09T17:22:14.1370894Z with:
+2026-12-09T17:22:14.1371116Z   ref: 043cc8022cb34252dc23a198850611770097823d
+2026-12-09T17:22:14.1371392Z   fetch-depth: 0
+2026-12-09T17:22:14.1371647Z   persist-credentials: false
+2026-12-09T17:22:14.1371896Z   repository: guiofsaints/rdv2-lab
+2026-12-09T17:22:14.1373714Z   token: ***
+2026-12-09T17:22:14.1373917Z   ssh-strict: true
+2026-12-09T17:22:14.1374156Z   ssh-user: git
+2026-12-09T17:22:14.1374616Z   clean: true
+2026-12-09T17:22:14.1374833Z   sparse-checkout-cone-mode: true
+2026-12-09T17:22:14.1375080Z   fetch-tags: false
+2026-12-09T17:22:14.1375295Z   show-progress: true
+2026-12-09T17:22:14.1375538Z   lfs: false
+2026-12-09T17:22:14.1375757Z   submodules: false
+2026-12-09T17:22:14.1375961Z   set-safe-directory: true
+2026-12-09T17:22:14.1376245Z   allow-unsafe-pr-checkout: false
+2026-12-09T17:22:14.1376592Z ##[endgroup]
+2026-12-09T17:22:14.3872023Z Syncing repository: guiofsaints/rdv2-lab
+2026-12-09T17:22:14.3873232Z ##[group]Getting Git version info
+2026-12-09T17:22:14.3873943Z Working directory is '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-09T17:22:14.3874714Z [command]/usr/bin/git version
+2026-12-09T17:22:14.3983177Z git version 2.56.1
+2026-12-09T17:22:14.3988656Z ##[endgroup]
+2026-12-09T17:22:14.3996108Z Temporarily overriding HOME='/home/runner/work/_temp/4d7c501a-98b4-4131-bd50-bb864ddc4313' before making global git config changes
+2026-12-09T17:22:14.4000461Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-09T17:22:14.4001419Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-09T17:22:14.4045650Z Deleting the contents of '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-09T17:22:14.4048282Z ##[group]Determining repository object format
+2026-12-09T17:22:14.4049118Z ##[endgroup]
+2026-12-09T17:22:14.4049620Z ##[group]Initializing the repository
+2026-12-09T17:22:14.4052150Z [command]/usr/bin/git init /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-09T17:22:14.4156492Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-09T17:22:14.4157236Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-09T17:22:14.4157776Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-09T17:22:14.4158120Z hint: call:
+2026-12-09T17:22:14.4158284Z hint:
+2026-12-09T17:22:14.4158534Z hint: 	git config --global init.defaultBranch <name>
+2026-12-09T17:22:14.4158808Z hint:
+2026-12-09T17:22:14.4159078Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-09T17:22:14.4159524Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-09T17:22:14.4159908Z hint:
+2026-12-09T17:22:14.4160093Z hint: 	git branch -m <name>
+2026-12-09T17:22:14.4160291Z hint:
+2026-12-09T17:22:14.4160584Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-09T17:22:14.4165926Z Initialized empty Git repository in /home/runner/work/rdv2-lab/rdv2-lab/.git/
+2026-12-09T17:22:14.4176190Z [command]/usr/bin/git remote add origin https://github.com/guiofsaints/rdv2-lab
+2026-12-09T17:22:14.4219895Z ##[endgroup]
+2026-12-09T17:22:14.4220434Z ##[group]Disabling automatic garbage collection
+2026-12-09T17:22:14.4222346Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-09T17:22:14.4252761Z ##[endgroup]
+2026-12-09T17:22:14.4253262Z ##[group]Setting up auth
+2026-12-09T17:22:14.4253684Z Removing SSH command configuration
+2026-12-09T17:22:14.4257555Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T17:22:14.4289689Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T17:22:14.4600951Z Removing HTTP extra header
+2026-12-09T17:22:14.4606751Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T17:22:14.4636312Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T17:22:14.4840546Z Removing includeIf entries pointing to credentials config files
+2026-12-09T17:22:14.4841322Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T17:22:14.4859940Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T17:22:14.5050865Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-09T17:22:14.5076393Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path /home/runner/work/_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:14.5103206Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:14.5132934Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:14.5160353Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:14.5187444Z ##[endgroup]
+2026-12-09T17:22:14.5188050Z ##[group]Fetching the repository
+2026-12-09T17:22:14.5192079Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-09T17:22:16.1509420Z From https://github.com/guiofsaints/rdv2-lab
+2026-12-09T17:22:16.1510340Z  * [new branch]      chore/rdv2-ws-p07-follow-main -> origin/chore/rdv2-ws-p07-follow-main
+2026-12-09T17:22:16.1510942Z  * [new branch]      ci/rdv2-ws-p07-source-check -> origin/ci/rdv2-ws-p07-source-check
+2026-12-09T17:22:16.1511587Z  * [new branch]      docs/rdv2-ws-p06-closeout-and-roadmap-status -> origin/docs/rdv2-ws-p06-closeout-and-roadmap-status
+2026-12-09T17:22:16.1512353Z  * [new branch]      feat/rdv2-ws-p07-candidate-scan-provenance -> origin/feat/rdv2-ws-p07-candidate-scan-provenance
+2026-12-09T17:22:16.1513081Z  * [new branch]      feat/rdv2-ws-p07-gcp-foundation-release -> origin/feat/rdv2-ws-p07-gcp-foundation-release
+2026-12-09T17:22:16.1513634Z  * [new branch]      main       -> origin/main
+2026-12-09T17:22:16.1517108Z [command]/usr/bin/git rev-parse --verify --quiet 043cc8022cb34252dc23a198850611770097823d^{object}
+2026-12-09T17:22:16.1541560Z 043cc8022cb34252dc23a198850611770097823d
+2026-12-09T17:22:16.1555419Z ##[endgroup]
+2026-12-09T17:22:16.1555858Z ##[group]Determining the checkout info
+2026-12-09T17:22:16.1556291Z ##[endgroup]
+2026-12-09T17:22:16.1556634Z [command]/usr/bin/git sparse-checkout disable
+2026-12-09T17:22:16.1602105Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-09T17:22:16.1628785Z ##[group]Checking out the ref
+2026-12-09T17:22:16.1631538Z [command]/usr/bin/git checkout --progress --force 043cc8022cb34252dc23a198850611770097823d
+2026-12-09T17:22:16.2987729Z Note: switching to '043cc8022cb34252dc23a198850611770097823d'.
+2026-12-09T17:22:16.2988070Z 
+2026-12-09T17:22:16.2995037Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-09T17:22:16.2995526Z changes and commit them, and you can discard any commits you make in this
+2026-12-09T17:22:16.2995999Z state without impacting any branches by switching back to a branch.
+2026-12-09T17:22:16.2996423Z 
+2026-12-09T17:22:16.2996675Z If you want to create a new branch to retain commits you create, you may
+2026-12-09T17:22:16.2997418Z do so (now or later) by using -c with the switch command. Example:
+2026-12-09T17:22:16.2997714Z 
+2026-12-09T17:22:16.2997878Z   git switch -c <new-branch-name>
+2026-12-09T17:22:16.2998099Z 
+2026-12-09T17:22:16.2998254Z Or undo this operation with:
+2026-12-09T17:22:16.2998462Z 
+2026-12-09T17:22:16.2998607Z   git switch -
+2026-12-09T17:22:16.2998782Z 
+2026-12-09T17:22:16.2999035Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-09T17:22:16.2999363Z 
+2026-12-09T17:22:16.2999749Z HEAD is now at 043cc80 refactor(release): keep the candidate library helper out of its callers
+2026-12-09T17:22:16.3008010Z ##[endgroup]
+2026-12-09T17:22:16.3050000Z [command]/usr/bin/git log -1 --format=%H
+2026-12-09T17:22:16.3073851Z 043cc8022cb34252dc23a198850611770097823d
+2026-12-09T17:22:16.3081063Z ##[group]Removing auth
+2026-12-09T17:22:16.3081422Z Removing SSH command configuration
+2026-12-09T17:22:16.3083887Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T17:22:16.3112168Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T17:22:16.3300516Z Removing HTTP extra header
+2026-12-09T17:22:16.3302861Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T17:22:16.3331053Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T17:22:16.3531533Z Removing includeIf entries pointing to credentials config files
+2026-12-09T17:22:16.3533978Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T17:22:16.3562763Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-09T17:22:16.3572741Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-09T17:22:16.3573378Z includeif.gitdir:/github/workspace/.git.path
+2026-12-09T17:22:16.3573839Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-09T17:22:16.3585444Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-09T17:22:16.3616510Z /home/runner/work/_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:16.3656685Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-fc7ee45c\-7fa6\-4688\-ba33\-60785f3018f9\.config
+2026-12-09T17:22:16.3666079Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-09T17:22:16.3688778Z /home/runner/work/_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:16.3705085Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-fc7ee45c\-7fa6\-4688\-ba33\-60785f3018f9\.config
+2026-12-09T17:22:16.3736662Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-09T17:22:16.3759190Z /github/runner_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:16.3768378Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-fc7ee45c\-7fa6\-4688\-ba33\-60785f3018f9\.config
+2026-12-09T17:22:16.3803091Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-09T17:22:16.3825026Z /github/runner_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config
+2026-12-09T17:22:16.3829612Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-fc7ee45c\-7fa6\-4688\-ba33\-60785f3018f9\.config
+2026-12-09T17:22:16.3860125Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T17:22:16.4049480Z Removing credentials config '/home/runner/work/_temp/git-credentials-fc7ee45c-7fa6-4688-ba33-60785f3018f9.config'
+2026-12-09T17:22:16.4076905Z ##[endgroup]
+2026-12-09T17:22:16.4276226Z ##[group]Run actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+2026-12-09T17:22:16.4276449Z with:
+2026-12-09T17:22:16.4276570Z   go-version: 1.26.11
+2026-12-09T17:22:16.4276697Z   cache: false
+2026-12-09T17:22:16.4276817Z   check-latest: false
+2026-12-09T17:22:16.4278236Z   token: ***
+2026-12-09T17:22:16.4278354Z ##[endgroup]
+2026-12-09T17:22:16.5067704Z ##[group]Installed version
+2026-12-09T17:22:16.5068384Z Setup go version spec 1.26.11
+2026-12-09T17:22:16.5072846Z Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+2026-12-09T17:22:16.5073532Z Added go to the path
+2026-12-09T17:22:16.5074701Z Successfully set up Go version 1.26.11
+2026-12-09T17:22:16.5076998Z ##[endgroup]
+2026-12-09T17:22:17.1850843Z go version go1.26.11 linux/amd64
+2026-12-09T17:22:17.1851230Z 
+2026-12-09T17:22:17.1851623Z ##[group]go env
+2026-12-09T17:22:17.1911867Z AR='ar'
+2026-12-09T17:22:17.1912269Z CC='gcc'
+2026-12-09T17:22:17.1912606Z CGO_CFLAGS='-O2 -g'
+2026-12-09T17:22:17.1912985Z CGO_CPPFLAGS=''
+2026-12-09T17:22:17.1913302Z CGO_CXXFLAGS='-O2 -g'
+2026-12-09T17:22:17.1913623Z CGO_ENABLED='1'
+2026-12-09T17:22:17.1913927Z CGO_FFLAGS='-O2 -g'
+2026-12-09T17:22:17.1914235Z CGO_LDFLAGS='-O2 -g'
+2026-12-09T17:22:17.1914750Z CXX='g++'
+2026-12-09T17:22:17.1915050Z GCCGO='gccgo'
+2026-12-09T17:22:17.1915354Z GO111MODULE=''
+2026-12-09T17:22:17.1915652Z GOAMD64='v1'
+2026-12-09T17:22:17.1915947Z GOARCH='amd64'
+2026-12-09T17:22:17.1916247Z GOAUTH='netrc'
+2026-12-09T17:22:17.1916574Z GOBIN=''
+2026-12-09T17:22:17.1916897Z GOCACHE='/home/runner/.cache/go-build'
+2026-12-09T17:22:17.1917312Z GOCACHEPROG=''
+2026-12-09T17:22:17.1917617Z GODEBUG=''
+2026-12-09T17:22:17.1917938Z GOENV='/home/runner/.config/go/env'
+2026-12-09T17:22:17.1918300Z GOEXE=''
+2026-12-09T17:22:17.1918596Z GOEXPERIMENT=''
+2026-12-09T17:22:17.1918902Z GOFIPS140='off'
+2026-12-09T17:22:17.1919202Z GOFLAGS=''
+2026-12-09T17:22:17.1919910Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1750002634=/tmp/go-build -gno-record-gcc-switches'
+2026-12-09T17:22:17.1920638Z GOHOSTARCH='amd64'
+2026-12-09T17:22:17.1920962Z GOHOSTOS='linux'
+2026-12-09T17:22:17.1921264Z GOINSECURE=''
+2026-12-09T17:22:17.1921612Z GOMOD='/home/runner/work/rdv2-lab/rdv2-lab/go.mod'
+2026-12-09T17:22:17.1922063Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-12-09T17:22:17.1922416Z GONOPROXY=''
+2026-12-09T17:22:17.1922730Z GONOSUMDB=''
+2026-12-09T17:22:17.1923036Z GOOS='linux'
+2026-12-09T17:22:17.1923396Z GOPATH='/home/runner/go'
+2026-12-09T17:22:17.1923733Z GOPRIVATE=''
+2026-12-09T17:22:17.1924095Z GOPROXY='https://proxy.golang.org,direct'
+2026-12-09T17:22:17.1924913Z GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+2026-12-09T17:22:17.1925353Z GOSUMDB='sum.golang.org'
+2026-12-09T17:22:17.1925719Z GOTELEMETRY='local'
+2026-12-09T17:22:17.1926134Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-12-09T17:22:17.1926575Z GOTMPDIR=''
+2026-12-09T17:22:17.1926884Z GOTOOLCHAIN='local'
+2026-12-09T17:22:17.1927357Z GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+2026-12-09T17:22:17.1927858Z GOVCS=''
+2026-12-09T17:22:17.1928267Z GOVERSION='go1.26.11'
+2026-12-09T17:22:17.1928695Z GOWORK=''
+2026-12-09T17:22:17.1929038Z PKG_CONFIG='pkg-config'
+2026-12-09T17:22:17.1929328Z 
+2026-12-09T17:22:17.1929786Z ##[endgroup]
+2026-12-09T17:22:17.2034810Z ##[group]Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+2026-12-09T17:22:17.2035049Z with:
+2026-12-09T17:22:17.2035169Z   driver-opts: network=host
+2026-12-09T17:22:17.2035361Z   buildkitd-config-inline: [registry."localhost:5000"]
+  http = true
+
+2026-12-09T17:22:17.2035567Z   driver: docker-container
+2026-12-09T17:22:17.2035697Z   use: true
+2026-12-09T17:22:17.2035817Z   keep-state: false
+2026-12-09T17:22:17.2035937Z   cache-binary: true
+2026-12-09T17:22:17.2036054Z   cleanup: true
+2026-12-09T17:22:17.2036161Z env:
+2026-12-09T17:22:17.2036277Z   GOTOOLCHAIN: local
+2026-12-09T17:22:17.2036415Z ##[endgroup]
+2026-12-09T17:22:17.3316091Z ##[group]Docker info
+2026-12-09T17:22:17.3331337Z [command]/usr/bin/docker version
+2026-12-09T17:22:17.3526530Z Client: Docker Engine - Community
+2026-12-09T17:22:17.3541136Z  Version:           28.0.4
+2026-12-09T17:22:17.3541643Z  API version:       1.48
+2026-12-09T17:22:17.3541976Z  Go version:        go1.23.7
+2026-12-09T17:22:17.3542468Z  Git commit:        b8034c0
+2026-12-09T17:22:17.3542894Z  Built:             Tue Mar 25 15:07:16 2025
+2026-12-09T17:22:17.3543270Z  OS/Arch:           linux/amd64
+2026-12-09T17:22:17.3543595Z  Context:           default
+2026-12-09T17:22:17.3543834Z 
+2026-12-09T17:22:17.3544043Z Server: Docker Engine - Community
+2026-12-09T17:22:17.3544372Z  Engine:
+2026-12-09T17:22:17.3545569Z   Version:          28.0.4
+2026-12-09T17:22:17.3545927Z   API version:      1.48 (minimum version 1.24)
+2026-12-09T17:22:17.3546295Z   Go version:       go1.23.7
+2026-12-09T17:22:17.3546625Z   Git commit:       6430e49
+2026-12-09T17:22:17.3546962Z   Built:            Tue Mar 25 15:07:16 2025
+2026-12-09T17:22:17.3547320Z   OS/Arch:          linux/amd64
+2026-12-09T17:22:17.3547660Z   Experimental:     false
+2026-12-09T17:22:17.3547967Z  containerd:
+2026-12-09T17:22:17.3548258Z   Version:          v2.4.2
+2026-12-09T17:22:17.3548638Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-09T17:22:17.3549033Z  runc:
+2026-12-09T17:22:17.3550455Z   Version:          1.5.3
+2026-12-09T17:22:17.3550789Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-09T17:22:17.3551112Z  docker-init:
+2026-12-09T17:22:17.3551395Z   Version:          0.19.0
+2026-12-09T17:22:17.3551698Z   GitCommit:        de40ad0
+2026-12-09T17:22:17.3552303Z [command]/usr/bin/docker info
+2026-12-09T17:22:17.5946033Z Client: Docker Engine - Community
+2026-12-09T17:22:17.5946442Z  Version:    28.0.4
+2026-12-09T17:22:17.5949645Z  Context:    default
+2026-12-09T17:22:17.5964921Z  Debug Mode: false
+2026-12-09T17:22:17.5965262Z  Plugins:
+2026-12-09T17:22:17.5965571Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-09T17:22:17.5965875Z     Version:  v0.39.1
+2026-12-09T17:22:17.5966296Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-09T17:22:17.5966649Z   compose: Docker Compose (Docker Inc.)
+2026-12-09T17:22:17.5966971Z     Version:  v2.38.2
+2026-12-09T17:22:17.5967297Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-09T17:22:17.5967613Z 
+2026-12-09T17:22:17.5967748Z Server:
+2026-12-09T17:22:17.5967967Z  Containers: 1
+2026-12-09T17:22:17.5968223Z   Running: 1
+2026-12-09T17:22:17.5968449Z   Paused: 0
+2026-12-09T17:22:17.5968700Z   Stopped: 0
+2026-12-09T17:22:17.5968920Z  Images: 7
+2026-12-09T17:22:17.5969169Z  Server Version: 28.0.4
+2026-12-09T17:22:17.5969423Z  Storage Driver: overlay2
+2026-12-09T17:22:17.5969732Z   Backing Filesystem: extfs
+2026-12-09T17:22:17.5970002Z   Supports d_type: true
+2026-12-09T17:22:17.5970293Z   Using metacopy: false
+2026-12-09T17:22:17.5970610Z   Native Overlay Diff: false
+2026-12-09T17:22:17.5970914Z   userxattr: false
+2026-12-09T17:22:17.5971162Z  Logging Driver: json-file
+2026-12-09T17:22:17.5971452Z  Cgroup Driver: systemd
+2026-12-09T17:22:17.5971698Z  Cgroup Version: 2
+2026-12-09T17:22:17.5971958Z  Plugins:
+2026-12-09T17:22:17.5972176Z   Volume: local
+2026-12-09T17:22:17.5972488Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-09T17:22:17.5973382Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-09T17:22:17.5973832Z  Swarm: inactive
+2026-12-09T17:22:17.5974104Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-09T17:22:17.5974823Z  Default Runtime: runc
+2026-12-09T17:22:17.5975230Z  Init Binary: docker-init
+2026-12-09T17:22:17.5975670Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-09T17:22:17.5976048Z  runc version: v1.5.3-0-g46365c62
+2026-12-09T17:22:17.5976373Z  init version: de40ad0
+2026-12-09T17:22:17.5976628Z  Security Options:
+2026-12-09T17:22:17.5976891Z   apparmor
+2026-12-09T17:22:17.5977112Z   seccomp
+2026-12-09T17:22:17.5977378Z    Profile: builtin
+2026-12-09T17:22:17.5977620Z   cgroupns
+2026-12-09T17:22:17.5977892Z  Kernel Version: 7.0.0-1020-azure
+2026-12-09T17:22:17.5978191Z  Operating System: Ubuntu 24.04.5 LTS
+2026-12-09T17:22:17.5978514Z  OSType: linux
+2026-12-09T17:22:17.5978755Z  Architecture: x86_64
+2026-12-09T17:22:17.5979028Z  CPUs: 2
+2026-12-09T17:22:17.5979259Z  Total Memory: 7.747GiB
+2026-12-09T17:22:17.5979553Z  Name: runnervmdxvd2
+2026-12-09T17:22:17.5979840Z  ID: f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520
+2026-12-09T17:22:17.5980193Z  Docker Root Dir: /var/lib/docker
+2026-12-09T17:22:17.5980473Z  Debug Mode: false
+2026-12-09T17:22:17.5980754Z  Username: githubactions
+2026-12-09T17:22:17.5981019Z  Experimental: false
+2026-12-09T17:22:17.5981299Z  Insecure Registries:
+2026-12-09T17:22:17.5981591Z   ::1/128
+2026-12-09T17:22:17.5982051Z   127.0.0.0/8
+2026-12-09T17:22:17.5982300Z  Live Restore Enabled: false
+2026-12-09T17:22:17.5982529Z 
+2026-12-09T17:22:17.5982917Z ##[endgroup]
+2026-12-09T17:22:17.6610279Z ##[group]Buildx version
+2026-12-09T17:22:17.6663895Z [command]/usr/bin/docker buildx version
+2026-12-09T17:22:17.7254922Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-09T17:22:17.7273187Z ##[endgroup]
+2026-12-09T17:22:17.7411455Z ##[group]Inspecting default docker context
+2026-12-09T17:22:17.7540628Z [
+2026-12-09T17:22:17.7543427Z   {
+2026-12-09T17:22:17.7543698Z     "Name": "default",
+2026-12-09T17:22:17.7555412Z     "Metadata": {},
+2026-12-09T17:22:17.7578100Z     "Endpoints": {
+2026-12-09T17:22:17.7578411Z       "docker": {
+2026-12-09T17:22:17.7582796Z         "Host": "unix:///var/run/docker.sock",
+2026-12-09T17:22:17.7585443Z         "SkipTLSVerify": false
+2026-12-09T17:22:17.7586656Z       }
+2026-12-09T17:22:17.7586924Z     },
+2026-12-09T17:22:17.7587117Z     "TLSMaterial": {},
+2026-12-09T17:22:17.7587399Z     "Storage": {
+2026-12-09T17:22:17.7587916Z       "MetadataPath": "<IN MEMORY>",
+2026-12-09T17:22:17.7588199Z       "TLSPath": "<IN MEMORY>"
+2026-12-09T17:22:17.7588603Z     }
+2026-12-09T17:22:17.7588764Z   }
+2026-12-09T17:22:17.7589924Z ]
+2026-12-09T17:22:17.7590413Z ##[endgroup]
+2026-12-09T17:22:17.8143878Z ##[group]Pulling BuildKit image(s)
+2026-12-09T17:22:17.8164731Z [command]/usr/bin/docker pull moby/buildkit:buildx-stable-1
+2026-12-09T17:22:18.6407231Z buildx-stable-1: Pulling from moby/buildkit
+2026-12-09T17:22:18.8834595Z 881fc932939e: Already exists
+2026-12-09T17:22:18.8849319Z f38beb44996e: Pulling fs layer
+2026-12-09T17:22:18.8852239Z b00df0a8296e: Pulling fs layer
+2026-12-09T17:22:18.8852886Z 861e3ecba141: Pulling fs layer
+2026-12-09T17:22:18.8853367Z 48124e8335c1: Pulling fs layer
+2026-12-09T17:22:18.8857083Z 68eab75b32f8: Pulling fs layer
+2026-12-09T17:22:18.8857360Z 7ecbe013a2a5: Pulling fs layer
+2026-12-09T17:22:18.8857615Z 48124e8335c1: Waiting
+2026-12-09T17:22:18.8857937Z 68eab75b32f8: Waiting
+2026-12-09T17:22:18.8858181Z 7ecbe013a2a5: Waiting
+2026-12-09T17:22:19.0587363Z b00df0a8296e: Verifying Checksum
+2026-12-09T17:22:19.0596847Z b00df0a8296e: Download complete
+2026-12-09T17:22:19.0633320Z 861e3ecba141: Verifying Checksum
+2026-12-09T17:22:19.0633718Z 861e3ecba141: Download complete
+2026-12-09T17:22:19.1015780Z f38beb44996e: Verifying Checksum
+2026-12-09T17:22:19.1019947Z f38beb44996e: Download complete
+2026-12-09T17:22:19.2371998Z 68eab75b32f8: Verifying Checksum
+2026-12-09T17:22:19.2372329Z 68eab75b32f8: Download complete
+2026-12-09T17:22:19.2842076Z 7ecbe013a2a5: Verifying Checksum
+2026-12-09T17:22:19.2842777Z 7ecbe013a2a5: Download complete
+2026-12-09T17:22:19.5791394Z f38beb44996e: Pull complete
+2026-12-09T17:22:19.6046047Z 48124e8335c1: Verifying Checksum
+2026-12-09T17:22:19.6046612Z 48124e8335c1: Download complete
+2026-12-09T17:22:21.2796021Z b00df0a8296e: Pull complete
+2026-12-09T17:22:21.2946036Z 861e3ecba141: Pull complete
+2026-12-09T17:22:23.2248391Z 48124e8335c1: Pull complete
+2026-12-09T17:22:24.0167558Z 68eab75b32f8: Pull complete
+2026-12-09T17:22:24.0355474Z 7ecbe013a2a5: Pull complete
+2026-12-09T17:22:24.0386999Z Digest: sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+2026-12-09T17:22:24.0398059Z Status: Downloaded newer image for moby/buildkit:buildx-stable-1
+2026-12-09T17:22:24.0405682Z docker.io/moby/buildkit:buildx-stable-1
+2026-12-09T17:22:24.0423981Z ##[endgroup]
+2026-12-09T17:22:24.0424604Z ##[group]Creating a new builder instance
+2026-12-09T17:22:24.0999457Z [command]/usr/bin/docker buildx create --name builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750 --driver docker-container --driver-opt network=host --buildkitd-flags --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host --use --config /home/runner/work/_temp/docker-actions-toolkit-nseZRL/tmp-2405-yl4cFiAw97QS
+2026-12-09T17:22:24.1579708Z builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750
+2026-12-09T17:22:24.1620602Z ##[endgroup]
+2026-12-09T17:22:24.1621415Z ##[group]Booting builder
+2026-12-09T17:22:24.1643739Z [command]/usr/bin/docker buildx inspect --bootstrap --builder builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750
+2026-12-09T17:22:24.2113989Z #1 [internal] booting buildkit
+2026-12-09T17:22:24.3624703Z #1 pulling image moby/buildkit:buildx-stable-1
+2026-12-09T17:22:24.7583421Z #1 pulling image moby/buildkit:buildx-stable-1 0.5s done
+2026-12-09T17:22:24.9104644Z #1 creating container buildx_buildkit_builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d7500
+2026-12-09T17:22:24.9568075Z #1 creating container buildx_buildkit_builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d7500 0.2s done
+2026-12-09T17:22:24.9830377Z #1 DONE 0.7s
+2026-12-09T17:22:25.0128112Z Name:          builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750
+2026-12-09T17:22:25.0128754Z Driver:        docker-container
+2026-12-09T17:22:25.0159974Z Last Activity: 2026-12-09 17:22:24 +0000 UTC
+2026-12-09T17:22:25.0160358Z 
+2026-12-09T17:22:25.0160800Z Nodes:
+2026-12-09T17:22:25.0161255Z Name:                  builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d7500
+2026-12-09T17:22:25.0161954Z Endpoint:              unix:///var/run/docker.sock
+2026-12-09T17:22:25.0162432Z Driver Options:        network="host"
+2026-12-09T17:22:25.0163096Z Status:                running
+2026-12-09T17:22:25.0163794Z BuildKit daemon flags: --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host
+2026-12-09T17:22:25.0164739Z BuildKit version:      v0.35.1
+2026-12-09T17:22:25.0165223Z Platforms:             linux/amd64, linux/amd64/v2, linux/amd64/v3, linux/amd64/v4, linux/386
+2026-12-09T17:22:25.0165978Z Labels:
+2026-12-09T17:22:25.0166405Z  org.mobyproject.buildkit.worker.executor:         oci
+2026-12-09T17:22:25.0171186Z  org.mobyproject.buildkit.worker.hostname:         runnervmdxvd2
+2026-12-09T17:22:25.0174861Z  org.mobyproject.buildkit.worker.network:          host
+2026-12-09T17:22:25.0206380Z  org.mobyproject.buildkit.worker.oci.process-mode: sandbox
+2026-12-09T17:22:25.0207072Z  org.mobyproject.buildkit.worker.selinux.enabled:  false
+2026-12-09T17:22:25.0208019Z  org.mobyproject.buildkit.worker.snapshotter:      overlayfs
+2026-12-09T17:22:25.0211036Z GC Policy rule#0:
+2026-12-09T17:22:25.0228455Z  All:            false
+2026-12-09T17:22:25.0229291Z  Filters:        type==source.local type==exec.cachemount type==source.git.checkout
+2026-12-09T17:22:25.0230408Z  Keep Duration:  48h0m0s
+2026-12-09T17:22:25.0236453Z  Max Used Space: 488.3MiB
+2026-12-09T17:22:25.0258409Z GC Policy rule#1:
+2026-12-09T17:22:25.0264607Z  All:            false
+2026-12-09T17:22:25.0265260Z  Keep Duration:  1440h0m0s
+2026-12-09T17:22:25.0275464Z  Reserved Space: 7.451GiB
+2026-12-09T17:22:25.0275706Z  Max Used Space: 54.02GiB
+2026-12-09T17:22:25.0275912Z  Min Free Space: 13.97GiB
+2026-12-09T17:22:25.0276106Z GC Policy rule#2:
+2026-12-09T17:22:25.0276289Z  All:            false
+2026-12-09T17:22:25.0276483Z  Reserved Space: 7.451GiB
+2026-12-09T17:22:25.0276682Z  Max Used Space: 54.02GiB
+2026-12-09T17:22:25.0276881Z  Min Free Space: 13.97GiB
+2026-12-09T17:22:25.0277080Z GC Policy rule#3:
+2026-12-09T17:22:25.0277258Z  All:            true
+2026-12-09T17:22:25.0277449Z  Reserved Space: 7.451GiB
+2026-12-09T17:22:25.0277651Z  Max Used Space: 54.02GiB
+2026-12-09T17:22:25.0277851Z  Min Free Space: 13.97GiB
+2026-12-09T17:22:25.0278048Z File#buildkitd.toml:
+2026-12-09T17:22:25.0278237Z  > [registry]
+2026-12-09T17:22:25.0278429Z  > [registry.'localhost:5000']
+2026-12-09T17:22:25.0278640Z  > http = true
+2026-12-09T17:22:25.0278806Z  > 
+2026-12-09T17:22:25.0279013Z File#provenance.d/github_actions_context.json:
+2026-12-09T17:22:25.0332603Z ##[endgroup]
+2026-12-09T17:22:25.1182237Z ##[group]Inspect builder
+2026-12-09T17:22:25.1245297Z {
+2026-12-09T17:22:25.1245930Z   "nodes": [
+2026-12-09T17:22:25.1246547Z     {
+2026-12-09T17:22:25.1248722Z       "name": "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d7500",
+2026-12-09T17:22:25.1249181Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-09T17:22:25.1249469Z       "driver-opts": [
+2026-12-09T17:22:25.1249693Z         "network=host"
+2026-12-09T17:22:25.1249890Z       ],
+2026-12-09T17:22:25.1250084Z       "status": "running",
+2026-12-09T17:22:25.1250760Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-09T17:22:25.1251404Z       "buildkit": "v0.35.1",
+2026-12-09T17:22:25.1251854Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-09T17:22:25.1252243Z       "features": {
+2026-12-09T17:22:25.1252680Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-09T17:22:25.1253076Z         "Cache export": true,
+2026-12-09T17:22:25.1253353Z         "Direct push": true,
+2026-12-09T17:22:25.1253644Z         "Docker exporter": true,
+2026-12-09T17:22:25.1253946Z         "Multi-platform build": true,
+2026-12-09T17:22:25.1254246Z         "OCI exporter": true
+2026-12-09T17:22:25.1254563Z       },
+2026-12-09T17:22:25.1254762Z       "labels": {
+2026-12-09T17:22:25.1255112Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-09T17:22:25.1255602Z         "org.mobyproject.buildkit.worker.hostname": "runnervmdxvd2",
+2026-12-09T17:22:25.1256107Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-09T17:22:25.1256620Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-09T17:22:25.1257182Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-09T17:22:25.1257726Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-09T17:22:25.1258051Z       },
+2026-12-09T17:22:25.1258253Z       "gcPolicy": [
+2026-12-09T17:22:25.1258441Z         {
+2026-12-09T17:22:25.1258666Z           "all": false,
+2026-12-09T17:22:25.1258905Z           "filter": [
+2026-12-09T17:22:25.1259393Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-09T17:22:25.1260108Z           ],
+2026-12-09T17:22:25.1260448Z           "keepDuration": "48h0m0s",
+2026-12-09T17:22:25.1260826Z           "maxUsedSpace": "488.3MiB"
+2026-12-09T17:22:25.1261114Z         },
+2026-12-09T17:22:25.1261301Z         {
+2026-12-09T17:22:25.1261494Z           "all": false,
+2026-12-09T17:22:25.1261785Z           "keepDuration": "1440h0m0s",
+2026-12-09T17:22:25.1262100Z           "reservedSpace": "7.451GiB",
+2026-12-09T17:22:25.1262417Z           "maxUsedSpace": "54.02GiB",
+2026-12-09T17:22:25.1262705Z           "minFreeSpace": "13.97GiB"
+2026-12-09T17:22:25.1262945Z         },
+2026-12-09T17:22:25.1263124Z         {
+2026-12-09T17:22:25.1263323Z           "all": false,
+2026-12-09T17:22:25.1263602Z           "reservedSpace": "7.451GiB",
+2026-12-09T17:22:25.1263918Z           "maxUsedSpace": "54.02GiB",
+2026-12-09T17:22:25.1264233Z           "minFreeSpace": "13.97GiB"
+2026-12-09T17:22:25.1264602Z         },
+2026-12-09T17:22:25.1264767Z         {
+2026-12-09T17:22:25.1264981Z           "all": true,
+2026-12-09T17:22:25.1265266Z           "reservedSpace": "7.451GiB",
+2026-12-09T17:22:25.1265582Z           "maxUsedSpace": "54.02GiB",
+2026-12-09T17:22:25.1265892Z           "minFreeSpace": "13.97GiB"
+2026-12-09T17:22:25.1266111Z         }
+2026-12-09T17:22:25.1266289Z       ],
+2026-12-09T17:22:25.1266457Z       "files": {
+2026-12-09T17:22:25.1266908Z         "buildkitd.toml": "[registry]\n[registry.'localhost:5000']\nhttp = true\n"
+2026-12-09T17:22:25.1267408Z       }
+2026-12-09T17:22:25.1267582Z     }
+2026-12-09T17:22:25.1267727Z   ],
+2026-12-09T17:22:25.1268001Z   "name": "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750",
+2026-12-09T17:22:25.1268335Z   "driver": "docker-container",
+2026-12-09T17:22:25.1268613Z   "lastActivity": "2026-12-09T17:22:24.000Z"
+2026-12-09T17:22:25.1268857Z }
+2026-12-09T17:22:25.1269236Z ##[endgroup]
+2026-12-09T17:22:25.1269562Z ##[group]BuildKit version
+2026-12-09T17:22:25.1269844Z builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d7500: v0.35.1
+2026-12-09T17:22:25.1270262Z ##[endgroup]
+2026-12-09T17:22:25.1394300Z ##[group]Run bash ops/gcp/rehearse-candidate.sh localhost:5000/rdv2 "$RUNNER_TEMP/rehearsal/rehearsal.yaml"
+2026-12-09T17:22:25.1395041Z [36;1mbash ops/gcp/rehearse-candidate.sh localhost:5000/rdv2 "$RUNNER_TEMP/rehearsal/rehearsal.yaml"[0m
+2026-12-09T17:22:25.1431193Z shell: /usr/bin/bash -e {0}
+2026-12-09T17:22:25.1431337Z env:
+2026-12-09T17:22:25.1431446Z   GOTOOLCHAIN: local
+2026-12-09T17:22:25.1431617Z   RDV2_SCAN_REPORTS: /home/runner/work/_temp/rehearsal/scan
+2026-12-09T17:22:25.1431805Z ##[endgroup]
+2026-12-09T17:22:26.4070348Z go: downloading github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
+2026-12-09T17:22:26.5604755Z go: downloading go.yaml.in/yaml/v3 v3.0.6
+2026-12-09T17:22:27.4193063Z go: downloading golang.org/x/text v0.44.0
+2026-12-09T17:22:40.2990659Z go: downloading github.com/anchore/grype v0.122.1
+2026-12-09T17:22:41.8684010Z go: downloading github.com/glebarez/sqlite v1.11.0
+2026-12-09T17:22:41.8684756Z go: downloading github.com/anchore/clio v0.1.2
+2026-12-09T17:22:41.9382805Z go: downloading github.com/anchore/stereoscope v0.4.2
+2026-12-09T17:22:41.9471812Z go: downloading github.com/anchore/syft v1.57.2
+2026-12-09T17:22:42.5095871Z go: downloading github.com/charmbracelet/lipgloss v1.1.0
+2026-12-09T17:22:42.5098892Z go: downloading github.com/muesli/termenv v0.16.0
+2026-12-09T17:22:42.5660562Z go: downloading github.com/spf13/cobra v1.10.2
+2026-12-09T17:22:42.6176662Z go: downloading github.com/glebarez/go-sqlite v1.23.0
+2026-12-09T17:22:42.6220425Z go: downloading gorm.io/gorm v1.31.2
+2026-12-09T17:22:42.6892623Z go: downloading modernc.org/sqlite v1.61.1
+2026-12-09T17:22:42.6898251Z go: downloading github.com/anchore/go-version v1.2.2-0.20210903204242-51efa5b487c4
+2026-12-09T17:22:42.9596124Z go: downloading github.com/hashicorp/go-multierror v1.1.1
+2026-12-09T17:22:43.0163986Z go: downloading github.com/moby/moby/client v0.6.2
+2026-12-09T17:22:43.1065257Z go: downloading github.com/olekukonko/tablewriter v1.1.5
+2026-12-09T17:22:43.1781725Z go: downloading github.com/scylladb/go-set v1.0.3-0.20200225121959-cc7b2070d91e
+2026-12-09T17:22:43.2492284Z go: downloading github.com/wagoodman/go-partybus v0.0.0-20230516145632-8ccac152c651
+2026-12-09T17:22:43.2976887Z go: downloading golang.org/x/exp v0.0.0-20260410095643-746e56fc9e2f
+2026-12-09T17:22:43.6025521Z go: downloading github.com/anchore/bubbly v0.2.2
+2026-12-09T17:22:43.6505533Z go: downloading github.com/charmbracelet/bubbletea v1.3.10
+2026-12-09T17:22:43.7013031Z go: downloading github.com/dustin/go-humanize v1.1.0
+2026-12-09T17:22:43.7590800Z go: downloading github.com/wagoodman/go-progress v0.0.0-20260303201901-10176f79b2c0
+2026-12-09T17:22:43.8031333Z go: downloading github.com/anchore/go-logger v0.2.0
+2026-12-09T17:22:43.8505478Z go: downloading github.com/OneOfOne/xxhash v1.2.8
+2026-12-09T17:22:43.8975215Z go: downloading github.com/iancoleman/strcase v0.3.0
+2026-12-09T17:22:44.0167501Z go: downloading github.com/spf13/afero v1.15.0
+2026-12-09T17:22:44.1923645Z go: downloading github.com/anchore/fangs v0.1.1
+2026-12-09T17:22:44.1932364Z go: downloading github.com/anchore/go-homedir v0.1.1
+2026-12-09T17:22:44.2484225Z go: downloading github.com/gookit/color v1.6.3
+2026-12-09T17:22:44.2492772Z go: downloading github.com/pborman/indent v1.2.1
+2026-12-09T17:22:44.2980187Z go: downloading github.com/pkg/profile v1.7.0
+2026-12-09T17:22:44.3112097Z go: downloading github.com/sirupsen/logrus v1.10.2
+2026-12-09T17:22:44.3449058Z go: downloading github.com/spf13/pflag v1.0.10
+2026-12-09T17:22:44.3936642Z go: downloading golang.org/x/term v0.47.0
+2026-12-09T17:22:44.4112422Z go: downloading github.com/anchore/go-collections v0.1.1
+2026-12-09T17:22:44.4408399Z go: downloading github.com/google/uuid v1.6.0
+2026-12-09T17:22:44.4545483Z go: downloading github.com/zyedidia/generic v1.2.2-0.20230320175451-4410d2372cb1
+2026-12-09T17:22:44.5097232Z go: downloading github.com/anchore/go-sync v0.1.2
+2026-12-09T17:22:44.5113624Z go: downloading github.com/charmbracelet/x/ansi v0.11.6
+2026-12-09T17:22:44.5571722Z go: downloading github.com/charmbracelet/x/cellbuf v0.0.15
+2026-12-09T17:22:44.5676910Z go: downloading github.com/rivo/uniseg v0.4.7
+2026-12-09T17:22:44.6157853Z go: downloading github.com/aymanbagabas/go-osc52/v2 v2.0.1
+2026-12-09T17:22:44.6471438Z go: downloading github.com/lucasb-eyer/go-colorful v1.3.0
+2026-12-09T17:22:44.6745357Z go: downloading github.com/mattn/go-isatty v0.0.24
+2026-12-09T17:22:44.7269468Z go: downloading golang.org/x/sys v0.49.0
+2026-12-09T17:22:44.7605590Z go: downloading modernc.org/libc v1.79.0
+2026-12-09T17:22:45.7521807Z go: downloading github.com/jinzhu/now v1.1.5
+2026-12-09T17:22:45.8234977Z go: downloading github.com/jinzhu/inflection v1.0.0
+2026-12-09T17:22:45.8731768Z go: downloading golang.org/x/text v0.43.0
+2026-12-09T17:22:46.2209704Z go: downloading github.com/anchore/packageurl-go v0.2.0
+2026-12-09T17:22:46.2210287Z go: downloading github.com/araddon/dateparse v0.0.0-20210429162001-6b43995a97de
+2026-12-09T17:22:46.2694291Z go: downloading github.com/mholt/archives v0.1.5
+2026-12-09T17:22:46.3808766Z go: downloading github.com/hashicorp/go-cleanhttp v0.5.2
+2026-12-09T17:22:46.3899848Z go: downloading github.com/adrg/xdg v0.5.3
+2026-12-09T17:22:46.4381332Z go: downloading github.com/hako/durafmt v0.0.0-20210608085754-5c1018a4e16b
+2026-12-09T17:22:46.4399002Z go: downloading github.com/bmatcuk/doublestar/v2 v2.0.4
+2026-12-09T17:22:46.4843483Z go: downloading github.com/gohugoio/hashstructure v0.6.0
+2026-12-09T17:22:46.5337914Z go: downloading golang.org/x/time v0.16.0
+2026-12-09T17:22:46.5761873Z go: downloading github.com/gabriel-vasile/mimetype v1.4.16
+2026-12-09T17:22:46.5849115Z go: downloading github.com/klauspost/compress v1.20.3
+2026-12-09T17:22:46.6458649Z go: downloading github.com/aquasecurity/go-pep440-version v0.0.1
+2026-12-09T17:22:46.6934584Z go: downloading github.com/bitnami/go-version v0.0.0-20250505154626-452e8c5ee607
+2026-12-09T17:22:46.8397875Z go: downloading github.com/knqyf263/go-apk-version v0.0.0-20200609155635-041fdbb8563f
+2026-12-09T17:22:46.8837621Z go: downloading github.com/knqyf263/go-deb-version v0.0.0-20241115132648-6f4aee6ccd23
+2026-12-09T17:22:46.9294139Z go: downloading github.com/masahiro331/go-mvn-version v0.0.0-20250131095131-f4974fa13b8a
+2026-12-09T17:22:47.0757275Z go: downloading github.com/wagoodman/go-presenter v0.0.0-20211015174752-f9c01afc824b
+2026-12-09T17:22:47.1175507Z go: downloading github.com/go-viper/mapstructure/v2 v2.5.0
+2026-12-09T17:22:47.1492224Z go: downloading github.com/jinzhu/copier v0.4.0
+2026-12-09T17:22:47.1776146Z go: downloading github.com/hashicorp/errwrap v1.1.0
+2026-12-09T17:22:47.1937149Z go: downloading github.com/containerd/errdefs v1.0.0
+2026-12-09T17:22:47.2221722Z go: downloading github.com/containerd/errdefs/pkg v0.3.0
+2026-12-09T17:22:47.2417542Z go: downloading github.com/distribution/reference v0.6.0
+2026-12-09T17:22:47.2689071Z go: downloading github.com/docker/go-connections v0.8.2
+2026-12-09T17:22:47.3198849Z go: downloading github.com/moby/moby/api v1.56.1
+2026-12-09T17:22:47.4983065Z go: downloading github.com/opencontainers/go-digest v1.0.0
+2026-12-09T17:22:47.4985174Z go: downloading github.com/opencontainers/image-spec v1.1.1
+2026-12-09T17:22:47.5444746Z go: downloading go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.71.0
+2026-12-09T17:22:47.5527227Z go: downloading go.opentelemetry.io/otel/trace v1.47.0
+2026-12-09T17:22:47.5905573Z go: downloading go.opentelemetry.io/otel v1.47.0
+2026-12-09T17:22:47.6032492Z go: downloading github.com/mattn/go-runewidth v0.0.31
+2026-12-09T17:22:47.6583566Z go: downloading github.com/olekukonko/errors v1.2.0
+2026-12-09T17:22:47.7087839Z go: downloading github.com/olekukonko/ll v0.1.6
+2026-12-09T17:22:47.7724935Z go: downloading github.com/fatih/color v1.19.0
+2026-12-09T17:22:47.9233584Z go: downloading github.com/acarl005/stripansi v0.0.0-20180116102854-5a71ef0e047d
+2026-12-09T17:22:47.9309840Z go: downloading github.com/charmbracelet/bubbles v1.0.0
+2026-12-09T17:22:47.9923045Z go: downloading github.com/charmbracelet/x/term v0.2.2
+2026-12-09T17:22:47.9925788Z go: downloading github.com/muesli/ansi v0.0.0-20230316100256-276c6243b2f6
+2026-12-09T17:22:48.0352729Z go: downloading github.com/muesli/cancelreader v0.2.2
+2026-12-09T17:22:48.0396748Z go: downloading github.com/pandatix/go-cvss v0.6.4
+2026-12-09T17:22:48.0942415Z go: downloading github.com/hashicorp/go-getter v1.8.10
+2026-12-09T17:22:48.1565471Z go: downloading github.com/xi2/xz v0.0.0-20171230120015-48954b6210f8
+2026-12-09T17:22:48.1566566Z go: downloading github.com/facebookincubator/nvdtools v0.1.5
+2026-12-09T17:22:48.2273438Z go: downloading dario.cat/mergo v1.0.2
+2026-12-09T17:22:48.2311406Z go: downloading github.com/spf13/viper v1.21.0
+2026-12-09T17:22:48.2753649Z go: downloading github.com/mgutz/ansi v0.0.0-20200706080929-d51e80ef957d
+2026-12-09T17:22:48.2913450Z go: downloading github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e
+2026-12-09T17:22:48.3243784Z go: downloading github.com/felixge/fgprof v0.9.5
+2026-12-09T17:22:48.3737391Z go: downloading github.com/containerd/containerd/v2 v2.4.2
+2026-12-09T17:22:48.6274275Z go: downloading github.com/sylabs/squashfs v1.0.6
+2026-12-09T17:22:48.6276703Z go: downloading github.com/bmatcuk/doublestar/v4 v4.10.4
+2026-12-09T17:22:48.6736328Z go: downloading github.com/google/go-containerregistry v0.22.1
+2026-12-09T17:22:48.8067338Z go: downloading github.com/containerd/platforms v1.0.0-rc.5
+2026-12-09T17:22:48.8067798Z go: downloading github.com/docker/cli v29.9.3+incompatible
+2026-12-09T17:22:48.9965273Z go: downloading github.com/sylabs/sif/v2 v2.24.2
+2026-12-09T17:22:49.0196551Z go: downloading github.com/google/licensecheck v0.3.1
+2026-12-09T17:22:49.0788136Z go: downloading golang.org/x/sync v0.24.0
+2026-12-09T17:22:49.1219525Z go: downloading github.com/clipperhouse/displaywidth v0.11.0
+2026-12-09T17:22:49.1699868Z go: downloading github.com/clipperhouse/uax29/v2 v2.7.0
+2026-12-09T17:22:49.4205058Z go: downloading github.com/charmbracelet/colorprofile v0.4.3
+2026-12-09T17:22:49.6620050Z go: downloading modernc.org/mathutil v1.7.1
+2026-12-09T17:22:49.7119127Z go: downloading modernc.org/memory v1.12.1
+2026-12-09T17:22:49.7873314Z go: downloading github.com/STARRY-S/zip v0.2.3
+2026-12-09T17:22:49.7887311Z go: downloading github.com/andybalholm/brotli v1.2.8
+2026-12-09T17:22:49.8459517Z go: downloading github.com/bodgit/sevenzip v1.6.1
+2026-12-09T17:22:49.8920303Z go: downloading github.com/dsnet/compress v0.0.2-0.20230904184137-39efe44ab707
+2026-12-09T17:22:49.9221359Z go: downloading github.com/klauspost/pgzip v1.2.7
+2026-12-09T17:22:50.0627084Z go: downloading github.com/mikelolasagasti/xz v1.0.1
+2026-12-09T17:22:50.1516749Z go: downloading github.com/minio/minlz v1.0.1
+2026-12-09T17:22:50.1571412Z go: downloading github.com/nwaples/rardecode/v2 v2.4.1
+2026-12-09T17:22:50.2177952Z go: downloading github.com/pierrec/lz4/v4 v4.1.26
+2026-12-09T17:22:50.6190951Z go: downloading github.com/sorairolake/lzip-go v0.3.8
+2026-12-09T17:22:50.6934727Z go: downloading github.com/ulikunitz/xz v0.5.17
+2026-12-09T17:22:51.3767260Z go: downloading github.com/acobaugh/osrelease v0.1.0
+2026-12-09T17:22:51.4310468Z go: downloading github.com/google/go-cmp v0.7.0
+2026-12-09T17:22:51.5818960Z go: downloading github.com/Masterminds/semver/v3 v3.5.0
+2026-12-09T17:22:51.6761724Z go: downloading github.com/aquasecurity/go-version v0.0.1
+2026-12-09T17:22:51.7754178Z go: downloading golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da
+2026-12-09T17:22:51.8853950Z go: downloading github.com/gocsaf/csaf/v3 v3.7.1
+2026-12-09T17:22:51.9150228Z go: downloading github.com/openvex/go-vex v0.2.9
+2026-12-09T17:22:52.2140731Z go: downloading github.com/CycloneDX/cyclonedx-go v0.12.0
+2026-12-09T17:22:52.4381156Z go: downloading github.com/owenrumney/go-sarif v1.1.2-0.20231003122901-1000f5e05554
+2026-12-09T17:22:52.5763884Z go: downloading github.com/Masterminds/sprig/v3 v3.3.0
+2026-12-09T17:22:52.5831432Z go: downloading github.com/github/go-spdx/v2 v2.8.0
+2026-12-09T17:22:52.6532176Z go: downloading github.com/docker/go-units v0.5.0
+2026-12-09T17:22:52.6719741Z go: downloading github.com/moby/docker-image-spec v1.3.1
+2026-12-09T17:22:52.7472819Z go: downloading github.com/felixge/httpsnoop v1.1.0
+2026-12-09T17:22:52.7872505Z go: downloading go.opentelemetry.io/otel/metric v1.47.0
+2026-12-09T17:22:52.8234110Z go: downloading github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6
+2026-12-09T17:22:52.8376637Z go: downloading github.com/cespare/xxhash/v2 v2.3.0
+2026-12-09T17:22:52.9134863Z go: downloading github.com/mattn/go-colorable v0.1.14
+2026-12-09T17:22:53.0958475Z go: downloading github.com/charmbracelet/harmonica v0.2.0
+2026-12-09T17:22:53.1483351Z go: downloading cloud.google.com/go/storage v1.68.0
+2026-12-09T17:22:53.2577911Z go: downloading cloud.google.com/go v0.123.0
+2026-12-09T17:22:53.2849789Z go: downloading github.com/aws/aws-sdk-go-v2 v1.47.1
+2026-12-09T17:22:53.4173810Z go: downloading github.com/aws/aws-sdk-go-v2/config v1.33.6
+2026-12-09T17:22:53.4340481Z go: downloading github.com/aws/aws-sdk-go-v2/credentials v1.20.6
+2026-12-09T17:22:53.4856336Z go: downloading github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.1
+2026-12-09T17:22:53.4856831Z go: downloading github.com/aws/aws-sdk-go-v2/service/s3 v1.114.0
+2026-12-09T17:22:53.5320843Z go: downloading github.com/bgentry/go-netrc v0.0.0-20140422174119-9fd32a8b3d3d
+2026-12-09T17:22:53.5854928Z go: downloading github.com/hashicorp/aws-sdk-go-base/v2 v2.0.0-beta.74
+2026-12-09T17:22:53.5963763Z go: downloading github.com/hashicorp/go-version v1.9.0
+2026-12-09T17:22:53.6412278Z go: downloading github.com/mitchellh/go-homedir v1.1.0
+2026-12-09T17:22:53.6452387Z go: downloading golang.org/x/oauth2 v0.37.0
+2026-12-09T17:22:53.6906487Z go: downloading google.golang.org/api v0.299.0
+2026-12-09T17:22:56.2269765Z go: downloading github.com/fsnotify/fsnotify v1.10.1
+2026-12-09T17:22:56.2662596Z go: downloading github.com/sagikazarmark/locafero v0.11.0
+2026-12-09T17:22:56.4147947Z go: downloading github.com/spf13/cast v1.10.0
+2026-12-09T17:22:56.4460659Z go: downloading github.com/google/pprof v0.0.0-20261016150608-1facf8f91b50
+2026-12-09T17:22:56.4846454Z go: downloading github.com/containerd/containerd/api v1.12.0
+2026-12-09T17:22:56.6257405Z go: downloading github.com/containerd/fifo v1.1.0
+2026-12-09T17:22:56.6257924Z go: downloading github.com/containerd/log v0.2.0
+2026-12-09T17:22:56.9557967Z go: downloading github.com/containerd/plugin v1.1.0
+2026-12-09T17:22:56.9558463Z go: downloading github.com/containerd/typeurl/v2 v2.3.0
+2026-12-09T17:22:57.0657668Z go: downloading github.com/moby/sys/signal v0.7.1
+2026-12-09T17:22:57.1764794Z go: downloading github.com/opencontainers/runtime-spec v1.3.0
+2026-12-09T17:22:57.4365433Z go: downloading google.golang.org/grpc v1.84.0
+2026-12-09T17:22:57.7679631Z go: downloading google.golang.org/protobuf v1.36.12
+2026-12-09T17:22:57.7681164Z go: downloading github.com/containerd/ttrpc v1.2.9
+2026-12-09T17:22:57.8776476Z go: downloading github.com/pelletier/go-toml/v2 v2.4.3
+2026-12-09T17:22:57.9418086Z go: downloading github.com/pelletier/go-toml v1.9.5
+2026-12-09T17:22:58.1281484Z go: downloading github.com/moby/locker v1.0.1
+2026-12-09T17:22:58.1419471Z go: downloading golang.org/x/crypto v0.58.0
+2026-12-09T17:22:58.3186670Z go: downloading github.com/diskfs/go-diskfs v1.9.4
+2026-12-09T17:22:58.3887410Z go: downloading github.com/gpustack/gguf-parser-go v0.28.1
+2026-12-09T17:22:58.4797250Z go: downloading howett.net/plist v1.0.1
+2026-12-09T17:22:58.5706558Z go: downloading github.com/vbatts/go-mtree v0.7.0
+2026-12-09T17:22:58.6394811Z go: downloading github.com/blakesmith/ar v0.0.0-20190502131153-809d4375e1fb
+2026-12-09T17:22:58.8406917Z go: downloading github.com/go-git/go-billy/v5 v5.9.2
+2026-12-09T17:22:59.2411474Z go: downloading github.com/go-git/go-git/v5 v5.19.3
+2026-12-09T17:22:59.4115893Z go: downloading github.com/kastenhq/goversion v0.0.0-20230811215019-93b2f8823953
+2026-12-09T17:22:59.4465571Z go: downloading golang.org/x/mod v0.42.0
+2026-12-09T17:22:59.6828618Z go: downloading golang.org/x/tools v0.52.0
+2026-12-09T17:22:59.6828987Z go: downloading github.com/goccy/go-yaml v1.19.2
+2026-12-09T17:23:00.2458564Z go: downloading github.com/tailscale/hujson v0.0.0-20260302212456-ecc657c15afd
+2026-12-09T17:23:00.2825367Z go: downloading github.com/deitch/magic v1.0.0
+2026-12-09T17:23:00.3937794Z go: downloading github.com/nix-community/go-nix v0.0.0-20250101154619-4bdde671e0a1
+2026-12-09T17:23:00.9024124Z go: downloading github.com/elliotchance/phpserialize v1.4.0
+2026-12-09T17:23:01.0407726Z go: downloading github.com/BurntSushi/toml v1.6.0
+2026-12-09T17:23:01.0905664Z go: downloading github.com/anchore/go-rpmdb v0.2.2
+2026-12-09T17:23:01.2105112Z go: downloading github.com/sassoftware/go-rpmutils v0.4.0
+2026-12-09T17:23:01.5813052Z go: downloading github.com/rust-secure-code/go-rustaudit v0.0.0-20250226111315-e20ec32e963c
+2026-12-09T17:23:01.6511388Z go: downloading github.com/hashicorp/hcl/v2 v2.25.0
+2026-12-09T17:23:01.7610149Z go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+2026-12-09T17:23:01.9270922Z go: downloading github.com/bodgit/plumbing v1.3.0
+2026-12-09T17:23:02.0121278Z go: downloading github.com/bodgit/windows v1.0.1
+2026-12-09T17:23:02.4035417Z go: downloading go4.org v0.0.0-20230225012048-214862532bf5
+2026-12-09T17:23:02.8405541Z go: downloading github.com/spdx/tools-golang v0.6.0-rc4
+2026-12-09T17:23:03.1151721Z go: downloading go.etcd.io/bbolt v1.5.0
+2026-12-09T17:23:03.3046805Z go: downloading github.com/in-toto/attestation v1.2.0
+2026-12-09T17:23:03.8165509Z go: downloading github.com/package-url/packageurl-go v0.1.7
+2026-12-09T17:23:04.5775010Z go: downloading gopkg.in/yaml.v3 v3.0.1
+2026-12-09T17:23:04.5775415Z go: downloading github.com/zclconf/go-cty v1.19.0
+2026-12-09T17:23:04.9885528Z go: downloading github.com/Masterminds/goutils v1.1.1
+2026-12-09T17:23:04.9894271Z go: downloading github.com/huandu/xstrings v1.5.0
+2026-12-09T17:23:05.0995033Z go: downloading github.com/mitchellh/copystructure v1.2.0
+2026-12-09T17:23:05.1277238Z go: downloading github.com/shopspring/decimal v1.6.0
+2026-12-09T17:23:05.2290187Z go: downloading github.com/go-logr/logr v1.4.4
+2026-12-09T17:23:05.2915991Z go: downloading go.opentelemetry.io/otel/log v1.47.0
+2026-12-09T17:23:05.3695169Z go: downloading cloud.google.com/go/auth v0.23.3
+2026-12-09T17:23:05.4695574Z go: downloading cloud.google.com/go/compute/metadata v0.9.1
+2026-12-09T17:23:05.5022237Z go: downloading cloud.google.com/go/iam v1.12.0
+2026-12-09T17:23:05.9449945Z go: downloading github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.57.0
+2026-12-09T17:23:05.9454919Z go: downloading github.com/googleapis/gax-go/v2 v2.24.1
+2026-12-09T17:23:06.2245704Z go: downloading go.opentelemetry.io/contrib/detectors/gcp v1.44.0
+2026-12-09T17:23:06.2246197Z go: downloading go.opentelemetry.io/otel/sdk/metric v1.47.0
+2026-12-09T17:23:06.3196116Z go: downloading go.opentelemetry.io/otel/sdk v1.47.0
+2026-12-09T17:23:06.4014081Z go: downloading google.golang.org/genproto v0.0.0-20260715232425-e75dac1f907d
+2026-12-09T17:23:06.9039433Z go: downloading github.com/aws/smithy-go v1.28.1
+2026-12-09T17:23:07.1425688Z go: downloading github.com/aws/aws-sdk-go-v2/service/sso v1.38.1
+2026-12-09T17:23:07.1426496Z go: downloading github.com/aws/aws-sdk-go-v2/service/signin v1.10.1
+2026-12-09T17:23:07.1862883Z go: downloading github.com/aws/aws-sdk-go-v2/service/ssooidc v1.43.1
+2026-12-09T17:23:07.2227535Z go: downloading github.com/aws/aws-sdk-go-v2/service/sts v1.51.1
+2026-12-09T17:23:07.2426243Z go: downloading github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.20
+2026-12-09T17:23:07.3168820Z go: downloading github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.4
+2026-12-09T17:23:07.3169160Z go: downloading github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.4
+2026-12-09T17:23:07.3827090Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.19
+2026-12-09T17:23:07.3935925Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.5
+2026-12-09T17:23:07.4367798Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.4
+2026-12-09T17:23:07.4725089Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.4
+2026-12-09T17:23:07.5238922Z go: downloading github.com/sourcegraph/conc v0.3.1-0.20240121214520-5f936abd7ae8
+2026-12-09T17:23:07.5330207Z go: downloading github.com/subosito/gotenv v1.6.0
+2026-12-09T17:23:07.7045386Z go: downloading github.com/containerd/continuity v0.5.0
+2026-12-09T17:23:07.7045903Z go: downloading github.com/moby/sys/mountinfo v0.7.3
+2026-12-09T17:23:07.8275324Z go: downloading github.com/moby/sys/userns v0.2.1
+2026-12-09T17:23:07.8438383Z go: downloading github.com/moby/sys/user v0.4.1
+2026-12-09T17:23:08.2064637Z go: downloading github.com/containerd/log/otel v0.1.0
+2026-12-09T17:23:08.4257003Z go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459
+2026-12-09T17:23:08.5898621Z go: downloading golang.org/x/net v0.62.0
+2026-12-09T17:23:08.6038366Z go: downloading github.com/docker/docker-credential-helpers v0.9.10
+2026-12-09T17:23:08.7032879Z go: downloading github.com/anchore/go-macholibre v0.1.1
+2026-12-09T17:23:08.7733549Z go: downloading github.com/ProtonMail/go-crypto v1.5.2
+2026-12-09T17:23:08.8651329Z go: downloading github.com/sergi/go-diff v1.4.0
+2026-12-09T17:23:08.9093184Z go: downloading github.com/saintfish/chardet v0.0.0-20230101081208-5e3ef4b5456d
+2026-12-09T17:23:08.9606462Z go: downloading github.com/vifraa/gopom v1.0.0
+2026-12-09T17:23:09.0138708Z go: downloading github.com/DataDog/zstd v1.5.7
+2026-12-09T17:23:09.0906063Z go: downloading github.com/anchore/go-lzo v0.1.1
+2026-12-09T17:23:09.1360709Z go: downloading github.com/pkg/xattr v0.4.12
+2026-12-09T17:23:09.1447759Z go: downloading github.com/hashicorp/golang-lru/v2 v2.0.7
+2026-12-09T17:23:09.1986334Z go: downloading github.com/anchore/go-struct-converter v0.2.0-rc2
+2026-12-09T17:23:09.2040149Z go: downloading github.com/Intevation/gval v1.3.0
+2026-12-09T17:23:09.2438818Z go: downloading github.com/Intevation/jsonpath v0.2.1
+2026-12-09T17:23:09.2528820Z go: downloading github.com/mitchellh/reflectwalk v1.0.2
+2026-12-09T17:23:09.2884520Z go: downloading github.com/go-logr/stdr v1.2.2
+2026-12-09T17:23:09.3000435Z go: downloading go.opentelemetry.io/auto/sdk v1.2.1
+2026-12-09T17:23:09.3351357Z go: downloading google.golang.org/genproto/googleapis/api v0.0.0-20260825221802-da73d73af1c5
+2026-12-09T17:23:09.3505203Z go: downloading cloud.google.com/go/monitoring v1.30.0
+2026-12-09T17:23:09.4560368Z go: downloading github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.57.0
+2026-12-09T17:23:09.4561823Z go: downloading github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.34.0
+2026-12-09T17:23:09.5053317Z go: downloading cloud.google.com/go/auth/oauth2adapt v0.2.8
+2026-12-09T17:23:09.5101926Z go: downloading github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.4
+2026-12-09T17:23:09.5471910Z go: downloading github.com/google/s2a-go v0.1.10
+2026-12-09T17:23:09.5608043Z go: downloading github.com/therootcompany/xz v1.0.1
+2026-12-09T17:23:09.6151460Z go: downloading github.com/go-restruct/restruct v1.2.0-alpha
+2026-12-09T17:23:09.6216440Z go: downloading github.com/henvic/httpretty v0.1.4
+2026-12-09T17:23:09.6653518Z go: downloading github.com/smallnest/ringbuffer v0.0.0-20241116012123-461381446e3d
+2026-12-09T17:23:09.6671280Z go: downloading github.com/json-iterator/go v1.1.12
+2026-12-09T17:23:09.7120108Z go: downloading github.com/emirpasic/gods v1.18.1
+2026-12-09T17:23:09.7275601Z go: downloading github.com/cyphar/filepath-securejoin v0.7.0
+2026-12-09T17:23:09.7742456Z go: downloading github.com/cloudflare/circl v1.6.5
+2026-12-09T17:23:10.4466061Z go: downloading github.com/go-git/gcfg v1.5.1-0.20230307220236-3a3c6141e376
+2026-12-09T17:23:10.4646905Z go: downloading github.com/pjbgf/sha1cd v0.7.0
+2026-12-09T17:23:10.4999326Z go: downloading github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99
+2026-12-09T17:23:10.5561818Z go: downloading github.com/agext/levenshtein v1.2.3
+2026-12-09T17:23:10.5994193Z go: downloading github.com/mitchellh/go-wordwrap v1.0.1
+2026-12-09T17:23:10.6202973Z go: downloading github.com/apparentlymart/go-textseg/v15 v15.0.0
+2026-12-09T17:23:10.6618724Z go: downloading github.com/spdx/gordf v0.0.0-20250128162952-000978ccd6fb
+2026-12-09T17:23:10.6738875Z go: downloading github.com/piprate/json-gold v0.7.0
+2026-12-09T17:23:10.7104019Z go: downloading go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.71.0
+2026-12-09T17:23:10.7556773Z go: downloading github.com/googleapis/enterprise-certificate-proxy v0.3.22
+2026-12-09T17:23:10.8342928Z go: downloading github.com/envoyproxy/go-control-plane/envoy v1.37.0
+2026-12-09T17:23:11.2196690Z go: downloading github.com/pkg/errors v0.9.1
+2026-12-09T17:23:11.2197020Z go: downloading github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd
+2026-12-09T17:23:11.2666401Z go: downloading github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee
+2026-12-09T17:23:11.2704218Z go: downloading gopkg.in/warnings.v0 v0.1.2
+2026-12-09T17:23:11.3112052Z go: downloading github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8
+2026-12-09T17:23:11.3139526Z go: downloading github.com/kevinburke/ssh_config v1.2.0
+2026-12-09T17:23:11.3566872Z go: downloading github.com/skeema/knownhosts v1.3.1
+2026-12-09T17:23:11.3772133Z go: downloading github.com/xanzy/ssh-agent v0.3.3
+2026-12-09T17:23:11.4205366Z go: downloading github.com/pquerna/cachecontrol v0.0.0-20180517163645-1555304b9b35
+2026-12-09T17:23:11.4257318Z go: downloading github.com/spiffe/go-spiffe/v2 v2.8.1
+2026-12-09T17:23:11.4576927Z go: downloading github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2
+2026-12-09T17:23:11.5197064Z go: downloading github.com/envoyproxy/protoc-gen-validate v1.3.3
+2026-12-09T17:23:11.5331871Z go: downloading github.com/go-jose/go-jose/v4 v4.1.6
+2026-12-09T17:23:11.7258406Z go: downloading cel.dev/expr v0.25.2
+2026-12-09T17:26:36.1581843Z Vulnerability database updated to latest version!
+2026-12-09T17:26:36.9224204Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:26:36.9224723Z 
+2026-12-09T17:26:36.9227296Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:26:36.9227595Z #1 transferring dockerfile: 1.94kB done
+2026-12-09T17:26:36.9227829Z #1 DONE 0.0s
+2026-12-09T17:26:36.9227928Z 
+2026-12-09T17:26:36.9228138Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:26:37.1057213Z #2 ...
+2026-12-09T17:26:37.1057622Z 
+2026-12-09T17:26:37.1058019Z #3 [auth] docker/dockerfile:pull token for registry-1.docker.io
+2026-12-09T17:26:37.1058355Z #3 DONE 0.0s
+2026-12-09T17:26:37.2555965Z 
+2026-12-09T17:26:37.2556852Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:26:37.6471495Z #2 DONE 0.9s
+2026-12-09T17:26:37.8059562Z 
+2026-12-09T17:26:37.8060141Z #4 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:26:37.8060659Z #4 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:26:37.8081563Z #4 sha256:8a2af9a64344571e7f712dde5e52bb25729d3ea0f3208ec86dd5af836b4ef1b9 12.78MB / 12.78MB 0.2s
+2026-12-09T17:26:37.9353529Z #4 sha256:8a2af9a64344571e7f712dde5e52bb25729d3ea0f3208ec86dd5af836b4ef1b9 12.78MB / 12.78MB 0.2s done
+2026-12-09T17:26:37.9354957Z #4 extracting sha256:8a2af9a64344571e7f712dde5e52bb25729d3ea0f3208ec86dd5af836b4ef1b9 0.1s done
+2026-12-09T17:26:37.9356705Z #4 DONE 0.3s
+2026-12-09T17:26:38.0513728Z 
+2026-12-09T17:26:38.0514370Z #5 [auth] docker/buildkit-syft-scanner:pull token for registry-1.docker.io
+2026-12-09T17:26:38.2020086Z #5 DONE 0.0s
+2026-12-09T17:26:38.2020442Z 
+2026-12-09T17:26:38.2021123Z #6 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:26:38.5961695Z #6 DONE 0.6s
+2026-12-09T17:26:38.8080582Z 
+2026-12-09T17:26:38.8081203Z #7 [auth] library/golang:pull token for registry-1.docker.io
+2026-12-09T17:26:38.8082262Z #7 DONE 0.0s
+2026-12-09T17:26:38.8082363Z 
+2026-12-09T17:26:38.8082802Z #8 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:26:39.6319755Z #8 DONE 1.0s
+2026-12-09T17:26:39.6320738Z 
+2026-12-09T17:26:39.6321900Z #9 [internal] load metadata for docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:26:39.7903784Z #9 DONE 1.0s
+2026-12-09T17:26:39.7904151Z 
+2026-12-09T17:26:39.7904319Z #10 [internal] load .dockerignore
+2026-12-09T17:26:39.7904704Z #10 transferring context: 237B done
+2026-12-09T17:26:39.7904934Z #10 DONE 0.0s
+2026-12-09T17:26:42.2201033Z 
+2026-12-09T17:26:42.2205390Z #11 [internal] load build context
+2026-12-09T17:26:42.2205838Z #11 transferring context: 2.92MB 0.1s done
+2026-12-09T17:26:42.2206097Z #11 DONE 0.1s
+2026-12-09T17:26:42.2213681Z 
+2026-12-09T17:26:42.2214101Z #12 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:26:42.2214549Z #12 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.1s done
+2026-12-09T17:26:42.2214887Z #12 DONE 0.1s
+2026-12-09T17:26:42.2214996Z 
+2026-12-09T17:26:42.2215305Z #13 [build  1/11] FROM docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:26:42.2215806Z #13 resolve docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a done
+2026-12-09T17:26:42.3207467Z #13 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 32B / 32B 0.1s done
+2026-12-09T17:26:42.3208294Z #13 sha256:740ff3bddbeff762232a2e9e7c72e7f7ab3de22d471c5108d3025ab27b1efcb5 0B / 125B 0.2s
+2026-12-09T17:26:42.3208751Z #13 sha256:6dbc954da649613d4c282586205a0e44ab2d9d17be5dfde8d18d13f7461fad21 0B / 67.42MB 0.2s
+2026-12-09T17:26:42.4375169Z #13 sha256:740ff3bddbeff762232a2e9e7c72e7f7ab3de22d471c5108d3025ab27b1efcb5 125B / 125B 0.2s done
+2026-12-09T17:26:42.4376111Z #13 sha256:381c5390af1396a766b47955369d41eb08f5e8287bfa1fa6d7a14f5e62f0395e 244.46kB / 244.46kB 0.2s done
+2026-12-09T17:26:42.4376766Z #13 sha256:74c614fb2c68574f50c582dcc9c18c46618bd6ff2019768190aacfb861ce51d2 3.85MB / 3.85MB 0.1s done
+2026-12-09T17:26:42.4377366Z #13 extracting sha256:74c614fb2c68574f50c582dcc9c18c46618bd6ff2019768190aacfb861ce51d2
+2026-12-09T17:26:42.5917853Z #13 sha256:6dbc954da649613d4c282586205a0e44ab2d9d17be5dfde8d18d13f7461fad21 58.72MB / 67.42MB 0.3s
+2026-12-09T17:26:42.7423303Z #13 sha256:6dbc954da649613d4c282586205a0e44ab2d9d17be5dfde8d18d13f7461fad21 67.42MB / 67.42MB 0.5s
+2026-12-09T17:26:43.4568141Z #13 sha256:6dbc954da649613d4c282586205a0e44ab2d9d17be5dfde8d18d13f7461fad21 67.42MB / 67.42MB 1.2s done
+2026-12-09T17:26:43.4571079Z #13 extracting sha256:74c614fb2c68574f50c582dcc9c18c46618bd6ff2019768190aacfb861ce51d2 1.0s done
+2026-12-09T17:26:43.4572818Z #13 extracting sha256:381c5390af1396a766b47955369d41eb08f5e8287bfa1fa6d7a14f5e62f0395e 0.1s done
+2026-12-09T17:26:43.4573743Z #13 DONE 1.3s
+2026-12-09T17:26:43.4574005Z 
+2026-12-09T17:26:43.4575079Z #14 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:26:43.4576986Z #14 resolve gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 done
+2026-12-09T17:26:43.4578976Z #14 sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0 142.00kB / 142.00kB 0.3s done
+2026-12-09T17:26:43.4579717Z #14 sha256:c3c9c2f21e6c3293a061cee538a81f4cb29ea224f43d075750ec702b923b77d7 312B / 312B 0.2s done
+2026-12-09T17:26:43.4580430Z #14 sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a 351B / 351B 0.2s done
+2026-12-09T17:26:43.4581728Z #14 sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112 80B / 80B 0.2s done
+2026-12-09T17:26:43.4582633Z #14 sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296 162B / 162B 0.9s done
+2026-12-09T17:26:43.4584209Z #14 sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4 123B / 123B 0.9s done
+2026-12-09T17:26:43.4585072Z #14 sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212 188B / 188B 0.9s done
+2026-12-09T17:26:43.6010396Z #14 sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a 67B / 67B 0.2s done
+2026-12-09T17:26:43.6013597Z #14 sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28 0B / 32.09kB 0.2s
+2026-12-09T17:26:43.6014649Z #14 sha256:777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503 0B / 257.71kB 0.2s
+2026-12-09T17:26:43.6015237Z #14 sha256:fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262 0B / 290.16kB 0.2s
+2026-12-09T17:26:43.7059187Z #14 sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28 32.09kB / 32.09kB 0.3s done
+2026-12-09T17:26:43.8090579Z #14 sha256:777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503 257.71kB / 257.71kB 0.4s done
+2026-12-09T17:26:43.8091460Z #14 sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0 12.68kB / 12.68kB 0.2s done
+2026-12-09T17:26:43.9938129Z #14 sha256:fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262 290.16kB / 290.16kB 0.4s done
+2026-12-09T17:26:43.9939259Z #14 sha256:47022ed985f76a5fc9035a24238b283fb1b3e1e27bee9de15b134cdbb39bcfea 0B / 124.56kB 0.2s
+2026-12-09T17:26:44.1431633Z #14 ...
+2026-12-09T17:26:44.1433750Z 
+2026-12-09T17:26:44.1434867Z #12 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:26:44.1435787Z #12 sha256:4c75f487f59df4c8ccc481467511872a45bb182df47aa4f82fa7737631cbb673 51.75MB / 51.75MB 1.0s done
+2026-12-09T17:26:44.1436691Z #12 extracting sha256:4c75f487f59df4c8ccc481467511872a45bb182df47aa4f82fa7737631cbb673 0.7s done
+2026-12-09T17:26:44.1437385Z #12 DONE 2.0s
+2026-12-09T17:26:44.1437620Z 
+2026-12-09T17:26:44.1438324Z #14 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:26:44.2658567Z #14 sha256:47022ed985f76a5fc9035a24238b283fb1b3e1e27bee9de15b134cdbb39bcfea 124.56kB / 124.56kB 0.6s done
+2026-12-09T17:26:44.2660087Z #14 DONE 2.2s
+2026-12-09T17:26:44.2660430Z 
+2026-12-09T17:26:44.2661142Z #13 [build  1/11] FROM docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:26:44.2662081Z #13 extracting sha256:6dbc954da649613d4c282586205a0e44ab2d9d17be5dfde8d18d13f7461fad21
+2026-12-09T17:26:44.6635212Z #13 ...
+2026-12-09T17:26:44.6636475Z 
+2026-12-09T17:26:44.6637205Z #14 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:26:44.6639203Z #14 extracting sha256:47022ed985f76a5fc9035a24238b283fb1b3e1e27bee9de15b134cdbb39bcfea 0.0s done
+2026-12-09T17:26:44.6639837Z #14 extracting sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0 0.0s done
+2026-12-09T17:26:44.6640487Z #14 extracting sha256:fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262 0.1s done
+2026-12-09T17:26:44.6641069Z #14 extracting sha256:777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503 0.1s done
+2026-12-09T17:26:44.6642440Z #14 extracting sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28 done
+2026-12-09T17:26:44.6643019Z #14 extracting sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a done
+2026-12-09T17:26:44.6644057Z #14 extracting sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212 done
+2026-12-09T17:26:44.6644744Z #14 extracting sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4 done
+2026-12-09T17:26:44.6645312Z #14 extracting sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296 done
+2026-12-09T17:26:44.6645872Z #14 extracting sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112 done
+2026-12-09T17:26:44.6646781Z #14 extracting sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a done
+2026-12-09T17:26:44.6647347Z #14 extracting sha256:c3c9c2f21e6c3293a061cee538a81f4cb29ea224f43d075750ec702b923b77d7 done
+2026-12-09T17:26:44.6647945Z #14 extracting sha256:ec1b04bf2eb2122e86781f791b03ea0cf6588694e0f4a88245250224c186cdf0 done
+2026-12-09T17:26:44.6648376Z #14 DONE 2.4s
+2026-12-09T17:26:44.8136319Z 
+2026-12-09T17:26:44.8137979Z #13 [build  1/11] FROM docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:26:46.0695316Z #13 extracting sha256:6dbc954da649613d4c282586205a0e44ab2d9d17be5dfde8d18d13f7461fad21 2.6s done
+2026-12-09T17:26:46.0696076Z #13 DONE 4.0s
+2026-12-09T17:26:46.2326931Z 
+2026-12-09T17:26:46.2327819Z #13 [build  1/11] FROM docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:26:46.2328620Z #13 extracting sha256:740ff3bddbeff762232a2e9e7c72e7f7ab3de22d471c5108d3025ab27b1efcb5 done
+2026-12-09T17:26:46.2329189Z #13 extracting sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 done
+2026-12-09T17:26:46.2329574Z #13 DONE 4.0s
+2026-12-09T17:26:46.2329674Z 
+2026-12-09T17:26:46.2329765Z #15 [build  2/11] WORKDIR /src
+2026-12-09T17:26:49.9761498Z #15 DONE 3.9s
+2026-12-09T17:26:50.1406188Z 
+2026-12-09T17:26:50.1406658Z #16 [build  3/11] COPY go.mod go.sum ./
+2026-12-09T17:26:50.1406934Z #16 DONE 0.0s
+2026-12-09T17:26:50.1407006Z 
+2026-12-09T17:26:50.1407399Z #17 [build  4/11] RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi;     go mod download && go mod verify
+2026-12-09T17:26:56.9750727Z #17 6.986 all modules verified
+2026-12-09T17:26:59.9274968Z #17 DONE 9.9s
+2026-12-09T17:27:00.0469260Z 
+2026-12-09T17:27:00.0470095Z #18 [build  5/11] COPY apps/api apps/api
+2026-12-09T17:27:00.0470418Z #18 DONE 0.1s
+2026-12-09T17:27:00.1521365Z 
+2026-12-09T17:27:00.1521987Z #19 [build  6/11] COPY agents agents
+2026-12-09T17:27:00.1522235Z #19 DONE 0.0s
+2026-12-09T17:27:00.1522340Z 
+2026-12-09T17:27:00.1522448Z #20 [build  7/11] COPY internal internal
+2026-12-09T17:27:00.1522603Z #20 DONE 0.0s
+2026-12-09T17:27:00.1522673Z 
+2026-12-09T17:27:00.1522749Z #21 [build  8/11] COPY capabilities capabilities
+2026-12-09T17:27:00.1522905Z #21 DONE 0.0s
+2026-12-09T17:27:00.1522968Z 
+2026-12-09T17:27:00.1523041Z #22 [build  9/11] COPY database database
+2026-12-09T17:27:00.1523256Z #22 DONE 0.0s
+2026-12-09T17:27:00.1523319Z 
+2026-12-09T17:27:00.1523382Z #23 [build 10/11] COPY contracts contracts
+2026-12-09T17:27:00.1523524Z #23 DONE 0.0s
+2026-12-09T17:27:00.3041448Z 
+2026-12-09T17:27:00.3046175Z #24 [build 11/11] RUN test -n "main-043cc8022cb3" && test -n "clean" && test -n "sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     pkg=github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo &&     ldflags="-s -w -X $pkg.ReleaseID=main-043cc8022cb3 -X $pkg.SourceRevision=043cc8022cb34252dc23a198850611770097823d -X $pkg.SourceState=clean -X $pkg.SourceContentDigest=sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     go build -ldflags "$ldflags" -o /out/api ./apps/api/cmd/api &&     go build -ldflags "$ldflags" -o /out/migrate ./apps/api/cmd/migrate
+2026-12-09T17:27:48.1119945Z #24 DONE 48.0s
+2026-12-09T17:27:48.2926524Z 
+2026-12-09T17:27:48.2927011Z #25 [stage-1 2/2] COPY --from=build /out/api /out/migrate /usr/local/bin/
+2026-12-09T17:27:48.6383473Z #25 DONE 0.5s
+2026-12-09T17:27:48.7800679Z 
+2026-12-09T17:27:48.7802799Z #26 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:27:48.7804293Z #26 0.059 time="2026-12-09T17:27:48Z" level=info msg="starting syft scanner for buildkit v1.13.0"
+2026-12-09T17:27:49.5544726Z #26 DONE 0.8s
+2026-12-09T17:27:49.6791673Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:27:49.6793894Z 
+2026-12-09T17:27:49.6795280Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:27:49.6796076Z #1 DONE 0.0s
+2026-12-09T17:27:49.8353634Z 
+2026-12-09T17:27:49.8354321Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:27:49.8356654Z #1 transferring dockerfile: 2.16kB done
+2026-12-09T17:27:49.8356920Z #1 DONE 0.0s
+2026-12-09T17:27:49.8357136Z 
+2026-12-09T17:27:49.8357364Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:27:49.9162225Z #2 DONE 0.2s
+2026-12-09T17:27:50.0876497Z 
+2026-12-09T17:27:50.0877879Z #3 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:27:50.0878886Z #3 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:27:50.0879556Z #3 CACHED
+2026-12-09T17:27:50.0879663Z 
+2026-12-09T17:27:50.0879921Z #4 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:27:50.0880755Z #4 DONE 0.1s
+2026-12-09T17:27:50.2948710Z 
+2026-12-09T17:27:50.2949299Z #5 [auth] library/node:pull token for registry-1.docker.io
+2026-12-09T17:27:50.2949627Z #5 DONE 0.0s
+2026-12-09T17:27:50.2949733Z 
+2026-12-09T17:27:50.2950165Z #6 [internal] load metadata for docker.io/library/node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-09T17:27:50.7183020Z #6 DONE 0.6s
+2026-12-09T17:27:50.8183025Z 
+2026-12-09T17:27:50.8183677Z #7 [internal] load .dockerignore
+2026-12-09T17:27:50.8183957Z #7 transferring context: 237B done
+2026-12-09T17:27:50.8184154Z #7 DONE 0.0s
+2026-12-09T17:27:50.8184221Z 
+2026-12-09T17:27:50.8184673Z #8 [build  1/11] FROM docker.io/library/node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-09T17:27:50.8185155Z #8 resolve docker.io/library/node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 done
+2026-12-09T17:27:50.9309112Z #8 ...
+2026-12-09T17:27:50.9309245Z 
+2026-12-09T17:27:50.9309313Z #9 [internal] load build context
+2026-12-09T17:27:50.9309514Z #9 transferring context: 298.07kB 0.1s done
+2026-12-09T17:27:50.9309720Z #9 DONE 0.1s
+2026-12-09T17:27:50.9309825Z 
+2026-12-09T17:27:50.9310023Z #10 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:27:50.9310293Z #10 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.1s done
+2026-12-09T17:27:50.9310499Z #10 DONE 0.1s
+2026-12-09T17:27:50.9310564Z 
+2026-12-09T17:27:50.9310904Z #8 [build  1/11] FROM docker.io/library/node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-09T17:27:50.9311418Z #8 sha256:62fb3b81b0366e5fe1b9fe6c1e9878e9a7005c7a59477dc5218af5dee06dc765 0B / 443B 0.2s
+2026-12-09T17:27:51.0843733Z #8 sha256:62fb3b81b0366e5fe1b9fe6c1e9878e9a7005c7a59477dc5218af5dee06dc765 443B / 443B 0.2s done
+2026-12-09T17:27:51.0849210Z #8 sha256:75e756a4d28f62d26d60e0ca1725166220ada759232c45a433881ff0fd6cc1d9 1.26MB / 1.26MB 0.2s done
+2026-12-09T17:27:51.0855877Z #8 sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 35.65MB / 57.63MB 0.3s
+2026-12-09T17:27:51.0860033Z #8 sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 3.87MB / 3.87MB 0.2s done
+2026-12-09T17:27:51.0860735Z #8 extracting sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b
+2026-12-09T17:27:51.2336735Z #8 sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 57.63MB / 57.63MB 0.5s
+2026-12-09T17:27:51.8618048Z #8 sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 57.63MB / 57.63MB 0.9s done
+2026-12-09T17:27:51.8618690Z #8 extracting sha256:916b0eb93fdee80c2fba4dbe91e5d1bec47c7d8424a3a15ad7f7526b3032a30b 0.7s done
+2026-12-09T17:27:51.8619052Z #8 extracting sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c
+2026-12-09T17:27:52.5763297Z #8 extracting sha256:7c28ba7ea0ce9af90fcfd86629592f3929ec1139a5f26d3108f85db4e53a9d4c 0.9s done
+2026-12-09T17:27:52.5765984Z #8 extracting sha256:75e756a4d28f62d26d60e0ca1725166220ada759232c45a433881ff0fd6cc1d9
+2026-12-09T17:27:52.7988676Z #8 extracting sha256:75e756a4d28f62d26d60e0ca1725166220ada759232c45a433881ff0fd6cc1d9 0.0s done
+2026-12-09T17:27:52.7989837Z #8 extracting sha256:62fb3b81b0366e5fe1b9fe6c1e9878e9a7005c7a59477dc5218af5dee06dc765 done
+2026-12-09T17:27:52.8995921Z #8 DONE 1.9s
+2026-12-09T17:27:52.9001653Z 
+2026-12-09T17:27:52.9001928Z #11 [build  2/11] WORKDIR /repo
+2026-12-09T17:27:54.4743484Z #11 DONE 1.9s
+2026-12-09T17:27:54.4744145Z 
+2026-12-09T17:27:54.4746349Z #12 [stage-1 2/6] RUN apk upgrade --no-cache &&     rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v*
+2026-12-09T17:27:54.4753672Z #12 0.573 OK: 10.9 MiB in 19 packages
+2026-12-09T17:27:54.6945765Z #12 DONE 1.9s
+2026-12-09T17:27:54.6946577Z 
+2026-12-09T17:27:54.6947924Z #13 [stage-1 3/6] WORKDIR /app
+2026-12-09T17:27:54.6948475Z #13 DONE 0.0s
+2026-12-09T17:27:54.6948759Z 
+2026-12-09T17:27:54.6949223Z #14 [build  3/11] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
+2026-12-09T17:27:54.6949800Z #14 DONE 0.0s
+2026-12-09T17:27:54.6950047Z 
+2026-12-09T17:27:54.6950320Z #15 [build  4/11] COPY apps/web/package.json apps/web/
+2026-12-09T17:27:54.6950736Z #15 DONE 0.0s
+2026-12-09T17:27:54.6954699Z 
+2026-12-09T17:27:54.6954999Z #16 [build  5/11] COPY packages/api-client/package.json packages/api-client/
+2026-12-09T17:27:54.6955351Z #16 DONE 0.0s
+2026-12-09T17:27:54.6955453Z 
+2026-12-09T17:27:54.6955599Z #17 [build  6/11] COPY packages/ui/package.json packages/ui/
+2026-12-09T17:27:54.6955878Z #17 DONE 0.0s
+2026-12-09T17:27:54.6955972Z 
+2026-12-09T17:27:54.6956102Z #18 [build  7/11] COPY tests/e2e/package.json tests/e2e/
+2026-12-09T17:27:54.6956362Z #18 DONE 0.0s
+2026-12-09T17:27:54.6956462Z 
+2026-12-09T17:27:54.6957208Z #19 [build  8/11] RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi;     corepack enable && corepack install &&     pnpm install --frozen-lockfile --filter "@rdv2/web..."
+2026-12-09T17:27:54.7050706Z #19 0.161 Adding pnpm@10.34.9 to the cache...
+2026-12-09T17:27:55.8270943Z #19 1.282 Scope: 3 of 5 workspace projects
+2026-12-09T17:27:55.9393239Z #19 1.394 Lockfile is up to date, resolution step is skipped
+2026-12-09T17:27:56.0563861Z #19 1.459 Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-09T17:27:56.0564335Z #19 1.512 .                                        | +464 ++++++++++++++++++++++++++++++++
+2026-12-09T17:27:56.2875305Z #19 1.743 
+2026-12-09T17:27:56.2877156Z #19 1.743    ╭──────────────────────────────────────────────────────────────────────╮
+2026-12-09T17:27:56.2879915Z #19 1.743    │                                                                      │
+2026-12-09T17:27:56.2881542Z #19 1.743    │                 Update available! 10.34.9 → 12.28.0.                 │
+2026-12-09T17:27:56.2883146Z #19 1.743    │                 Changelog: https://pnpm.io/v/12.28.0                 │
+2026-12-09T17:27:56.2883944Z #19 1.743    │   To update, run: curl -fsSL https://get.pnpm.io/install.sh | sh -   │
+2026-12-09T17:27:56.2885691Z #19 1.743    │                                                                      │
+2026-12-09T17:27:56.2887305Z #19 1.743    ╰──────────────────────────────────────────────────────────────────────╯
+2026-12-09T17:27:56.2889089Z #19 1.743 
+2026-12-09T17:27:57.0051927Z #19 2.461 Progress: resolved 464, reused 0, downloaded 19, added 4
+2026-12-09T17:27:58.3952353Z #19 3.850 Progress: resolved 464, reused 0, downloaded 20, added 4
+2026-12-09T17:27:59.3970318Z #19 4.852 Progress: resolved 464, reused 0, downloaded 83, added 31
+2026-12-09T17:28:00.3977046Z #19 5.851 Progress: resolved 464, reused 0, downloaded 186, added 133
+2026-12-09T17:28:01.3969151Z #19 6.852 Progress: resolved 464, reused 0, downloaded 362, added 334
+2026-12-09T17:28:02.4085608Z #19 7.858 Progress: resolved 464, reused 0, downloaded 403, added 358
+2026-12-09T17:28:03.4009828Z #19 8.856 Progress: resolved 464, reused 0, downloaded 460, added 460
+2026-12-09T17:28:04.4012914Z #19 9.857 Progress: resolved 464, reused 0, downloaded 463, added 461
+2026-12-09T17:28:04.6058758Z #19 10.06 Progress: resolved 464, reused 0, downloaded 464, added 464, done
+2026-12-09T17:28:05.0662215Z #19 10.52 Done in 9.5s using pnpm v10.34.9
+2026-12-09T17:28:10.2068222Z #19 DONE 15.7s
+2026-12-09T17:28:10.3727137Z 
+2026-12-09T17:28:10.3730907Z #20 [build  9/11] COPY packages packages
+2026-12-09T17:28:10.6635550Z #20 DONE 0.4s
+2026-12-09T17:28:10.8295529Z 
+2026-12-09T17:28:10.8296132Z #21 [build 10/11] COPY apps/web apps/web
+2026-12-09T17:28:10.8296459Z #21 DONE 0.0s
+2026-12-09T17:28:10.8296567Z 
+2026-12-09T17:28:10.8296700Z #22 [build 11/11] RUN pnpm --filter @rdv2/web build
+2026-12-09T17:28:11.1045959Z #22 0.425 
+2026-12-09T17:28:11.1046704Z #22 0.425 > @rdv2/web@0.1.0 build /repo/apps/web
+2026-12-09T17:28:11.1047382Z #22 0.425 > next build
+2026-12-09T17:28:11.1047780Z #22 0.425 
+2026-12-09T17:28:11.4658027Z #22 0.786 ▲ Next.js 16.5.0 (Turbopack)
+2026-12-09T17:28:11.6901013Z #22 0.802 ✓ Running next.config.mjs took 15ms
+2026-12-09T17:28:11.6901645Z #22 0.841 
+2026-12-09T17:28:11.6902086Z #22 0.861   Creating an optimized production build ...
+2026-12-09T17:28:15.2181937Z #22 4.539 ✓ Compiled successfully in 3.7s
+2026-12-09T17:28:15.3746378Z #22 4.544   Running TypeScript ...
+2026-12-09T17:28:19.6341042Z #22 8.954   Finished TypeScript in 4.4s ...
+2026-12-09T17:28:19.7867571Z #22 8.957   Collecting page data using 1 worker ...
+2026-12-09T17:28:19.9923856Z #22 9.313   Generating static pages using 1 worker (0/4) ...
+2026-12-09T17:28:20.1112687Z #22 9.432   Generating static pages using 1 worker (1/4) 
+2026-12-09T17:28:20.3514929Z #22 9.481   Generating static pages using 1 worker (2/4) 
+2026-12-09T17:28:20.3515223Z #22 9.487   Generating static pages using 1 worker (3/4) 
+2026-12-09T17:28:20.3515785Z #22 9.511 ✓ Generating static pages using 1 worker (4/4) in 198ms
+2026-12-09T17:28:20.3516002Z #22 9.522   Finalizing page optimization ...
+2026-12-09T17:28:20.9089309Z #22 10.23 
+2026-12-09T17:28:21.0621968Z #22 10.23 Route (app)
+2026-12-09T17:28:21.0622447Z #22 10.23 ┌ ƒ /
+2026-12-09T17:28:21.0622756Z #22 10.23 ├ ○ /_not-found
+2026-12-09T17:28:21.0623019Z #22 10.23 ├ ○ /icon.svg
+2026-12-09T17:28:21.0623313Z #22 10.23 └ ○ /login/callback
+2026-12-09T17:28:21.0623620Z #22 10.23 
+2026-12-09T17:28:21.0623782Z #22 10.23 
+2026-12-09T17:28:21.0624065Z #22 10.23 ○  (Static)   prerendered as static content
+2026-12-09T17:28:21.0624536Z #22 10.23 ƒ  (Dynamic)  server-rendered on demand
+2026-12-09T17:28:21.0624741Z #22 10.23 
+2026-12-09T17:28:21.1795593Z #22 DONE 10.5s
+2026-12-09T17:28:21.3043599Z 
+2026-12-09T17:28:21.3045709Z #23 [stage-1 4/6] COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
+2026-12-09T17:28:21.8722075Z #23 DONE 0.6s
+2026-12-09T17:28:22.0667476Z 
+2026-12-09T17:28:22.0669635Z #24 [stage-1 5/6] COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+2026-12-09T17:28:22.0670411Z #24 DONE 0.0s
+2026-12-09T17:28:22.0670666Z 
+2026-12-09T17:28:22.0671212Z #25 [stage-1 6/6] COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
+2026-12-09T17:28:22.0671728Z #25 DONE 0.0s
+2026-12-09T17:28:22.1433508Z 
+2026-12-09T17:28:22.1449032Z #10 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:22.1449905Z #10 CACHED
+2026-12-09T17:28:22.3522312Z 
+2026-12-09T17:28:22.3523977Z #26 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:22.3524883Z #26 0.059 time="2026-12-09T17:28:22Z" level=info msg="starting syft scanner for buildkit v1.13.0"
+2026-12-09T17:28:24.9523084Z #26 DONE 2.8s
+2026-12-09T17:28:25.0760475Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:28:25.0760761Z 
+2026-12-09T17:28:25.0761134Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:28:25.2344202Z #1 transferring dockerfile: 930B done
+2026-12-09T17:28:25.2344606Z #1 DONE 0.0s
+2026-12-09T17:28:25.2344797Z 
+2026-12-09T17:28:25.2345042Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:28:25.2414703Z #2 DONE 0.2s
+2026-12-09T17:28:25.4230186Z 
+2026-12-09T17:28:25.4235713Z #3 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:28:25.4237527Z #3 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:28:25.4238569Z #3 CACHED
+2026-12-09T17:28:25.4240414Z 
+2026-12-09T17:28:25.4240773Z #4 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:25.4241231Z #4 DONE 0.1s
+2026-12-09T17:28:25.6371138Z 
+2026-12-09T17:28:25.6375423Z #5 [auth] library/nginx:pull token for registry-1.docker.io
+2026-12-09T17:28:25.6375687Z #5 DONE 0.0s
+2026-12-09T17:28:25.6375811Z 
+2026-12-09T17:28:25.6377675Z #6 [internal] load metadata for docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+2026-12-09T17:28:26.1001459Z #6 DONE 0.7s
+2026-12-09T17:28:26.2190979Z 
+2026-12-09T17:28:26.2194809Z #7 [internal] load .dockerignore
+2026-12-09T17:28:26.2197118Z #7 transferring context: 237B done
+2026-12-09T17:28:26.2199743Z #7 DONE 0.0s
+2026-12-09T17:28:26.2200026Z 
+2026-12-09T17:28:26.2200577Z #8 [internal] load build context
+2026-12-09T17:28:26.2202648Z #8 transferring context: 6.40kB 0.0s done
+2026-12-09T17:28:26.2205583Z #8 DONE 0.0s
+2026-12-09T17:28:26.2206056Z 
+2026-12-09T17:28:26.2206909Z #9 [1/3] FROM docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+2026-12-09T17:28:26.2208053Z #9 resolve docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 done
+2026-12-09T17:28:26.2210533Z #9 sha256:a15837cd02797909a490856082cd67a5bfff5ce5d47040cef79db4dd6dec7e93 1.21kB / 1.21kB 0.1s done
+2026-12-09T17:28:26.4563907Z #9 ...
+2026-12-09T17:28:26.4565702Z 
+2026-12-09T17:28:26.4566162Z #10 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:26.4566532Z #10 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.1s done
+2026-12-09T17:28:26.4566912Z #10 DONE 0.1s
+2026-12-09T17:28:26.4567015Z 
+2026-12-09T17:28:26.4567244Z #9 [1/3] FROM docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+2026-12-09T17:28:26.4567779Z #9 sha256:9ef7ac29ea91ed642e7c38d283b1a160f3495aacefb05cbbbc1d0ec5020b26f1 403B / 403B 0.1s done
+2026-12-09T17:28:26.4568137Z #9 sha256:b127155b7468a9639b8a508e849bf4a8cdd9cbe6c960ddb62381cc03fe7c6752 20.31MB / 20.31MB 0.2s
+2026-12-09T17:28:26.6002204Z #9 sha256:b127155b7468a9639b8a508e849bf4a8cdd9cbe6c960ddb62381cc03fe7c6752 20.31MB / 20.31MB 0.4s done
+2026-12-09T17:28:26.6002987Z #9 sha256:6b9af336fec6bf10b7acd9efa877628437ecfe6ab03068369362469177b29542 4.36MB / 4.36MB 0.3s done
+2026-12-09T17:28:26.6003616Z #9 sha256:0a2538e70241bba5e84b43c1f75b3486c473adcde07c6a597a9832f0cb5d8f28 963B / 963B 0.1s done
+2026-12-09T17:28:26.6004208Z #9 sha256:1744e1e40983ded3e58a36699312ea020289609eb194f736477af13003b0ca19 629B / 629B 0.3s done
+2026-12-09T17:28:26.6005641Z #9 sha256:4e8f70fb44a1cb0319c24d4d976222eac3e6349c497b411ea1c43f89ddf2df5c 1.40kB / 1.40kB 0.1s done
+2026-12-09T17:28:26.7033039Z #9 sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17 3.85MB / 3.85MB 0.1s done
+2026-12-09T17:28:26.7036436Z #9 extracting sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17 0.1s done
+2026-12-09T17:28:26.7036874Z #9 DONE 0.6s
+2026-12-09T17:28:26.8047768Z 
+2026-12-09T17:28:26.8050427Z #9 [1/3] FROM docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+2026-12-09T17:28:26.8052071Z #9 extracting sha256:6b9af336fec6bf10b7acd9efa877628437ecfe6ab03068369362469177b29542 0.1s done
+2026-12-09T17:28:26.8052905Z #9 extracting sha256:1744e1e40983ded3e58a36699312ea020289609eb194f736477af13003b0ca19 done
+2026-12-09T17:28:26.8053615Z #9 extracting sha256:0a2538e70241bba5e84b43c1f75b3486c473adcde07c6a597a9832f0cb5d8f28 done
+2026-12-09T17:28:26.8054160Z #9 extracting sha256:9ef7ac29ea91ed642e7c38d283b1a160f3495aacefb05cbbbc1d0ec5020b26f1 done
+2026-12-09T17:28:26.8054717Z #9 DONE 0.7s
+2026-12-09T17:28:26.9614143Z 
+2026-12-09T17:28:26.9615374Z #9 [1/3] FROM docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+2026-12-09T17:28:26.9616076Z #9 extracting sha256:a15837cd02797909a490856082cd67a5bfff5ce5d47040cef79db4dd6dec7e93 done
+2026-12-09T17:28:26.9616627Z #9 extracting sha256:4e8f70fb44a1cb0319c24d4d976222eac3e6349c497b411ea1c43f89ddf2df5c done
+2026-12-09T17:28:26.9617150Z #9 extracting sha256:b127155b7468a9639b8a508e849bf4a8cdd9cbe6c960ddb62381cc03fe7c6752
+2026-12-09T17:28:27.0656316Z #9 extracting sha256:b127155b7468a9639b8a508e849bf4a8cdd9cbe6c960ddb62381cc03fe7c6752 0.3s done
+2026-12-09T17:28:27.0656950Z #9 DONE 0.9s
+2026-12-09T17:28:27.2164351Z 
+2026-12-09T17:28:27.2165398Z #11 [2/3] RUN apk upgrade --no-cache && rm -f /etc/nginx/conf.d/default.conf
+2026-12-09T17:28:27.4393330Z #11 0.373 Preupgrading:
+2026-12-09T17:28:27.4395287Z #11 0.373 (1/2) Upgrading libapk (3.0.9-r0 -> 3.0.11-r0)
+2026-12-09T17:28:27.6423217Z #11 0.384 (2/2) Upgrading apk-tools (3.0.9-r0 -> 3.0.11-r0)
+2026-12-09T17:28:27.6423943Z #11 0.394 Executing busybox-1.37.0-r31.trigger
+2026-12-09T17:28:27.6424759Z #11 0.426 Continuing with the main upgrade transaction:
+2026-12-09T17:28:27.7677558Z #11 0.702 ( 1/10) Upgrading busybox (1.37.0-r31 -> 1.37.0-r32)
+2026-12-09T17:28:27.8753382Z #11 0.712   Executing busybox-1.37.0-r32.post-upgrade
+2026-12-09T17:28:27.8754070Z #11 0.726 ( 2/10) Upgrading busybox-binsh (1.37.0-r31 -> 1.37.0-r32)
+2026-12-09T17:28:27.8754890Z #11 0.728 ( 3/10) Upgrading libcrypto3 (3.5.9-r1 -> 3.5.10-r0)
+2026-12-09T17:28:27.8755248Z #11 0.751 ( 4/10) Upgrading libssl3 (3.5.9-r1 -> 3.5.10-r0)
+2026-12-09T17:28:27.8755572Z #11 0.758 ( 5/10) Upgrading ssl_client (1.37.0-r31 -> 1.37.0-r32)
+2026-12-09T17:28:27.8755880Z #11 0.760 ( 6/10) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+2026-12-09T17:28:27.8756208Z #11 0.762 ( 7/10) Upgrading zstd-libs (1.5.7-r2 -> 1.6.0-r1)
+2026-12-09T17:28:27.8756512Z #11 0.768 ( 8/10) Upgrading libexpat (2.10.0-r0 -> 2.11.0-r0)
+2026-12-09T17:28:27.8756837Z #11 0.771 ( 9/10) Upgrading xz-libs (5.8.4-r0 -> 5.8.5-r0)
+2026-12-09T17:28:27.8757137Z #11 0.775 (10/10) Upgrading libxml2 (2.13.9-r3 -> 2.13.9-r5)
+2026-12-09T17:28:27.8757430Z #11 0.784 Executing busybox-1.37.0-r32.trigger
+2026-12-09T17:28:27.8757730Z #11 0.789 Executing ca-certificates-20261020-r0.trigger
+2026-12-09T17:28:27.8758005Z #11 0.810 OK: 59.1 MiB in 71 packages
+2026-12-09T17:28:28.7498277Z #11 DONE 1.7s
+2026-12-09T17:28:28.8739305Z 
+2026-12-09T17:28:28.8740145Z #12 [3/3] COPY platform/entry/nginx.conf /etc/nginx/nginx.conf
+2026-12-09T17:28:28.8742279Z #12 DONE 0.0s
+2026-12-09T17:28:28.8742482Z 
+2026-12-09T17:28:28.8742947Z #10 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:28.8743320Z #10 CACHED
+2026-12-09T17:28:29.0856975Z 
+2026-12-09T17:28:29.0857959Z #13 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:29.0858997Z #13 0.062 time="2026-12-09T17:28:28Z" level=info msg="starting syft scanner for buildkit v1.13.0"
+2026-12-09T17:28:29.8118610Z #13 DONE 0.9s
+2026-12-09T17:28:29.9310203Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:28:29.9310750Z 
+2026-12-09T17:28:29.9312995Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:28:30.0479657Z #1 transferring dockerfile: 1.70kB done
+2026-12-09T17:28:30.0480906Z #1 DONE 0.0s
+2026-12-09T17:28:30.0481011Z 
+2026-12-09T17:28:30.0481242Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:28:30.2158330Z #2 DONE 0.1s
+2026-12-09T17:28:30.2158531Z 
+2026-12-09T17:28:30.2159281Z #3 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:28:30.2160208Z #3 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:28:30.2160819Z #3 CACHED
+2026-12-09T17:28:30.2160941Z 
+2026-12-09T17:28:30.2161206Z #4 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:30.2161715Z #4 DONE 0.1s
+2026-12-09T17:28:30.3213901Z 
+2026-12-09T17:28:30.3215475Z #5 [internal] load metadata for docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:28:30.3217425Z #5 DONE 0.0s
+2026-12-09T17:28:30.3217803Z 
+2026-12-09T17:28:30.3218371Z #6 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:28:30.3219060Z #6 DONE 0.1s
+2026-12-09T17:28:30.4215506Z 
+2026-12-09T17:28:30.4217162Z #7 [internal] load .dockerignore
+2026-12-09T17:28:30.4217544Z #7 transferring context: 237B done
+2026-12-09T17:28:30.4217941Z #7 DONE 0.0s
+2026-12-09T17:28:30.4218159Z 
+2026-12-09T17:28:30.4218618Z #8 [build  1/10] FROM docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:28:30.4219449Z #8 resolve docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a done
+2026-12-09T17:28:30.4220033Z #8 DONE 0.0s
+2026-12-09T17:28:30.4220168Z 
+2026-12-09T17:28:30.4220657Z #9 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:28:30.4221311Z #9 resolve gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 done
+2026-12-09T17:28:30.4221701Z #9 CACHED
+2026-12-09T17:28:30.4221766Z 
+2026-12-09T17:28:30.4221827Z #10 [internal] load build context
+2026-12-09T17:28:30.4221984Z #10 transferring context: 2.55MB 0.1s done
+2026-12-09T17:28:30.5284766Z #10 DONE 0.1s
+2026-12-09T17:28:30.5284987Z 
+2026-12-09T17:28:30.5285080Z #11 [build  2/10] WORKDIR /src
+2026-12-09T17:28:30.5285295Z #11 CACHED
+2026-12-09T17:28:30.5285397Z 
+2026-12-09T17:28:30.5285537Z #12 [build  3/10] COPY go.mod go.sum ./
+2026-12-09T17:28:30.5285763Z #12 CACHED
+2026-12-09T17:28:30.5285854Z 
+2026-12-09T17:28:30.5286420Z #13 [build  4/10] RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi;     go mod download && go mod verify
+2026-12-09T17:28:30.5287043Z #13 CACHED
+2026-12-09T17:28:30.5287140Z 
+2026-12-09T17:28:30.5287250Z #14 [build  5/10] COPY apps/worker apps/worker
+2026-12-09T17:28:30.5287525Z #14 DONE 0.0s
+2026-12-09T17:28:30.5287623Z 
+2026-12-09T17:28:30.5287832Z #15 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:28:30.5288277Z #15 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.1s done
+2026-12-09T17:28:30.5288590Z #15 DONE 0.1s
+2026-12-09T17:28:30.5288686Z 
+2026-12-09T17:28:30.5288780Z #16 [build  6/10] COPY agents agents
+2026-12-09T17:28:30.5288996Z #16 DONE 0.0s
+2026-12-09T17:28:30.5289094Z 
+2026-12-09T17:28:30.5289182Z #17 [build  7/10] COPY internal internal
+2026-12-09T17:28:30.5290906Z #17 DONE 0.0s
+2026-12-09T17:28:30.5291194Z 
+2026-12-09T17:28:30.5291302Z #18 [build  8/10] COPY capabilities capabilities
+2026-12-09T17:28:30.5291540Z #18 DONE 0.0s
+2026-12-09T17:28:30.6881771Z 
+2026-12-09T17:28:30.6883678Z #19 [build  9/10] COPY database database
+2026-12-09T17:28:30.6884988Z #19 DONE 0.0s
+2026-12-09T17:28:30.6885232Z 
+2026-12-09T17:28:30.6888542Z #20 [build 10/10] RUN test -n "main-043cc8022cb3" && test -n "clean" && test -n "sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     pkg=github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo &&     ldflags="-s -w -X $pkg.ReleaseID=main-043cc8022cb3 -X $pkg.SourceRevision=043cc8022cb34252dc23a198850611770097823d -X $pkg.SourceState=clean -X $pkg.SourceContentDigest=sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     go build -ldflags "$ldflags" -o /out/worker ./apps/worker/cmd/worker &&     go build -ldflags "$ldflags" -o /out/dispatcher ./apps/worker/cmd/dispatcher
+2026-12-09T17:29:37.6885053Z #20 DONE 67.1s
+2026-12-09T17:29:37.8802200Z 
+2026-12-09T17:29:37.8802718Z #21 [stage-1 2/2] COPY --from=build /out/worker /out/dispatcher /usr/local/bin/
+2026-12-09T17:29:38.4555157Z #21 DONE 0.7s
+2026-12-09T17:29:38.6052151Z 
+2026-12-09T17:29:38.6053331Z #15 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:38.6053725Z #15 CACHED
+2026-12-09T17:29:38.6054177Z 
+2026-12-09T17:29:38.6054821Z #22 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:38.6055473Z #22 0.056 time="2026-12-09T17:29:38Z" level=info msg="starting syft scanner for buildkit v1.13.0"
+2026-12-09T17:29:39.3611533Z #22 DONE 0.8s
+2026-12-09T17:29:39.7209994Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:29:39.7210350Z 
+2026-12-09T17:29:39.7210555Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:29:39.7210887Z #1 transferring dockerfile: 1.94kB done
+2026-12-09T17:29:39.7211376Z #1 DONE 0.0s
+2026-12-09T17:29:39.7211992Z 
+2026-12-09T17:29:39.7212294Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:29:39.8324963Z #2 DONE 0.3s
+2026-12-09T17:29:40.0059767Z 
+2026-12-09T17:29:40.0060393Z #3 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:29:40.0065817Z #3 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:29:40.0066284Z #3 CACHED
+2026-12-09T17:29:40.0066386Z 
+2026-12-09T17:29:40.0066621Z #4 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:40.0066992Z #4 DONE 0.1s
+2026-12-09T17:29:40.1444305Z 
+2026-12-09T17:29:40.1448978Z #5 [internal] load metadata for docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:29:40.1449861Z #5 DONE 0.0s
+2026-12-09T17:29:40.1449978Z 
+2026-12-09T17:29:40.1451691Z #6 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:29:40.1452237Z #6 DONE 0.0s
+2026-12-09T17:29:40.1452343Z 
+2026-12-09T17:29:40.1452842Z #7 [internal] load .dockerignore
+2026-12-09T17:29:40.1454987Z #7 transferring context: 237B done
+2026-12-09T17:29:40.1455728Z #7 DONE 0.0s
+2026-12-09T17:29:40.1456238Z 
+2026-12-09T17:29:40.1456910Z #8 [build  1/11] FROM docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:29:40.1457611Z #8 resolve docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a done
+2026-12-09T17:29:40.1458144Z #8 DONE 0.0s
+2026-12-09T17:29:40.1458577Z 
+2026-12-09T17:29:40.1459424Z #9 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:29:40.1460885Z #9 resolve gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 done
+2026-12-09T17:29:40.1461669Z #9 DONE 0.0s
+2026-12-09T17:29:40.1462221Z 
+2026-12-09T17:29:40.1462428Z #10 [internal] load build context
+2026-12-09T17:29:40.1463407Z #10 transferring context: 419.11kB 0.0s done
+2026-12-09T17:29:40.1463762Z #10 DONE 0.0s
+2026-12-09T17:29:40.1464646Z 
+2026-12-09T17:29:40.1464881Z #11 [build  8/11] COPY capabilities capabilities
+2026-12-09T17:29:40.1465143Z #11 CACHED
+2026-12-09T17:29:40.1465453Z 
+2026-12-09T17:29:40.1465566Z #12 [build 10/11] COPY contracts contracts
+2026-12-09T17:29:40.1465821Z #12 CACHED
+2026-12-09T17:29:40.1465924Z 
+2026-12-09T17:29:40.1466023Z #13 [build  3/11] COPY go.mod go.sum ./
+2026-12-09T17:29:40.1466850Z #13 CACHED
+2026-12-09T17:29:40.1466952Z 
+2026-12-09T17:29:40.1467209Z #14 [build  6/11] COPY agents agents
+2026-12-09T17:29:40.1467518Z #14 CACHED
+2026-12-09T17:29:40.1467620Z 
+2026-12-09T17:29:40.1468196Z #15 [build  5/11] COPY apps/api apps/api
+2026-12-09T17:29:40.1468524Z #15 CACHED
+2026-12-09T17:29:40.1468847Z 
+2026-12-09T17:29:40.1469020Z #16 [build  2/11] WORKDIR /src
+2026-12-09T17:29:40.1469427Z #16 CACHED
+2026-12-09T17:29:40.1469672Z 
+2026-12-09T17:29:40.1470295Z #17 [build  4/11] RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi;     go mod download && go mod verify
+2026-12-09T17:29:40.1471362Z #17 CACHED
+2026-12-09T17:29:40.1471794Z 
+2026-12-09T17:29:40.1472336Z #18 [build  9/11] COPY database database
+2026-12-09T17:29:40.1473097Z #18 CACHED
+2026-12-09T17:29:40.1473705Z 
+2026-12-09T17:29:40.1475823Z #19 [build 11/11] RUN test -n "main-043cc8022cb3" && test -n "clean" && test -n "sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     pkg=github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo &&     ldflags="-s -w -X $pkg.ReleaseID=main-043cc8022cb3 -X $pkg.SourceRevision=043cc8022cb34252dc23a198850611770097823d -X $pkg.SourceState=clean -X $pkg.SourceContentDigest=sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     go build -ldflags "$ldflags" -o /out/api ./apps/api/cmd/api &&     go build -ldflags "$ldflags" -o /out/migrate ./apps/api/cmd/migrate
+2026-12-09T17:29:40.1479545Z #19 CACHED
+2026-12-09T17:29:40.1479802Z 
+2026-12-09T17:29:40.1480350Z #20 [build  7/11] COPY internal internal
+2026-12-09T17:29:40.1481990Z #20 CACHED
+2026-12-09T17:29:40.1482778Z 
+2026-12-09T17:29:40.1483017Z #21 [stage-1 2/2] COPY --from=build /out/api /out/migrate /usr/local/bin/
+2026-12-09T17:29:40.1483286Z #21 CACHED
+2026-12-09T17:29:40.1483382Z 
+2026-12-09T17:29:40.1483569Z #22 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:40.1484011Z #22 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.1s done
+2026-12-09T17:29:40.2958950Z #22 DONE 0.1s
+2026-12-09T17:29:40.2959270Z 
+2026-12-09T17:29:40.2959657Z #23 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:40.2960137Z #23 CACHED
+2026-12-09T17:29:40.3006954Z 
+2026-12-09T17:29:40.3007118Z #24 exporting to image
+2026-12-09T17:29:40.3007340Z #24 exporting layers
+2026-12-09T17:29:41.4031295Z #24 exporting layers 1.3s done
+2026-12-09T17:29:41.5589387Z #24 exporting manifest sha256:945c7b0ed9d7c9edd77395fe89d4163627ca34f68785ab35d2f5275ef2d3b167 done
+2026-12-09T17:29:41.5590028Z #24 exporting config sha256:0212a4037e574ac28da5c3c061ee9cf4c14f8bb877939eb26ab667a770f13b8d done
+2026-12-09T17:29:41.6175418Z #24 exporting attestation manifest sha256:987f1812a2ed8e68c95b502d19ab34e5cb225a36543239cd47a126b7190a7cbf
+2026-12-09T17:29:41.7819989Z #24 exporting attestation manifest sha256:987f1812a2ed8e68c95b502d19ab34e5cb225a36543239cd47a126b7190a7cbf done
+2026-12-09T17:29:41.7820785Z #24 exporting manifest list sha256:fa76bd34f06c2e2116d84921aaccf4c5c4bee2d1fe1e7b18a99ee721d2c3dbf0 done
+2026-12-09T17:29:41.7821632Z #24 pushing layers
+2026-12-09T17:29:42.0558676Z #24 pushing layers 0.4s done
+2026-12-09T17:29:42.0560080Z #24 pushing manifest for localhost:5000/rdv2/rdv2-api:main-043cc8022cb3@sha256:fa76bd34f06c2e2116d84921aaccf4c5c4bee2d1fe1e7b18a99ee721d2c3dbf0
+2026-12-09T17:29:42.1101217Z #24 pushing manifest for localhost:5000/rdv2/rdv2-api:main-043cc8022cb3@sha256:fa76bd34f06c2e2116d84921aaccf4c5c4bee2d1fe1e7b18a99ee721d2c3dbf0 0.0s done
+2026-12-09T17:29:42.1101941Z #24 DONE 1.9s
+2026-12-09T17:29:42.1102478Z 
+2026-12-09T17:29:42.1102719Z #25 resolving provenance for metadata file
+2026-12-09T17:29:42.1103529Z #25 DONE 0.0s
+2026-12-09T17:29:42.2165945Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:29:42.2166413Z 
+2026-12-09T17:29:42.2166559Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:29:42.3385518Z #1 transferring dockerfile: 2.16kB done
+2026-12-09T17:29:42.3385959Z #1 DONE 0.0s
+2026-12-09T17:29:42.3386268Z 
+2026-12-09T17:29:42.3386803Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:29:42.3387417Z #2 DONE 0.1s
+2026-12-09T17:29:42.5180273Z 
+2026-12-09T17:29:42.5183173Z #3 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:29:42.5184119Z #3 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:29:42.5184830Z #3 CACHED
+2026-12-09T17:29:42.5184931Z 
+2026-12-09T17:29:42.5185239Z #4 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:42.5185771Z #4 DONE 0.1s
+2026-12-09T17:29:42.6529701Z 
+2026-12-09T17:29:42.6530682Z #5 [internal] load metadata for docker.io/library/node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-09T17:29:42.6531805Z #5 DONE 0.0s
+2026-12-09T17:29:42.6532148Z 
+2026-12-09T17:29:42.6532706Z #6 [internal] load .dockerignore
+2026-12-09T17:29:42.6533402Z #6 transferring context: 237B done
+2026-12-09T17:29:42.6533620Z #6 DONE 0.0s
+2026-12-09T17:29:42.6533717Z 
+2026-12-09T17:29:42.6534075Z #7 [build  1/11] FROM docker.io/library/node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
+2026-12-09T17:29:42.6534963Z #7 resolve docker.io/library/node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 0.0s done
+2026-12-09T17:29:42.6535437Z #7 DONE 0.0s
+2026-12-09T17:29:42.6535541Z 
+2026-12-09T17:29:42.6535628Z #8 [internal] load build context
+2026-12-09T17:29:42.6535888Z #8 transferring context: 298.07kB 0.0s done
+2026-12-09T17:29:42.7597265Z #8 DONE 0.0s
+2026-12-09T17:29:42.7597452Z 
+2026-12-09T17:29:42.7597558Z #9 [build  2/11] WORKDIR /repo
+2026-12-09T17:29:42.7597799Z #9 CACHED
+2026-12-09T17:29:42.7598737Z 
+2026-12-09T17:29:42.7599667Z #10 [stage-1 2/6] RUN apk upgrade --no-cache &&     rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v*
+2026-12-09T17:29:42.7601522Z #10 CACHED
+2026-12-09T17:29:42.7601619Z 
+2026-12-09T17:29:42.7603993Z #11 [build  7/11] COPY tests/e2e/package.json tests/e2e/
+2026-12-09T17:29:42.7604281Z #11 CACHED
+2026-12-09T17:29:42.7604371Z 
+2026-12-09T17:29:42.7604764Z #12 [build  5/11] COPY packages/api-client/package.json packages/api-client/
+2026-12-09T17:29:42.7605077Z #12 CACHED
+2026-12-09T17:29:42.7605140Z 
+2026-12-09T17:29:42.7605687Z #13 [build  8/11] RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi;     corepack enable && corepack install &&     pnpm install --frozen-lockfile --filter "@rdv2/web..."
+2026-12-09T17:29:42.7606677Z #13 CACHED
+2026-12-09T17:29:42.7606766Z 
+2026-12-09T17:29:42.7606887Z #14 [build 11/11] RUN pnpm --filter @rdv2/web build
+2026-12-09T17:29:42.7607140Z #14 CACHED
+2026-12-09T17:29:42.7607234Z 
+2026-12-09T17:29:42.7607634Z #15 [build  6/11] COPY packages/ui/package.json packages/ui/
+2026-12-09T17:29:42.7607811Z #15 CACHED
+2026-12-09T17:29:42.7607876Z 
+2026-12-09T17:29:42.7607987Z #16 [stage-1 3/6] WORKDIR /app
+2026-12-09T17:29:42.7608151Z #16 CACHED
+2026-12-09T17:29:42.7608209Z 
+2026-12-09T17:29:42.7608295Z #17 [build  4/11] COPY apps/web/package.json apps/web/
+2026-12-09T17:29:42.7608461Z #17 CACHED
+2026-12-09T17:29:42.7608517Z 
+2026-12-09T17:29:42.7608585Z #18 [build 10/11] COPY apps/web apps/web
+2026-12-09T17:29:42.7608783Z #18 CACHED
+2026-12-09T17:29:42.7608866Z 
+2026-12-09T17:29:42.7609155Z #19 [stage-1 4/6] COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
+2026-12-09T17:29:42.7609374Z #19 CACHED
+2026-12-09T17:29:42.7609435Z 
+2026-12-09T17:29:42.7609683Z #20 [stage-1 5/6] COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+2026-12-09T17:29:42.7609925Z #20 CACHED
+2026-12-09T17:29:42.7609983Z 
+2026-12-09T17:29:42.7610152Z #21 [build  3/11] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
+2026-12-09T17:29:42.7610492Z #21 CACHED
+2026-12-09T17:29:42.7610556Z 
+2026-12-09T17:29:42.7610620Z #22 [build  9/11] COPY packages packages
+2026-12-09T17:29:42.7610766Z #22 CACHED
+2026-12-09T17:29:42.7610827Z 
+2026-12-09T17:29:42.7610968Z #23 [stage-1 6/6] COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
+2026-12-09T17:29:42.7611267Z #23 CACHED
+2026-12-09T17:29:42.7611332Z 
+2026-12-09T17:29:42.7611469Z #24 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:42.7611734Z #24 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.2s done
+2026-12-09T17:29:42.9116260Z #24 DONE 0.2s
+2026-12-09T17:29:42.9116623Z 
+2026-12-09T17:29:42.9118098Z #25 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:42.9118499Z #25 CACHED
+2026-12-09T17:29:42.9118600Z 
+2026-12-09T17:29:42.9118693Z #26 exporting to image
+2026-12-09T17:29:42.9118902Z #26 exporting layers
+2026-12-09T17:29:43.6035847Z #26 exporting layers 0.8s done
+2026-12-09T17:29:43.7582672Z #26 exporting manifest sha256:d1121b7f5a55f09cde355c13e4fedb95c4df68602bf976322b3ffaf7b3c24752 done
+2026-12-09T17:29:43.7583810Z #26 exporting config sha256:eb7d801f69caaa3b9b42246f7b10e18df33b17698586bf0b5c9a2a776d011c43 done
+2026-12-09T17:29:44.3727363Z #26 exporting attestation manifest sha256:8b1e5eaec10c45edb3fba20f80313041a948ed895ae90f582dd664b87ab2dbe1
+2026-12-09T17:29:44.5301584Z #26 exporting attestation manifest sha256:8b1e5eaec10c45edb3fba20f80313041a948ed895ae90f582dd664b87ab2dbe1 done
+2026-12-09T17:29:44.5302098Z #26 exporting manifest list sha256:5a56f08f76d555c09aa5d68dbba5ff6f9f0e4c3ae29e9fc9efe41b42ab3a7800 done
+2026-12-09T17:29:44.5302382Z #26 pushing layers
+2026-12-09T17:29:45.1971038Z #26 pushing layers 0.8s done
+2026-12-09T17:29:45.1975709Z #26 pushing manifest for localhost:5000/rdv2/rdv2-web:main-043cc8022cb3@sha256:5a56f08f76d555c09aa5d68dbba5ff6f9f0e4c3ae29e9fc9efe41b42ab3a7800
+2026-12-09T17:29:45.2317431Z #26 pushing manifest for localhost:5000/rdv2/rdv2-web:main-043cc8022cb3@sha256:5a56f08f76d555c09aa5d68dbba5ff6f9f0e4c3ae29e9fc9efe41b42ab3a7800 0.0s done
+2026-12-09T17:29:45.2318439Z #26 DONE 2.5s
+2026-12-09T17:29:45.2318957Z 
+2026-12-09T17:29:45.2319217Z #27 resolving provenance for metadata file
+2026-12-09T17:29:45.2319523Z #27 DONE 0.0s
+2026-12-09T17:29:45.4627389Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:29:45.4629821Z 
+2026-12-09T17:29:45.4629972Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:29:45.4630391Z #1 transferring dockerfile: 930B done
+2026-12-09T17:29:45.4630544Z #1 DONE 0.0s
+2026-12-09T17:29:45.4630620Z 
+2026-12-09T17:29:45.4630851Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:29:45.4631068Z #2 DONE 0.1s
+2026-12-09T17:29:45.6346532Z 
+2026-12-09T17:29:45.6347666Z #3 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:29:45.6349990Z #3 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:29:45.6351704Z #3 CACHED
+2026-12-09T17:29:45.6352178Z 
+2026-12-09T17:29:45.6352615Z #4 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:45.6353247Z #4 DONE 0.1s
+2026-12-09T17:29:45.8107643Z 
+2026-12-09T17:29:45.8112330Z #5 [internal] load metadata for docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+2026-12-09T17:29:45.8112949Z #5 DONE 0.0s
+2026-12-09T17:29:45.8113055Z 
+2026-12-09T17:29:45.8113148Z #6 [internal] load .dockerignore
+2026-12-09T17:29:45.8113382Z #6 transferring context: 237B done
+2026-12-09T17:29:45.8113596Z #6 DONE 0.0s
+2026-12-09T17:29:45.8113692Z 
+2026-12-09T17:29:45.8114033Z #7 [1/3] FROM docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+2026-12-09T17:29:45.8114764Z #7 resolve docker.io/library/nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 done
+2026-12-09T17:29:45.8115050Z #7 DONE 0.0s
+2026-12-09T17:29:45.8115111Z 
+2026-12-09T17:29:45.8115171Z #8 [internal] load build context
+2026-12-09T17:29:45.8115321Z #8 transferring context: 6.40kB 0.0s done
+2026-12-09T17:29:45.8115471Z #8 DONE 0.0s
+2026-12-09T17:29:45.8115534Z 
+2026-12-09T17:29:45.8115654Z #9 [2/3] RUN apk upgrade --no-cache && rm -f /etc/nginx/conf.d/default.conf
+2026-12-09T17:29:45.8115864Z #9 CACHED
+2026-12-09T17:29:45.8115929Z 
+2026-12-09T17:29:45.8116023Z #10 [3/3] COPY platform/entry/nginx.conf /etc/nginx/nginx.conf
+2026-12-09T17:29:45.8116205Z #10 CACHED
+2026-12-09T17:29:45.8116263Z 
+2026-12-09T17:29:45.8116396Z #11 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:45.8116653Z #11 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.1s done
+2026-12-09T17:29:45.9627816Z #11 DONE 0.1s
+2026-12-09T17:29:45.9628971Z 
+2026-12-09T17:29:45.9629440Z #12 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:45.9629970Z #12 CACHED
+2026-12-09T17:29:45.9630193Z 
+2026-12-09T17:29:45.9630406Z #13 exporting to image
+2026-12-09T17:29:45.9630731Z #13 exporting layers
+2026-12-09T17:29:46.1043130Z #13 exporting layers 0.3s done
+2026-12-09T17:29:46.2629979Z #13 exporting manifest sha256:f147bfebf0620eff4d85106026da92ba562dce479f3d6a85f80999f376c21e57 done
+2026-12-09T17:29:46.2631964Z #13 exporting config sha256:4054cf422598a7b780b80dfc83f9439380e599a6385684e1cdb2f66ce7447b39 done
+2026-12-09T17:29:46.4736231Z #13 exporting attestation manifest sha256:5ccd10468daa1d3f1c61f644f9ed5a21f64b106b5675170cb5569e82ab6ca516
+2026-12-09T17:29:46.6294566Z #13 exporting attestation manifest sha256:5ccd10468daa1d3f1c61f644f9ed5a21f64b106b5675170cb5569e82ab6ca516 done
+2026-12-09T17:29:46.6295692Z #13 exporting manifest list sha256:da1719299c496efb4c2ff4d7961cbc3cd578db0ecbd9dce724148dabd829255b done
+2026-12-09T17:29:46.6296431Z #13 pushing layers
+2026-12-09T17:29:46.8892549Z #13 pushing layers 0.4s done
+2026-12-09T17:29:46.8893367Z #13 pushing manifest for localhost:5000/rdv2/rdv2-entry:main-043cc8022cb3@sha256:da1719299c496efb4c2ff4d7961cbc3cd578db0ecbd9dce724148dabd829255b
+2026-12-09T17:29:46.9215924Z #13 pushing manifest for localhost:5000/rdv2/rdv2-entry:main-043cc8022cb3@sha256:da1719299c496efb4c2ff4d7961cbc3cd578db0ecbd9dce724148dabd829255b 0.0s done
+2026-12-09T17:29:46.9216773Z #13 DONE 1.1s
+2026-12-09T17:29:46.9217143Z 
+2026-12-09T17:29:46.9217304Z #14 resolving provenance for metadata file
+2026-12-09T17:29:46.9218351Z #14 DONE 0.0s
+2026-12-09T17:29:47.1501333Z #0 building with "builder-a63a3d23-bbdf-4164-8dbc-dcad9aa1d750" instance using docker-container driver
+2026-12-09T17:29:47.1502193Z 
+2026-12-09T17:29:47.1502691Z #1 [internal] load build definition from Dockerfile
+2026-12-09T17:29:47.1503358Z #1 transferring dockerfile: 1.70kB done
+2026-12-09T17:29:47.1504233Z #1 DONE 0.0s
+2026-12-09T17:29:47.1504666Z 
+2026-12-09T17:29:47.1505010Z #2 resolve image config for docker-image://docker.io/docker/dockerfile:1.12
+2026-12-09T17:29:47.1505480Z #2 DONE 0.1s
+2026-12-09T17:29:47.3237946Z 
+2026-12-09T17:29:47.3239025Z #3 docker-image://docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25
+2026-12-09T17:29:47.3240322Z #3 resolve docker.io/docker/dockerfile:1.12@sha256:93bfd3b68c109427185cd78b4779fc82b484b0b7618e36d0f104d4d801e66d25 done
+2026-12-09T17:29:47.3240976Z #3 CACHED
+2026-12-09T17:29:47.3241083Z 
+2026-12-09T17:29:47.3241858Z #4 resolve image config for docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:47.3242270Z #4 DONE 0.1s
+2026-12-09T17:29:47.4822809Z 
+2026-12-09T17:29:47.4825836Z #5 [internal] load metadata for docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:29:47.4826485Z #5 DONE 0.0s
+2026-12-09T17:29:47.4826679Z 
+2026-12-09T17:29:47.4827257Z #6 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:29:47.4827998Z #6 DONE 0.0s
+2026-12-09T17:29:47.4828109Z 
+2026-12-09T17:29:47.4828244Z #7 [internal] load .dockerignore
+2026-12-09T17:29:47.4828504Z #7 transferring context: 237B done
+2026-12-09T17:29:47.4830367Z #7 DONE 0.0s
+2026-12-09T17:29:47.4830529Z 
+2026-12-09T17:29:47.4830944Z #8 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+2026-12-09T17:29:47.4831962Z #8 resolve gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 done
+2026-12-09T17:29:47.4832940Z #8 DONE 0.0s
+2026-12-09T17:29:47.4833115Z 
+2026-12-09T17:29:47.4833773Z #9 [build  1/10] FROM docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+2026-12-09T17:29:47.4835961Z #9 resolve docker.io/library/golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a done
+2026-12-09T17:29:47.4837050Z #9 DONE 0.0s
+2026-12-09T17:29:47.4837240Z 
+2026-12-09T17:29:47.4837404Z #10 [internal] load build context
+2026-12-09T17:29:47.4837733Z #10 transferring context: 2.55MB 0.1s done
+2026-12-09T17:29:47.4838067Z #10 DONE 0.1s
+2026-12-09T17:29:47.4838242Z 
+2026-12-09T17:29:47.4838458Z #11 [build  8/10] COPY capabilities capabilities
+2026-12-09T17:29:47.4838785Z #11 CACHED
+2026-12-09T17:29:47.4838944Z 
+2026-12-09T17:29:47.4839608Z #12 [build  4/10] RUN --mount=type=secret,id=extra_ca,required=false     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi;     go mod download && go mod verify
+2026-12-09T17:29:47.4840335Z #12 CACHED
+2026-12-09T17:29:47.4840532Z 
+2026-12-09T17:29:47.4842232Z #13 [build 10/10] RUN test -n "main-043cc8022cb3" && test -n "clean" && test -n "sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     pkg=github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo &&     ldflags="-s -w -X $pkg.ReleaseID=main-043cc8022cb3 -X $pkg.SourceRevision=043cc8022cb34252dc23a198850611770097823d -X $pkg.SourceState=clean -X $pkg.SourceContentDigest=sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0" &&     go build -ldflags "$ldflags" -o /out/worker ./apps/worker/cmd/worker &&     go build -ldflags "$ldflags" -o /out/dispatcher ./apps/worker/cmd/dispatcher
+2026-12-09T17:29:47.4844234Z #13 CACHED
+2026-12-09T17:29:47.4844515Z 
+2026-12-09T17:29:47.4844715Z #14 [build  2/10] WORKDIR /src
+2026-12-09T17:29:47.4844986Z #14 CACHED
+2026-12-09T17:29:47.4845146Z 
+2026-12-09T17:29:47.4845311Z #15 [build  3/10] COPY go.mod go.sum ./
+2026-12-09T17:29:47.4845615Z #15 CACHED
+2026-12-09T17:29:47.4845768Z 
+2026-12-09T17:29:47.4845953Z #16 [build  5/10] COPY apps/worker apps/worker
+2026-12-09T17:29:47.4846202Z #16 CACHED
+2026-12-09T17:29:47.4846322Z 
+2026-12-09T17:29:47.4846708Z #17 [build  9/10] COPY database database
+2026-12-09T17:29:47.4846963Z #17 CACHED
+2026-12-09T17:29:47.4847082Z 
+2026-12-09T17:29:47.4847246Z #18 [build  6/10] COPY agents agents
+2026-12-09T17:29:47.4847533Z #18 CACHED
+2026-12-09T17:29:47.4847688Z 
+2026-12-09T17:29:47.4847854Z #19 [build  7/10] COPY internal internal
+2026-12-09T17:29:47.4848144Z #19 CACHED
+2026-12-09T17:29:47.4848303Z 
+2026-12-09T17:29:47.4848553Z #20 [stage-1 2/2] COPY --from=build /out/worker /out/dispatcher /usr/local/bin/
+2026-12-09T17:29:47.4848956Z #20 CACHED
+2026-12-09T17:29:47.4849091Z 
+2026-12-09T17:29:47.4849473Z #21 docker-image://docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:47.4849950Z #21 resolve docker.io/docker/buildkit-syft-scanner:stable-1 0.1s done
+2026-12-09T17:29:47.6345889Z #21 DONE 0.1s
+2026-12-09T17:29:47.6346091Z 
+2026-12-09T17:29:47.6346391Z #22 [linux/amd64] generating sbom using docker.io/docker/buildkit-syft-scanner:stable-1
+2026-12-09T17:29:47.6346810Z #22 CACHED
+2026-12-09T17:29:47.6346959Z 
+2026-12-09T17:29:47.6347052Z #23 exporting to image
+2026-12-09T17:29:47.6347277Z #23 exporting layers
+2026-12-09T17:29:49.3508965Z #23 exporting layers 1.9s done
+2026-12-09T17:29:49.5069171Z #23 exporting manifest sha256:f4e95b1d79ee9a48f32ca699e4b8edf8c919b8ae1acd51532264834907a685d7 done
+2026-12-09T17:29:49.5071128Z #23 exporting config sha256:a6282b8f589c3ba76dfffb434d91d3dec66e0b568b4bc842affd203691d1d233 done
+2026-12-09T17:29:49.6306384Z #23 exporting attestation manifest sha256:f494804b79039b64553e4d46a673b5725d1a7e152396464e4a9a788237cae74d
+2026-12-09T17:29:49.7871302Z #23 exporting attestation manifest sha256:f494804b79039b64553e4d46a673b5725d1a7e152396464e4a9a788237cae74d done
+2026-12-09T17:29:49.7871770Z #23 exporting manifest list sha256:b10454ff65a2f4c184902f1db65512fc042b7d2b06a1c85415d0b7e4dbfe1ef7 done
+2026-12-09T17:29:49.7872047Z #23 pushing layers
+2026-12-09T17:29:49.9453609Z #23 pushing layers 0.3s done
+2026-12-09T17:29:49.9455355Z #23 pushing manifest for localhost:5000/rdv2/rdv2-worker:main-043cc8022cb3@sha256:b10454ff65a2f4c184902f1db65512fc042b7d2b06a1c85415d0b7e4dbfe1ef7
+2026-12-09T17:29:49.9761624Z #23 pushing manifest for localhost:5000/rdv2/rdv2-worker:main-043cc8022cb3@sha256:b10454ff65a2f4c184902f1db65512fc042b7d2b06a1c85415d0b7e4dbfe1ef7 0.0s done
+2026-12-09T17:29:49.9769190Z #23 DONE 2.5s
+2026-12-09T17:29:49.9769699Z 
+2026-12-09T17:29:49.9769969Z #24 resolving provenance for metadata file
+2026-12-09T17:29:49.9770570Z #24 DONE 0.0s
+2026-12-09T17:29:51.4699924Z localhost:5000/rdv2/rdv2-api@sha256:fa76bd34f06c2e2116d84921aaccf4c5c4bee2d1fe1e7b18a99ee721d2c3dbf0
+2026-12-09T17:29:54.2172849Z --- scan of rdv2-api@sha256:fa76bd34f06c2e2116d84921aaccf4c5c4bee2d1fe1e7b18a99ee721d2c3dbf0 (policy: block fixable Critical/High or known-exploited) ---
+2026-12-09T17:29:58.7903660Z localhost:5000/rdv2/rdv2-web@sha256:5a56f08f76d555c09aa5d68dbba5ff6f9f0e4c3ae29e9fc9efe41b42ab3a7800
+2026-12-09T17:30:03.8491142Z --- scan of rdv2-web@sha256:5a56f08f76d555c09aa5d68dbba5ff6f9f0e4c3ae29e9fc9efe41b42ab3a7800 (policy: block fixable Critical/High or known-exploited) ---
+2026-12-09T17:30:03.9162098Z residual High       CVE-2026-38754         apk busybox 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9162810Z residual High       CVE-2026-38754         apk busybox-binsh 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9163567Z residual High       CVE-2026-38754         apk ssl_client 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9164135Z residual High       CVE-2026-38755         apk busybox 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9164780Z residual High       CVE-2026-38755         apk busybox-binsh 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9165405Z residual High       CVE-2026-38755         apk ssl_client 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9165926Z residual High       CVE-2026-38753         apk busybox 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9166486Z residual High       CVE-2026-38753         apk busybox-binsh 1.38.0-r9 fix= []
+2026-12-09T17:30:03.9167039Z residual High       CVE-2026-38753         apk ssl_client 1.38.0-r9 fix= []
+2026-12-09T17:30:05.7445001Z localhost:5000/rdv2/rdv2-entry@sha256:da1719299c496efb4c2ff4d7961cbc3cd578db0ecbd9dce724148dabd829255b
+2026-12-09T17:30:09.2210465Z --- scan of rdv2-entry@sha256:da1719299c496efb4c2ff4d7961cbc3cd578db0ecbd9dce724148dabd829255b (policy: block fixable Critical/High or known-exploited) ---
+2026-12-09T17:30:09.2885744Z residual Medium     CVE-2025-60876         apk busybox 1.37.0-r32 fix= []
+2026-12-09T17:30:09.2886295Z residual Medium     CVE-2025-60876         apk busybox-binsh 1.37.0-r32 fix= []
+2026-12-09T17:30:09.2895002Z residual Medium     CVE-2025-60876         apk ssl_client 1.37.0-r32 fix= []
+2026-12-09T17:30:10.8607326Z localhost:5000/rdv2/rdv2-worker@sha256:b10454ff65a2f4c184902f1db65512fc042b7d2b06a1c85415d0b7e4dbfe1ef7
+2026-12-09T17:30:13.0919097Z --- scan of rdv2-worker@sha256:b10454ff65a2f4c184902f1db65512fc042b7d2b06a1c85415d0b7e4dbfe1ef7 (policy: block fixable Critical/High or known-exploited) ---
+2026-12-09T17:30:13.2674940Z valid: /home/runner/work/_temp/rehearsal/rehearsal.yaml
+2026-12-09T17:30:13.3377861Z publication-ready: /home/runner/work/_temp/rehearsal/rehearsal.yaml
+2026-12-09T17:30:13.3408403Z rehearsal of 043cc8022cb34252dc23a198850611770097823d passed; descriptor /home/runner/work/_temp/rehearsal/rehearsal.yaml
+2026-12-09T17:30:13.3414902Z # REHEARSAL ONLY, NOT A CANDIDATE: source 043cc8022cb34252dc23a198850611770097823d (detached),
+2026-12-09T17:30:13.3415638Z # pushed to the throwaway registry localhost:5000/rdv2 by ops/gcp/rehearse-candidate.sh.
+2026-12-09T17:30:13.3419363Z schemaVersion: rdv2.release/v1alpha1
+2026-12-09T17:30:13.3422032Z status: candidate
+2026-12-09T17:30:13.3422268Z releaseId: main-043cc8022cb3
+2026-12-09T17:30:13.3423204Z source:
+2026-12-09T17:30:13.3423438Z   repositoryKey: github:1485075807
+2026-12-09T17:30:13.3423690Z   ref: refs/heads/main
+2026-12-09T17:30:13.3423951Z   revision: 043cc8022cb34252dc23a198850611770097823d
+2026-12-09T17:30:13.3424236Z   state: clean
+2026-12-09T17:30:13.3425298Z   contentDigest: sha256:c91c304eebb221ca7569f9af179cd803c6262f247e86b1fcb90a4020db7a1bd0
+2026-12-09T17:30:13.3425714Z build:
+2026-12-09T17:30:13.3425954Z   workflow: .github/workflows/publish-candidate.yml
+2026-12-09T17:30:13.3426349Z   run: https://github.com/rehearsal/rdv2-lab/actions/runs/0/attempts/1
+2026-12-09T17:30:13.3426687Z   publishedAt: "2026-12-09T17:30:13Z"
+2026-12-09T17:30:13.3426912Z scanner:
+2026-12-09T17:30:13.3427120Z   tool: github.com/anchore/grype@v0.122.1
+2026-12-09T17:30:13.3427488Z   databaseSchema: v6.1.10
+2026-12-09T17:30:13.3427720Z   databaseBuilt: "2026-12-09T06:24:53Z"
+2026-12-09T17:30:13.3428056Z   policy: block-fixable-critical-high-or-known-exploited
+2026-12-09T17:30:13.3428351Z components:
+2026-12-09T17:30:13.3428530Z   - name: api
+2026-12-09T17:30:13.3428756Z     implementation: implemented
+2026-12-09T17:30:13.3429027Z     image: localhost:5000/rdv2/rdv2-api
+2026-12-09T17:30:13.3429467Z     digest: sha256:fa76bd34f06c2e2116d84921aaccf4c5c4bee2d1fe1e7b18a99ee721d2c3dbf0
+2026-12-09T17:30:13.3429863Z     platform: linux/amd64
+2026-12-09T17:30:13.3430115Z     command: ["/usr/local/bin/api"]
+2026-12-09T17:30:13.3430553Z     provenance: sha256:987f1812a2ed8e68c95b502d19ab34e5cb225a36543239cd47a126b7190a7cbf
+2026-12-09T17:30:13.3431395Z     scan: {critical: 0, high: 0, medium: 0, low: 0, negligible: 0, unknown: 0, blocking: 0, report: "sha256:df5a058ca204ce3c9581096570bed90e86e00c8393bf0bf6b4bf1a47514a72d1"}
+2026-12-09T17:30:13.3431989Z   - name: web
+2026-12-09T17:30:13.3432213Z     implementation: implemented
+2026-12-09T17:30:13.3432486Z     image: localhost:5000/rdv2/rdv2-web
+2026-12-09T17:30:13.3432940Z     digest: sha256:5a56f08f76d555c09aa5d68dbba5ff6f9f0e4c3ae29e9fc9efe41b42ab3a7800
+2026-12-09T17:30:13.3433345Z     platform: linux/amd64
+2026-12-09T17:30:13.3433688Z     command: ["docker-entrypoint.sh","node","apps/web/server.js"]
+2026-12-09T17:30:13.3434224Z     provenance: sha256:8b1e5eaec10c45edb3fba20f80313041a948ed895ae90f582dd664b87ab2dbe1
+2026-12-09T17:30:13.3435277Z     scan: {critical: 0, high: 9, medium: 0, low: 0, negligible: 0, unknown: 0, blocking: 0, report: "sha256:293eaaf451d44f5215bfa9908ee542a172b07928dab9bc199e080da48a0e5567"}
+2026-12-09T17:30:13.3436601Z   - name: entry
+2026-12-09T17:30:13.3436787Z     implementation: implemented
+2026-12-09T17:30:13.3436967Z     image: localhost:5000/rdv2/rdv2-entry
+2026-12-09T17:30:13.3437248Z     digest: sha256:da1719299c496efb4c2ff4d7961cbc3cd578db0ecbd9dce724148dabd829255b
+2026-12-09T17:30:13.3437498Z     platform: linux/amd64
+2026-12-09T17:30:13.3437713Z     command: ["/docker-entrypoint.sh","nginx","-g","daemon off;"]
+2026-12-09T17:30:13.3438193Z     provenance: sha256:5ccd10468daa1d3f1c61f644f9ed5a21f64b106b5675170cb5569e82ab6ca516
+2026-12-09T17:30:13.3438966Z     scan: {critical: 0, high: 0, medium: 3, low: 0, negligible: 0, unknown: 0, blocking: 0, report: "sha256:fc993acaec29f808711e7bf21fccdfe110c3482e87c2479914f56e7b177f67e0"}
+2026-12-09T17:30:13.3439534Z   - name: worker
+2026-12-09T17:30:13.3439782Z     implementation: implemented
+2026-12-09T17:30:13.3440027Z     image: localhost:5000/rdv2/rdv2-worker
+2026-12-09T17:30:13.3440303Z     digest: sha256:b10454ff65a2f4c184902f1db65512fc042b7d2b06a1c85415d0b7e4dbfe1ef7
+2026-12-09T17:30:13.3440554Z     platform: linux/amd64
+2026-12-09T17:30:13.3440720Z     command: ["/usr/local/bin/worker"]
+2026-12-09T17:30:13.3440992Z     provenance: sha256:f494804b79039b64553e4d46a673b5725d1a7e152396464e4a9a788237cae74d
+2026-12-09T17:30:13.3441508Z     scan: {critical: 0, high: 0, medium: 0, low: 0, negligible: 0, unknown: 0, blocking: 0, report: "sha256:b097e11ba1952a01713fb8bf11e74542409728770a82a91c34529db12766fff5"}
+2026-12-09T17:30:13.3441873Z   - name: dispatcher
+2026-12-09T17:30:13.3442032Z     implementation: implemented
+2026-12-09T17:30:13.3442223Z     image: localhost:5000/rdv2/rdv2-worker
+2026-12-09T17:30:13.3442686Z     digest: sha256:b10454ff65a2f4c184902f1db65512fc042b7d2b06a1c85415d0b7e4dbfe1ef7
+2026-12-09T17:30:13.3443080Z     platform: linux/amd64
+2026-12-09T17:30:13.3443345Z     command: ["/usr/local/bin/dispatcher"]
+2026-12-09T17:30:13.3443783Z     provenance: sha256:f494804b79039b64553e4d46a673b5725d1a7e152396464e4a9a788237cae74d
+2026-12-09T17:30:13.3444885Z     scan: {critical: 0, high: 0, medium: 0, low: 0, negligible: 0, unknown: 0, blocking: 0, report: "sha256:b097e11ba1952a01713fb8bf11e74542409728770a82a91c34529db12766fff5"}
+2026-12-09T17:30:13.3445437Z migration:
+2026-12-09T17:30:13.3445646Z   image: localhost:5000/rdv2/rdv2-api
+2026-12-09T17:30:13.3446060Z   digest: sha256:fa76bd34f06c2e2116d84921aaccf4c5c4bee2d1fe1e7b18a99ee721d2c3dbf0
+2026-12-09T17:30:13.3446457Z   command: ["/usr/local/bin/migrate"]
+2026-12-09T17:30:13.3446685Z versions:
+2026-12-09T17:30:13.3446875Z   contract: "0.4.0"
+2026-12-09T17:30:13.3447070Z   schema: "8"
+2026-12-09T17:30:13.3447295Z   workflow: FollowupWorkflow@1
+2026-12-09T17:30:13.3447557Z   agent: followup-assistant@1
+2026-12-09T17:30:13.3447780Z promotion:
+2026-12-09T17:30:13.3448146Z   path: [main-revision, immutable-candidate, ephemeral-staging, main-production]
+2026-12-09T17:30:13.3448644Z   evidence: artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/
+2026-12-09T17:30:13.3520509Z ##[group]Run d="$(awk '/- name: web/{f=1} f && /digest:/{print $2; exit}' "$RUNNER_TEMP/rehearsal/rehearsal.yaml")"
+2026-12-09T17:30:13.3520959Z [36;1md="$(awk '/- name: web/{f=1} f && /digest:/{print $2; exit}' "$RUNNER_TEMP/rehearsal/rehearsal.yaml")"[0m
+2026-12-09T17:30:13.3521294Z [36;1mdocker run -d --name web -p 127.0.0.1:3000:3000 "localhost:5000/rdv2/rdv2-web@$d"[0m
+2026-12-09T17:30:13.3521718Z [36;1mfor i in $(seq 1 30); do code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/ || true)"; [ "$code" = 200 ] && break; sleep 1; done[0m
+2026-12-09T17:30:13.3522037Z [36;1mdocker logs web[0m
+2026-12-09T17:30:13.3522202Z [36;1mecho "GET / -> $code"; test "$code" = 200[0m
+2026-12-09T17:30:13.4050009Z shell: /usr/bin/bash -e {0}
+2026-12-09T17:30:13.4050195Z env:
+2026-12-09T17:30:13.4050322Z   GOTOOLCHAIN: local
+2026-12-09T17:30:13.4050459Z ##[endgroup]
+2026-12-09T17:30:13.4484865Z f1c9a7123461a932b766cb25aad8f6fdb4e841dc494ab96fc7c32a3cd5e3c737
+2026-12-09T17:30:14.7390144Z ▲ Next.js 16.5.0
+2026-12-09T17:30:14.7390503Z - Local:         http://localhost:3000
+2026-12-09T17:30:14.7390797Z - Network:       http://0.0.0.0:3000
+2026-12-09T17:30:14.7391058Z ✓ Ready in 0ms
+2026-12-09T17:30:14.7391294Z ✓ Running next.config took 1.3ms
+2026-12-09T17:30:14.7408951Z GET / -> 200
+2026-12-09T17:30:14.7436621Z ##[group]Run d="$(awk '/- name: entry/{f=1} f && /digest:/{print $2; exit}' "$RUNNER_TEMP/rehearsal/rehearsal.yaml")"
+2026-12-09T17:30:14.7437057Z [36;1md="$(awk '/- name: entry/{f=1} f && /digest:/{print $2; exit}' "$RUNNER_TEMP/rehearsal/rehearsal.yaml")"[0m
+2026-12-09T17:30:14.7437341Z [36;1mt="$RUNNER_TEMP/entry-tls"; mkdir -p "$t"[0m
+2026-12-09T17:30:14.7437651Z [36;1mopenssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj /CN=localhost \[0m
+2026-12-09T17:30:14.7438057Z [36;1m  -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -keyout "$t/entry-key.pem" -out "$t/entry.pem" 2>/dev/null[0m
+2026-12-09T17:30:14.7438383Z [36;1mchmod 0644 "$t/entry-key.pem" "$t/entry.pem"[0m
+2026-12-09T17:30:14.7438661Z [36;1mdocker run -d --name entry -p 127.0.0.1:8443:8443 --read-only --tmpfs /tmp --cap-drop ALL \[0m
+2026-12-09T17:30:14.7439044Z [36;1m  -v "$t/entry.pem:/etc/nginx/tls/entry.pem:ro" -v "$t/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro" \[0m
+2026-12-09T17:30:14.7439321Z [36;1m  "localhost:5000/rdv2/rdv2-entry@$d"[0m
+2026-12-09T17:30:14.7439635Z [36;1mfor i in $(seq 1 30); do docker exec entry wget -q -O /dev/null http://127.0.0.1:8081/entry-health && break; sleep 1; done[0m
+2026-12-09T17:30:14.7440004Z [36;1mecho "health: $(docker exec entry wget -q -O - http://127.0.0.1:8081/entry-health)"[0m
+2026-12-09T17:30:14.7440252Z [36;1mdocker exec entry nginx -v[0m
+2026-12-09T17:30:14.7440427Z [36;1mdocker exec entry ps -o user,pid,args[0m
+2026-12-09T17:30:14.7440655Z [36;1muid="$(docker exec entry stat -c %u /proc/1)"; echo "pid 1 uid=$uid"[0m
+2026-12-09T17:30:14.7440995Z [36;1mcode="$(curl -sS --cacert "$t/entry.pem" -o /dev/null -w '%{http_code}' https://localhost:8443/version || true)"[0m
+2026-12-09T17:30:14.7441277Z [36;1mdocker logs entry[0m
+2026-12-09T17:30:14.7441541Z [36;1mecho "GET https://localhost:8443/version -> $code (no upstream runs here, so 502 is the expected answer)"[0m
+2026-12-09T17:30:14.7441830Z [36;1mtest "$uid" = 101 && test "$code" = 502[0m
+2026-12-09T17:30:14.7477010Z shell: /usr/bin/bash -e {0}
+2026-12-09T17:30:14.7477159Z env:
+2026-12-09T17:30:14.7477278Z   GOTOOLCHAIN: local
+2026-12-09T17:30:14.7477412Z ##[endgroup]
+2026-12-09T17:30:14.8057488Z e46061ea3384109d6c322f8d6bcca732abbd6ae564fa4dc6abafb6ba691fc8ef
+2026-12-09T17:30:15.0285293Z health: ok
+2026-12-09T17:30:15.0652318Z nginx version: nginx/1.30.8
+2026-12-09T17:30:15.1072147Z USER     PID   COMMAND
+2026-12-09T17:30:15.1072611Z nginx        1 nginx: master process nginx -g daemon off;
+2026-12-09T17:30:15.1074092Z nginx       20 nginx: worker process
+2026-12-09T17:30:15.1074644Z nginx       39 ps -o user,pid,args
+2026-12-09T17:30:15.1503794Z pid 1 uid=101
+2026-12-09T17:30:17.1748316Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+2026-12-09T17:30:17.1752466Z 2026/12/09 17:30:15 [error] 20#20: recv() failed (111: Connection refused) while resolving, resolver: 127.0.0.11:53
+2026-12-09T17:30:17.1753293Z 2026/12/09 17:30:17 [error] 20#20: *3 api could not be resolved (110: Operation timed out), client: 172.17.0.1, server: localhost, request: "GET /version HTTP/2.0", host: "localhost:8443"
+2026-12-09T17:30:17.1753991Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+2026-12-09T17:30:17.1754650Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+2026-12-09T17:30:17.1755209Z 10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf is not a file or does not exist
+2026-12-09T17:30:17.1755746Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+2026-12-09T17:30:17.1756547Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+2026-12-09T17:30:17.1757038Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+2026-12-09T17:30:17.1757481Z /docker-entrypoint.sh: Configuration complete; ready for start up
+2026-12-09T17:30:17.1758308Z {"time":"2026-12-09T17:30:17+00:00","method":"GET","path":"/version","status":502,"upstream":"","request_time":2.002,"traceparent_present":""}
+2026-12-09T17:30:17.1765540Z GET https://localhost:8443/version -> 502 (no upstream runs here, so 502 is the expected answer)

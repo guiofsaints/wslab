@@ -8,8 +8,8 @@ Data: 2026-12-09 (horários em Brasília, UTC-3). Prompt: RDV2-WS-P07 rev 1.0. A
 
 O que falta, em três grupos:
 
-1. **Varredura e proveniência do candidato (A25).** As quatro imagens estão no registry com SBOM e proveniência anexadas, mas o publicador não faz varredura de vulnerabilidades nas imagens, e o descritor não registra os digests da proveniência, a plataforma, os entrypoints, o resultado da varredura e a hora da publicação. O `publication-ready` também não exige esses campos. Isso entra em um PR do P07, e o candidato seguinte da `main` sai completo.
-2. **Definições de ambiente da aplicação na nuvem (A17 e a parte de nuvem de A14, A16, A20 e A22).** Os registros de ambiente e as entradas do render ainda trazem origem local, digests de fixture e valores `pending`. O render real usa os digests do candidato completo do grupo 1, então esse bloco vem depois dele. Não foi adiado para o P08: continua sendo P07.
+1. **Varredura e proveniência do candidato (A25).** Implementado e ensaiado no PR do A25 (branch `feat/rdv2-ws-p07-candidate-scan-provenance`). O publicador agora varre as quatro imagens publicadas com o Grype `v0.122.1`, bloqueia achados Critical ou High que já têm correção e qualquer achado com exploração conhecida, confere plataforma, comando, atestação e arquivos de cada imagem, e grava tudo no descritor, que o `publication-ready` passou a exigir. Os ensaios num registry local acharam 44 achados bloqueantes na imagem web e o Nginx 1.30.6 na entry; corrigi as duas imagens e o ensaio final passou sem nenhum achado bloqueante (seção 8). O gate fecha com o primeiro candidato publicado depois que você integrar esse PR.
+2. **Definições de ambiente da aplicação na nuvem (A17 e a parte de nuvem de A14, A16, A20 e A22).** Os registros de ambiente e as entradas do render ainda trazem origem local, digests de fixture e valores `pending`. O render real usa os digests do candidato que sair depois do grupo 1, então esse bloco vem depois dele. Não foi adiado para o P08: continua sendo P07.
 3. **Modelo live (parte do A27).** O modelo está proposto a partir da tabela pública de preços, sem chamada à API. Nenhuma inferência paga foi feita.
 
 Nenhuma aplicação foi implantada, nenhuma tag `v0.1.0` foi criada, nada foi promovido e nada foi destruído.
@@ -24,7 +24,7 @@ Nenhuma aplicação foi implantada, nenhuma tag `v0.1.0` foi criada, nada foi pr
 | Head do PR (com evidências) | o head da branch `feat/rdv2-ws-p07-candidate-scan-provenance` (este relatório faz parte dela) |
 | Pull request | [PR #15](https://github.com/guiofsaints/rdv2-lab/pull/15), integrado na `main` às 12:46 com a sua aprovação |
 | `main` | `5caf451` (fast-forward de `77a9683` com a sua aprovação, 12:46) |
-| Check completo hospedado | [run 48337412121](https://github.com/guiofsaints/rdv2-lab/actions/runs/48337412121) em `5caf451` antes da integração e o job `check` do [publish-candidate 48340472439](https://github.com/guiofsaints/rdv2-lab/actions/runs/48340472439) na própria `main`, ambos verdes |
+| Check completo hospedado | [run 48337412121](https://github.com/guiofsaints/rdv2-lab/actions/runs/48337412121) em `5caf451` antes da integração e o job `check` do [publish-candidate 48340472439](https://github.com/guiofsaints/rdv2-lab/actions/runs/48340472439) na própria `main`, ambos verdes; no PR do A25, a [run 48360735945](https://github.com/guiofsaints/rdv2-lab/actions/runs/48360735945) em `043cc80` (`make check` completo e ensaio do candidato), verde |
 | Projeto GCP | `tmp-site`, número `791811745515`, operador `super@platform.rocks` |
 | Região e zona | `southamerica-east1`, `southamerica-east1-a` |
 | Cluster | `rdv2-study`, GKE Standard zonal `1.36.4-gke.2377003`, um nó fixo `e2-standard-8` privado |
@@ -96,13 +96,13 @@ Depois da troca do NAT e das regras novas na borda, nenhuma troca de código fal
 | P07-A22 | implementado | Rollout, worker, KEDA e lock de migração testados offline; falta o perfil de nuvem do A17 |
 | P07-A23 | verificado | Promoção trancada pela janela de bloqueio da `main`; a publicação falha fechado |
 | P07-A24 | verificado | Check completo e convenções verdes na `main` `5caf451`, fonte do candidato |
-| P07-A25 | implementado | Quatro imagens por digest, conferidas no registry, com SBOM e proveniência; faltam a varredura das imagens e a proveniência no descritor |
+| P07-A25 | implementado | Varredura das imagens e fatos publicados no descritor, exigidos pelo `publication-ready`, ensaiados sem achado bloqueante em `043cc80`; fecha com o candidato publicado depois da integração do PR do A25 |
 | P07-A26 | verificado | `PUBLICATION_READY=1` passa no descritor da `main`; tags imutáveis e retenção conferidas; resultado do dry-run pendente, exclusão desligada |
 | P07-A27 | implementado | Inventário, custo, pré-requisitos de backup e vaga de restauração; modelo live só proposto |
 | P07-A28 | verificado | Plano de destruição de 73 recursos passa a política; nada destruído |
 | P07-A29 | implementado | Manifesto de checks, revisão, documentos e este relatório; fecha junto com os gates acima |
 
-O manifesto `ops/evidence/p07/manifest.txt` lista os 47 checks exigidos (C46 e C47 entraram depois do candidato, para a varredura e a proveniência no descritor) e o arquivo `checks.tsv` registra cada um. O comando `go run ./ops/rdv2infra evidence -lock infra/gcp/study/target.lock.json` dá o veredito: hoje `PARTIAL`, com 42 checks aprovados e 5 bloqueados (C21, C24, C30, C46 e C47).
+O manifesto `ops/evidence/p07/manifest.txt` lista os 47 checks exigidos (C46 e C47 entraram depois do candidato, para a varredura e a proveniência no descritor) e o arquivo `checks.tsv` registra cada um. O comando `go run ./ops/rdv2infra evidence -lock infra/gcp/study/target.lock.json` dá o veredito: hoje `PARTIAL`, com 43 checks aprovados e 4 bloqueados (C21, C24, C30 e C46).
 
 ## 6. Revisão independente e correções
 
@@ -153,6 +153,21 @@ Digests: api `sha256:c032ec67…`, web `sha256:3bf272d3…`, entry `sha256:8d9c3
 
 O que esse candidato ainda não mostra: varredura de vulnerabilidades das imagens (o `govulncheck` cobre só as dependências Go do código) e os campos de proveniência, plataforma, entrypoints, varredura e hora de publicação no descritor. O resultado do dry-run de limpeza também não aparece, porque o Artifact Registry só o grava nos logs de auditoria de acesso a dados, que estão desligados no `tmp-site`. A exclusão continua desligada, como o prompt pede nesse caso.
 
+### Varredura das imagens e fatos no descritor (A25, PR do A25)
+
+O que mudou no publicador: depois do push, cada imagem é baixada do registry pelo digest do índice e varrida com o Grype `v0.122.1`, compilado a partir do módulo Go conferido no checksum database (o Trivy ficou de fora porque teve releases comprometidas em março de 2026). A regra `block-fixable-critical-high-or-known-exploited` bloqueia a publicação quando um achado Critical ou High tem versão corrigida, ou quando o achado está no catálogo de exploração conhecida da CISA; os demais ficam listados como residuais. O descritor passou a registrar o workflow, a URL da run, a hora da publicação, o scanner e a idade do banco, e para cada componente a plataforma, o comando, o digest da atestação e as contagens da varredura, além da migração no digest da api. O `publication-ready` recusa um descritor sem esses campos (25 testes negativos), e o primeiro candidato, `main-5caf451449a4`, continua válido como registro, mas não passa nessa regra nova.
+
+Como o publicador só roda num push na `main`, criei um ensaio (`ops/gcp/rehearse-candidate.sh`) que faz a mesma coisa contra um registry descartável no próprio runner:
+
+| Ensaio | Código | Resultado |
+| --- | --- | --- |
+| 1 | `29c74f0` | Web bloqueada: 44 achados com correção (o `tar` do npm que vem na imagem do Node, `busybox`, OpenSSL e `zlib` do Alpine) |
+| 2 | `4ffd516` | Web passa; entry bloqueada pelo Nginx 1.30.6 (cinco Critical e um High corrigidos na 1.30.7, que a imagem unprivileged não publicou) |
+| 3 | `836ca9d` | As quatro imagens passam; a web responde 200 e a entry sobe como uid 101, raiz só leitura, sem capabilities, com TLS verificado |
+| 4 | `043cc80` | Igual ao 3, no código final do PR; `make check` completo verde no mesmo código |
+
+As correções: a web foi para `node:24.23.0-alpine3.25`, sem npm, corepack e yarn na imagem final, e roda `apk upgrade`; a entry foi para a imagem oficial `nginx:1.30.8-alpine3.24`, roda `apk upgrade`, perdeu o site padrão e continua como uid 101, com o mesmo entrypoint e comando. Residuais sem correção publicada: 9 High do `busybox` 1.38.0 na web e 3 Medium do `busybox` 1.37.0 na entry.
+
 ## 9. Riscos residuais
 
 - **Senha compartilhada com acesso de operador (decisão sua, A1).** Quem tem a senha da conta `demo` controla o cluster do estudo, inclusive a cópia da senha do admin master que está no cluster. Para reverter: trocar a senha, encerrar as sessões e rodar a rotação descrita no ADR.
@@ -162,11 +177,13 @@ O que esse candidato ainda não mostra: varredura de vulnerabilidades das imagen
 - **Rotas e namespaces.** Qualquer namespace com o rótulo de borda pode anexar uma rota a um host da zona. O reconciliador de ambientes do P08 precisa ser o dono desse rótulo. Os namespaces `external-secrets`, `keda` e `rdv2-edge` não têm NetworkPolicy própria.
 - **Limpeza do registry em dry-run.** Fica assim até o resultado do dry-run mostrar que nenhum filho de um índice mantido seria apagado. Esse resultado só aparece se os logs de auditoria de acesso a dados do Artifact Registry forem ligados, o que muda a configuração do projeto e precisa do seu OK.
 - **Restauração remota e rotação de segredos não exercitadas.** São do P08.
+- **Achados residuais sem correção nas imagens.** 9 High do `busybox` 1.38.0 na web e 3 Medium do `busybox` 1.37.0 na entry não têm versão corrigida publicada. Ficam listados no log de cada publicação e são revistos antes de qualquer promoção (P08). Uma varredura vale para o banco do dia; um achado novo numa imagem já publicada só aparece numa varredura posterior.
+- **Proveniência sem assinatura.** A proveniência é a do BuildKit, guardada ao lado da imagem e ligada à run, mas não assinada. As atestações do GitHub em repositório privado exigem o GitHub Enterprise Cloud.
 - **Nó único.** Um upgrade ou falha do nó derruba tudo por alguns minutos. É o envelope aprovado.
 
 ## 10. Próximos passos
 
-1. Eu preparo um PR do P07 com a varredura das imagens no publicador e o descritor com proveniência, plataforma, entrypoints e resultado da varredura, exigidos pelo `publication-ready` (A25). Você aprova a integração em um cartão, e o candidato seguinte da `main` sai completo.
+1. O PR do A25 está pronto (seção 8). Você aprova a integração em um cartão; o push na `main` publica o candidato seguinte já com a varredura e os fatos no descritor, e eu confiro e registro esse candidato.
 2. Eu escrevo os registros de ambiente de nuvem com os digests desse candidato, estendo o render, faço o dry-run no API server e exercito o ciclo de vida com uma sonda que não é a aplicação (A14, A16, A17, A20, A22), em outro PR do P07, também integrado com o seu OK.
 3. Confirmo o modelo live contra a API, sem inferência paga (A27).
 4. Com os 29 gates passando, o P07 vira `verified` e o P08 pode começar.
@@ -196,7 +213,7 @@ No GitHub:
 
 No ambiente de trabalho na nuvem, que é descartável:
 
-- O worktree `/tmp/p07-check`, os rascunhos em `/tmp` (fontes baixadas para conferência e scripts de edição), o contêiner parado `kc-test` e os links `/c` e `/mnt/c`.
+- O worktree `/tmp/p07-check`, o registry local `p07reg`, o builder `p07test`, a imagem de teste `p07-entry-test`, os rascunhos em `/tmp` (fontes baixadas para conferência e scripts de edição), o contêiner parado `kc-test` e os links `/c` e `/mnt/c`.
 
 Vou perguntar uma única vez, no fechamento do P07, o que pode ser removido.
 
@@ -216,6 +233,7 @@ A limpeza final do estudo (`destroy-study`) não foi executada e não faz parte 
 - Check hospedado: `artifacts/evidence/v0.1.0/RDV2-WS-P07/hosted-check/`.
 - Integração na `main`: `artifacts/evidence/v0.1.0/RDV2-WS-P07/integration/integration.txt`.
 - Candidato, logs do publish-candidate e check-release: `artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/`.
+- Varredura e ensaios do candidato (A25): `artifacts/evidence/v0.1.0/RDV2-WS-P07/candidate-scan/`.
 - Gates: `docs/delivery/acceptance.md`. Procedimento do operador: `docs/operations/runbooks.md`, seção 9. Decisões: ADR-0015.
 
 ## 14. Como demonstrar

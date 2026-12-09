@@ -1,15 +1,15 @@
 check	scope	status	artifact	note
 P07-C01	github	pass	preflight/SUMMARY.md	repository 1485075807 private, main 77a9683, checks green
 P07-C02	cloud	pass	preflight/SUMMARY.md	project tmp-site / 791811745515, account, billing, quotas; before-inventory in the apply record
-P07-C03	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestGuardRefusesEveryMismatch
+P07-C03	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestGuardRefusesEveryMismatch
 P07-C04	record	pass	preflight/decision-record.md	ADR-0015 with amendments A1 and A2; owner decisions
 P07-C05	record	pass	preflight/cost-estimate.md	dated estimate, no cap supplied
 P07-C06	cloud	pass	cloud/review-fixes/review-fixes.txt	bootstrap --check rc=0
 P07-C07	cloud	pass	cloud/final-state/final-state.txt	one e2-standard-8 node, private, fixed pool, zone
 P07-C08	cloud	pass	cloud/review-fixes/review-fixes.txt	second plan without changes after the last apply
-P07-C09	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestCheckPlan
+P07-C09	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckPlan
 P07-C10	cloud	pass	cloud/final-state/final-state.txt	provider rdv2-lab with the locked condition
-P07-C11	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestCheckPlan federation cases, TestPublishWorkflowMatchesFederation
+P07-C11	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckPlan federation cases, TestPublishWorkflowMatchesFederation
 P07-C12	github	pass	integration/integration.txt	publish job 148439395953 of run 48340472439 on main exchanged the GitHub token through the federation (no key)
 P07-C13	cloud	pass	cloud/final-state/final-state.txt	service accounts, grants and keys read back
 P07-C14	cloud	pass	cloud/SUMMARY.md	probe A synced, probe B denied by IAM
@@ -23,16 +23,16 @@ P07-C21	offline	blocked		the cloud environment records and render inputs are not
 P07-C22	cloud	pass	cloud/review-fixes/review-fixes.txt	network policy probes on the live cluster
 P07-C23	cloud	pass	cloud/final-state/final-state.txt	workloads, versions, digests, secrets and volumes
 P07-C24	cloud	blocked		the cloud environment records and render inputs are not written yet; they need the published candidate (documented continuation of P07)
-P07-C25	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestCommittedProfileFitsEveryScenario, TestSlotsMatchTheSizedWorstCase
+P07-C25	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCommittedProfileFitsEveryScenario, TestSlotsMatchTheSizedWorstCase
 P07-C26	cloud	pass	cloud/SUMMARY.md	allocatable 7910m / 29074444Ki / 110 pods; requests 2934m / 7740Mi
-P07-C27	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestReserveAndRelease, TestOvercapacityIsRefused
+P07-C27	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestReserveAndRelease, TestOvercapacityIsRefused
 P07-C28	cloud	pass	cloud/review-fixes/review-fixes.txt	ledger absent, init, show with the main reservation
-P07-C29	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	lifecycle engine tests (P06) and TestGCSLedgerStoreSerializesWriters
+P07-C29	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	lifecycle engine tests (P06) and TestGCSLedgerStoreSerializesWriters
 P07-C30	cloud	blocked		the lifecycle engine has no cloud realization of its effects yet, so no cloud probe was exercised (documented continuation of P07)
 P07-C31	cloud	pass	cloud/review-fixes/review-fixes.txt	projects as applied, default project empty, annotations
-P07-C32	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestArgoProjectsAndApplications, TestStatefulObjectsAreNeverPruned
-P07-C33	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	deployment policy tests (P06, internal/platform/deployment)
-P07-C34	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestCheckPublication and the candidate eligibility tests
+P07-C32	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestArgoProjectsAndApplications, TestStatefulObjectsAreNeverPruned
+P07-C33	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	deployment policy tests (P06, internal/platform/deployment)
+P07-C34	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckPublication and the candidate eligibility tests
 P07-C35	cloud	pass	cloud/final-state/final-state.txt	deny window on the live rdv2-main project
 P07-C36	github	pass	cloud/candidate/publish-candidate-run48340472439-check-job148433182263.log	make check and check-conventions on main 5caf451, exit 0; CHANGELOG entry present for 77a9683..5caf451
 P07-C37	github	pass	integration/integration.txt	four indexes pushed by digest and read back on the device (linux/amd64, SPDX SBOM and SLSA provenance attestations); descriptor cloud/candidate/main-5caf451449a4.yaml
@@ -41,8 +41,8 @@ P07-C39	cloud	pass	cloud/final-state/final-state.txt	immutable tags, keep polici
 P07-C40	cloud	pass	cloud/final-state/final-state.txt	state list and bucket settings
 P07-C41	record	pass	cloud/finops/inventory-and-cost.md	estimate by resource; actual billing not observable yet
 P07-C42	cloud	pass	cloud/recovery-and-disposal/destroy-plan.txt	policy passed, nothing destroyed
-P07-C43	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	TestCheckDestroyPlan, TestCheckUnprotectPlan
+P07-C43	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckDestroyPlan, TestCheckUnprotectPlan
 P07-C44	record	pass	review/README.md	43 findings, one disposition each
-P07-C45	offline	pass	hosted-check/make-check-5caf451-run48337412121-job148422153085.log	complete make check, exit 0
-P07-C46	github	blocked		the publisher records no image scan, provenance digest, platform or entrypoint in the descriptor yet, and publication-ready does not require them (P07 follow-up change, then a new candidate)
-P07-C47	offline	blocked		the publisher records no image scan, provenance digest, platform or entrypoint in the descriptor yet, and publication-ready does not require them (P07 follow-up change, then a new candidate)
+P07-C45	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	complete make check, exit 0
+P07-C46	github	blocked		the scan, read-back and descriptor facts are implemented and passed a rehearsal against a local registry on 043cc80 (candidate-scan/); the first candidate published with them follows the owner's integration of feat/rdv2-ws-p07-candidate-scan-provenance
+P07-C47	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckPublication (25 negatives for missing or wrong observed facts), TestFirstCandidateLacksObservedFacts, TestSummarizeScan, TestSummarizeScanRefusesUnattributedReports; conventions fixtures for a blocking scan and a missing scanner
