@@ -158,7 +158,7 @@ func TestCheckPlan(t *testing.T) {
 		"broad role":        rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": "roles/editor", "member": "user:a@b"}),
 		"public member":     rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "role": "roles/storage.objectUser", "member": "allUsers"}),
 		"api disable":       rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "container.googleapis.com", "disable_on_destroy": true}),
-		"unknown api":       rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "aiplatform.googleapis.com"}),
+		"unknown api":       rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "bigquery.googleapis.com"}),
 		"two nodes":         pool(map[string]any{"node_count": 2.0}),
 		"bigger node":       pool(map[string]any{"node_config": []any{map[string]any{"machine_type": "e2-standard-16", "disk_size_gb": 50.0}}}),
 		"bigger disk":       pool(map[string]any{"node_config": []any{map[string]any{"machine_type": "e2-standard-8", "disk_size_gb": 200.0}}}),

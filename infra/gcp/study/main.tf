@@ -26,6 +26,7 @@ data "google_project" "target" {
 # pre-existing project may depend on them (ADR-0015).
 resource "google_project_service" "required" {
   for_each = toset([
+    "aiplatform.googleapis.com",
     "artifactregistry.googleapis.com",
     "certificatemanager.googleapis.com",
     "cloudresourcemanager.googleapis.com",

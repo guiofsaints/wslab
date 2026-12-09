@@ -68,6 +68,7 @@ var allowedTypes = map[string]bool{
 }
 
 var allowedServices = map[string]bool{
+	"aiplatform.googleapis.com":       true, // Vertex AI model metadata (owner card 2026-12-09); inference stays off in P07
 	"artifactregistry.googleapis.com": true, "certificatemanager.googleapis.com": true,
 	"cloudresourcemanager.googleapis.com": true, "compute.googleapis.com": true,
 	"container.googleapis.com": true, "dns.googleapis.com": true, "iam.googleapis.com": true,
