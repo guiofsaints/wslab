@@ -2,8 +2,10 @@ package cloud
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -205,5 +207,38 @@ func TestUpdateRetriesConflictsBounded(t *testing.T) {
 	})
 	if !errors.Is(err, ErrConflict) {
 		t.Fatal("unbounded retry or lost conflict", err)
+	}
+}
+
+// The quota of a preview or staging namespace is the profile's envelope of
+// one ephemeral environment with its rollout surge and migration job, so
+// the namespace admits exactly what the admission ledger reserved.
+func TestPreviewQuotaIsTheEphemeralEnvelope(t *testing.T) {
+	p, err := LoadCapacityProfile(filepath.Join(repoRoot(t), "config", "cloud", "gcp-study-capacity.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cpu, mem, memLimit, pvc := 0, 0, 0, 0
+	for _, g := range []string{"ephemeral", "transient-rollout", "transient-migration"} {
+		for _, c := range p.Groups[g] {
+			cpu, mem, memLimit = cpu+c.CPU, mem+c.Memory, memLimit+c.MemoryLimit
+			if c.PVCGiB > 0 {
+				pvc++
+			}
+		}
+	}
+	docs := loadDocs(t, filepath.Join(repoRoot(t), "platform", "gcp-study", "components", "page-preview-limits", "limits.yaml"))
+	hard := get(docs[0], "spec", "hard")
+	want := map[string]string{
+		"requests.cpu": fmt.Sprintf("%dm", cpu), "requests.memory": fmt.Sprintf("%dMi", mem),
+		"limits.memory": fmt.Sprintf("%dMi", memLimit), "services.loadbalancers": "0", "services.nodeports": "0",
+	}
+	for k, v := range want {
+		if got := asString(get(hard, k)); got != v {
+			t.Errorf("preview quota %s = %q, the ephemeral envelope is %q", k, got, v)
+		}
+	}
+	if n, _ := strconv.Atoi(asString(get(hard, "persistentvolumeclaims"))); n < pvc {
+		t.Errorf("preview quota allows %d claims, the envelope has %d", n, pvc)
 	}
 }

@@ -53,6 +53,7 @@ spec:
     path: platform/gcp-study/components/page
     kustomize:
       namespace: $ns
+      components: [../page-preview-limits]
       commonAnnotationsEnvsubst: true
       commonAnnotations: {rdv2.dev/revision: "\${ARGOCD_APP_REVISION}", rdv2.dev/app: "\${ARGOCD_APP_NAME}"}
       patches:
