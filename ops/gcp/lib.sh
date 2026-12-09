@@ -8,6 +8,13 @@ RDV2_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 RDV2_LOCK=${RDV2_LOCK:-$RDV2_ROOT/infra/gcp/study/target.lock.json}
 RDV2_PRIVATE=${RDV2_PRIVATE:-$RDV2_ROOT/artifacts/private/gcp}
 
+# Windows (Git Bash): gcloud prints CRLF, and `read` would keep the CR in
+# identifiers (the target guard then refuses the project number). Strip it
+# for every caller; exit status is preserved by pipefail.
+case $(uname -s) in
+  MINGW* | MSYS* | CYGWIN*) gcloud() { command gcloud "$@" | tr -d '\r'; } ;;
+esac
+
 rdv2_die() { echo "rdv2-gcp: $*" >&2; exit 1; }
 rdv2_log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2; }
 
