@@ -673,3 +673,19 @@ func TestPublishWorkflowMatchesFederation(t *testing.T) {
 		t.Error("the publish job has no federation step")
 	}
 }
+
+// A rule pattern with a capture group passes `tofu plan` and is refused by
+// the edge at apply, after the policy's other rules have changed. The source
+// is read here so the mistake fails offline, before any plan exists.
+func TestEdgeRulesHoldNoCaptureGroup(t *testing.T) {
+	tf := readFile(t, "infra/gcp/study/edge.tf")
+	exprs := regexp.MustCompile(`(?m)^\s*expression\s*=\s*"(.*)"$`).FindAllStringSubmatch(tf, -1)
+	if len(exprs) < 4 {
+		t.Fatalf("edge.tf holds %d rule expressions, want the four custom rules", len(exprs))
+	}
+	for _, m := range exprs {
+		if pat := captureGroup(m[1]); pat != "" {
+			t.Errorf("edge rule pattern %q holds a capture group", pat)
+		}
+	}
+}

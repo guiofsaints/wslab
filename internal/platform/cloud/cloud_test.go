@@ -102,6 +102,12 @@ func registry(over map[string]any) ResourceChange {
 	return rc("google_artifact_registry_repository", "create", after)
 }
 
+// edge is the edge policy with one rule of that expression.
+func edge(expr string) ResourceChange {
+	return rc("google_compute_security_policy", "create", map[string]any{"project": "tmp-site", "name": "rdv2-edge",
+		"rule": []any{map[string]any{"priority": float64(1000), "match": []any{map[string]any{"expr": []any{map[string]any{"expression": expr}}}}}}})
+}
+
 func TestCheckPlan(t *testing.T) {
 	l := repoLock(t)
 	provider := func(cond string) ResourceChange {
@@ -179,6 +185,7 @@ func TestCheckPlan(t *testing.T) {
 		"pull requests":     provider(strings.Replace(FederationCondition(l), "['push', 'workflow_dispatch']", "['push', 'workflow_dispatch', 'pull_request']", 1)),
 		"any workflow":      provider(FederationCondition(l)[:strings.Index(FederationCondition(l), " && assertion.workflow_ref")]),
 		"repository name":   provider(strings.Replace(FederationCondition(l), "assertion.repository_id == '1485075807'", "assertion.repository == 'guiofsaints/rdv2-lab'", 1)),
+		"edge capture":      edge("request.path.matches('^/auth/realms/.*(login-actions|token)')"),
 		"null project":      rc("google_compute_network", "create", map[string]any{"project": nil, "name": "rdv2-vpc"}),
 		"provider by pool":  rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "other"}),
 		"public bucket":     rc("google_storage_bucket", "create", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-x", "public_access_prevention": "inherited"}),
@@ -196,6 +203,15 @@ func TestCheckPlan(t *testing.T) {
 	upd := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"})}}
 	if v := CheckPlan(l, upd, nil, true); len(v) != 0 {
 		t.Errorf("reviewed update refused: %v", v)
+	}
+	for _, expr := range []string{
+		"request.path.lower().urlDecode().matches('^/auth/realms/.*login-actions') || request.path.lower().urlDecode().matches('^/auth/realms/.*token')",
+		"request.path.matches('^/a(?:b|c)\\(d')",
+		"int(request.headers['content-length']) > 1048576",
+	} {
+		if v := CheckPlan(l, Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{edge(expr)}}, nil, false); len(v) != 0 {
+			t.Errorf("edge rule %q refused: %v", expr, v)
+		}
 	}
 	// An update knows `name` as the full resource path.
 	updPath := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{rc("google_secret_manager_secret", "update", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/rdv2-platform-argocd-oidc", "secret_id": "rdv2-platform-argocd-oidc", "terraform_labels": map[string]any{"owner-token": l.StudyOwnerToken}})}}

@@ -148,7 +148,9 @@ resource "google_compute_security_policy" "edge" {
     description = "Bound login/token attempts per client IP"
     match {
       expr {
-        expression = "request.path.lower().urlDecode().matches('^/auth/realms/.*(login-actions|token)')"
+        # Two patterns, not one with a group: Cloud Armor refuses a capture
+        # group in a rule ("Capture Groups are not allowed").
+        expression = "request.path.lower().urlDecode().matches('^/auth/realms/.*login-actions') || request.path.lower().urlDecode().matches('^/auth/realms/.*token')"
       }
     }
     rate_limit_options {

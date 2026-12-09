@@ -3,6 +3,7 @@ package cloud
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -248,6 +249,19 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 			if b, _ := after["cleanup_policy_dry_run"].(bool); !b {
 				bad(rc, "cleanup_policy_dry_run must be true")
 			}
+		case "google_compute_security_policy":
+			rules, _ := after["rule"].([]any)
+			for _, r := range rules {
+				rule, _ := r.(map[string]any)
+				m, _ := nestedAny(rule, "match", "expr").([]any)
+				if len(m) == 0 {
+					continue
+				}
+				e, _ := m[0].(map[string]any)
+				if pat := captureGroup(str(e, "expression")); pat != "" {
+					bad(rc, "rule %v matches %q, and the edge refuses a pattern with a capture group", rule["priority"], pat)
+				}
+			}
 		case "google_iam_workload_identity_pool_provider":
 			if got := str(after, "attribute_condition"); got != FederationCondition(l) {
 				bad(rc, "attribute_condition %q is not the publication condition of the lock", got)
@@ -293,6 +307,28 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 	}
 	sort.Strings(v)
 	return v
+}
+
+// edgePattern finds the pattern literals of matches() calls in an edge rule.
+var edgePattern = regexp.MustCompile(`matches\(r?'([^']*)'\)`)
+
+// captureGroup returns the first matches() pattern of an edge rule expression
+// that holds a capture group, or "". The edge accepts such an expression in a
+// plan and refuses it at apply, after the other rules of the same policy have
+// already changed; `(?:` and the other `(?` forms do not capture.
+func captureGroup(expr string) string {
+	for _, m := range edgePattern.FindAllStringSubmatch(expr, -1) {
+		pat := m[1]
+		for i := 0; i < len(pat); i++ {
+			switch {
+			case pat[i] == '\\':
+				i++
+			case pat[i] == '(' && !strings.HasPrefix(pat[i+1:], "?"):
+				return pat
+			}
+		}
+	}
+	return ""
 }
 
 // imported reports whether the plan adopts an existing object into state.
