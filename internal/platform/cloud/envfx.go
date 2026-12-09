@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
@@ -37,6 +38,10 @@ var kubeHTTP = &http.Client{Timeout: 30 * time.Second}
 
 // ErrNotFound reports an object the API server does not have.
 var ErrNotFound = errors.New("not found")
+
+// errKubeConflict is HTTP 409. A namespace that is already terminating
+// answers a second delete with it.
+var errKubeConflict = errors.New("conflict")
 
 func (k Kube) do(method, path, ctype string, body []byte, out any) error {
 	tok, err := k.Token()
@@ -65,6 +70,8 @@ func (k Kube) do(method, path, ctype string, body []byte, out any) error {
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
 		return ErrNotFound
+	case resp.StatusCode == http.StatusConflict:
+		return fmt.Errorf("%s %s: %w", method, path, errKubeConflict)
 	case resp.StatusCode >= 300:
 		return fmt.Errorf("%s %s: HTTP %d", method, path, resp.StatusCode)
 	case out != nil:
@@ -79,6 +86,7 @@ type kobj struct {
 		Name              string            `json:"name"`
 		UID               string            `json:"uid"`
 		CreationTimestamp string            `json:"creationTimestamp"`
+		DeletionTimestamp string            `json:"deletionTimestamp,omitempty"`
 		Labels            map[string]string `json:"labels"`
 	} `json:"metadata"`
 	Spec   json.RawMessage `json:"spec,omitempty"`
@@ -226,9 +234,16 @@ func (x *EnvEffects) Fence(st *lifecycle.State) error {
 	if err := x.Kube.do(http.MethodPatch, appPath(st.ID), "application/merge-patch+json", []byte(`{"spec":{"syncPolicy":null}}`), nil); err != nil && !errors.Is(err, ErrNotFound) {
 		return fmt.Errorf("disable sync: %w", err)
 	}
-	routes, err := x.names(st.ID, gatewayAPI, "httproutes")
+	// The routes are evidence too: they are written once, before they are
+	// deleted, where the export finds them (a resumed fence keeps the
+	// first copy).
+	items, routes, err := x.sanitized(st.ID, gatewayAPI, "httproutes")
 	if err != nil {
 		return err
+	}
+	raw, _ := json.MarshalIndent(items, "", "  ")
+	if err := x.Evidence.Create(evidencePrefix(st)+"httproutes.json", raw); err != nil && !errors.Is(err, ErrExists) {
+		return fmt.Errorf("record the routes before fencing: %w", err)
 	}
 	for _, n := range routes {
 		if err := x.Kube.do(http.MethodDelete, nsList(st.ID, gatewayAPI, "httproutes")+"/"+n, "", nil, nil); err != nil && !errors.Is(err, ErrNotFound) {
@@ -287,18 +302,23 @@ func (x *EnvEffects) Export(st *lifecycle.State, dest string) (*lifecycle.Retain
 	} else if !errors.Is(err, ErrNotFound) {
 		return nil, err
 	}
+	prefix := evidencePrefix(st)
 	for _, k := range []struct{ api, plural string }{{coreAPI, "pods"}, {appsAPI, "deployments"}, {coreAPI, "services"}, {gatewayAPI, "httproutes"}, {coreAPI, "configmaps"}, {coreAPI, "events"}} {
-		var l klist
-		if err := x.Kube.do(http.MethodGet, nsList(st.ID, k.api, k.plural), "", nil, &l); err != nil && !errors.Is(err, ErrNotFound) {
-			return nil, err
-		}
-		items := make([]map[string]any, 0, len(l.Items))
-		for _, raw := range l.Items {
-			var o map[string]any
-			if err := json.Unmarshal(raw, &o); err != nil {
-				return nil, err
+		if k.plural == "httproutes" {
+			// Fence deleted the routes after writing them here.
+			if fenced, err := x.Evidence.Read(prefix + "httproutes.json"); err == nil {
+				var items []map[string]any
+				if err := json.Unmarshal(fenced, &items); err != nil {
+					return nil, fmt.Errorf("fenced routes %shttproutes.json: %w", prefix, err)
+				}
+				records[k.plural] = len(items)
+				files[k.plural+".json"] = fenced
+				continue
 			}
-			items = append(items, sanitize(k.plural, o))
+		}
+		items, _, err := x.sanitized(st.ID, k.api, k.plural)
+		if err != nil {
+			return nil, err
 		}
 		records[k.plural] = len(items)
 		files[k.plural+".json"], _ = json.MarshalIndent(items, "", "  ")
@@ -310,7 +330,6 @@ func (x *EnvEffects) Export(st *lifecycle.State, dest string) (*lifecycle.Retain
 	if err := os.MkdirAll(dest, 0o700); err != nil {
 		return nil, err
 	}
-	prefix := fmt.Sprintf("evidence/%s/i%d/", st.ID, st.Incarnation)
 	sums := map[string]string{}
 	names := make([]string, 0, len(files))
 	for n := range files {
@@ -344,6 +363,33 @@ func (x *EnvEffects) Export(st *lifecycle.State, dest string) (*lifecycle.Retain
 	return &lifecycle.Retained{Dir: "gs://" + x.Bucket + "/" + prefix, Files: sums, Records: records, Verified: x.Now().UTC()}, nil
 }
 
+func evidencePrefix(st *lifecycle.State) string {
+	return fmt.Sprintf("evidence/%s/i%d/", st.ID, st.Incarnation)
+}
+
+// sanitized lists one kind in the environment's namespace as sanitized
+// objects, with their names.
+func (x *EnvEffects) sanitized(id, api, plural string) ([]map[string]any, []string, error) {
+	var l klist
+	if err := x.Kube.do(http.MethodGet, nsList(id, api, plural), "", nil, &l); err != nil && !errors.Is(err, ErrNotFound) {
+		return nil, nil, err
+	}
+	items := make([]map[string]any, 0, len(l.Items))
+	names := make([]string, 0, len(l.Items))
+	for _, raw := range l.Items {
+		var o map[string]any
+		if err := json.Unmarshal(raw, &o); err != nil {
+			return nil, nil, err
+		}
+		s := sanitize(plural, o)
+		items = append(items, s)
+		if n, ok := s["name"].(string); ok {
+			names = append(names, n)
+		}
+	}
+	return items, names, nil
+}
+
 // sanitize keeps identities and states, never data, of an exported object.
 func sanitize(plural string, o map[string]any) map[string]any {
 	md, _ := o["metadata"].(map[string]any)
@@ -362,11 +408,19 @@ func sanitize(plural string, o map[string]any) map[string]any {
 }
 
 // Remove deletes the owned Application first (so nothing recreates the
-// namespace), then the namespace, and waits until both are gone.
+// namespace), then the namespace, and waits until both are gone. An object
+// already being deleted (a resumed teardown finds its namespace
+// Terminating, and the API server answers a second delete with 409) is
+// waited for, not reported at once. What is still there at the deadline is
+// residual, with the namespace's own account of what holds it (on GKE the
+// NEG finalizer of a Service the load balancer had used): the teardown
+// stays blocked and the same event resumes it later; finalizers are never
+// removed here.
 func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]lifecycle.Resource, error) {
 	order := map[string]int{"argocd-application": 0, "namespace": 1}
 	sort.SliceStable(owned, func(i, j int) bool { return order[owned[i].Type] < order[owned[j].Type] })
 	var residual []lifecycle.Resource
+	var held []string
 	for _, r := range owned {
 		path := ""
 		switch {
@@ -380,7 +434,8 @@ func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]
 		}
 		// Preconditions: only the exact object (uid) recorded at adoption.
 		body, _ := json.Marshal(map[string]any{"kind": "DeleteOptions", "apiVersion": "v1", "preconditions": map[string]string{"uid": r.ID}})
-		if err := x.Kube.do(http.MethodDelete, path, "application/json", body, nil); err != nil && !errors.Is(err, ErrNotFound) {
+		if err := x.Kube.do(http.MethodDelete, path, "application/json", body, nil); err != nil && !errors.Is(err, ErrNotFound) &&
+			!(errors.Is(err, errKubeConflict) && x.deleting(path, r.ID)) {
 			residual = append(residual, r)
 			continue
 		}
@@ -393,12 +448,44 @@ func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]
 			}
 			if x.Now().After(deadline) {
 				residual = append(residual, r)
+				held = append(held, r.Name+holdingConditions(o.Status))
 				break
 			}
 			time.Sleep(x.Poll)
 		}
 	}
+	if len(held) > 0 {
+		return residual, fmt.Errorf("still being deleted, resume with the same event later: %s", strings.Join(held, "; "))
+	}
 	return residual, nil
+}
+
+// deleting reports whether the object at path is the recorded one and is
+// already being deleted.
+func (x *EnvEffects) deleting(path, uid string) bool {
+	var o kobj
+	return x.Kube.do(http.MethodGet, path, "", nil, &o) == nil && o.Metadata.UID == uid && o.Metadata.DeletionTimestamp != ""
+}
+
+// holdingConditions renders the true conditions of a terminating namespace
+// (what content or finalizers remain).
+func holdingConditions(status json.RawMessage) string {
+	var s struct {
+		Conditions []struct{ Type, Status, Message string } `json:"conditions"`
+	}
+	if json.Unmarshal(status, &s) != nil {
+		return ""
+	}
+	var out []string
+	for _, c := range s.Conditions {
+		if c.Status == "True" {
+			out = append(out, c.Type+": "+c.Message)
+		}
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(out, "; ") + ")"
 }
 
 // Release frees the admission slot after verified cleanup.

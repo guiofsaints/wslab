@@ -73,6 +73,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Fixed
 
+- Cloud page teardown held by a terminating namespace (RDV2-WS-P07-A20 probe): the teardown deleted the routes before exporting them, so `httproutes.json` in the evidence was empty, and a resumed teardown read the API server's 409 for a namespace already `Terminating` as a residual without waiting. The fence now writes the routes once to the evidence before deleting them and the export keeps that copy; removal waits for an object that is already being deleted, and a namespace still held at the deadline (on GKE the NEG finalizer of the page's Service) is reported with its own conditions, the slot stays `releasing` and the same event resumes it (`TestCloudTeardownResumesAHeldNamespace`)
 - Deployment render line endings (RDV2-WS-P07-A17): a Git for Windows checkout (CRLF) embedded the environment record with CRLF and rendered other bytes than Linux and Argo CD for the same commit; the record is normalized to LF before rendering, with a regression test
 - Candidate publication lost to a transient checksum-database error (RDV2-WS-P07, 2026-12-09): `ops/gcp/candidate-lib.sh` retries the pinned scanner build at most twice before failing; nothing is pushed before the scanner is built
 - Main page pod stuck in `ContainerCreating` (RDV2-WS-P07, 2026-12-09): `components/page` now sets its namespace in the kustomization, so the page volume names the generated, hashed ConfigMap; a test requires every component with a generator to do so

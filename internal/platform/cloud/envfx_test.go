@@ -21,6 +21,9 @@ type fakeAPI struct {
 	mu      sync.Mutex
 	objects map[string]map[string]any // path -> object
 	calls   []string
+	// hold keeps a deleted namespace Terminating (as the GKE NEG finalizer
+	// does) until the test removes it; a second delete answers 409.
+	hold map[string]bool
 }
 
 func (f *fakeAPI) put(path, name, uid string, labels map[string]string) {
@@ -67,8 +70,25 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Preconditions struct{ UID string } `json:"preconditions"`
 		}
 		_ = json.Unmarshal(body, &opts)
-		if uid := o["metadata"].(map[string]any)["uid"]; opts.Preconditions.UID != "" && opts.Preconditions.UID != uid {
+		md := o["metadata"].(map[string]any)
+		if uid := md["uid"]; opts.Preconditions.UID != "" && opts.Preconditions.UID != uid {
 			w.WriteHeader(http.StatusConflict)
+			return
+		}
+		if f.hold[r.URL.Path] {
+			if _, terminating := md["deletionTimestamp"]; terminating {
+				w.WriteHeader(http.StatusConflict) // "the system is ensuring all content is removed"
+				return
+			}
+			md["deletionTimestamp"] = "2026-12-09T21:24:09Z"
+			o["status"] = map[string]any{"phase": "Terminating", "conditions": []any{
+				map[string]any{"type": "NamespaceContentRemaining", "status": "True", "message": "Some resources are remaining: servicenetworkendpointgroups.networking.gke.io has 1 resource instances"},
+				map[string]any{"type": "NamespaceDeletionDiscoveryFailure", "status": "False", "message": "All resources successfully discovered"}}}
+			for p := range f.objects {
+				if strings.Contains(p, "/namespaces/"+strings.TrimPrefix(r.URL.Path, "/api/v1/namespaces/")+"/") {
+					delete(f.objects, p)
+				}
+			}
 			return
 		}
 		delete(f.objects, r.URL.Path)
@@ -168,6 +188,9 @@ func TestCloudEffectsDisposeAnAdoptedPageEnvironment(t *testing.T) {
 			t.Errorf("evidence %s not retained", n)
 		}
 	}
+	if r := string(objs.m["evidence/"+id+"/i1/httproutes.json"]); !strings.Contains(r, `"r1"`) {
+		t.Errorf("the route fence deleted is not in the evidence: %s", r)
+	}
 	order := strings.Join(api.calls, "|")
 	for _, pair := range [][2]string{
 		{"PATCH " + app, "DELETE /apis/gateway.networking.k8s.io/v1/namespaces/rdv2-" + id + "/httproutes/rdv2-page"},
@@ -193,5 +216,105 @@ func TestCloudEffectsRefuseApplicationDrain(t *testing.T) {
 	fx := &EnvEffects{Kube: Kube{Server: srv.URL, Token: func() (string, error) { return "tok", nil }}}
 	if _, err := fx.Drain(&lifecycle.State{ID: "stg-0123456789ab"}, time.Now()); err == nil {
 		t.Fatal("an application environment was drained as a page")
+	}
+}
+
+// A namespace held by a finalizer after the deadline (on GKE the NEG
+// finalizer of the page's Service) leaves the teardown blocked with the
+// namespace's own conditions and the slot still held; the same event then
+// waits for the Terminating namespace (409 on a second delete) instead of
+// failing at once, and completes the release when it is gone. The routes
+// and the first export stay the retained evidence.
+func TestCloudTeardownResumesAHeldNamespace(t *testing.T) {
+	const rev = "0c3d0d95ccb033d6496fe547943bcf4d7b9e6cf9"
+	id := "stg-" + rev[:12]
+	ns := "/api/v1/namespaces/rdv2-" + id
+	app := "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/rdv2-" + id
+	api := &fakeAPI{objects: map[string]map[string]any{}, hold: map[string]bool{ns: true}}
+	srv := httptest.NewServer(api)
+	defer srv.Close()
+	api.put(ns, "rdv2-"+id, "ns-uid", map[string]string{"rdv2.dev/environment": id})
+	api.put(app, "rdv2-"+id, "app-uid", map[string]string{"rdv2.dev/environment": id})
+	api.put("/apis/apps/v1/namespaces/rdv2-"+id+"/deployments/rdv2-page", "rdv2-page", "d1", nil)
+	api.put("/apis/gateway.networking.k8s.io/v1/namespaces/rdv2-"+id+"/httproutes/rdv2-page", "rdv2-page", "r1", nil)
+
+	store := &memStore{}
+	now := time.Date(2026, 12, 9, 21, 0, 0, 0, time.UTC)
+	slots := map[string]int{"main": 1, "preview": 1, "staging": 1, "restore": 1}
+	if err := Init(store, slots, now); err != nil {
+		t.Fatal(err)
+	}
+	objs := &memObjects{m: map[string][]byte{}}
+	fx := &EnvEffects{Kube: Kube{Server: srv.URL, Token: func() (string, error) { return "tok", nil }},
+		Ledger: store, Slots: slots, Evidence: objs, Bucket: "rdv2-791811745515-backups",
+		Now: time.Now, Poll: 2 * time.Millisecond, Timeout: 40 * time.Millisecond}
+	l, err := lifecycle.OpenLedger(filepath.Join(t.TempDir(), "lifecycle"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	en := &lifecycle.Engine{Ledger: l, Effects: fx, Now: func() time.Time { return now }, RepositoryKey: "github:1485075807",
+		Repository: "github.com/guiofsaints/rdv2-lab", Wait: time.Second}
+	if err := en.Adopt(id, environment.KindStaging, lifecycle.MainRef, rev, "page-"+rev[:12]); err != nil {
+		t.Fatal(err)
+	}
+	dispose := func() (lifecycle.Decision, error) {
+		return en.Apply(&lifecycle.Event{Schema: lifecycle.EventSchema, ID: "probe-dispose-1", Type: lifecycle.Dispose,
+			RepositoryKey: "github:1485075807", Ref: lifecycle.MainRef, Revision: rev, OccurredAt: now})
+	}
+	held := func(round string) {
+		t.Helper()
+		st, _ := l.Load(id)
+		if st.Phase != lifecycle.PhaseBlocked || len(st.Residual) != 1 || !strings.Contains(st.Operation.LastError, "NamespaceContentRemaining: Some resources are remaining: servicenetworkendpointgroups") {
+			t.Fatalf("%s: teardown not blocked with the namespace conditions: %+v", round, st)
+		}
+		led, _, _ := store.Read()
+		if led.Released[id] != 0 || len(led.Reservations) != 2 || led.Reservations[1].State != "releasing" {
+			t.Fatalf("%s: the slot was released before verified cleanup: %+v", round, led)
+		}
+	}
+
+	if _, err := dispose(); err == nil || !strings.Contains(err.Error(), "teardown incomplete") {
+		t.Fatalf("first dispose: %v", err)
+	}
+	held("first dispose")
+	if _, ok := api.objects[app]; ok {
+		t.Fatal("the Application was not removed")
+	}
+	first := map[string]string{}
+	st, _ := l.Load(id)
+	for n, sum := range st.Retained.Files {
+		first[n] = sum
+	}
+	if !strings.Contains(string(objs.m["evidence/"+id+"/i1/httproutes.json"]), `"r1"`) {
+		t.Fatalf("routes not retained: %s", objs.m["evidence/"+id+"/i1/httproutes.json"])
+	}
+
+	api.calls = nil
+	if _, err := dispose(); err == nil {
+		t.Fatal("a still Terminating namespace was reported removed")
+	}
+	held("resumed while held")
+	if !strings.Contains(strings.Join(api.calls, "|"), "GET "+ns+"|GET "+ns) {
+		t.Errorf("the resumed teardown did not wait for the Terminating namespace: %v", api.calls)
+	}
+
+	api.mu.Lock()
+	delete(api.objects, ns) // the finalizer is released by its controller
+	api.mu.Unlock()
+	if d, err := dispose(); err != nil || d.Action != lifecycle.ActNone {
+		t.Fatalf("resumed dispose after release: %+v %v", d, err)
+	}
+	st, _ = l.Load(id)
+	if st.Phase != lifecycle.PhaseDeleted || len(st.Tombstones) != 1 {
+		t.Fatalf("not deleted after the namespace went away: %+v", st)
+	}
+	for n, sum := range first {
+		if st.Tombstones[0].Retained.Files[n] != sum {
+			t.Errorf("retained %s changed on resume", n)
+		}
+	}
+	led, _, _ := store.Read()
+	if led.Released[id] != 1 || len(led.Reservations) != 1 {
+		t.Errorf("slot not released: %+v", led)
 	}
 }
