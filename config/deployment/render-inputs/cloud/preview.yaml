@@ -1,0 +1,29 @@
+# DEPLOYABLE render inputs of the preview cloud profile (RDV2-WS-P07-A17):
+# the published, scanned candidate main-b825505bf6f3 (Artifact Registry
+# tmp-site/rdv2, digests read back from the registry on 2026-12-09) and the
+# study's cloud values. Rendered and checked by a server-side dry run on the
+# study cluster; nothing here is applied before the P08 promotion.
+# Render/check: go run ./ops/rdv2deploy render -inputs <this file> -out <dir>
+schemaVersion: rdv2.render-inputs/v1alpha1
+environment:
+  id: pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+  kind: preview
+environmentRecord: ../../../environments/cloud/preview.yaml
+policy: ../../proposed/preview.yaml
+releaseId: main-b825505bf6f3
+images:
+  status: published
+  api: sha256:e088765c24dbbee5a1ec9662f2246ec444233d183a4f82cf64eb72bcf523502e
+  web: sha256:f260f55d96c311f0bda5d6d19fa57ff78e39a3b8de8aeac4239e32d2b0da8be2
+  entry: sha256:e0a37c2563a67e041f9d137c4d2c8978f416b61c87b5252fe2ad8ce2f3a74295
+  worker: sha256:0fc758a3f0307c24a0b990bd234076f91781996cd4863afcf4774f320ad5ce78
+cloud:
+  gcpProject: tmp-site
+  region: southamerica-east1
+  registry: southamerica-east1-docker.pkg.dev/tmp-site/rdv2
+  # The environment's own application PostgreSQL in rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57; KEDA connects
+  # from its namespace, so the name is fully qualified.
+  postgresHost: rdv2-postgres.rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.svc.cluster.local
+  # Read-only KEDA principal: SELECT on integration.outbox (environment_id,
+  # status) only (database/provisioning/keda-scaler.sql).
+  scalerPrincipal: rdv2_keda_scaler

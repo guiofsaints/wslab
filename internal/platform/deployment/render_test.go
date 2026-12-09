@@ -273,3 +273,71 @@ func TestInputs(t *testing.T) {
 		}
 	}
 }
+
+// The KEDA scaler principal reads two columns of the outbox and nothing
+// else, and the rendered backlog query needs no more than those two columns
+// (RDV2-WS-P07-A22): pending plus inflight rows of the environment.
+func TestScalerPrincipalIsReadOnlyBacklogScope(t *testing.T) {
+	raw, err := os.ReadFile("../../../database/provisioning/keda-scaler.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var grants []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.HasPrefix(line, "GRANT") || strings.HasPrefix(line, "ALTER DEFAULT") {
+			grants = append(grants, line)
+		}
+	}
+	want := []string{
+		"GRANT CONNECT ON DATABASE rdv2_app TO rdv2_keda_scaler;",
+		"GRANT USAGE ON SCHEMA integration TO rdv2_keda_scaler;",
+		"GRANT SELECT (environment_id, status) ON integration.outbox TO rdv2_keda_scaler;",
+	}
+	if !slices.Equal(grants, want) {
+		t.Errorf("scaler grants are %q, want exactly %q", grants, want)
+	}
+	for _, attr := range []string{"NOSUPERUSER", "NOCREATEDB", "NOCREATEROLE", "NOINHERIT", "NOREPLICATION", "NOBYPASSRLS", "default_transaction_read_only = on"} {
+		if !strings.Contains(string(raw), attr) {
+			t.Errorf("scaler role lacks %s", attr)
+		}
+	}
+	q := outboxQuery("main")
+	if q != "SELECT count(*) FROM integration.outbox WHERE environment_id = 'main' AND status IN ('pending', 'inflight')" {
+		t.Errorf("backlog query changed: %s; re-check the scaler's column grant", q)
+	}
+	for _, p := range []string{"cloud/main", "cloud/staging", "cloud/preview"} {
+		in, err := LoadInputs(inputsPath(p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if in.Inputs.Cloud.ScalerPrincipal != "rdv2_keda_scaler" {
+			t.Errorf("%s: scaler principal %q is not the provisioned read-only role", p, in.Inputs.Cloud.ScalerPrincipal)
+		}
+	}
+}
+
+// The cloud inputs are deployable: published candidate digests, every
+// cloud value resolved, a materialized gke record and nothing pending.
+func TestCloudInputsAreDeployable(t *testing.T) {
+	for _, kind := range renderInputs {
+		p, objs, first := rendered(t, "cloud/"+kind)
+		if err := Check(p, objs); err != nil {
+			t.Errorf("cloud %s: %v", kind, err)
+		}
+		if !p.Deployable() || len(p.Pending) != 0 || p.Inputs.Images.Status != ImagesPublished {
+			t.Errorf("cloud %s: not deployable, pending=%v", kind, p.Pending)
+		}
+		for comp, ref := range p.Images {
+			if !strings.HasPrefix(ref, "southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-"+comp+"@sha256:") {
+				t.Errorf("cloud %s: image %s is %s", kind, comp, ref)
+			}
+		}
+		if !bytes.Contains(first, []byte("render.deployable: \"true\"")) {
+			t.Errorf("cloud %s: output must carry render.deployable true", kind)
+		}
+		_, _, second := rendered(t, "cloud/"+kind)
+		if !bytes.Equal(first, second) {
+			t.Errorf("cloud %s: render is not byte-identical across runs", kind)
+		}
+	}
+}

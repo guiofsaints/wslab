@@ -1041,11 +1041,14 @@ DEPLOY_KINDS=(preview staging main)
 cmd_render_deployment() {
   local out="${OUT:-artifacts/private/deployment}" k
   for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy render -inputs "config/deployment/render-inputs/$k.yaml" -out "$out"; done
-  ls -l "$out"
+  # Deployable cloud profiles (RDV2-WS-P07-A17): published candidate digests.
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy render -inputs "config/deployment/render-inputs/cloud/$k.yaml" -out "$out/cloud"; done
+  ls -lR "$out"
 }
 cmd_check_deployment() {
   local k
   for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy check -inputs "config/deployment/render-inputs/$k.yaml"; done
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy check -inputs "config/deployment/render-inputs/cloud/$k.yaml"; done
 }
 
 # Coordinated backup and isolated restore check (RDV2-WS-P06 §7.2-7.3).
