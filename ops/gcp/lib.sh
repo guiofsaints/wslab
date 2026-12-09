@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Shared guards for RDV2 cloud-study commands (ADR-0015). Sourced, not run.
+# Every command loads the target lock, then positively identifies the active
+# account and the project ID + number before any mutation.
+set -euo pipefail
+
+RDV2_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+RDV2_LOCK=${RDV2_LOCK:-$RDV2_ROOT/infra/gcp/study/target.lock.json}
+RDV2_PRIVATE=${RDV2_PRIVATE:-$RDV2_ROOT/artifacts/private/gcp}
+
+rdv2_die() { echo "rdv2-gcp: $*" >&2; exit 1; }
+rdv2_log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2; }
+
+rdv2_infra() { (cd "$RDV2_ROOT" && go run ./ops/rdv2infra "$@"); }
+
+rdv2_load_lock() {
+  local env_lines
+  env_lines=$(rdv2_infra env -lock "$RDV2_LOCK") || rdv2_die "invalid target lock $RDV2_LOCK"
+  while IFS='=' read -r k v; do
+    [[ $k =~ ^RDV2_[A-Z_]+$ ]] || rdv2_die "unexpected lock key $k"
+    printf -v "$k" '%s' "$v"
+    export "${k?}"
+  done <<<"$env_lines"
+}
+
+# Positive identification: account, project ID and number from the API, never
+# from gcloud's configured default project.
+rdv2_guard_target() {
+  local account id number
+  account=$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/dev/null | head -n1)
+  read -r id number < <(gcloud projects describe "$RDV2_PROJECT_ID" --format='value(projectId,projectNumber)') \
+    || rdv2_die "cannot describe project $RDV2_PROJECT_ID"
+  rdv2_infra guard -lock "$RDV2_LOCK" -account "$account" -project-id "$id" -project-number "$number"
+}
+
+# Billing must be enabled on the project AND its billing account must be open.
+rdv2_guard_billing() {
+  local enabled acct open
+  read -r enabled acct < <(gcloud billing projects describe "$RDV2_PROJECT_ID" --format='value(billingEnabled,billingAccountName)')
+  [[ $enabled == True ]] || rdv2_die "billing is not enabled on $RDV2_PROJECT_ID"
+  open=$(gcloud billing accounts describe "${acct#billingAccounts/}" --format='value(open)') \
+    || rdv2_die "cannot read billing account state"
+  [[ $open == True ]] || rdv2_die "billing account ${acct#billingAccounts/} is closed (BILLING_DISABLED); owner action required"
+}

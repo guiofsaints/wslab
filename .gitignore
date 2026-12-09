@@ -18,3 +18,9 @@ out/
 # Transient generation-check workspaces
 /.gen-*
 /.sqlc-*
+# OpenTofu working state (state lives in the private GCS backend; plans stay in artifacts/private)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log

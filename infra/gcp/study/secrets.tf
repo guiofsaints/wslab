@@ -1,0 +1,47 @@
+# Secret containers only. Values are added out of band by
+# ops/gcp/secret-put.sh (stdin, never shell arguments, never OpenTofu state).
+locals {
+  platform_secrets = toset([
+    "rdv2-platform-keycloak-bootstrap-admin",
+    "rdv2-platform-keycloak-db",
+    "rdv2-platform-argocd-oidc",
+    "rdv2-platform-grafana-oauth",
+    "rdv2-platform-grafana-admin",
+    "rdv2-platform-temporal-ui-oidc",
+  ])
+  # Synthetic secrets for the ESO positive/negative probe (P07-A10).
+  probe_secrets = toset(["rdv2-probe-a-synthetic", "rdv2-probe-b-synthetic"])
+}
+
+resource "google_secret_manager_secret" "platform" {
+  for_each  = setunion(local.platform_secrets, local.probe_secrets)
+  project   = data.google_project.target.project_id
+  secret_id = each.value
+
+  replication {
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_secret_manager_secret_iam_member" "platform_reader" {
+  for_each  = local.platform_secrets
+  project   = data.google_project.target.project_id
+  secret_id = google_secret_manager_secret.platform[each.value].secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = local.platform_secrets_principal
+}
+
+# Probe A may read only its own synthetic secret; probe B's grant does not
+# exist on purpose, so reading it from probe A must fail.
+resource "google_secret_manager_secret_iam_member" "probe_a" {
+  project   = data.google_project.target.project_id
+  secret_id = google_secret_manager_secret.platform["rdv2-probe-a-synthetic"].secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = local.probe_secrets_principal
+}

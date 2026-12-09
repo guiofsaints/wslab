@@ -1,0 +1,73 @@
+# RDV2 cloud-study capacity profile (RDV2-WS-P07 T07.4, ADR-0015).
+# Requests drive scheduling and admission; limits bound each container.
+# Values are millicores (cpu) and MiB (memory, ephemeral). `node.source`
+# says whether allocatable is a pre-apply estimate or the observed value of
+# the real node (`kubectl get node -o jsonpath={.status.allocatable}`); only
+# `observed` can close P07-A18.
+schemaVersion: rdv2.capacity/v1
+node:
+  machineType: e2-standard-8
+  count: 1
+  source: estimate # GKE reservation formula for 8 vCPU / 32 GB; replaced by the observed value after apply
+  allocatable: {cpu: 7910, memory: 28630, ephemeral: 36000, pods: 110}
+policy:
+  maxCpuRequestPercent: 85
+  maxMemoryRequestPercent: 80
+  maxMemoryLimitPercent: 120 # bounded overcommit of limits; requests never overcommit
+  slots: {main: 1, preview: 1, staging: 1, restore: 1}
+storage:
+  envelopeGiB: 40 # original aggregate allowance: PostgreSQL 20 + LGTM 10 + restore 10
+  class: pd-balanced
+groups:
+  gke-system: # managed add-ons; replaced by observed requests after apply
+    - {name: managed-system, cpu: 800, memory: 1536, cpuLimit: 0, memoryLimit: 0}
+  platform:
+    - {name: argocd-application-controller, cpu: 250, memory: 512, cpuLimit: 1000, memoryLimit: 1024}
+    - {name: argocd-repo-server, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: argocd-server, cpu: 50, memory: 128, cpuLimit: 250, memoryLimit: 256}
+    - {name: argocd-redis, cpu: 50, memory: 64, cpuLimit: 100, memoryLimit: 128}
+    - {name: argocd-applicationset-controller, cpu: 50, memory: 128, cpuLimit: 250, memoryLimit: 256}
+    - {name: eso-controller, cpu: 50, memory: 128, cpuLimit: 200, memoryLimit: 256}
+    - {name: eso-webhook, cpu: 25, memory: 64, cpuLimit: 100, memoryLimit: 128}
+    - {name: eso-cert-controller, cpu: 25, memory: 64, cpuLimit: 100, memoryLimit: 128}
+    - {name: keda-operator, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: keda-metrics-apiserver, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: keda-admission-webhooks, cpu: 25, memory: 64, cpuLimit: 100, memoryLimit: 128}
+    - {name: platform-keycloak, cpu: 250, memory: 768, cpuLimit: 1000, memoryLimit: 1024}
+    - {name: platform-postgres18, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512, pvcGiB: 1}
+    - {name: lgtm, cpu: 500, memory: 2048, cpuLimit: 1500, memoryLimit: 3072, pvcGiB: 10}
+    - {name: temporal-ui-main, cpu: 25, memory: 64, cpuLimit: 100, memoryLimit: 128}
+  main: # permanent reservation, held even before the main application is deployed (P08)
+    - {name: postgres18, cpu: 250, memory: 512, cpuLimit: 1000, memoryLimit: 1024, pvcGiB: 5}
+    - {name: postgres16, cpu: 250, memory: 512, cpuLimit: 1000, memoryLimit: 1024, pvcGiB: 3}
+    - {name: keycloak, cpu: 250, memory: 768, cpuLimit: 1000, memoryLimit: 1024}
+    - {name: temporal, cpu: 250, memory: 768, cpuLimit: 1000, memoryLimit: 1024}
+    - {name: api, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: web, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: entry, cpu: 50, memory: 64, cpuLimit: 200, memoryLimit: 128}
+    - {name: worker, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: dispatcher, cpu: 50, memory: 128, cpuLimit: 250, memoryLimit: 256} # KEDA 0..1; reserved at 1
+  ephemeral: # one preview or one staging environment
+    - {name: postgres18, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512, pvcGiB: 2}
+    - {name: postgres16, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512, pvcGiB: 2}
+    - {name: keycloak, cpu: 200, memory: 640, cpuLimit: 1000, memoryLimit: 896}
+    - {name: temporal, cpu: 150, memory: 512, cpuLimit: 500, memoryLimit: 768}
+    - {name: api, cpu: 50, memory: 128, cpuLimit: 250, memoryLimit: 256}
+    - {name: web, cpu: 50, memory: 192, cpuLimit: 250, memoryLimit: 384}
+    - {name: entry, cpu: 25, memory: 32, cpuLimit: 100, memoryLimit: 64}
+    - {name: worker, cpu: 50, memory: 128, cpuLimit: 250, memoryLimit: 256}
+    - {name: dispatcher, cpu: 25, memory: 64, cpuLimit: 100, memoryLimit: 128}
+  transient-rollout: # RollingUpdate maxSurge 1 for api and web+entry of one environment
+    - {name: api-surge, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: web-surge, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512}
+    - {name: entry-surge, cpu: 50, memory: 64, cpuLimit: 200, memoryLimit: 128}
+  transient-migration:
+    - {name: migrate-job, cpu: 100, memory: 128, cpuLimit: 500, memoryLimit: 256}
+  transient-restore: # isolated restore target, serialized
+    - {name: restore-postgres18, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512, pvcGiB: 5}
+    - {name: restore-postgres16, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512, pvcGiB: 5}
+    - {name: restore-temporal, cpu: 150, memory: 512, cpuLimit: 500, memoryLimit: 768}
+scenarios:
+  steady-foundation: [gke-system, platform, main]
+  steady-full: [gke-system, platform, main, ephemeral, ephemeral]
+  worst-simultaneous: [gke-system, platform, main, ephemeral, ephemeral, transient-rollout, transient-migration, transient-restore]

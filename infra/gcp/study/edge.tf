@@ -1,0 +1,168 @@
+# --- Delegated DNS zone ----------------------------------------------------------
+# The parent zone (tmp.site) is NOT managed here. Its only change is the NS
+# delegation for "rdv2", made at the authoritative provider and recorded in
+# the DNS change log (outputs.delegation_name_servers).
+resource "google_dns_managed_zone" "study" {
+  project     = data.google_project.target.project_id
+  name        = "rdv2-tmp-site"
+  dns_name    = "${var.dns_zone}."
+  description = "RDV2 study delegated child zone"
+  visibility  = "public"
+
+  dnssec_config {
+    state = "off"
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_compute_global_address" "edge" {
+  project      = data.google_project.target.project_id
+  name         = "rdv2-edge-ip"
+  address_type = "EXTERNAL"
+  ip_version   = "IPV4"
+
+  depends_on = [google_project_service.required]
+}
+
+# Deliberate wildcard inside the owned zone only: every one-label host points
+# at the single Gateway, which routes exact hosts and answers 404 otherwise.
+resource "google_dns_record_set" "wildcard" {
+  project      = data.google_project.target.project_id
+  managed_zone = google_dns_managed_zone.study.name
+  name         = "*.${var.dns_zone}."
+  type         = "A"
+  ttl          = 300
+  rrdatas      = [google_compute_global_address.edge.address]
+}
+
+resource "google_dns_record_set" "caa" {
+  project      = data.google_project.target.project_id
+  managed_zone = google_dns_managed_zone.study.name
+  name         = "${var.dns_zone}."
+  type         = "CAA"
+  ttl          = 3600
+  rrdatas      = ["0 issue \"pki.goog\"", "0 issuewild \"pki.goog\""]
+}
+
+# --- Public certificate (Google-managed, DNS-authorized) ------------------------
+resource "google_certificate_manager_dns_authorization" "study" {
+  project     = data.google_project.target.project_id
+  name        = "rdv2-dns-auth"
+  location    = "global"
+  domain      = var.dns_zone
+  description = "RDV2 study wildcard authorization"
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_dns_record_set" "acme" {
+  project      = data.google_project.target.project_id
+  managed_zone = google_dns_managed_zone.study.name
+  name         = google_certificate_manager_dns_authorization.study.dns_resource_record[0].name
+  type         = google_certificate_manager_dns_authorization.study.dns_resource_record[0].type
+  ttl          = 300
+  rrdatas      = [google_certificate_manager_dns_authorization.study.dns_resource_record[0].data]
+}
+
+resource "google_certificate_manager_certificate" "wildcard" {
+  project     = data.google_project.target.project_id
+  name        = "rdv2-wildcard"
+  location    = "global"
+  description = "rdv2.tmp.site and one-label descendants"
+
+  managed {
+    domains            = [var.dns_zone, "*.${var.dns_zone}"]
+    dns_authorizations = [google_certificate_manager_dns_authorization.study.id]
+  }
+}
+
+resource "google_certificate_manager_certificate_map" "edge" {
+  project     = data.google_project.target.project_id
+  name        = "rdv2-edge"
+  description = "Certificate map referenced by the RDV2 Gateway"
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_certificate_manager_certificate_map_entry" "wildcard" {
+  project      = data.google_project.target.project_id
+  name         = "rdv2-wildcard"
+  map          = google_certificate_manager_certificate_map.edge.name
+  certificates = [google_certificate_manager_certificate.wildcard.id]
+  hostname     = "*.${var.dns_zone}"
+}
+
+resource "google_certificate_manager_certificate_map_entry" "primary" {
+  project      = data.google_project.target.project_id
+  name         = "rdv2-primary"
+  map          = google_certificate_manager_certificate_map.edge.name
+  certificates = [google_certificate_manager_certificate.wildcard.id]
+  matcher      = "PRIMARY"
+}
+
+# --- Edge protection -----------------------------------------------------------
+# Attached to backends by GCPBackendPolicy objects (platform manifests).
+resource "google_compute_security_policy" "edge" {
+  project     = data.google_project.target.project_id
+  name        = "rdv2-edge"
+  description = "RDV2 study edge: login rate limit, body size"
+  type        = "CLOUD_ARMOR"
+
+  rule {
+    action      = "rate_based_ban"
+    priority    = 1000
+    description = "Bound login/token attempts per client IP"
+    match {
+      expr {
+        expression = "request.path.startsWith('/auth/realms/') && (request.path.endsWith('/login-actions/authenticate') || request.path.endsWith('/protocol/openid-connect/token'))"
+      }
+    }
+    rate_limit_options {
+      conform_action   = "allow"
+      exceed_action    = "deny(429)"
+      enforce_on_key   = "IP"
+      ban_duration_sec = 600
+      rate_limit_threshold {
+        count        = 30
+        interval_sec = 60
+      }
+    }
+  }
+
+  rule {
+    action      = "deny(413)"
+    priority    = 2000
+    description = "Reject declared bodies above 1 MiB"
+    match {
+      expr {
+        expression = "int(request.headers['content-length']) > 1048576"
+      }
+    }
+  }
+
+  rule {
+    action      = "allow"
+    priority    = 2147483647
+    description = "Default: routing and authorization are enforced by the Gateway and the tools"
+    match {
+      versioned_expr = "SRC_IPS_V1"
+      config {
+        src_ip_ranges = ["*"]
+      }
+    }
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+# IAP allowlist for the Keycloak admin host. Granted at project level because
+# the backend service is created by the Gateway controller with a generated
+# name; the members are explicit individuals who already administer the
+# project. Narrowing to the backend resource is a recorded residual (P07).
+resource "google_project_iam_member" "iap_admin" {
+  for_each = toset(var.iap_admin_members)
+  project  = data.google_project.target.project_id
+  role     = "roles/iap.httpsResourceAccessor"
+  member   = each.value
+}
