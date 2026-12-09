@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
 )
@@ -26,7 +27,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect -lock F ..."
+const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger -lock F ..."
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -42,6 +43,11 @@ func run(args []string) error {
 	planPath := fs.String("plan", "", "tofu show -json output")
 	invPath := fs.String("inventory", "", "before-inventory JSON")
 	allowUpdate := fs.Bool("allow-update", false, "permit reviewed in-place updates")
+	op := fs.String("op", "show", "ledger: show|reserve|releasing")
+	envID := fs.String("env", "", "ledger: environment id")
+	kind := fs.String("kind", "", "ledger: main|preview|staging|restore")
+	incarnation := fs.Int("incarnation", 0, "ledger: environment incarnation")
+	profile := fs.String("profile", "config/cloud/gcp-study-capacity.yaml", "ledger: capacity profile (slots)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -87,6 +93,8 @@ func run(args []string) error {
 		}
 		raw, _ := json.MarshalIndent(vars, "", "  ")
 		return os.WriteFile(*out, append(raw, '\n'), 0o600)
+	case "ledger":
+		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
 	case "check-plan", "check-destroy", "check-unprotect":
 		raw, err := os.ReadFile(*planPath)
 		if err != nil {
@@ -132,4 +140,47 @@ func run(args []string) error {
 		return nil
 	}
 	return errors.New(usage)
+}
+
+// ledger operates the durable admission ledger object
+// gs://rdv2-<projectNumber>-backups/control/admission-ledger.json with the
+// caller's short-lived token (GOOGLE_OAUTH_ACCESS_TOKEN). Release needs
+// verified cleanup and belongs to the lifecycle teardown path (P08), not
+// to this operator command.
+func ledger(lock cloud.TargetLock, op, profilePath string, r cloud.Reservation) error {
+	store := cloud.GCSLedgerStore{
+		Bucket: "rdv2-" + lock.ProjectNumber + "-backups", Object: "control/admission-ledger.json",
+		Token: func() (string, error) {
+			t := os.Getenv("GOOGLE_OAUTH_ACCESS_TOKEN")
+			if t == "" {
+				return "", errors.New("GOOGLE_OAUTH_ACCESS_TOKEN is not set")
+			}
+			return t, nil
+		},
+	}
+	switch op {
+	case "show":
+		l, gen, err := store.Read()
+		if err != nil {
+			return err
+		}
+		raw, _ := json.MarshalIndent(l, "", "  ")
+		fmt.Printf("generation %d\n%s\n", gen, raw)
+		return nil
+	case "reserve":
+		p, err := cloud.LoadCapacityProfile(profilePath)
+		if err != nil {
+			return err
+		}
+		r.Since = time.Now().UTC()
+		return cloud.Update(store, func(l cloud.ReservationLedger) (cloud.ReservationLedger, bool, error) {
+			return cloud.Reserve(l, p.Policy.Slots, r)
+		})
+	case "releasing":
+		return cloud.Update(store, func(l cloud.ReservationLedger) (cloud.ReservationLedger, bool, error) {
+			next, err := cloud.MarkReleasing(l, r.EnvID, r.Incarnation)
+			return next, err == nil, err
+		})
+	}
+	return fmt.Errorf("unknown ledger op %q", op)
 }

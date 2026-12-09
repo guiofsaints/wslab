@@ -17,11 +17,14 @@ resource "google_storage_bucket" "backups" {
     retention_duration_seconds = 604800
   }
 
-  # Finite retention: backups and noncurrent versions expire after 90 days
-  # (2160h, the evidence floor of ADR-0013).
+  # Finite retention: backups and evidence expire after 90 days (2160h, the
+  # evidence floor of ADR-0013). The admission ledger under control/ is
+  # never aged out (a lost ledger would drop main's reservation); its
+  # superseded versions expire with the noncurrent rule below.
   lifecycle_rule {
     condition {
-      age = 90
+      age            = 90
+      matches_prefix = ["backups/", "evidence/"]
     }
     action {
       type = "Delete"

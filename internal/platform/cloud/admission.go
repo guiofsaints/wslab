@@ -20,6 +20,9 @@ type Reservation struct {
 	Since       time.Time `json:"since"`
 }
 
+// LedgerSchema identifies the reservation ledger format.
+const LedgerSchema = "rdv2.reservations/v1"
+
 // ReservationLedger is the stored document.
 type ReservationLedger struct {
 	Schema       string        `json:"schema"`
@@ -61,7 +64,7 @@ func Reserve(l ReservationLedger, slots map[string]int, r Reservation) (Reservat
 		return l, false, ErrQueued
 	}
 	r.State = "active"
-	next := ReservationLedger{Schema: "rdv2.reservations/v1", Reservations: append(append([]Reservation{}, l.Reservations...), r)}
+	next := ReservationLedger{Schema: LedgerSchema, Reservations: append(append([]Reservation{}, l.Reservations...), r)}
 	return next, true, nil
 }
 
@@ -71,7 +74,7 @@ func MarkReleasing(l ReservationLedger, envID string, incarnation int) (Reservat
 	if envID == "main" {
 		return l, ErrMainProtected
 	}
-	next := ReservationLedger{Schema: "rdv2.reservations/v1", Reservations: append([]Reservation{}, l.Reservations...)}
+	next := ReservationLedger{Schema: LedgerSchema, Reservations: append([]Reservation{}, l.Reservations...)}
 	for i, x := range next.Reservations {
 		if x.EnvID == envID && x.Incarnation == incarnation {
 			next.Reservations[i].State = "releasing"
@@ -90,7 +93,7 @@ func Release(l ReservationLedger, envID string, incarnation int, cleanupVerified
 	if !cleanupVerified {
 		return l, ErrNotReleasable
 	}
-	next := ReservationLedger{Schema: "rdv2.reservations/v1"}
+	next := ReservationLedger{Schema: LedgerSchema}
 	found := false
 	for _, x := range l.Reservations {
 		if x.EnvID == envID && x.Incarnation == incarnation && x.State == "releasing" {
