@@ -58,6 +58,24 @@ Same route and guards as above. Files named below are in this directory tree; th
 | 12:42–12:58 | `master` console login | — | "Invalid username or password." was a pasted, superseded temporary password, not the bootstrap secret; the owner signed in at 12:58 ([diagnosis](sso-and-admin/bootstrap-admin-login.txt)). |
 | 12:44–13:15 | Password-only operator login (owner decision) | `3b195d2` | The owner asked for user name and password only for people who will test, and chose operator access plus a Keycloak admin host without the Google sign-in (ADR-0015 A1 records the decision and the risk). Git: no default required action, lockout 10 failures and at most 5 minutes, `rdv2-operators` administer the realm, `iap.enabled: false`. Running realm: `ops/gcp/identity-admin.sh` reported the expected differences and then every value equal; the TOTP credential of `gui` was removed; the shared user `demo` (`rdv2-operators`) was created from a password file generated on the device, and the script's password-only login as `demo` passed. IAP off on the admin backend; anonymous requests reach the two consoles and are still denied `master` and admin paths on the SSO host. Browser, operator session: the realm console, Argo CD, Grafana and Temporal UI work ([apply and checks](sso-and-admin/password-only-login.txt); the script was first exercised against a [local Keycloak 26.8.2](sso-and-admin/identity-admin-local-keycloak.txt)). No browser login as `demo` was made by the agent. |
 
+## Independent review corrections (14:21–15:15)
+
+The review record is in [`../review/README.md`](../review/README.md). The cloud-side corrections ran on the owner's device after the owner chose "Aplicar as três correções" on a decision card (14:30:14). Full device record: [`review-fixes/review-fixes.txt`](review-fixes/review-fixes.txt); read-only state afterwards: [`final-state/final-state.txt`](final-state/final-state.txt).
+
+| Time | Step | Source | Result |
+| --- | --- | --- | --- |
+| 14:21–14:23 | Grafana switches | `fda83c9` (Argo CD sync) | `/metrics` redirects to the login, snapshots and public dashboards are off ([probes](sso-and-admin/grafana-metrics.txt)); Temporal UI API refuses anonymous and forged tokens ([probes](sso-and-admin/temporal-ui-api-auth.txt)) |
+| 14:30–14:32 | Apply 3 (reviewed plan: 1 add, 2 in-place) | `fda83c9` | `rc=1`, partial: reserved NAT address `rdv2-nat-ip` (`34.151.243.10`) created, NAT moved to `MANUAL_ONLY`, edge rules 900 and 950 live; Cloud Armor refused rule 1000 (`Capture Groups are not allowed`), which kept its earlier expression, so the login rate limit never lapsed. An intermediate state upload lost its connection; the final state was written (serial 10, no lock left). Stopped without retry |
+| 14:34 | Webhook closed | — | `/api/webhook` answers 403 at the edge, also with upper case and percent-encoding ([probes](sso-and-admin/argocd-anonymous-and-webhook.txt)) |
+| 14:43–14:44 | Apply 4 (reviewed plan: 0 add, 1 in-place) | `f73871a` | Rule 1000 with two patterns joined by a logical or; `rc=0`; the plan policy now refuses a capture group before any apply. Five rules read back |
+| 14:47 | Checks after the edge change | — | 12/12 Applications Synced/Healthy; the public issuer reachable from two pods; their requests leave through `34.151.243.10` (load balancer log); allowed cross-namespace flow connects, three cross-scope database connections time out |
+| 14:52–14:55 | Operator realm | `f73871a` | `identity-admin.sh` apply, `CHECK=1` and the `demo` and `gui` checks: every line equal to Git |
+| 14:56 | Admission ledger | `f73871a` | Read reported it absent, `init`, then generation 1796828191147127 with the `main` reservation, incarnation 1 |
+| 14:56–14:57 | Destroy plan and second plan | `f73871a` | 73 resources, `check-destroy policy: ok`, 32 objects outside state listed, nothing destroyed; `second plan: no changes` |
+| 15:15 | Token errors at the edge | — | The two 400 responses to token calls from the NAT address were Argo CD refreshing an expired stored session (`invalid_grant`, "Token is not active"); no code exchange failed after 14:00 |
+
+The scripted password login as `demo` was not run: signing in to a hosted site with a stored password from a script is left to a person in a browser.
+
 ## Hosted complete check (helper branch `ci/rdv2-ws-p07-source-check`)
 
 | Source | Run | Result |
@@ -65,4 +83,5 @@ Same route and guards as above. Files named below are in this directory tree; th
 | `cc281f8` | 48288425489 | failed: staticcheck ST1005 on a usage string, and convention fixtures that inherited the workflow's event inputs; fixed in `6e9e6fe` |
 | `51dee0f` | 48294141573 | success |
 | `6a2f19d` | 48302169686 | success |
+| `de13bea` | 48328204518 | success (`0 issues.` twice, `No vulnerabilities found.`, `check: OK`; [job log](../hosted-check/make-check-de13bea-run48328204518-job148389038853.log)) |
 

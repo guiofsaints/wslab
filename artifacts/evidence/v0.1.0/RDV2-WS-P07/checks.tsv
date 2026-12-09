@@ -1,46 +1,46 @@
 check	scope	status	artifact	note
 P07-C01	github	pass	preflight/SUMMARY.md	repository 1485075807 private, main 77a9683, checks green
 P07-C02	cloud	pass	preflight/SUMMARY.md	project tmp-site / 791811745515, account, billing, quotas; before-inventory in the apply record
-P07-C03	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
+P07-C03	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestGuardRefusesEveryMismatch
 P07-C04	record	pass	preflight/decision-record.md	ADR-0015 with amendments A1 and A2; owner decisions
 P07-C05	record	pass	preflight/cost-estimate.md	dated estimate, no cap supplied
-P07-C06	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C07	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C08	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C09	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
-P07-C10	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C11	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
+P07-C06	cloud	pass	cloud/review-fixes/review-fixes.txt	bootstrap --check rc=0
+P07-C07	cloud	pass	cloud/final-state/final-state.txt	one e2-standard-8 node, private, fixed pool, zone
+P07-C08	cloud	pass	cloud/review-fixes/review-fixes.txt	second plan without changes after the last apply
+P07-C09	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestCheckPlan
+P07-C10	cloud	pass	cloud/final-state/final-state.txt	provider rdv2-lab with the locked condition
+P07-C11	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestCheckPlan federation cases, TestPublishWorkflowMatchesFederation
 P07-C12	github	blocked		the owner has not yet decided the integration into main; the first publish-candidate run follows it
-P07-C13	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
+P07-C13	cloud	pass	cloud/final-state/final-state.txt	service accounts, grants and keys read back
 P07-C14	cloud	pass	cloud/SUMMARY.md	probe A synced, probe B denied by IAM
-P07-C15	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C16	public	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C17	public	pass	cloud/SUMMARY.md	operator login in the owner's browser; scripted demo login after the edge change in the review-fixes file
+P07-C15	cloud	pass	cloud/final-state/final-state.txt	controllers at pinned digests, 12 applications, deploy key read-only
+P07-C16	public	pass	cloud/final-state/final-state.txt	NS delegation, records, certificate chain and TLS versions from outside
+P07-C17	public	pass	cloud/SUMMARY.md	operator login to Argo CD, Grafana, Temporal UI and the Keycloak console in the owner's browser (rows 12:27 and 12:44-13:15)
 P07-C18	public	pass	cloud/sso-and-admin/temporal-ui-api-auth.txt	also grafana-metrics.txt and argocd-anonymous-and-webhook.txt
-P07-C19	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C20	public	blocked		the device capture of the last round is stored with the evidence commit that follows it
+P07-C19	cloud	pass	cloud/final-state/final-state.txt	live Argo CD policy evaluated for the viewer role; no viewer account has signed in
+P07-C20	public	pass	cloud/final-state/final-state.txt	unknown hosts, admin and master paths, main host without release
 P07-C21	offline	blocked		the cloud environment records and render inputs are not written yet; they need the published candidate (documented continuation of P07)
-P07-C22	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C23	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
+P07-C22	cloud	pass	cloud/review-fixes/review-fixes.txt	network policy probes on the live cluster
+P07-C23	cloud	pass	cloud/final-state/final-state.txt	workloads, versions, digests, secrets and volumes
 P07-C24	cloud	blocked		the cloud environment records and render inputs are not written yet; they need the published candidate (documented continuation of P07)
-P07-C25	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
+P07-C25	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestCommittedProfileFitsEveryScenario, TestSlotsMatchTheSizedWorstCase
 P07-C26	cloud	pass	cloud/SUMMARY.md	allocatable 7910m / 29074444Ki / 110 pods; requests 2934m / 7740Mi
-P07-C27	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
-P07-C28	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C29	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
+P07-C27	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestReserveAndRelease, TestOvercapacityIsRefused
+P07-C28	cloud	pass	cloud/review-fixes/review-fixes.txt	ledger absent, init, show with the main reservation
+P07-C29	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	lifecycle engine tests (P06) and TestGCSLedgerStoreSerializesWriters
 P07-C30	cloud	blocked		the lifecycle engine has no cloud realization of its effects yet, so no cloud probe was exercised (documented continuation of P07)
-P07-C31	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C32	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
-P07-C33	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
-P07-C34	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
-P07-C35	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
+P07-C31	cloud	pass	cloud/review-fixes/review-fixes.txt	projects as applied, default project empty, annotations
+P07-C32	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestArgoProjectsAndApplications, TestStatefulObjectsAreNeverPruned
+P07-C33	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	deployment policy tests (P06, internal/platform/deployment)
+P07-C34	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestCheckPublication and the candidate eligibility tests
+P07-C35	cloud	pass	cloud/final-state/final-state.txt	deny window on the live rdv2-main project
 P07-C36	github	blocked		the owner has not yet decided the integration into main; the first publish-candidate run follows it
 P07-C37	github	blocked		the owner has not yet decided the integration into main; the first publish-candidate run follows it
 P07-C38	github	blocked		the owner has not yet decided the integration into main; the first publish-candidate run follows it
-P07-C39	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C40	cloud	blocked		the device capture of the last round is stored with the evidence commit that follows it
-P07-C41	record	blocked		the device capture of the last round is stored with the evidence commit that follows it
+P07-C39	cloud	pass	cloud/final-state/final-state.txt	immutable tags, keep policies, cleanup dry run
+P07-C40	cloud	pass	cloud/final-state/final-state.txt	state list and bucket settings
+P07-C41	record	pass	cloud/finops/inventory-and-cost.md	estimate by resource; actual billing not observable yet
 P07-C42	cloud	pass	cloud/recovery-and-disposal/destroy-plan.txt	policy passed, nothing destroyed
-P07-C43	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
+P07-C43	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	TestCheckDestroyPlan, TestCheckUnprotectPlan
 P07-C44	record	pass	review/README.md	43 findings, one disposition each
-P07-C45	offline	blocked		the hosted complete check of the final source head is stored with the evidence commit that follows it
+P07-C45	offline	pass	hosted-check/make-check-de13bea-run48328204518-job148389038853.log	complete make check, exit 0

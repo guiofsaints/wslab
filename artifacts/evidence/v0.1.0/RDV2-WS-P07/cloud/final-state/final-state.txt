@@ -1,0 +1,132 @@
+# P07 final state (read-only) - regenerated 2026-12-09 ~14:59-15:05Z after the review-fixes round - worktree f73871a, Argo CD at de13bea - tmp-site/791811745515 - ctx gke_tmp-site_southamerica-east1-a_rdv2-study - RDV2_INFRA_WSL=Ubuntu
+No mutation of GCP, cluster, Keycloak, DNS, Git or device. No secret values below (names, counts, lengths, booleans, statuses).
+
+1 TARGET
+project tmp-site 791811745515; active account super@platform.rocks; billingEnabled True; kube context gke_tmp-site_southamerica-east1-a_rdv2-study; worktree f73871a clean (branch tip de13bea, which Argo CD tracks)
+infra.sh verify rc=0 (14:57:55Z, at f73871a): second plan: no changes
+
+2 DNS
+public 8.8.8.8: NS rdv2.tmp.site = ns-cloud-d1..d4.googledomains.com
+A argocd/grafana/temporal/sso/keycloak-admin/main/nope.rdv2.tmp.site = 34.8.40.144 (all, via wildcard)
+Cloud DNS zone rdv2-tmp-site (rdv2.tmp.site., public): rdv2.tmp.site. CAA ; NS ; SOA ; *.rdv2.tmp.site. A ; _acme-challenge.rdv2.tmp.site. CNAME
+
+3 TLS (openssl s_client, system CA bundle, SNI)
+argocd, grafana, temporal, sso, keycloak-admin: subject CN=rdv2.tmp.site; SAN DNS:rdv2.tmp.site, DNS:*.rdv2.tmp.site; issuer Google Trust Services WR3; notAfter Mar 9 10:47:36 2027 GMT; Verify return code 0 (ok); TLSv1.3 TLS_AES_256_GCM_SHA384; TLS 1.1 refused (all five)
+Certificate Manager: rdv2-wildcard ACTIVE (rdv2.tmp.site, *.rdv2.tmp.site)
+
+4 HTTP anonymous (status, Location host)
+https://argocd/ 200 ; https://grafana/ 302 -> grafana.rdv2.tmp.site ; https://temporal/ 200 ; https://sso/ 404 ; https://keycloak-admin/ 404
+http://argocd/ (port 80) 301 -> argocd.rdv2.tmp.site:443
+https://main.rdv2.tmp.site/ 404 ; https://nope.rdv2.tmp.site/ 404
+https://34.8.40.144/ Host: unknown.example -> no HTTP status, curl rc=60 (certificate verification failed, not bypassed)
+
+5 UNAUTHENTICATED API
+argocd /api/v1/applications 401 ; grafana /api/dashboards/home 401 ; grafana /api/datasources 401 ; temporal /api/v1/namespaces 401 ; keycloak-admin /auth/admin/realms/rdv2-ops/users 401 ; sso .../openid-connect/userinfo 401
+
+6 ROLES
+argocd admin settings rbac can (in argocd-server, live argocd-rbac-cm): rdv2-viewers get Yes ; rdv2-viewers sync No ; delete No ; override No ; rdv2-operators sync Yes ; nobody get No
+argocd-rbac-cm: policy.csv "g, rdv2-operators, role:admin" / "g, rdv2-viewers, role:readonly"; policy.default empty; scopes [groups]
+Grafana: ROLE_ATTRIBUTE_PATH contains(groups[*], 'rdv2-operators') && 'Admin' || contains(groups[*], 'rdv2-viewers') && 'Viewer' ; ROLE_ATTRIBUTE_STRICT true ; ALLOW_ASSIGN_GRAFANA_ADMIN false ; AUTH_ANONYMOUS_ENABLED false ; DISABLE_LOGIN_FORM true
+Temporal UI: TEMPORAL_DISABLE_WRITE_ACTIONS true ; TEMPORAL_AUTH_ENABLED true
+argocd-cm admin.enabled false
+
+7 CLUSTER rdv2-study (southamerica-east1-a)
+version 1.36.4-gke.2377003; channel REGULAR; private nodes true; enablePrivateEndpoint unset (DNS endpoint allowExternalTraffic true; IP endpoints enabled true; master authorized networks enabled true); Dataplane V2 (ADVANCED_DATAPATH); NodeLocal DNSCache true; workload pool tmp-site.svc.id.goog
+node pool rdv2-fixed: e2-standard-8, 1 node, autoscaling off, 50 GB pd-balanced, autoUpgrade true, autoRepair true, not spot
+nodes: 1 (gke-rdv2-study-rdv2-fixed-0dfc9d00-d13g), external IPs 0
+
+8 KUBERNETES
+namespaces: argocd default external-secrets keda rdv2-edge rdv2-main rdv2-observability rdv2-platform rdv2-probe-a + kube-* and gke-managed-* (system)
+Services by type: ClusterIP 22, NodePort 1 = kube-system/default-http-backend (GKE addon manager GLBC default backend, nodePort 31271; not RDV2)
+gateway rdv2-edge/rdv2-edge class gke-l7-global-external-managed listeners https:443, http:80
+httproute argocd/argocd argocd.rdv2.tmp.site / -> argocd-server:80
+httproute rdv2-edge/redirect-to-https *.rdv2.tmp.site,rdv2.tmp.site / -> (redirect, no backend)
+httproute rdv2-observability/grafana grafana.rdv2.tmp.site / -> grafana:3000
+httproute rdv2-platform/platform-keycloak-admin keycloak-admin.rdv2.tmp.site /auth/admin/,/auth/realms/master/,/auth/resources/ -> platform-keycloak-admin:8080
+httproute rdv2-platform/platform-sso sso.rdv2.tmp.site /auth/realms/rdv2-ops/,/auth/resources/ -> platform-keycloak:8080
+httproute rdv2-platform/temporal-ui temporal.rdv2.tmp.site / -> temporal-ui:8080
+NetworkPolicies: argocd 4, rdv2-main 5, rdv2-observability 2, rdv2-platform 6 (none in external-secrets, keda, rdv2-edge, rdv2-probe-a)
+PVC: rdv2-main/main-workflow-postgres 3Gi standard-rwo Bound ; rdv2-observability/lgtm 10Gi standard-rwo Bound ; rdv2-platform/platform-postgres 1Gi standard-rwo Bound
+pods not Running/Completed: 0
+ResourceQuota: rdv2-main/rdv2-main (+ GKE system quotas) ; LimitRange: rdv2-main/rdv2-main
+
+9 IMAGES RUNNING (image -> running digest; all pinned refs match running digest)
+argocd (application-controller, applicationset-controller, repo-server, server): quay.io/argoproj/argocd:v3.6.4 @sha256:49f36ec5292e8009ef43e6404bdc123d59c0d52f992f9a6c9ec85e011a735121
+argocd-redis: ecr-public.aws.com/docker/library/redis:8.6.4-alpine @sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763
+external-secrets (controller, cert-controller, webhook): ghcr.io/external-secrets/external-secrets:v2.15.0 @sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+keda-operator: ghcr.io/kedacore/keda:2.21.1 @sha256:d09d92c0a310e3057a3c54df387b99abf2bf31352218dbe1adcb00e807886488
+keda-metrics-apiserver: ghcr.io/kedacore/keda-metrics-apiserver:2.21.1 @sha256:747e376b3e80dc4f72bf4f7043f47cc4cdb56f34b1aed9531789f474996e1c84
+keda-admission-webhooks: ghcr.io/kedacore/keda-admission-webhooks:2.21.1 @sha256:5f4b0b0f7831b9f53738be85e99449a1747a5effa970305fe602455ab0f4fcd3
+platform-keycloak: keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+platform-postgres: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+temporal-ui: temporalio/ui:2.59.0@sha256:ab8e1e9a4e7b06a297dc25f6eff131a5a1b83338d7e88341bd25f5e9ef10db89
+lgtm (grafana): grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1
+main-workflow: temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670
+main-workflow-postgres, workflow-provision job: postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06
+workflow-namespace, workflow-schema jobs: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+CRDs (storage version *): argoproj.io Application/AppProject/ApplicationSet v1alpha1* ; external-secrets.io ExternalSecret/SecretStore/ClusterSecretStore/ClusterExternalSecret v1*,v1beta1, PushSecret/ClusterPushSecret v1alpha1* (+ generators.external-secrets.io 19 kinds v1alpha1*) ; keda.sh ScaledObject/ScaledJob/TriggerAuthentication/ClusterTriggerAuthentication v1alpha1* (+ eventing.keda.sh 2 kinds) ; gateway.networking.k8s.io Gateway/GatewayClass/HTTPRoute v1*,v1beta1, ReferenceGrant v1,v1beta1*,v1alpha2, BackendTLSPolicy v1*,v1alpha3, TLSRoute v1*,v1alpha2,v1alpha3 ; networking.gke.io 28 kinds (GCPBackendPolicy, GCPGatewayPolicy, HealthCheckPolicy v1*, ...)
+Helm charts: rdv2-argocd argo-cd 10.20.6 ; rdv2-external-secrets external-secrets 2.15.0 ; rdv2-keda keda 2.21.1
+
+10 ARGO CD
+12 Applications, all Synced/Healthy: rdv2-argocd-route, rdv2-edge, rdv2-identity, rdv2-identity-admin, rdv2-observability, rdv2-platform-root, rdv2-probes, rdv2-projects (project rdv2-platform), rdv2-main-data (rdv2-main): targetRevision feat/rdv2-ws-p07-gcp-foundation-release, rev de13bea ; rdv2-argocd (rdv2-platform, 10.20.6 + branch values), rdv2-external-secrets (rdv2-platform, 2.15.0 + branch values), rdv2-keda (rdv2-keda, 2.21.1 + branch values): multi-source, no single revision
+AppProjects: default (no source repos, 0 dest, empty allow lists, 0 windows) ; rdv2-environments (rdv2-lab repo, 2 dest, 0) ; rdv2-keda (rdv2-lab + kedacore charts, 2 dest, 0) ; rdv2-main (rdv2-lab, 1 dest, 1 sync window) ; rdv2-platform (rdv2-lab + argo-helm + external-secrets charts, 6 dest, 0)
+repository credential: secret rdv2-lab-repo type git url git@github.com:guiofsaints/rdv2-lab.git, SSH key present, no password; GitHub read-only deploy key id 172610649
+
+11 SECRETS (no values)
+Secret Manager (all user-managed replication southamerica-east1): enabled versions = 1 for rdv2-main-workflow-runtime, -schema, -superuser, rdv2-platform-argocd-oidc, -grafana-admin, -grafana-oauth, -keycloak-bootstrap-admin, -keycloak-db, -temporal-ui-oidc, rdv2-probe-a-synthetic, rdv2-probe-b-synthetic ; rdv2-platform-iap-oauth = 0 enabled versions
+ExternalSecrets Ready: argocd/rdv2-argocd-oidc True ; rdv2-main/workflow-db True ; rdv2-observability/grafana True ; rdv2-platform/platform-identity True ; rdv2-probe-a/own-synthetic True/SecretSynced ; rdv2-probe-a/foreign-synthetic False/SecretSyncedError "could not get secret data from provider" (remote key rdv2-probe-b-synthetic: expected denial)
+SecretStores gcp-secret-manager Ready=True/Valid in argocd, rdv2-main, rdv2-observability, rdv2-platform, rdv2-probe-a ; no ClusterSecretStore
+
+12 IDENTITIES
+KSAs (direct WIF principals, no GSA annotation): argocd/rdv2-secrets, rdv2-main/rdv2-secrets, rdv2-observability/rdv2-secrets, rdv2-platform/rdv2-secrets, rdv2-probe-a/rdv2-secrets ; backups bucket principal ns/rdv2-main/sa/rdv2-backup (KSA existence not checked) ; ESO and KEDA KSAs have no GSA
+Secret IAM (all roles/secretmanager.secretAccessor, member kind principal, pool tmp-site.svc.id.goog):
+  rdv2-main-workflow-* (3) <- ns/rdv2-main/sa/rdv2-secrets
+  rdv2-platform-argocd-oidc <- ns/argocd + ns/rdv2-platform rdv2-secrets ; rdv2-platform-grafana-oauth <- ns/rdv2-observability + ns/rdv2-platform ; rdv2-platform-grafana-admin <- ns/rdv2-observability
+  rdv2-platform-iap-oauth, -keycloak-bootstrap-admin, -keycloak-db, -temporal-ui-oidc <- ns/rdv2-platform
+  rdv2-probe-a-synthetic <- ns/rdv2-probe-a ; rdv2-probe-b-synthetic: no bindings
+Project roles for rdv2 principals: serviceAccount rdv2-gke-node: logging.logWriter, monitoring.metricWriter, monitoring.viewer, stackdriver.resourceMetadata.writer ; no project-level roles for WIF principals or the GitHub principalSet
+Public members (allUsers/allAuthenticatedUsers): project 0, tfstate bucket 0, backups bucket 0, Artifact Registry 0, secrets 0
+WIF provider rdv2-github/rdv2-lab ACTIVE issuer https://token.actions.githubusercontent.com
+  mapping: google.subject=assertion.sub, attribute.repository_id, repository_owner_id, ref, event_name, workflow_ref
+  condition: assertion.repository_id == '1485075807' && assertion.repository_owner_id == '10600408' && assertion.ref == 'refs/heads/main' && assertion.event_name in ['push', 'workflow_dispatch'] && assertion.workflow_ref == 'guiofsaints/rdv2-lab/.github/workflows/publish-candidate.yml@refs/heads/main'
+
+13 ARTIFACT REGISTRY rdv2
+southamerica-east1, DOCKER, STANDARD_REPOSITORY, immutable tags true, cleanupPolicyDryRun true
+policies: delete-old-previews DELETE tagged preview-* older than 14d ; delete-old-untagged DELETE untagged older than 14d ; keep-main-candidates KEEP main-/release-/hold- ; keep-recent KEEP 10
+IAM: artifactregistry.reader <- serviceAccount ; artifactregistry.writer <- principalSet (GitHub) ; public 0
+packages 0, image versions 0 (empty)
+
+14 BUCKETS
+rdv2-791811745515-tfstate: SOUTHAMERICA-EAST1, uniform true, PAP enforced, versioning true, lifecycle Delete noncurrent >30d / >50 newer versions, no retention, soft delete 7d; IAM legacy project owner/editor/viewer roles only
+rdv2-791811745515-backups: SOUTHAMERICA-EAST1, uniform true, PAP enforced, versioning true, lifecycle Delete age 90d (backups/, evidence/) / noncurrent >7d, no retention, soft delete 7d; IAM legacy project roles + storage.objectUser <- principal ns/rdv2-main/sa/rdv2-backup
+
+15 EDGE
+address rdv2-edge-ip 34.8.40.144 EXTERNAL (global) ; forwarding rules 443 and 80 (EXTERNAL_MANAGED)
+Cloud NAT rdv2-nat (router rdv2-router): MANUAL_ONLY with reserved regional address rdv2-nat-ip 34.151.243.10 (public, IN_USE)
+SSL policy rdv2-edge-tls: min TLS 1.2, MODERN
+Cloud Armor rdv2-edge: 900 allow "Token exchanges of the in-cluster tools" inIpRange(origin.ip, '34.151.243.10/32') && path matches '^/auth/realms/.*token' ; 950 deny(403) "Argo CD webhook endpoint is not used" host argocd.rdv2.tmp.site && path startsWith /api/webhook ; 1000 rate_based_ban "Bound login/token attempts per client IP" path matches '^/auth/realms/.*login-actions' || '^/auth/realms/.*token', 30/60s per IP, ban 600s, deny(429) ; 2000 deny(403) "Reject declared bodies above 1 MiB" ; 2147483647 allow (default)
+Backends: argocd, grafana, keycloak (sso), keycloak-admin, temporal-ui -> security policy rdv2-edge; IAP: keycloak-admin explicitly False, others not set (no IAP) ; gw-serve404/serve500 default backends without policy
+
+16 ADMISSION LEDGER
+rdv2infra ledger -op show: generation 1796828191147127, schema rdv2.reservations/v1, 1 reservation: envId main, kind main, incarnation 1, state active, since 2026-12-09T14:56:30Z (gs://rdv2-791811745515-backups/control/admission-ledger.json, 155 bytes)
+
+17 CAPACITY
+node allocatable cpu 7910m, memory ~27.7 GiB, pods 110
+requests/limits per ns: argocd 500m/1088Mi | 2100m/2176Mi ; external-secrets 100m/256Mi | 400m/512Mi ; keda 225m/576Mi | 1100m/1152Mi ; kube-system 734m/1404Mi | 11043m/2965Mi ; rdv2-main 500m/1280Mi | 2000m/2048Mi ; rdv2-observability 500m/2048Mi | 1500m/3072Mi ; rdv2-platform 375m/1088Mi | 1600m/1664Mi
+TOTAL 34 pods: requests 2934m / 7740Mi (~37% cpu, ~27% mem of allocatable) ; limits 19743m / 13589Mi
+kubectl top node: 365m (4%) cpu, 6422Mi (22%) memory
+
+18 KEYCLOAK (kcadm in pod)
+rdv2-ops (identity-admin.sh CHECK=1 rc=0 at 14:55:17Z): registrationAllowed false, resetPasswordAllowed false, passwordPolicy length(14) and notUsername and notEmail, bruteForce true / failureFactor 10 / maxWait 300s
+users: demo groups [rdv2-operators] credentials [password] requiredActions [] ; gui groups [rdv2-operators] credentials [password] requiredActions []
+groups: rdv2-operators client role realm-management/realm-admin ; rdv2-viewers no client roles (0 members)
+clients: argocd confidential, PKCE S256, 1 redirect URI, direct grants false ; grafana confidential, PKCE S256, 1, false ; temporal-ui confidential, PKCE attribute not set, 1, false
+master: users rdv2-bootstrap-admin only, is_temporary_admin true
+
+19 LEFTOVERS (inventory only, nothing deleted)
+argocd-initial-admin-secret: present
+C:\Workspace\RDV2\p07\private: demo-password.txt 25 bytes (active tester password) ; gui-initial-password.txt 25 bytes (stale, Gui changed his password)
+C:\Workspace\RDV2\p07\patches: realm-no-pkce-argocd-temporal.diff 853 bytes
+C:\Workspace\RDV2\p07\tools\dl: 303M
+private tfplan files (artifacts/private): 8
+also: artifacts/private/gcp/final/ and artifacts/private/gcp/review/ (raw captures, no secrets), verify logs
