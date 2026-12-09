@@ -8,8 +8,10 @@ schemaVersion: rdv2.capacity/v1
 node:
   machineType: e2-standard-8
   count: 1
-  source: estimate # GKE reservation formula for 8 vCPU / 32 GB; replaced by the observed value after apply
-  allocatable: {cpu: 7910, memory: 28630, ephemeral: 36000, pods: 110}
+  # Observed 2026-12-09 on the applied node (GKE 1.36.4-gke.2377003):
+  # cpu 7910m, memory 29074444Ki, ephemeral-storage 18828602911 bytes, pods 110.
+  source: observed
+  allocatable: {cpu: 7910, memory: 28392, ephemeral: 17956, pods: 110}
 policy:
   maxCpuRequestPercent: 85
   maxMemoryRequestPercent: 80
@@ -19,7 +21,7 @@ storage:
   envelopeGiB: 40 # original aggregate allowance: PostgreSQL 20 + LGTM 10 + restore 10
   class: pd-balanced
 groups:
-  gke-system: # managed add-ons; replaced by observed requests after apply
+  gke-system: # managed add-ons; observed 2026-12-09: 734m / 1404Mi over 17 kube-system pods, kept at the higher estimate
     - {name: managed-system, cpu: 800, memory: 1536, cpuLimit: 0, memoryLimit: 0}
   platform:
     - {name: argocd-application-controller, cpu: 250, memory: 512, cpuLimit: 1000, memoryLimit: 1024}
