@@ -108,7 +108,7 @@ func TestWorkflowScriptsMatchLocal(t *testing.T) {
 
 var allowedHosts = map[string]bool{
 	"argocd.rdv2.tmp.site": true, "grafana.rdv2.tmp.site": true, "temporal.rdv2.tmp.site": true,
-	"sso.rdv2.tmp.site": true, "keycloak-admin.rdv2.tmp.site": true,
+	"sso.rdv2.tmp.site": true, "keycloak-admin.rdv2.tmp.site": true, "main.rdv2.tmp.site": true,
 }
 
 // publicBackends is the whole published surface: each host reaches one
@@ -120,6 +120,7 @@ var publicBackends = map[string]string{
 	"temporal.rdv2.tmp.site":       "rdv2-platform/temporal-ui:8080",
 	"sso.rdv2.tmp.site":            "rdv2-platform/platform-keycloak:8080",
 	"keycloak-admin.rdv2.tmp.site": "rdv2-platform/platform-keycloak-admin:8080",
+	"main.rdv2.tmp.site":           "rdv2-main/rdv2-page:8080",
 }
 
 // Every public backend carries the edge policy (rate limit, body size, the

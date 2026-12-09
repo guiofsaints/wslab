@@ -1,0 +1,13 @@
+# Simple public page of an environment (RDV2-WS-P07 owner request,
+# 2026-12-09): a static page served by the published candidate entry image,
+# routed through the single edge with the edge policy. The main environment
+# serves it at main.rdv2.tmp.site (Application rdv2-main-page); a preview
+# Application of a branch (ops/gcp/page-preview.sh) builds the same path from
+# that branch with its own namespace and host. It is not the RDV2
+# application, which stays locked until P08 (rdv2-main-app).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [page.yaml]
+configMapGenerator:
+  - name: rdv2-page
+    files: [site/index.html, site/nginx.conf, site/page.conf.template]

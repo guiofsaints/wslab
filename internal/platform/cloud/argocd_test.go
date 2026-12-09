@@ -152,7 +152,7 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 		if projects[project] == nil || project == "default" {
 			t.Errorf("%s uses project %q", name, project)
 		}
-		if project == "rdv2-main" && name != "rdv2-main-data" {
+		if project == "rdv2-main" && name != "rdv2-main-data" && name != "rdv2-main-page" {
 			t.Errorf("%s is in project rdv2-main, whose deny window names only rdv2-main-app", name)
 		}
 		if f := stringsOf(get(a, "metadata", "finalizers")); len(f) > 0 {

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
 )
 
 func main() {
@@ -39,7 +40,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|realm|evidence -lock <file> [flags]"
+const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|realm|evidence|preview-id -lock <file> [flags]"
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -62,6 +63,7 @@ func run(args []string) error {
 	profile := fs.String("profile", "config/cloud/gcp-study-capacity.yaml", "ledger: capacity profile (slots)")
 	realmFile := fs.String("realm-file", "platform/gcp-study/components/identity/realm.yaml", "realm: operator realm ConfigMap")
 	manifestPath := fs.String("manifest", "ops/evidence/p07/manifest.txt", "evidence: required checks")
+	ref := fs.String("ref", "", "preview-id: git ref of the preview, e.g. refs/heads/feature/x")
 	checksPath := fs.String("checks", "artifacts/evidence/v0.1.0/RDV2-WS-P07/checks.tsv", "evidence: results, artifacts relative to its directory")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -118,6 +120,13 @@ func run(args []string) error {
 		return nil
 	case "evidence":
 		return evidence(*manifestPath, *checksPath)
+	case "preview-id":
+		id, err := environment.PreviewID(lock.RepositoryKey, *ref)
+		if err != nil {
+			return err
+		}
+		fmt.Println(id)
+		return nil
 	case "ledger":
 		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
 	case "check-plan", "check-destroy", "check-unprotect":

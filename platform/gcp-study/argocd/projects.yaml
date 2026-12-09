@@ -50,6 +50,8 @@ spec:
       - {kind: Secret, name: argocd-redis}
       # Created by cluster-bootstrap.sh.
       - {group: argoproj.io, kind: Application, name: rdv2-platform-root}
+      # Branch page environments created by ops/gcp/page-preview.sh.
+      - {group: argoproj.io, kind: Application, name: "rdv2-pv-*"}
 ---
 # Argo CD creates `default` allowing every source and destination. No RDV2
 # application uses it; it is kept, with nothing allowed, so that an
@@ -165,10 +167,11 @@ spec:
     - {group: external-secrets.io, kind: SecretStore}
     - {group: keda.sh, kind: ScaledObject}
     - {group: keda.sh, kind: TriggerAuthentication}
-  # The main data tier (rdv2-main-data: PostgreSQL 16 + Temporal engine) is
+  # The main data tier (rdv2-main-data: PostgreSQL 16 + Temporal engine) and
+  # the simple main page (rdv2-main-page, owner request 2026-12-09) are
   # reconciled from P07; the application (rdv2-main-app, P08) stays locked by
   # this deny window until a reviewed promotion change removes it. The window
-  # names one application, so this project holds exactly those two names
+  # names one application, so this project holds exactly those three names
   # (pinned by TestArgoProjectsAndApplications).
   syncWindows:
     - kind: deny

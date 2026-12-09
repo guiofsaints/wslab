@@ -181,6 +181,27 @@ spec:
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
+# Simple public page of the main environment (components/page, owner request
+# 2026-12-09), served at main.rdv2.tmp.site. It is not the RDV2 application:
+# rdv2-main-app stays locked by the rdv2-main deny window until P08.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-main-page
+  namespace: argocd
+spec:
+  project: rdv2-main
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: main
+    path: platform/gcp-study/components/page
+    kustomize:
+      commonAnnotationsEnvsubst: true
+      commonAnnotations: {rdv2.dev/revision: "${ARGOCD_APP_REVISION}", rdv2.dev/app: "${ARGOCD_APP_NAME}"}
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+---
 # Keycloak admin host (components/identity-admin; no IAP, ADR-0015 A1).
 apiVersion: argoproj.io/v1alpha1
 kind: Application

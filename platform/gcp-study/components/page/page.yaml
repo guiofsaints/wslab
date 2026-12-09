@@ -1,0 +1,98 @@
+# Static page of an environment (kustomization.yaml). The image is the
+# published, scanned candidate entry image of main-b825505bf6f3 (official
+# Nginx, uid 101), pinned by digest; the page and its server configuration
+# come from Git. Argo CD sets rdv2.dev/revision and rdv2.dev/app from its
+# build environment (Application kustomize.commonAnnotations).
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: rdv2-page, namespace: rdv2-main}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: rdv2-page, namespace: rdv2-main}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: rdv2-page}}
+  template:
+    metadata: {labels: {app: rdv2-page}}
+    spec:
+      serviceAccountName: rdv2-page
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 101, runAsGroup: 101, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: page
+          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-entry@sha256:e0a37c2563a67e041f9d137c4d2c8978f416b61c87b5252fe2ad8ce2f3a74295
+          env:
+            - {name: NGINX_ENVSUBST_OUTPUT_DIR, value: /tmp}
+            - name: RDV2_REVISION
+              valueFrom: {fieldRef: {fieldPath: "metadata.annotations['rdv2.dev/revision']"}}
+            - name: RDV2_APP
+              valueFrom: {fieldRef: {fieldPath: "metadata.annotations['rdv2.dev/app']"}}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, readOnlyRootFilesystem: true}
+          volumeMounts:
+            - {name: site, mountPath: /etc/nginx/nginx.conf, subPath: nginx.conf, readOnly: true}
+            - {name: site, mountPath: /etc/nginx/templates/page.conf.template, subPath: page.conf.template, readOnly: true}
+            - {name: site, mountPath: /usr/share/rdv2-page/index.html, subPath: index.html, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: site
+          configMap: {name: rdv2-page}
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: rdv2-page, namespace: rdv2-main}
+spec:
+  selector: {app: rdv2-page}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: rdv2-page, namespace: rdv2-main}
+spec:
+  parentRefs: [{name: rdv2-edge, namespace: rdv2-edge, sectionName: https}]
+  hostnames: [main.rdv2.tmp.site]
+  rules:
+    - backendRefs: [{name: rdv2-page, port: 8080}]
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata: {name: rdv2-page, namespace: rdv2-main}
+spec:
+  default:
+    config: {type: HTTP, httpHealthCheck: {port: 8080, requestPath: /healthz}}
+  targetRef: {group: "", kind: Service, name: rdv2-page}
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata: {name: rdv2-page, namespace: rdv2-main}
+spec:
+  default:
+    securityPolicy: rdv2-edge
+    timeoutSec: 30
+    logging: {enabled: true, sampleRate: 1000000}
+  targetRef: {group: "", kind: Service, name: rdv2-page}
+---
+# Only the load balancer and its health checks reach the page; it opens no
+# connection of its own.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: rdv2-page, namespace: rdv2-main}
+spec:
+  podSelector: {matchLabels: {app: rdv2-page}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - ipBlock: {cidr: 35.191.0.0/16}
+        - ipBlock: {cidr: 130.211.0.0/22}
+      ports: [{protocol: TCP, port: 8080}]
