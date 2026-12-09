@@ -83,7 +83,6 @@ spec:
         temporal_superuser_password: "{{ .superuser }}"
         temporal_schema_password: "{{ .schema }}"
         temporal_runtime_password: "{{ .runtime }}"
-        pgpass: "main-workflow-postgres:5432:*:postgres:{{ .superuser }}"
   data:
     - {secretKey: superuser, remoteRef: {key: rdv2-main-workflow-superuser, version: latest}}
     - {secretKey: schema, remoteRef: {key: rdv2-main-workflow-schema, version: latest}}
@@ -160,7 +159,10 @@ spec:
       restartPolicy: Never
       serviceAccountName: workflow
       automountServiceAccountToken: false
-      securityContext: {runAsUser: 70, runAsGroup: 70, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      # fsGroup makes the mounted password files readable by uid/gid 70
+      # (mode 0440); the superuser password comes from the environment,
+      # because libpq ignores a pgpass file with group access.
+      securityContext: {runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: provision
           image: postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06
@@ -168,7 +170,8 @@ spec:
           env:
             - {name: RDV2_ENV_ID, value: main}
             - {name: PGHOST, value: main-workflow-postgres}
-            - {name: PGPASSFILE, value: /run/secrets/pgpass}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: workflow-db, key: temporal_superuser_password}}
           resources:
             requests: {cpu: 50m, memory: 64Mi}
             limits: {cpu: 200m, memory: 128Mi}
@@ -182,9 +185,8 @@ spec:
         - name: secrets
           secret:
             secretName: workflow-db
-            defaultMode: 0400
+            defaultMode: 0440
             items:
-              - {key: pgpass, path: pgpass}
               - {key: temporal_schema_password, path: temporal_schema_password}
               - {key: temporal_runtime_password, path: temporal_runtime_password}
 ---
