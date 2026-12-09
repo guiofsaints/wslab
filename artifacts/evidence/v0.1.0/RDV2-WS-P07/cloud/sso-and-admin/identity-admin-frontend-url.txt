@@ -1,0 +1,15 @@
+# P07 identity-admin frontendUrl - 2026-12-09T12:17:30Z - commit 2111a2f - tmp-site/791811745515 - ctx gke_tmp-site_southamerica-east1-a_rdv2-study
+ops/gcp/identity-admin.sh CHECK=1 and set: both stopped before any cluster call: 'go run ./ops/rdv2infra' binary blocked by Windows Smart App Control on the operator device ("an Application Control policy has blocked this file") -> "rdv2-gcp: invalid target lock"
+Fallback: manual guard (projectId tmp-site, number 791811745515, context verified), then the script's own remote block run unchanged via kubectl exec (KUBECONFIG as Windows path, MSYS_NO_PATHCONV=1)
+  check (before): want=https://keycloak-admin.rdv2.tmp.site/auth got=  (exit 1)
+  set: update applied; same-session readback -> "HTTP 401 Unauthorized" (exit 1)   [script bug, fixed in 7a4b665: sign in again after the update]
+  check (after, fresh login): want=https://keycloak-admin.rdv2.tmp.site/auth got=https://keycloak-admin.rdv2.tmp.site/auth (exit 0)
+Readback: master frontendUrl=https://keycloak-admin.rdv2.tmp.site/auth sslRequired=external; rdv2-ops frontendUrl absent, sslRequired=external
+4a sso rdv2-ops .well-known 200 issuer=https://sso.rdv2.tmp.site/auth/realms/rdv2-ops
+4b sso master .well-known 404
+4c keycloak-admin master .well-known 302 accounts.google.com
+5 argocd 303 sso rdv2-ops client_id=argocd S256; grafana 302 client_id=grafana S256; temporal 302 client_id=temporal-ui no PKCE; 12/12 apps Synced/Healthy
+6 node gke-rdv2-study-rdv2-fixed-0dfc9d00-d13g e2-standard-8: capacity cpu=8 mem=32869388Ki eph=47227284Ki pods=110; allocatable cpu=7910m mem=29074444Ki (~28393Mi) eph=18828602911 pods=110
+  requests: argocd 500m/1088Mi (5 pods); external-secrets 100m/256Mi (3); keda 225m/576Mi (3); kube-system 734m/1404Mi (17); rdv2-main 500m/1280Mi (2); rdv2-observability 500m/2048Mi (1); rdv2-platform 375m/1088Mi (3); TOTAL 2934m/7740Mi (34 pods)
+  top node: 1252m (15%) cpu, 5759Mi (20%) memory
+Addendum 2026-12-09T12:35:24Z: identity-admin.sh CHECK=1 through the WSL route (d4d0ca3, RDV2_INFRA_WSL=Ubuntu) returned want=got=https://keycloak-admin.rdv2.tmp.site/auth.

@@ -2,6 +2,7 @@ package cloud
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -157,18 +158,20 @@ func TestPlatformManifestPolicy(t *testing.T) {
 }
 
 // The Keycloak admin console and the master realm are privileged: they may
-// be routed only on the admin host, and every backend of that host must be
-// behind Identity-Aware Proxy (ADR-0015, P07-A13).
-func TestKeycloakAdminRoutesNeedIAP(t *testing.T) {
+// be routed only on the admin host. By owner decision that host is public
+// with Keycloak's own login and no Identity-Aware Proxy (ADR-0015 A1), so
+// every backend of it must at least carry the edge policy that rate-limits
+// login attempts (P07-A13).
+func TestKeycloakAdminRoutesStayOnAdminHost(t *testing.T) {
 	const adminHost = "keycloak-admin.rdv2.tmp.site"
-	iap := map[string]bool{}
+	limited := map[string]bool{}
 	var routes []obj
 	for _, docs := range platformObjects(t) {
 		for _, o := range docs {
 			switch o["kind"] {
 			case "GCPBackendPolicy":
-				if get(o, "spec", "default", "iap", "enabled") == true {
-					iap[asString(get(o, "metadata", "namespace"))+"/"+asString(get(o, "spec", "targetRef", "name"))] = true
+				if get(o, "spec", "default", "securityPolicy") == "rdv2-edge" {
+					limited[asString(get(o, "metadata", "namespace"))+"/"+asString(get(o, "spec", "targetRef", "name"))] = true
 				}
 			case "HTTPRoute":
 				routes = append(routes, o)
@@ -214,14 +217,58 @@ func TestKeycloakAdminRoutesNeedIAP(t *testing.T) {
 			seen = true
 			for _, b := range refs {
 				key := asString(get(o, "metadata", "namespace")) + "/" + asString(get(b, "name"))
-				if !iap[key] {
-					t.Errorf("%s: backend %s on the admin host has no IAP-enabled GCPBackendPolicy", fmtName(o), key)
+				if !limited[key] {
+					t.Errorf("%s: backend %s on the admin host has no GCPBackendPolicy with the rdv2-edge security policy", fmtName(o), key)
 				}
 			}
 		}
 	}
 	if !seen {
 		t.Error("no route on the admin host: the published access matrix lists it")
+	}
+}
+
+// Operator login is user name and password only by owner decision (ADR-0015
+// A1). What must then hold in the Git realm: temporary lockout is the guard
+// against guessing, nobody can self-register or reset a password by mail, no
+// required action is forced on a new user, no user or credential is in Git,
+// and the only realm administration role goes to rdv2-operators.
+func TestOperatorRealmLogin(t *testing.T) {
+	login, err := LoadRealmLogin(filepath.Join(repoRoot(t), "platform/gcp-study/components/identity/realm.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := "\n" + strings.Join(login.Lines(), "\n") + "\n"
+	for _, want := range []string{
+		"\nrealm=rdv2-ops\n",
+		"\nset:bruteForceProtected=true\n", "\nset:permanentLockout=false\n",
+		"\naction:CONFIGURE_TOTP=false\n", "\naction:UPDATE_PASSWORD=false\n",
+		"\ngroup:rdv2-operators\n", "\ngroup:rdv2-viewers\n",
+		"\ngrant:rdv2-operators=realm-management/realm-admin\n",
+	} {
+		if !strings.Contains(lines, want) {
+			t.Errorf("realm login settings lack %q", strings.TrimSpace(want))
+		}
+	}
+	if n := strings.Count(lines, "\ngrant:"); n != 1 {
+		t.Errorf("%d group role grants, want only realm-admin for rdv2-operators", n)
+	}
+
+	docs := loadDocs(t, filepath.Join(repoRoot(t), "platform/gcp-study/components/identity/realm.yaml"))
+	var realm map[string]any
+	if err := json.Unmarshal([]byte(asString(get(docs[0], "data", "rdv2-ops-realm.json"))), &realm); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"registrationAllowed", "resetPasswordAllowed"} {
+		if realm[k] != false {
+			t.Errorf("%s must be false", k)
+		}
+	}
+	if !strings.Contains(asString(realm["passwordPolicy"]), "length(14)") {
+		t.Error("the password policy must keep a minimum length of 14")
+	}
+	if users, _ := realm["users"].([]any); len(users) != 0 {
+		t.Error("the realm file must not define users")
 	}
 }
 

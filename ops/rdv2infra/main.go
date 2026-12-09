@@ -6,6 +6,7 @@
 //	rdv2infra guard      -lock F -account A -project-id P -project-number N
 //	rdv2infra tfvars     -lock F -iap-admin user:a@b[,user:c@d] -out FILE
 //	rdv2infra check-plan -lock F -plan PLAN.json [-inventory INV.json] [-allow-update]
+//	rdv2infra realm      -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
 package main
 
 import (
@@ -27,7 +28,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger -lock <file> [flags]"
+const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|realm -lock <file> [flags]"
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -48,6 +49,7 @@ func run(args []string) error {
 	kind := fs.String("kind", "", "ledger: main|preview|staging|restore")
 	incarnation := fs.Int("incarnation", 0, "ledger: environment incarnation")
 	profile := fs.String("profile", "config/cloud/gcp-study-capacity.yaml", "ledger: capacity profile (slots)")
+	realmFile := fs.String("realm-file", "platform/gcp-study/components/identity/realm.yaml", "realm: operator realm ConfigMap")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -93,6 +95,13 @@ func run(args []string) error {
 		}
 		raw, _ := json.MarshalIndent(vars, "", "  ")
 		return os.WriteFile(*out, append(raw, '\n'), 0o600)
+	case "realm":
+		login, err := cloud.LoadRealmLogin(*realmFile)
+		if err != nil {
+			return err
+		}
+		fmt.Println(strings.Join(login.Lines(), "\n"))
+		return nil
 	case "ledger":
 		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
 	case "check-plan", "check-destroy", "check-unprotect":

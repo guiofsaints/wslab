@@ -157,7 +157,9 @@ resource "google_compute_security_policy" "edge" {
   depends_on = [google_project_service.required]
 }
 
-# IAP allowlist for the Keycloak admin host. Granted at project level because
+# IAP allowlist for the Keycloak admin host. IAP is off there by owner decision
+# (ADR-0015 A1); the binding stays so that enabling it again is one manifest
+# line. Granted at project level because
 # the backend service is created by the Gateway controller with a generated
 # name; the members are explicit individuals who already administer the
 # project. Narrowing to the backend resource is a recorded residual (P07).

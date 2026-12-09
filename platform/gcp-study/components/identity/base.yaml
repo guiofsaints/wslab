@@ -139,7 +139,7 @@ spec:
             - {name: KC_HTTP_RELATIVE_PATH, value: /auth}
             - {name: KC_HTTP_ENABLED, value: "true"}
             # Fixed public frontend and a separate admin hostname; the admin
-            # paths are additionally routed only on the IAP-protected host.
+            # paths are additionally routed only on the admin host.
             - {name: KC_HOSTNAME, value: "https://sso.rdv2.tmp.site/auth"}
             - {name: KC_HOSTNAME_ADMIN, value: "https://keycloak-admin.rdv2.tmp.site/auth"}
             - {name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "false"}
@@ -187,7 +187,8 @@ spec:
   selector: {app: platform-keycloak}
   ports: [{name: http, port: 8080, targetPort: http}]
 ---
-# Separate Service for the admin host so IAP applies only to it.
+# Separate Service for the admin host, so that its backend policy (IAP when
+# enabled) applies only to it.
 apiVersion: v1
 kind: Service
 metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}

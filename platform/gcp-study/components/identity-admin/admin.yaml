@@ -1,17 +1,22 @@
-# Keycloak admin host (ADR-0015): keycloak-admin.rdv2.tmp.site routes only the
-# admin console, the master realm and their static resources of the platform
-# Keycloak, behind Identity-Aware Proxy and Keycloak's own admin login.
+# Keycloak admin host (ADR-0015 and its amendment A1): keycloak-admin.rdv2.tmp.site
+# routes only the admin console, the master realm and their static resources
+# of the platform Keycloak. By owner decision the host is public with
+# Keycloak's own login and no Identity-Aware Proxy, so that people without a
+# Google identity of the organization can administer the operator realm:
+#   /auth/admin/rdv2-ops/console/   members of rdv2-operators; the login
+#                                   itself happens on the SSO host
+#   /auth/admin/master/console/     the master realm administrator only
+# The edge policy rate-limits login attempts on this backend, and
+# ops/gcp/identity-admin.sh gives the master realm a temporary lockout.
 #
-# IAP uses the Google-managed OAuth client, so no OAuth client ID or client
-# secret is configured here. That client admits identities of the project's
-# organization only; the allowlist is the explicit `user:` members holding
-# roles/iap.httpsResourceAccessor (infra/gcp/study/edge.tf). A custom OAuth
-# client (secret container rdv2-platform-iap-oauth) is needed only to admit
-# identities outside the organization.
-#
-# When changing this file, keep the order that enabled it: IAP on the backend
-# policy first, the privileged paths only after IAP enforcement is verified
-# on the generated backend service (runbook step 10).
+# To put the host behind IAP again, set iap.enabled to true. The
+# Google-managed OAuth client needs no client ID or secret and admits
+# identities of the project's organization that hold
+# roles/iap.httpsResourceAccessor (infra/gcp/study/edge.tf); a custom OAuth
+# client (secret container rdv2-platform-iap-oauth) is needed only for
+# identities outside the organization. Enable it in the order of runbook
+# step 10: IAP verified on the generated backend service before the
+# privileged paths are routed.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
@@ -45,5 +50,5 @@ spec:
     timeoutSec: 30
     logging: {enabled: true, sampleRate: 100000}
     iap:
-      enabled: true
+      enabled: false
   targetRef: {group: "", kind: Service, name: platform-keycloak-admin}

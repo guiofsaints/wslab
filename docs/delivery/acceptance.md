@@ -95,7 +95,7 @@ Source: the RDV2-WS-P07 prompt rev 1.0 (owner upload 2026-12-09, §10). PLT-01 (
 | P07-A08 | CI WIF restricted to repo/owner/workflow/ref/event | implemented | `identity.tf`, `publish-candidate.yml`, `TestPublishWorkflowMatchesFederation` |
 | P07-A09..A10 | GKE WIF, distinct identities, ESO own/foreign probes | implemented | `secrets.tf`, probes, `TestExternalSecretsMatchGrants` |
 | P07-A11 | Pinned Argo/ESO/KEDA, scoped GitOps sync, read-only key | implemented | `platform/gcp-study/`, `cluster-bootstrap.sh` |
-| P07-A12..A15 | Delegation, public-trust HTTPS, authenticated tool UIs, private data plane | implemented | edge/identity/observability manifests, `TestPlatformManifestPolicy`; IAP client is an owner step |
+| P07-A12..A15 | Delegation, public-trust HTTPS, authenticated tool UIs, private data plane | implemented | edge/identity/observability manifests, `TestPlatformManifestPolicy`, `TestOperatorRealmLogin`, `TestKeycloakAdminRoutesStayOnAdminHost`; login is user name and password and the Keycloak admin host has no IAP by owner decision (ADR-0015 A1) |
 | P07-A16..A17 | Topology inventory, deterministic cloud manifests, server dry-run | implemented (offline) | render policy tests; server dry-run needs the cluster |
 | P07-A18..A19 | Capacity scenarios and admission refusal | implemented | `capacity_test.go`, `gcsledger_test.go` (racing writers) |
 | P07-A20..A23 | Cloud lifecycle, Argo ownership, strategies, promotion fail-closed | implemented (reuses the verified P06 engine) | P06 lifecycle tests; `rdv2-main` sync window; actual rollout P08 |

@@ -1,0 +1,14 @@
+# P07 operator SSO: tool and Keycloak logs around the PKCE fix, 2026-12-09 (operator IP, code_challenge and state redacted)
+== argocd-server
+{"level":"info","msg":"Initializing OIDC provider (issuer: https://sso.rdv2.tmp.site/auth/realms/rdv2-ops)","time":"2026-12-09T11:44:04Z"}
+{"level":"info","msg":"OIDC supported scopes: [openid email phone profile kc-admin-api organization address microprofile-jwt acr offline_access roles web-origins service_account basic]","time":"2026-12-09T11:44:04Z"}
+{"level":"info","msg":"Performing authorization_code flow login: https://sso.rdv2.tmp.site/auth/realms/rdv2-ops/protocol/openid-connect/auth?client_id=argocd&code_challenge=REDACTED&code_challenge_method=S256&redirect_uri=https%3A%2F%2Fargocd.rdv2.tm  (x3, truncated at 300 chars)
+== grafana
+(no OAuth/OIDC error lines)
+== temporal-ui
+{"time":"2026-12-09T11:37:37.470773418Z","remote_ip":"35.191.5.157","host":"temporal.rdv2.tmp.site","method":"GET","uri":"/auth/sso/callback?error=invalid_request&error_description=Missing+parameter%3A+code_challenge_method&state=REDACTED&iss=https%3A%2F%2Fsso.rdv2.tmp.site%2Fauth%2Frealms%2 ...
+11:37:37 /favicon.ico; 11:40:05 /login, /favicon.ico, /api/v1/settings; 11:40:09 /auth/sso?returnUrl=https%3A%2F%2Ftemporal.rdv2.tmp.site; 11:45:58 /login, /favicon.ico, /api/v1/settings; 11:46:03 /auth/sso?returnUrl=https%3A%2F%2Ftemporal.rdv2.tmp.site (remote_ip 35.191.x.x is the Google load balancer; access-log lines, no errors; condensed)
+== keycloak warn/error
+      2 WARN type="LOGIN_ERROR", realmId="460f846f-47a7-4dc2-ba28-f453a3fa76df", realmName="rdv2-ops", clientId="argocd", userId="null", ipAddress="<operator-ip>", error="invalid_request", reason="Missing parameter: code_challenge_method", response_type="code",
+      1 WARN type="LOGIN_ERROR", realmId="460f846f-47a7-4dc2-ba28-f453a3fa76df", realmName="rdv2-ops", clientId="temporal-ui", userId="null", ipAddress="<operator-ip>", error="invalid_request", reason="Missing parameter: code_challenge_method", response_type="co
+(all three are from before the fix at 11:43Z; none after)

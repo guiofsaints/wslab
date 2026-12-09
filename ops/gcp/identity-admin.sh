@@ -1,29 +1,71 @@
 #!/usr/bin/env bash
-# Master-realm setting of the platform Keycloak that the realm import cannot
-# carry (RDV2-WS-P07, ADR-0015). The admin console signs in through the
-# master realm's frontend URL, which by default is the product-facing SSO
-# host, where every master path is denied. This points the master realm at
-# the IAP-protected admin host, so the console and its login stay together.
+# What the platform Keycloak needs beyond its realm import (RDV2-WS-P07,
+# ADR-0015 and its amendment A1). Keycloak imports a realm once and never
+# again, and the import cannot carry master-realm settings or users.
 #
-#   ops/gcp/identity-admin.sh            set the frontend URL and read it back
-#   ops/gcp/identity-admin.sh CHECK=1    read back only, fail on a mismatch
+#   ops/gcp/identity-admin.sh
+#       Apply and read back: the master realm frontend URL (the admin host,
+#       so the console and its login stay together), and the lockout values,
+#       required-action defaults and group roles of the operator realm as
+#       the Git realm file states them. The master realm gets the same
+#       lockout, because its login page is public on the admin host.
+#   ops/gcp/identity-admin.sh CHECK=1
+#       Read back only; fail on any difference.
+#   ops/gcp/identity-admin.sh USER=<name> GROUP=<group> [PASSWORD_FILE=<file>]
+#       Create or update a realm user who signs in with user name and
+#       password only: member of exactly that group, no pending required
+#       action, no second factor. PASSWORD_FILE (one line, 14+ characters of
+#       A-Z a-z 0-9 . _ ~ -) sets the password and is required to create the
+#       user; without it the password is left as it is. With CHECK=1 nothing
+#       changes and the user's state is only reported.
 #
 # Idempotent. kcadm runs inside the Keycloak pod with the pod's own bootstrap
-# administrator; no credential leaves the pod or is printed. Once a named
-# administrator replaces the bootstrap one, make this change in the console.
+# administrator; no credential is printed, and a user password reaches the
+# pod on standard input only.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
-rdv2_load_lock
-rdv2_guard_target
 
-check=""
+check="" user="" group="" password_file=""
 for a in "$@"; do
   case $a in
     CHECK=1) check=1 ;;
+    USER=*) user=${a#USER=} ;;
+    GROUP=*) group=${a#GROUP=} ;;
+    PASSWORD_FILE=*) password_file=${a#PASSWORD_FILE=} ;;
     *) rdv2_die "unknown argument $a" ;;
   esac
 done
+
+rdv2_load_lock
+rdv2_guard_target
+
+# One reading of the Git realm file for this script and the tests.
+settings=()
+while IFS= read -r line; do
+  [[ -n $line ]] && settings+=("${line%$'\r'}")
+done < <(rdv2_infra realm -lock "$RDV2_LOCK" -realm-file "$RDV2_ROOT/platform/gcp-study/components/identity/realm.yaml")
+[[ ${settings[0]:-} == realm=* ]] || rdv2_die "cannot read the realm file"
+
+password=""
+if [[ -n $user ]]; then
+  [[ $user =~ ^[a-z][a-z0-9._-]{1,62}$ ]] || rdv2_die "USER must be a lower-case account name"
+  [[ " ${settings[*]} " == *" group:$group "* ]] || rdv2_die "GROUP must be a group of the realm file"
+  mode=user
+  [[ -n $check ]] && mode=usercheck
+  if [[ -n $password_file && -z $check ]]; then
+    [[ -f $password_file ]] || rdv2_die "PASSWORD_FILE $password_file does not exist"
+    password=$(tr -d '\r\n' <"$password_file")
+    [[ $password =~ ^[A-Za-z0-9._~-]{14,128}$ ]] ||
+      rdv2_die "the password file needs one line of 14 to 128 characters from A-Z a-z 0-9 . _ ~ -"
+  fi
+  remote_args=("${settings[0]#realm=}" "$user" "$group" "${password:+1}")
+else
+  [[ -z $group$password_file ]] || rdv2_die "GROUP and PASSWORD_FILE need USER"
+  mode=set
+  [[ -n $check ]] && mode=check
+  remote_args=("${settings[@]}")
+fi
 
 kubeconfig=$RDV2_PRIVATE/kubeconfig
 # Git Bash on Windows: path conversion is off for the exec below, so kubectl
@@ -34,34 +76,170 @@ ctx=$(kubectl config current-context)
 [[ $ctx == "gke_${RDV2_PROJECT_ID}_${RDV2_ZONE}_rdv2-study" ]] || rdv2_die "unexpected context $ctx"
 
 # The remote script takes the admin URL from the pod's own KC_HOSTNAME_ADMIN,
-# so the Deployment stays the single source of that host.
+# so the Deployment stays the single source of that host. It is passed in
+# single quotes, so it must not contain one.
 remote='
 set -euo pipefail
 cfg=$(mktemp /tmp/kcadm.XXXXXX)
 trap "rm -f \"$cfg\"" EXIT
-kc() { /opt/keycloak/bin/kcadm.sh "$@" --config "$cfg"; }
-[[ -n ${KC_HOSTNAME_ADMIN:-} ]] || { echo "KC_HOSTNAME_ADMIN is not set" >&2; exit 1; }
+kcadm=/opt/keycloak/bin/kcadm.sh
+server=http://localhost:8080/auth
+kc() { "$kcadm" "$@" --config "$cfg"; }
+rows() { kc get "$@" --format csv --noquotes; }
+die() { echo "$*" >&2; exit 1; }
+[[ -n ${KC_HOSTNAME_ADMIN:-} ]] || die "KC_HOSTNAME_ADMIN is not set"
 login() {
   KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD kc config credentials \
-    --server http://localhost:8080/auth --realm master \
+    --server "$server" --realm master \
     --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null 2>&1 ||
-    { echo "bootstrap administrator login failed" >&2; exit 1; }
+    die "bootstrap administrator login failed"
 }
+mode=$1
+shift
 login
-if [[ $1 != check ]]; then
-  kc update realms/master -s "attributes.frontendUrl=$KC_HOSTNAME_ADMIN" >/dev/null
-  # The update changes the master issuer, so the token above is no longer
-  # accepted: sign in again before reading back.
-  login
-fi
-got=$(kc get realms/master --fields "attributes(frontendUrl)" |
-  sed -n "s/.*\"frontendUrl\" *: *\"\([^\"]*\)\".*/\1/p")
-echo "want=$KC_HOSTNAME_ADMIN got=$got"
-[[ $got == "$KC_HOSTNAME_ADMIN" ]]
+fail=0
+report() { # what, wanted, found
+  echo "$1 want=$2 got=$3"
+  if [[ $2 != "$3" ]]; then fail=1; fi
+}
+
+case $mode in
+  set | check)
+    realm=""
+    for a in "$@"; do
+      if [[ $a == realm=* ]]; then realm=${a#realm=}; fi
+    done
+    [[ -n $realm ]] || die "no realm in the settings"
+    if [[ $mode == set ]]; then
+      kc update realms/master -s "attributes.frontendUrl=$KC_HOSTNAME_ADMIN" >/dev/null
+      # The update changes the master issuer, so the token above is no longer
+      # accepted: sign in again before going on.
+      login
+      sets=()
+      for a in "$@"; do
+        if [[ $a == set:* ]]; then sets+=(-s "${a#set:}"); fi
+      done
+      kc update realms/master "${sets[@]}" >/dev/null
+      kc update "realms/$realm" "${sets[@]}" >/dev/null
+      for a in "$@"; do
+        case $a in
+          action:*)
+            kv=${a#action:}
+            kc update "authentication/required-actions/${kv%%=*}" -r "$realm" -s "defaultAction=${kv#*=}" >/dev/null
+            ;;
+          grant:*)
+            kv=${a#grant:}
+            role=${kv#*=}
+            kc add-roles -r "$realm" --gname "${kv%%=*}" --cclientid "${role%%/*}" --rolename "${role#*/}" >/dev/null
+            ;;
+        esac
+      done
+    fi
+    got=$(kc get realms/master --fields "attributes(frontendUrl)" |
+      sed -n "s/.*\"frontendUrl\" *: *\"\([^\"]*\)\".*/\1/p")
+    report "master frontendUrl" "$KC_HOSTNAME_ADMIN" "$got"
+    for a in "$@"; do
+      case $a in
+        set:*)
+          kv=${a#set:}
+          report "master ${kv%%=*}" "${kv#*=}" "$(rows realms/master --fields "${kv%%=*}")"
+          report "$realm ${kv%%=*}" "${kv#*=}" "$(rows "realms/$realm" --fields "${kv%%=*}")"
+          ;;
+        action:*)
+          kv=${a#action:}
+          report "$realm ${kv%%=*} defaultAction" "${kv#*=}" \
+            "$(rows "authentication/required-actions/${kv%%=*}" -r "$realm" --fields defaultAction)"
+          ;;
+        grant:*)
+          kv=${a#grant:}
+          role=${kv#*=}
+          found=no
+          while IFS= read -r name; do
+            if [[ $name == "${role#*/}" ]]; then found=yes; fi
+          done <<<"$(kc get-roles -r "$realm" --gname "${kv%%=*}" --cclientid "${role%%/*}" --fields name --format csv --noquotes)"
+          report "$realm group ${kv%%=*} role $role" yes "$found"
+          ;;
+      esac
+    done
+    ;;
+
+  user | usercheck)
+    realm=$1 user=$2 group=$3 password=""
+    if [[ -n ${4:-} ]]; then IFS= read -r password; fi
+    uid=$(rows users -r "$realm" -q "username=$user" -q exact=true --fields id)
+    if [[ -z $uid ]]; then
+      [[ $mode == user ]] || die "user $user does not exist in $realm"
+      [[ -n $password ]] || die "user $user does not exist in $realm: PASSWORD_FILE is required to create it"
+      # A complete profile, so the first login is not sent to a profile form.
+      # The address is synthetic, under the study domain.
+      domain=${KC_HOSTNAME#*://}
+      domain=${domain%%/*}
+      domain=${domain#sso.}
+      kc create users -r "$realm" -s "username=$user" -s enabled=true -s "email=$user@$domain" \
+        -s emailVerified=true -s "firstName=$user" -s lastName=shared >/dev/null 2>&1 ||
+        die "cannot create user $user"
+      uid=$(rows users -r "$realm" -q "username=$user" -q exact=true --fields id)
+    fi
+    login_ok=unchanged
+    if [[ $mode == user ]]; then
+      gid=""
+      while IFS=, read -r id name; do
+        if [[ $name == "$group" ]]; then gid=$id; fi
+      done <<<"$(rows groups -r "$realm" --fields id,name)"
+      [[ -n $gid ]] || die "group $group does not exist in $realm"
+      while IFS=, read -r id name; do
+        if [[ -n $id && $name != "$group" ]]; then
+          kc delete "users/$uid/groups/$id" -r "$realm" >/dev/null
+        fi
+      done <<<"$(rows "users/$uid/groups" -r "$realm" --fields id,name)"
+      kc update "users/$uid/groups/$gid" -r "$realm" -n \
+        -s "realm=$realm" -s "userId=$uid" -s "groupId=$gid" >/dev/null
+      kc update "users/$uid" -r "$realm" -s "requiredActions=[]" >/dev/null
+      while IFS=, read -r id type; do
+        if [[ $type == otp ]]; then
+          kc delete "users/$uid/credentials/$id" -r "$realm" >/dev/null
+        fi
+      done <<<"$(rows "users/$uid/credentials" -r "$realm" --fields id,type)"
+      if [[ -n $password ]]; then
+        printf "{\"type\":\"password\",\"temporary\":false,\"value\":\"%s\"}" "$password" |
+          kc update "users/$uid/reset-password" -r "$realm" -n -f - >/dev/null
+        # A direct grant fails on a pending required action or a configured
+        # second factor, so its success shows a password-only login.
+        probe=$(mktemp /tmp/kcadm.XXXXXX)
+        login_ok=no
+        if KC_CLI_PASSWORD=$password "$kcadm" config credentials --server "$server" \
+          --realm "$realm" --user "$user" --config "$probe" >/dev/null 2>&1; then
+          login_ok=yes
+        fi
+        rm -f "$probe"
+      fi
+    fi
+    groups="" types=""
+    while IFS= read -r name; do groups="$groups${groups:+,}$name"; done \
+      <<<"$(rows "users/$uid/groups" -r "$realm" --fields name)"
+    while IFS= read -r type; do types="$types${types:+,}$type"; done \
+      <<<"$(rows "users/$uid/credentials" -r "$realm" --fields type)"
+    pending=$(kc get "users/$uid" -r "$realm" --fields requiredActions | tr -d " \n\r")
+    pending=${pending#*:}
+    pending=${pending%\}}
+    report "$realm user $user groups" "$group" "$groups"
+    report "$realm user $user requiredActions" "[]" "$pending"
+    report "$realm user $user credentials" password "$types"
+    if [[ $login_ok != unchanged ]]; then
+      report "$realm user $user password-only login" yes "$login_ok"
+    fi
+    ;;
+
+  *) die "unknown mode $mode" ;;
+esac
+exit "$fail"
 '
-mode=set
-[[ -n $check ]] && mode=check
 # MSYS_NO_PATHCONV keeps Git Bash from rewriting the paths of the remote script.
-out=$(MSYS_NO_PATHCONV=1 kubectl -n rdv2-platform exec deploy/platform-keycloak -c keycloak -- bash -c "$remote" bash "$mode") ||
-  rdv2_die "master realm frontend URL is not the admin host${out:+ ($out)}"
-rdv2_log "master realm frontend URL: $out"
+rc=0
+out=$(printf '%s\n' "$password" |
+  MSYS_NO_PATHCONV=1 kubectl -n rdv2-platform exec -i deploy/platform-keycloak -c keycloak -- \
+    bash -c "$remote" bash "$mode" "${remote_args[@]}") || rc=$?
+while IFS= read -r line; do
+  [[ -n $line ]] && rdv2_log "${line%$'\r'}"
+done <<<"$out"
+[[ $rc -eq 0 ]] || rdv2_die "the platform identity state differs from what was asked (lines above)"

@@ -181,7 +181,7 @@ spec:
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
-# Keycloak admin host behind IAP (components/identity-admin).
+# Keycloak admin host (components/identity-admin; no IAP, ADR-0015 A1).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

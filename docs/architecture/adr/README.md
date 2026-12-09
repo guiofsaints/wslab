@@ -18,7 +18,7 @@
 | [ADR-0012](0012-iac-lifecycle-and-portability.md) | Assign resource ownership, guard lifecycle operations, and defer portability claims until tested. |
 | [ADR-0013](0013-environment-identity-and-lifecycle.md) | Permanent main plus ephemeral preview/staging, stable environment IDs, a validated non-secret environment record and positive database ownership. |
 | [ADR-0014](0014-repository-conventions-and-release-governance.md) | Conventional Commits with required scope and `Refs:` trailer, `<type>/rdv2-ws-pNN-...` branches, Keep a Changelog, one coordinated SemVer product version, linear integration without merge or squash commits (A2: fast-forward keeps SHAs, GitHub rebase merge creates new ones), enforced by commitlint, `make check-conventions` and CI (RDV2-WS-P02). |
-| [ADR-0015](0015-cloud-study-target-topology-and-public-access.md) | Proposed (RDV2-WS-P07): run the cloud study in the existing project `tmp-site` (`791811745515`) as RDV2-owned resources only, with the fixed one-node GKE envelope, a delegated `rdv2.tmp.site` zone and authenticated public HTTPS for the tool UIs (platform Keycloak SSO, IAP for the Keycloak admin console), keyless CI and workload identity, a durable admission ledger and guarded RDV2-only disposal. |
+| [ADR-0015](0015-cloud-study-target-topology-and-public-access.md) | Proposed (RDV2-WS-P07): run the cloud study in the existing project `tmp-site` (`791811745515`) as RDV2-owned resources only, with the fixed one-node GKE envelope, a delegated `rdv2.tmp.site` zone and authenticated public HTTPS for the tool UIs (platform Keycloak SSO; A1: user name and password only and no IAP on the Keycloak admin host, by owner decision), keyless CI and workload identity, a durable admission ledger and guarded RDV2-only disposal. |
 
 ### P01 amendments (A1, 2026-12-05)
 
@@ -78,7 +78,7 @@ ADR-0015 records these changes to earlier decisions; the earlier ADR texts are k
 | --- | --- | --- |
 | 0001 | The owner's existing project `tmp-site` replaces a new dedicated `rdv2` project; disposal removes RDV2-owned resources, never the project, billing or the parent domain | Code (target lock, guards, `destroy-plan`/`destroy-study`); not applied |
 | 0003 | Envelope unchanged; public tool access through one external Gateway, certificate map and Cloud Armor policy | Code; not applied |
-| 0004 | Cloud tool identity: platform Keycloak realm `rdv2-ops` (TOTP, groups), Argo CD/Grafana/Temporal UI by OIDC, Keycloak admin console behind IAP; the local localhost profile is kept | Code; IAP client is a manual owner step |
+| 0004 | Cloud tool identity: platform Keycloak realm `rdv2-ops` (groups; password-only login and a public admin host since ADR-0015 A1), Argo CD/Grafana/Temporal UI by OIDC; the local localhost profile is kept | Applied; IAP on the admin host is off by owner decision |
 | 0009 | Keyless main-only candidate publication (immutable `main-<sha12>`, SBOM and provenance, registry read-back); promotion stays P08 | Workflow; first run after integration |
 | 0012 | OpenTofu owns cloud primitives, Argo CD owns Kubernetes desired state, ESO owns secret values, Cloud DNS child zone owned by OpenTofu; review policies for apply and destroy | Code and tests |
 | 0013 | Cloud admission: durable ledger object with generation preconditions; one preview and one staging slot beside main and restore | Code and tests; not applied |

@@ -5,8 +5,15 @@
 # the clients' standard scopes then fail as invalid_scope. The groups claim
 # comes from a mapper on each client instead of a custom scope.
 # Client secrets are ${ENV} placeholders resolved from the ESO-synced Secret;
-# no user exists until the operator procedure creates named users with
-# required TOTP and password update (docs/platform/gcp-study-operations.md).
+# no user exists until the operator procedure creates one
+# (ops/gcp/identity-admin.sh USER=..., docs/operations/runbooks.md §9).
+# Login is user name and password only, by owner decision (ADR-0015 A1): no
+# required action is a default, so a new user is not sent through TOTP setup
+# or a password change. Temporary lockout stays as the guard against guessing.
+# rdv2-operators also administer this realm (realm-management/realm-admin)
+# through its own console on the admin host; nothing here grants `master`.
+# ops/gcp/identity-admin.sh applies the lockout values, the required-action
+# defaults and that group role to the running realm from this file.
 apiVersion: v1
 kind: ConfigMap
 metadata: {name: rdv2-ops-realm, namespace: rdv2-platform}
@@ -24,9 +31,9 @@ data:
       "editUsernameAllowed": false,
       "bruteForceProtected": true,
       "permanentLockout": false,
-      "failureFactor": 5,
+      "failureFactor": 10,
       "waitIncrementSeconds": 60,
-      "maxFailureWaitSeconds": 900,
+      "maxFailureWaitSeconds": 300,
       "maxDeltaTimeSeconds": 43200,
       "sslRequired": "external",
       "accessTokenLifespan": 300,
@@ -43,7 +50,7 @@ data:
           "name": "Configure OTP",
           "providerId": "CONFIGURE_TOTP",
           "enabled": true,
-          "defaultAction": true,
+          "defaultAction": false,
           "priority": 10
         },
         {
@@ -51,14 +58,19 @@ data:
           "name": "Update Password",
           "providerId": "UPDATE_PASSWORD",
           "enabled": true,
-          "defaultAction": true,
+          "defaultAction": false,
           "priority": 20
         }
       ],
       "groups": [
         {
           "name": "rdv2-operators",
-          "path": "/rdv2-operators"
+          "path": "/rdv2-operators",
+          "clientRoles": {
+            "realm-management": [
+              "realm-admin"
+            ]
+          }
         },
         {
           "name": "rdv2-viewers",

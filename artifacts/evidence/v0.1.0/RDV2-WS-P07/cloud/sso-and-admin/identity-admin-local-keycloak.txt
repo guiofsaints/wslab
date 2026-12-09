@@ -1,0 +1,98 @@
+# P07 identity-admin.sh exercised against a local Keycloak 26.8.2 (pinned digest sha256:7e66a96e...ba38b3, start-dev --import-realm, same KC_HOSTNAME values) - 2026-12-09T12:56Z
+# kubectl and gcloud replaced by stand-ins that exec into the local container; passwords are random local values, never printed.
+# Starting state: the realm as it runs on the study cluster today (failureFactor 5, max wait 900, both required actions default, no group role),
+# user gui in both groups with a password and a TOTP credential (a direct grant as gui was refused), no user demo.
+== differences reported by CHECK=1 before the change (rc=1)
+DIFF master frontendUrl want=https://keycloak-admin.rdv2.tmp.site/auth got=
+DIFF master bruteForceProtected want=true got=false
+DIFF master failureFactor want=10 got=30
+DIFF rdv2-ops failureFactor want=10 got=5
+DIFF master maxFailureWaitSeconds want=300 got=900
+DIFF rdv2-ops maxFailureWaitSeconds want=300 got=900
+DIFF rdv2-ops CONFIGURE_TOTP defaultAction want=false got=true
+DIFF rdv2-ops UPDATE_PASSWORD defaultAction want=false got=true
+DIFF rdv2-ops group rdv2-operators role realm-management/realm-admin want=yes got=no
+== identity-admin.sh 
+target ok: tmp-site (791811745515) as super@platform.rocks
+master frontendUrl want=https://keycloak-admin.rdv2.tmp.site/auth got=https://keycloak-admin.rdv2.tmp.site/auth
+master bruteForceProtected want=true got=true
+rdv2-ops bruteForceProtected want=true got=true
+master permanentLockout want=false got=false
+rdv2-ops permanentLockout want=false got=false
+master failureFactor want=10 got=10
+rdv2-ops failureFactor want=10 got=10
+master waitIncrementSeconds want=60 got=60
+rdv2-ops waitIncrementSeconds want=60 got=60
+master maxFailureWaitSeconds want=300 got=300
+rdv2-ops maxFailureWaitSeconds want=300 got=300
+master maxDeltaTimeSeconds want=43200 got=43200
+rdv2-ops maxDeltaTimeSeconds want=43200 got=43200
+rdv2-ops CONFIGURE_TOTP defaultAction want=false got=false
+rdv2-ops UPDATE_PASSWORD defaultAction want=false got=false
+rdv2-ops group rdv2-operators role realm-management/realm-admin want=yes got=yes
+rc=0
+rdv2-ops UPDATE_PASSWORD defaultAction want=false got=false
+rdv2-ops group rdv2-operators role realm-management/realm-admin want=yes got=yes
+rc=0
+== identity-admin.sh USER=gui GROUP=rdv2-operators CHECK=1
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-ops user gui groups want=rdv2-operators got=rdv2-operators,rdv2-viewers
+rdv2-ops user gui requiredActions want=[] got=["CONFIGURE_TOTP","UPDATE_PASSWORD"]
+rdv2-ops user gui credentials want=password got=password,otp
+rdv2-gcp: the platform identity state differs from what was asked (lines above)
+rc=1
+== identity-admin.sh USER=gui GROUP=rdv2-operators
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-ops user gui groups want=rdv2-operators got=rdv2-operators
+rdv2-ops user gui requiredActions want=[] got=[]
+rdv2-ops user gui credentials want=password got=password
+rc=0
+== identity-admin.sh USER=demo GROUP=rdv2-operators
+target ok: tmp-site (791811745515) as super@platform.rocks
+user demo does not exist in rdv2-ops: PASSWORD_FILE is required to create it
+rdv2-gcp: the platform identity state differs from what was asked (lines above)
+rc=1
+== identity-admin.sh USER=demo GROUP=rdv2-operators PASSWORD_FILE=<private>/demo.pw
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-ops user demo groups want=rdv2-operators got=rdv2-operators
+rdv2-ops user demo requiredActions want=[] got=[]
+rdv2-ops user demo credentials want=password got=password
+rdv2-ops user demo password-only login want=yes got=yes
+rc=0
+== identity-admin.sh USER=demo GROUP=rdv2-operators CHECK=1
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-ops user demo groups want=rdv2-operators got=rdv2-operators
+rdv2-ops user demo requiredActions want=[] got=[]
+rdv2-ops user demo credentials want=password got=password
+rc=0
+== identity-admin.sh USER=demo GROUP=rdv2-viewers
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-ops user demo groups want=rdv2-viewers got=rdv2-viewers
+rdv2-ops user demo requiredActions want=[] got=[]
+rdv2-ops user demo credentials want=password got=password
+rc=0
+rdv2-ops user demo groups want=rdv2-operators got=rdv2-operators
+rdv2-ops user demo requiredActions want=[] got=[]
+rdv2-ops user demo credentials want=password got=password
+rdv2-ops user demo password-only login want=yes got=yes
+rc=0
+== identity-admin.sh USER=demo GROUP=nope
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-gcp: GROUP must be a group of the realm file
+rc=1
+== identity-admin.sh USER=Demo GROUP=rdv2-viewers
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-gcp: USER must be a lower-case account name
+rc=1
+== identity-admin.sh USER=x1 GROUP=rdv2-viewers PASSWORD_FILE=<private>/bad.pw
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-gcp: the password file needs one line of 14 to 128 characters from A-Z a-z 0-9 . _ ~ -
+rc=1
+== identity-admin.sh GROUP=rdv2-viewers
+target ok: tmp-site (791811745515) as super@platform.rocks
+rdv2-gcp: GROUP and PASSWORD_FILE need USER
+rc=1
+[exited with code 0]
+== after the run, as user demo (rdv2-operators) through kcadm
+login ok; users of rdv2-ops visible (demo, gui); 9 clients visible; GET realms/master -> HTTP 403; GET users of master -> HTTP 403
+client security-admin-console of rdv2-ops: rootUrl ${authAdminUrl}, redirectUris /admin/rdv2-ops/console/*, webOrigins +, public
