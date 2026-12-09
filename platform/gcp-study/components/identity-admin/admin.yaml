@@ -9,10 +9,9 @@
 # client (secret container rdv2-platform-iap-oauth) is needed only to admit
 # identities outside the organization.
 #
-# Staged enablement: this route carries static resources only until IAP
-# enforcement is verified on the generated backend service; the admin and
-# master realm paths are added by the change that records that evidence, so
-# the console is never reachable without IAP.
+# When changing this file, keep the order that enabled it: IAP on the backend
+# policy first, the privileged paths only after IAP enforcement is verified
+# on the generated backend service (runbook step 10).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
@@ -21,6 +20,8 @@ spec:
   hostnames: [keycloak-admin.rdv2.tmp.site]
   rules:
     - matches:
+        - path: {type: PathPrefix, value: /auth/admin/}
+        - path: {type: PathPrefix, value: /auth/realms/master/}
         - path: {type: PathPrefix, value: /auth/resources/}
       backendRefs: [{name: platform-keycloak-admin, port: 8080}]
 ---
