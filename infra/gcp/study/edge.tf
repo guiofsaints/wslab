@@ -131,7 +131,8 @@ resource "google_compute_security_policy" "edge" {
   }
 
   rule {
-    action      = "deny(413)"
+    # Cloud Armor deny actions accept only 403, 404 and 502.
+    action      = "deny(403)"
     priority    = 2000
     description = "Reject declared bodies above 1 MiB"
     match {

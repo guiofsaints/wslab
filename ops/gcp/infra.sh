@@ -15,7 +15,8 @@ cmd=${1:-}
 shift || true
 for a in "$@"; do
   case $a in
-    PLAN=*) plan_file=${a#PLAN=} ;;
+    # Absolute: tofu runs with -chdir into the module directory.
+    PLAN=*) plan_file=$(realpath -m "${a#PLAN=}") ;;
     *) rdv2_die "unknown argument $a" ;;
   esac
 done

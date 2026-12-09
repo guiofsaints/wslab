@@ -68,4 +68,8 @@ resource "google_storage_bucket_iam_member" "main_backup_writer" {
     description = "Objects under backups/main/ only"
     expression  = "resource.name.startsWith('projects/_/buckets/${google_storage_bucket.backups.name}/objects/backups/main/')"
   }
+
+  # The GKE workload identity pool (<project>.svc.id.goog) exists only once
+  # the cluster with Workload Identity enabled exists.
+  depends_on = [google_container_cluster.study]
 }

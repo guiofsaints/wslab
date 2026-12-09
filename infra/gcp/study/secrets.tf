@@ -60,6 +60,10 @@ resource "google_secret_manager_secret_iam_member" "platform_reader" {
   secret_id = google_secret_manager_secret.platform[each.value.secret].secret_id
   role      = "roles/secretmanager.secretAccessor"
   member    = "${local.ksa_principal_prefix}/ns/${each.value.ns}/sa/rdv2-secrets"
+
+  # The GKE workload identity pool (<project>.svc.id.goog) exists only once
+  # the cluster with Workload Identity enabled exists.
+  depends_on = [google_container_cluster.study]
 }
 
 # Probe A may read only its own synthetic secret; probe B's grant does not
@@ -69,4 +73,8 @@ resource "google_secret_manager_secret_iam_member" "probe_a" {
   secret_id = google_secret_manager_secret.platform["rdv2-probe-a-synthetic"].secret_id
   role      = "roles/secretmanager.secretAccessor"
   member    = local.probe_secrets_principal
+
+  # The GKE workload identity pool (<project>.svc.id.goog) exists only once
+  # the cluster with Workload Identity enabled exists.
+  depends_on = [google_container_cluster.study]
 }
