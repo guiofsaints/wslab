@@ -1,0 +1,98 @@
+# Immutable main-derived candidate publication (RDV2-WS-P07, ADR-0015).
+# Only a push to main (or a manual dispatch on main) of repository
+# github:1485075807 can exchange its GitHub OIDC token: the study workload
+# identity provider pins repository id, owner id, ref, event and this exact
+# workflow path. The federated principal holds only Artifact Registry writer
+# on the study repository; no service-account key or stored cloud secret
+# exists. Images are pushed once under main-<sha12> (immutable tags) with
+# SBOM and max-mode provenance; the candidate descriptor is a run artifact.
+# Promotion and deployment are not part of this workflow (P08).
+name: publish-candidate
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-candidate-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check
+    if: github.repository_id == 1485075807 && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+          package-manager-cache: false
+      - name: Install locked JS dependencies
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9
+          pnpm install --frozen-lockfile
+      - name: make check
+        env:
+          GOTOOLCHAIN: local
+          BRANCH_NAME: main
+          HEAD_REF: ${{ github.sha }}
+          EVENT_NAME: push
+          BEFORE_REF: ${{ github.event.before || '' }}
+        run: make check
+
+  publish:
+    name: publish
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The auth action writes its short-lived credential configuration
+          # to the workspace root; the source lives in src/ so the tree the
+          # candidate is built from stays clean.
+          path: src
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+      - name: Federate the GitHub identity (no key)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: tmp-site
+          workload_identity_provider: projects/791811745515/locations/global/workloadIdentityPools/rdv2-github/providers/rdv2-lab
+          create_credentials_file: true
+          export_environment_variables: true
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Registry login for the study region only
+        run: gcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build, push and describe the candidate
+        working-directory: src
+        env:
+          GOTOOLCHAIN: local
+        run: bash ops/gcp/publish-candidate.sh "$RUNNER_TEMP/candidate.yaml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/candidate.yaml
+          retention-days: 90
+          if-no-files-found: error

@@ -222,3 +222,53 @@ func asString(v any) string {
 	s, _ := v.(string)
 	return s
 }
+
+// TestPublishWorkflowMatchesFederation: the workload identity condition
+// names the publication workflow by path; that workflow must exist, run
+// only on main, and be the only job holding id-token: write.
+func TestPublishWorkflowMatchesFederation(t *testing.T) {
+	root := repoRoot(t)
+	tf, err := os.ReadFile(filepath.Join(root, "infra/gcp/study/identity.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`/(\.github/workflows/[a-z-]+\.yml)@refs/heads/main`).FindSubmatch(tf)
+	if m == nil {
+		t.Fatal("identity.tf does not pin a workflow path")
+	}
+	b, err := os.ReadFile(filepath.Join(root, string(m[1])))
+	if err != nil {
+		t.Fatalf("pinned workflow %s: %v", m[1], err)
+	}
+	var wf struct {
+		On          map[string]any `yaml:"on"`
+		Permissions map[string]string
+		Jobs        map[string]struct {
+			Permissions map[string]string
+			Steps       []struct{ Uses string }
+		}
+	}
+	if err := yaml.Unmarshal(b, &wf); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := wf.On["workflow_dispatch"]; len(wf.On) != 2 || !ok {
+		t.Errorf("triggers must be push to main and workflow_dispatch only: %v", wf.On)
+	}
+	if push, _ := wf.On["push"].(map[string]any); push == nil || len(push["branches"].([]any)) != 1 || push["branches"].([]any)[0] != "main" {
+		t.Errorf("push trigger must be main only: %v", wf.On["push"])
+	}
+	if wf.Permissions["id-token"] != "" {
+		t.Error("id-token must not be granted at workflow level")
+	}
+	pinned := regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9-]+@[0-9a-f]{40}$`)
+	for name, j := range wf.Jobs {
+		if j.Permissions["id-token"] == "write" && name != "publish" {
+			t.Errorf("job %s holds id-token: write", name)
+		}
+		for _, s := range j.Steps {
+			if s.Uses != "" && !pinned.MatchString(s.Uses) {
+				t.Errorf("job %s: action %s is not pinned to a commit", name, s.Uses)
+			}
+		}
+	}
+}
