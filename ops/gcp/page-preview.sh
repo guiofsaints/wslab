@@ -3,12 +3,13 @@
 # 2026-12-09). Reserves a preview slot in the admission ledger, then creates
 # an Argo CD Application in project rdv2-environments that follows the
 # branch and builds platform/gcp-study/components/page into the namespace
-# rdv2-<id>, published at https://<id>.rdv2.tmp.site. <id> is the
-# environment model's preview id of refs/heads/<branch>.
+# rdv2-<id>, published at https://<id>.rdv2.tmp.site, with the environment
+# limits of main (page-env-lib.sh). <id> is the environment model's preview
+# id of refs/heads/<branch>. Re-running apply updates the Application.
 #   ops/gcp/page-preview.sh <branch>          server-side dry run only
 #   ops/gcp/page-preview.sh <branch> apply    reserve the slot and create
-# Removing a preview is a lifecycle teardown (fence, export, remove, release),
-# not part of this script.
+# Removing a preview is a lifecycle teardown (fence, export, remove, release)
+# through ops/gcp/page-lifecycle.sh, not part of this script.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -26,53 +27,24 @@ id=$(rdv2_infra preview-id -lock "$RDV2_LOCK" -ref "refs/heads/$branch" | tr -d 
 ns=rdv2-$id
 host=$id.$RDV2_DNS_ZONE
 
-export KUBECONFIG=$RDV2_PRIVATE/kubeconfig
-gcloud container clusters get-credentials rdv2-study --project="$RDV2_PROJECT_ID" \
-  --location="$RDV2_ZONE" --dns-endpoint >/dev/null
-ctx=$(kubectl config current-context)
-[[ $ctx == "gke_${RDV2_PROJECT_ID}_${RDV2_ZONE}_rdv2-study" ]] || rdv2_die "unexpected context $ctx"
+# shellcheck source=page-env-lib.sh
+source "$(dirname "$0")/page-env-lib.sh"
+page_env_connect
 if kubectl get namespace "$ns" >/dev/null 2>&1 &&
   [[ $(kubectl get namespace "$ns" -o jsonpath='{.metadata.labels.rdv2\.dev/environment}') != "$id" ]]; then
   rdv2_die "namespace $ns exists and is not this preview's"
 fi
-
-manifest=$(
-  cat <<EOF
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: $ns
-  namespace: argocd
-  labels: {rdv2.dev/environment: $id, rdv2.dev/kind: preview}
-  annotations: {rdv2.dev/branch: "$branch"}
-spec:
-  project: rdv2-environments
-  source:
-    repoURL: git@github.com:$RDV2_REPOSITORY.git
-    targetRevision: $branch
-    path: platform/gcp-study/components/page
-    kustomize:
-      namespace: $ns
-      components: [../page-preview-limits]
-      commonAnnotationsEnvsubst: true
-      commonAnnotations: {rdv2.dev/revision: "\${ARGOCD_APP_REVISION}", rdv2.dev/app: "\${ARGOCD_APP_NAME}"}
-      patches:
-        - target: {kind: HTTPRoute, name: rdv2-page}
-          patch: '[{"op": "replace", "path": "/spec/hostnames", "value": ["$host"]}]'
-  destination: {server: https://kubernetes.default.svc, namespace: $ns}
-  syncPolicy:
-    automated: {prune: true, selfHeal: true}
-    syncOptions: [CreateNamespace=true]
-    managedNamespaceMetadata:
-      labels: {study: rdv2, rdv2.dev/environment: $id, rdv2.dev/edge-routes: "true"}
-EOF
-)
+manifest=$(page_env_app "$id" preview "$branch" "rdv2.dev/branch: \"$branch\"")
 rdv2_log "preview $id of $branch at $sha: namespace $ns, https://$host"
 kubectl apply --dry-run=server -f - <<<"$manifest" >/dev/null
 [[ $mode == apply ]] || { rdv2_log "dry run passed; nothing created"; exit 0; }
 
-GOOGLE_OAUTH_ACCESS_TOKEN=$(gcloud auth print-access-token --account="$RDV2_OPERATOR") || rdv2_die "cannot get an access token"
-export GOOGLE_OAUTH_ACCESS_TOKEN
-rdv2_infra ledger -lock "$RDV2_LOCK" -op reserve -env "$id" -kind preview -incarnation 1
+page_env_token
+if [[ $(kubectl get application -n argocd "$ns" -o name 2>/dev/null) ]]; then
+  rdv2_log "updating the existing Application $ns (its admission slot is unchanged)"
+else
+  inc=$(page_env_lifecycle admit -env "$id" -kind preview | tr -d '\r')
+  rdv2_log "admitted $id incarnation $inc"
+fi
 kubectl apply -f - <<<"$manifest"
-rdv2_log "created; Argo CD syncs $ns from $branch"
+rdv2_log "applied; Argo CD syncs $ns from $branch. Adopt it with: ops/gcp/page-lifecycle.sh adopt-preview $branch"

@@ -50,8 +50,10 @@ spec:
       - {kind: Secret, name: argocd-redis}
       # Created by cluster-bootstrap.sh.
       - {group: argoproj.io, kind: Application, name: rdv2-platform-root}
-      # Branch page environments created by ops/gcp/page-preview.sh.
+      # Page environments created by ops/gcp/page-preview.sh (branches) and
+      # ops/gcp/page-lifecycle.sh (main commits), owned by the lifecycle.
       - {group: argoproj.io, kind: Application, name: "rdv2-pv-*"}
+      - {group: argoproj.io, kind: Application, name: "rdv2-stg-*"}
 ---
 # Argo CD creates `default` allowing every source and destination. No RDV2
 # application uses it; it is kept, with nothing allowed, so that an

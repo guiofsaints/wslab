@@ -227,7 +227,7 @@ func TestPreviewQuotaIsTheEphemeralEnvelope(t *testing.T) {
 			}
 		}
 	}
-	docs := loadDocs(t, filepath.Join(repoRoot(t), "platform", "gcp-study", "components", "page-preview-limits", "limits.yaml"))
+	docs := loadDocs(t, filepath.Join(repoRoot(t), "platform", "gcp-study", "environment-limits", "limits.yaml"))
 	hard := get(docs[0], "spec", "hard")
 	want := map[string]string{
 		"requests.cpu": fmt.Sprintf("%dm", cpu), "requests.memory": fmt.Sprintf("%dMi", mem),

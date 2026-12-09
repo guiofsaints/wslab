@@ -17,10 +17,13 @@
 package main
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,6 +31,7 @@ import (
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
 )
 
 func main() {
@@ -40,7 +44,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|realm|evidence|preview-id -lock <file> [flags]"
+const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|lifecycle|realm|evidence|preview-id -lock <file> [flags]"
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -63,7 +67,13 @@ func run(args []string) error {
 	profile := fs.String("profile", "config/cloud/gcp-study-capacity.yaml", "ledger: capacity profile (slots)")
 	realmFile := fs.String("realm-file", "platform/gcp-study/components/identity/realm.yaml", "realm: operator realm ConfigMap")
 	manifestPath := fs.String("manifest", "ops/evidence/p07/manifest.txt", "evidence: required checks")
-	ref := fs.String("ref", "", "preview-id: git ref of the preview, e.g. refs/heads/feature/x")
+	ref := fs.String("ref", "", "preview-id, lifecycle: git ref, e.g. refs/heads/feature/x")
+	revision := fs.String("revision", "", "lifecycle: 40-hex source revision")
+	release := fs.String("release", "", "lifecycle adopt: page-<12 hex>")
+	eventID := fs.String("event", "", "lifecycle close|dispose: event id")
+	kubeServer := fs.String("kube-server", "", "lifecycle: https URL of the cluster's control plane")
+	kubeCA := fs.String("kube-ca", "", "lifecycle: PEM file of the control plane's CA when it is not publicly trusted")
+	ledgerDir := fs.String("ledger-dir", "artifacts/private/gcp/lifecycle", "lifecycle: operator ledger directory")
 	checksPath := fs.String("checks", "artifacts/evidence/v0.1.0/RDV2-WS-P07/checks.tsv", "evidence: results, artifacts relative to its directory")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -129,6 +139,9 @@ func run(args []string) error {
 		return nil
 	case "ledger":
 		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
+	case "lifecycle":
+		return lifecycleCmd(lock, lifecycleArgs{op: *op, id: *envID, kind: *kind, ref: *ref, revision: *revision, release: *release,
+			event: *eventID, server: *kubeServer, ca: *kubeCA, dir: *ledgerDir, profile: *profile})
 	case "check-plan", "check-destroy", "check-unprotect":
 		raw, err := os.ReadFile(*planPath)
 		if err != nil {
@@ -253,4 +266,126 @@ func ledger(lock cloud.TargetLock, op, profilePath string, r cloud.Reservation) 
 		})
 	}
 	return fmt.Errorf("unknown ledger op %q", op)
+}
+
+type lifecycleArgs struct {
+	op, id, kind, ref, revision, release, event, server, ca, dir, profile string
+}
+
+// lifecycleCmd runs the lifecycle engine for cloud page environments with
+// the operator's short-lived token (GOOGLE_OAUTH_ACCESS_TOKEN): the file
+// ledger in -ledger-dir is the single writer's state, the admission ledger
+// and the retained evidence live in the study's backups bucket.
+//
+//	admit    -env <id> -kind preview|staging   (reserve the next incarnation's slot before creating)
+//	adopt    -env <id> -kind preview|staging -ref <ref> -revision <sha> -release page-<12 hex>
+//	close    -ref <preview ref> -event <id>      (preview teardown)
+//	dispose  -revision <main sha> -event <id>    (staging teardown)
+//	teardown -env <id>                          (operator teardown)
+//	show     -env <id>
+func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
+	token := func() (string, error) {
+		t := os.Getenv("GOOGLE_OAUTH_ACCESS_TOKEN")
+		if t == "" {
+			return "", errors.New("GOOGLE_OAUTH_ACCESS_TOKEN is not set")
+		}
+		return t, nil
+	}
+	l, err := lifecycle.OpenLedger(a.dir)
+	if err != nil {
+		return err
+	}
+	if a.op == "show" {
+		st, err := l.Load(a.id)
+		if err != nil || st == nil {
+			return fmt.Errorf("no state for %q: %v", a.id, err)
+		}
+		raw, _ := json.MarshalIndent(st, "", "  ")
+		fmt.Println(string(raw))
+		return nil
+	}
+	if !strings.HasPrefix(a.server, "https://") {
+		return errors.New("lifecycle needs -kube-server https://<control plane>")
+	}
+	p, err := cloud.LoadCapacityProfile(a.profile)
+	if err != nil {
+		return err
+	}
+	if err := p.Fits(); err != nil {
+		return err
+	}
+	bucket := "rdv2-" + lock.ProjectNumber + "-backups"
+	kube := cloud.Kube{Server: a.server, Token: token}
+	if a.ca != "" {
+		pem, err := os.ReadFile(a.ca) //nolint:gosec // operator-supplied CA file
+		if err != nil {
+			return err
+		}
+		roots := x509.NewCertPool()
+		if !roots.AppendCertsFromPEM(pem) {
+			return errors.New("-kube-ca holds no PEM certificate")
+		}
+		kube.Client = &http.Client{Timeout: 30 * time.Second,
+			Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}}}
+	}
+	fx := &cloud.EnvEffects{
+		Kube:     kube,
+		Ledger:   cloud.GCSLedgerStore{Bucket: bucket, Object: "control/admission-ledger.json", Token: token},
+		Slots:    p.Policy.Slots,
+		Evidence: cloud.GCSObjects{Bucket: bucket, Token: token},
+		Bucket:   bucket, Now: time.Now, Poll: 5 * time.Second, Timeout: 10 * time.Minute,
+	}
+	en := &lifecycle.Engine{Ledger: l, Effects: fx, Now: time.Now, Out: os.Stderr, RepositoryKey: lock.RepositoryKey,
+		Repository: "github.com/" + lock.Repository, Wait: 2 * time.Minute}
+	event := func(t lifecycle.EventType, ref string) error {
+		e := &lifecycle.Event{Schema: lifecycle.EventSchema, ID: a.event, Type: t, RepositoryKey: lock.RepositoryKey,
+			Ref: ref, Revision: a.revision, OccurredAt: time.Now().UTC()}
+		d, err := en.Apply(e)
+		fmt.Printf("event %s (%s): %s: %s\n", e.ID, t, d.Action, d.Reason)
+		return err
+	}
+	switch a.op {
+	case "admit":
+		return admit(l, fx, a)
+	case "adopt":
+		return en.Adopt(a.id, environment.Kind(a.kind), a.ref, a.revision, a.release)
+	case "close":
+		return event(lifecycle.Close, a.ref)
+	case "dispose":
+		return event(lifecycle.Dispose, lifecycle.MainRef)
+	case "teardown":
+		return en.Teardown(a.id, "operator teardown")
+	}
+	return fmt.Errorf("unknown lifecycle op %q", a.op)
+}
+
+// admit reserves the admission slot of the next incarnation of an ephemeral
+// environment before anything is created for it, and prints the
+// incarnation. A full kind is refused (queue and retry); nothing is created.
+func admit(l *lifecycle.Ledger, fx *cloud.EnvEffects, a lifecycleArgs) error {
+	kind := environment.Kind(a.kind)
+	if kind != environment.KindPreview && kind != environment.KindStaging {
+		return fmt.Errorf("admit: %s %s is not an ephemeral environment", a.kind, a.id)
+	}
+	unlock, err := l.Lock("ledger.lock", 2*time.Minute)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	st, err := l.Load(a.id)
+	if err != nil {
+		return err
+	}
+	next := &lifecycle.State{ID: a.id, Kind: kind, Incarnation: 1}
+	if st != nil {
+		if st.Phase != lifecycle.PhaseDeleted {
+			return fmt.Errorf("admit: %s is already owned (incarnation %d, phase %s)", a.id, st.Incarnation, st.Phase)
+		}
+		next.Incarnation = st.Incarnation + 1
+	}
+	if err := fx.Admit(next); err != nil {
+		return fmt.Errorf("admit %s incarnation %d: %w", a.id, next.Incarnation, err)
+	}
+	fmt.Println(next.Incarnation)
+	return nil
 }

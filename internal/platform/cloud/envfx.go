@@ -1,0 +1,436 @@
+package cloud
+
+// Cloud realization of the lifecycle effects for page environments
+// (RDV2-WS-P07-A20, ADR-0015 A4). The lifecycle engine and its file ledger
+// run on the operator device under one lock (the single writer); capacity is
+// the shared, generation-conditional admission ledger in Cloud Storage, and
+// the evidence of every teardown is written once to the backups bucket and
+// read back before anything is deleted. The Kubernetes API is reached over
+// HTTPS with the operator's short-lived token and normal TLS verification.
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"sort"
+	"time"
+
+	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+)
+
+// Kube is a minimal Kubernetes API client.
+type Kube struct {
+	Server string // https://<control plane DNS endpoint>
+	Token  func() (string, error)
+	Client *http.Client
+}
+
+var kubeHTTP = &http.Client{Timeout: 30 * time.Second}
+
+// ErrNotFound reports an object the API server does not have.
+var ErrNotFound = errors.New("not found")
+
+func (k Kube) do(method, path, ctype string, body []byte, out any) error {
+	tok, err := k.Token()
+	if err != nil {
+		return fmt.Errorf("kube token: %w", err)
+	}
+	req, err := http.NewRequest(method, k.Server+path, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("Accept", "application/json")
+	if ctype != "" {
+		req.Header.Set("Content-Type", ctype)
+	}
+	c := k.Client
+	if c == nil {
+		c = kubeHTTP
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	switch {
+	case resp.StatusCode == http.StatusNotFound:
+		return ErrNotFound
+	case resp.StatusCode >= 300:
+		return fmt.Errorf("%s %s: HTTP %d", method, path, resp.StatusCode)
+	case out != nil:
+		return json.Unmarshal(raw, out)
+	}
+	return nil
+}
+
+// kobj is the part of a Kubernetes object the effects read.
+type kobj struct {
+	Metadata struct {
+		Name              string            `json:"name"`
+		UID               string            `json:"uid"`
+		CreationTimestamp string            `json:"creationTimestamp"`
+		Labels            map[string]string `json:"labels"`
+	} `json:"metadata"`
+	Spec   json.RawMessage `json:"spec,omitempty"`
+	Status json.RawMessage `json:"status,omitempty"`
+}
+
+type klist struct {
+	Items []json.RawMessage `json:"items"`
+}
+
+// ObjectStore writes evidence objects once and reads them back.
+type ObjectStore interface {
+	Create(name string, data []byte) error // ErrExists if present
+	Read(name string) ([]byte, error)
+}
+
+// ErrExists reports a write-once object that is already present.
+var ErrExists = errors.New("object exists")
+
+// GCSObjects is a write-once object store in one bucket.
+type GCSObjects struct {
+	Bucket  string
+	Token   func() (string, error)
+	Client  *http.Client
+	BaseURL string // tests override https://storage.googleapis.com
+}
+
+func (g GCSObjects) store() GCSLedgerStore {
+	return GCSLedgerStore{Bucket: g.Bucket, Token: g.Token, Client: g.Client, BaseURL: g.BaseURL}
+}
+
+// Create uploads name only if no object of that name exists.
+func (g GCSObjects) Create(name string, data []byte) error {
+	s := g.store()
+	u := fmt.Sprintf("%s/upload/storage/v1/b/%s/o?uploadType=media&ifGenerationMatch=0&name=%s", s.base(), url.PathEscape(g.Bucket), url.QueryEscape(name))
+	resp, err := s.do(http.MethodPost, u, data)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	switch {
+	case resp.StatusCode == http.StatusPreconditionFailed:
+		return ErrExists
+	case resp.StatusCode >= 300:
+		return fmt.Errorf("evidence upload %s: HTTP %d", name, resp.StatusCode)
+	}
+	return nil
+}
+
+// Read downloads name.
+func (g GCSObjects) Read(name string) ([]byte, error) {
+	s := g.store()
+	resp, err := s.do(http.MethodGet, fmt.Sprintf("%s/storage/v1/b/%s/o/%s?alt=media", s.base(), url.PathEscape(g.Bucket), url.PathEscape(name)), nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("evidence read %s: HTTP %d", name, resp.StatusCode)
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+}
+
+// EnvEffects realizes the lifecycle effects of page environments.
+type EnvEffects struct {
+	Kube     Kube
+	Ledger   LedgerStore
+	Slots    map[string]int
+	Evidence ObjectStore
+	Bucket   string // for the retained location gs://<Bucket>/...
+	Now      func() time.Time
+	Poll     time.Duration
+	Timeout  time.Duration
+}
+
+var _ lifecycle.Effects = (*EnvEffects)(nil)
+
+const envLabel = "rdv2.dev/environment"
+
+func appPath(id string) string {
+	return "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/rdv2-" + id
+}
+func nsPath(id string) string { return "/api/v1/namespaces/rdv2-" + id }
+func nsList(id, api, plural string) string {
+	return fmt.Sprintf("%s/namespaces/rdv2-%s/%s", api, id, plural)
+}
+
+const (
+	appsAPI    = "/apis/apps/v1"
+	coreAPI    = "/api/v1"
+	gatewayAPI = "/apis/gateway.networking.k8s.io/v1"
+)
+
+// Admit reserves the environment's slot (idempotent for the same
+// incarnation); a full kind is refused before anything is recorded.
+func (x *EnvEffects) Admit(st *lifecycle.State) error {
+	return Update(x.Ledger, func(l ReservationLedger) (ReservationLedger, bool, error) {
+		return Reserve(l, x.Slots, Reservation{EnvID: st.ID, Kind: string(st.Kind), Incarnation: st.Incarnation, Since: x.Now().UTC()})
+	})
+}
+
+// Materialize is not realized for the cloud in P07: page environments are
+// created by ops/gcp/page-preview.sh and adopted; application environments
+// are materialized through Argo CD from P08.
+func (x *EnvEffects) Materialize(st *lifecycle.State, _ *lifecycle.Realization, _ lifecycle.OpKind) error {
+	return fmt.Errorf("cloud materialization of %s is realized in P08; adopt a page environment instead", st.ID)
+}
+
+// Inventory lists the environment's Application and namespace. An object
+// with the environment's name but not its label is foreign: refused.
+func (x *EnvEffects) Inventory(st *lifecycle.State) ([]lifecycle.Resource, error) {
+	var out []lifecycle.Resource
+	for _, r := range []struct{ typ, path, name string }{
+		{"argocd-application", appPath(st.ID), "argocd/rdv2-" + st.ID},
+		{"namespace", nsPath(st.ID), "rdv2-" + st.ID},
+	} {
+		var o kobj
+		err := x.Kube.do(http.MethodGet, r.path, "", nil, &o)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if o.Metadata.Labels[envLabel] != st.ID {
+			return nil, fmt.Errorf("%s %s is not labelled %s=%s: foreign object refused", r.typ, r.name, envLabel, st.ID)
+		}
+		out = append(out, lifecycle.Resource{Type: r.typ, Name: r.name, ID: o.Metadata.UID, Created: o.Metadata.CreationTimestamp})
+	}
+	return out, nil
+}
+
+// Fence marks the admission slot releasing, stops Argo CD from restoring
+// the environment, then removes its public routes: the host answers 404
+// from here on.
+func (x *EnvEffects) Fence(st *lifecycle.State) error {
+	// The slot is marked releasing first: held until verified cleanup, but
+	// no longer an active environment.
+	if err := Update(x.Ledger, func(l ReservationLedger) (ReservationLedger, bool, error) {
+		next, err := MarkReleasing(l, st.ID, st.Incarnation)
+		return next, err == nil, err
+	}); err != nil {
+		return fmt.Errorf("mark the admission slot releasing: %w", err)
+	}
+	if err := x.Kube.do(http.MethodPatch, appPath(st.ID), "application/merge-patch+json", []byte(`{"spec":{"syncPolicy":null}}`), nil); err != nil && !errors.Is(err, ErrNotFound) {
+		return fmt.Errorf("disable sync: %w", err)
+	}
+	routes, err := x.names(st.ID, gatewayAPI, "httproutes")
+	if err != nil {
+		return err
+	}
+	for _, n := range routes {
+		if err := x.Kube.do(http.MethodDelete, nsList(st.ID, gatewayAPI, "httproutes")+"/"+n, "", nil, nil); err != nil && !errors.Is(err, ErrNotFound) {
+			return fmt.Errorf("delete route %s: %w", n, err)
+		}
+	}
+	if left, err := x.names(st.ID, gatewayAPI, "httproutes"); err != nil || len(left) > 0 {
+		return fmt.Errorf("routes still present after fencing: %v %v", left, err)
+	}
+	return nil
+}
+
+// DetachAccess has nothing to detach in the cloud (no local selector).
+func (x *EnvEffects) DetachAccess(*lifecycle.State) error { return nil }
+
+// Drain: a page environment has no dispatch work. An environment running
+// application workloads is refused here, because its outbox drain is
+// realized with the application in P08.
+func (x *EnvEffects) Drain(st *lifecycle.State, _ time.Time) (string, error) {
+	deps, err := x.names(st.ID, appsAPI, "deployments")
+	if err != nil {
+		return "", err
+	}
+	for _, d := range deps {
+		if d != "rdv2-page" {
+			return "", fmt.Errorf("deployment %s is an application workload; its drain is realized in P08", d)
+		}
+	}
+	return "page environment: no dispatch work in flight", nil
+}
+
+// StopWriters scales every deployment of the namespace to zero.
+func (x *EnvEffects) StopWriters(st *lifecycle.State) error {
+	deps, err := x.names(st.ID, appsAPI, "deployments")
+	if err != nil {
+		return err
+	}
+	for _, d := range deps {
+		if err := x.Kube.do(http.MethodPatch, nsList(st.ID, appsAPI, "deployments")+"/"+d, "application/merge-patch+json", []byte(`{"spec":{"replicas":0}}`), nil); err != nil {
+			return fmt.Errorf("scale %s to zero: %w", d, err)
+		}
+	}
+	return nil
+}
+
+// Export writes sanitized evidence of the environment (object identities,
+// Application source and status, events; never Secret or ConfigMap data)
+// to dest and, write-once, to gs://<bucket>/evidence/<id>/i<incarnation>/,
+// then reads every object back and compares its digest.
+func (x *EnvEffects) Export(st *lifecycle.State, dest string) (*lifecycle.Retained, error) {
+	files := map[string][]byte{}
+	records := map[string]int{}
+	var app kobj
+	if err := x.Kube.do(http.MethodGet, appPath(st.ID), "", nil, &app); err == nil {
+		files["application.json"], _ = json.MarshalIndent(map[string]any{"metadata": app.Metadata, "spec": app.Spec, "status": app.Status}, "", "  ")
+	} else if !errors.Is(err, ErrNotFound) {
+		return nil, err
+	}
+	for _, k := range []struct{ api, plural string }{{coreAPI, "pods"}, {appsAPI, "deployments"}, {coreAPI, "services"}, {gatewayAPI, "httproutes"}, {coreAPI, "configmaps"}, {coreAPI, "events"}} {
+		var l klist
+		if err := x.Kube.do(http.MethodGet, nsList(st.ID, k.api, k.plural), "", nil, &l); err != nil && !errors.Is(err, ErrNotFound) {
+			return nil, err
+		}
+		items := make([]map[string]any, 0, len(l.Items))
+		for _, raw := range l.Items {
+			var o map[string]any
+			if err := json.Unmarshal(raw, &o); err != nil {
+				return nil, err
+			}
+			items = append(items, sanitize(k.plural, o))
+		}
+		records[k.plural] = len(items)
+		files[k.plural+".json"], _ = json.MarshalIndent(items, "", "  ")
+	}
+	meta, _ := json.MarshalIndent(map[string]any{"environment": st.ID, "kind": st.Kind, "incarnation": st.Incarnation,
+		"generation": st.Generation, "release": st.Release, "revision": st.Revision, "resources": st.Resources,
+		"exportedAt": x.Now().UTC()}, "", "  ")
+	files["environment.json"] = meta
+	if err := os.MkdirAll(dest, 0o700); err != nil {
+		return nil, err
+	}
+	prefix := fmt.Sprintf("evidence/%s/i%d/", st.ID, st.Incarnation)
+	sums := map[string]string{}
+	names := make([]string, 0, len(files))
+	for n := range files {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		sum := sha256.Sum256(files[n])
+		sums[n] = hex.EncodeToString(sum[:])
+		if err := os.WriteFile(filepath.Join(dest, n), files[n], 0o600); err != nil {
+			return nil, err
+		}
+		// Write once. A resumed teardown finds its first export: that object
+		// is the retained evidence, and its own digest is recorded.
+		created := true
+		if err := x.Evidence.Create(prefix+n, files[n]); errors.Is(err, ErrExists) {
+			created = false
+		} else if err != nil {
+			return nil, err
+		}
+		back, err := x.Evidence.Read(prefix + n)
+		if err != nil {
+			return nil, err
+		}
+		got := sha256.Sum256(back)
+		if created && hex.EncodeToString(got[:]) != sums[n] {
+			return nil, fmt.Errorf("evidence %s%s read back with another digest", prefix, n)
+		}
+		sums[n] = hex.EncodeToString(got[:])
+	}
+	return &lifecycle.Retained{Dir: "gs://" + x.Bucket + "/" + prefix, Files: sums, Records: records, Verified: x.Now().UTC()}, nil
+}
+
+// sanitize keeps identities and states, never data, of an exported object.
+func sanitize(plural string, o map[string]any) map[string]any {
+	md, _ := o["metadata"].(map[string]any)
+	out := map[string]any{"name": md["name"], "uid": md["uid"], "creationTimestamp": md["creationTimestamp"], "labels": md["labels"]}
+	switch plural {
+	case "events":
+		for _, k := range []string{"reason", "message", "type", "count", "lastTimestamp", "involvedObject"} {
+			out[k] = o[k]
+		}
+	case "pods", "deployments", "httproutes":
+		out["status"] = o["status"]
+	case "services":
+		out["spec"] = o["spec"]
+	}
+	return out
+}
+
+// Remove deletes the owned Application first (so nothing recreates the
+// namespace), then the namespace, and waits until both are gone.
+func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]lifecycle.Resource, error) {
+	order := map[string]int{"argocd-application": 0, "namespace": 1}
+	sort.SliceStable(owned, func(i, j int) bool { return order[owned[i].Type] < order[owned[j].Type] })
+	var residual []lifecycle.Resource
+	for _, r := range owned {
+		path := ""
+		switch {
+		case r.Type == "argocd-application" && r.Name == "argocd/rdv2-"+st.ID:
+			path = appPath(st.ID)
+		case r.Type == "namespace" && r.Name == "rdv2-"+st.ID:
+			path = nsPath(st.ID)
+		default:
+			residual = append(residual, r)
+			continue
+		}
+		// Preconditions: only the exact object (uid) recorded at adoption.
+		body, _ := json.Marshal(map[string]any{"kind": "DeleteOptions", "apiVersion": "v1", "preconditions": map[string]string{"uid": r.ID}})
+		if err := x.Kube.do(http.MethodDelete, path, "application/json", body, nil); err != nil && !errors.Is(err, ErrNotFound) {
+			residual = append(residual, r)
+			continue
+		}
+		deadline := x.Now().Add(x.Timeout)
+		for {
+			var o kobj
+			err := x.Kube.do(http.MethodGet, path, "", nil, &o)
+			if errors.Is(err, ErrNotFound) || err == nil && o.Metadata.UID != r.ID {
+				break
+			}
+			if x.Now().After(deadline) {
+				residual = append(residual, r)
+				break
+			}
+			time.Sleep(x.Poll)
+		}
+	}
+	return residual, nil
+}
+
+// Release frees the admission slot after verified cleanup.
+func (x *EnvEffects) Release(st *lifecycle.State) error {
+	return Update(x.Ledger, func(l ReservationLedger) (ReservationLedger, bool, error) {
+		if l.Released[st.ID] >= st.Incarnation {
+			return l, false, nil // released by an earlier, interrupted attempt
+		}
+		next, err := MarkReleasing(l, st.ID, st.Incarnation)
+		if err != nil {
+			return l, false, err
+		}
+		next, err = Release(next, st.ID, st.Incarnation, true)
+		return next, err == nil, err
+	})
+}
+
+func (x *EnvEffects) names(id, api, plural string) ([]string, error) {
+	var l klist
+	if err := x.Kube.do(http.MethodGet, nsList(id, api, plural), "", nil, &l); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	out := make([]string, 0, len(l.Items))
+	for _, raw := range l.Items {
+		var o kobj
+		if err := json.Unmarshal(raw, &o); err != nil {
+			return nil, err
+		}
+		out = append(out, o.Metadata.Name)
+	}
+	return out, nil
+}
