@@ -27,7 +27,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger -lock F ..."
+const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger -lock <file> [flags]"
 
 func run(args []string) error {
 	if len(args) == 0 {

@@ -45,12 +45,11 @@ jobs:
           npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9
           pnpm install --frozen-lockfile
       - name: make check
+        # Convention inputs stay unset: make check derives them, and its
+        # convention fixtures run in temporary repositories that must not
+        # inherit this clone's refs.
         env:
           GOTOOLCHAIN: local
-          BRANCH_NAME: main
-          HEAD_REF: ${{ github.sha }}
-          EVENT_NAME: push
-          BEFORE_REF: ${{ github.event.before || '' }}
         run: make check
 
   publish:
