@@ -25,7 +25,11 @@ for a in "$@"; do
   esac
 done
 
-export KUBECONFIG=$RDV2_PRIVATE/kubeconfig
+kubeconfig=$RDV2_PRIVATE/kubeconfig
+# Git Bash on Windows: path conversion is off for the exec below, so kubectl
+# needs a native kubeconfig path.
+if command -v cygpath >/dev/null; then kubeconfig=$(cygpath -m "$kubeconfig"); fi
+export KUBECONFIG=$kubeconfig
 ctx=$(kubectl config current-context)
 [[ $ctx == "gke_${RDV2_PROJECT_ID}_${RDV2_ZONE}_rdv2-study" ]] || rdv2_die "unexpected context $ctx"
 
@@ -37,12 +41,18 @@ cfg=$(mktemp /tmp/kcadm.XXXXXX)
 trap "rm -f \"$cfg\"" EXIT
 kc() { /opt/keycloak/bin/kcadm.sh "$@" --config "$cfg"; }
 [[ -n ${KC_HOSTNAME_ADMIN:-} ]] || { echo "KC_HOSTNAME_ADMIN is not set" >&2; exit 1; }
-KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD kc config credentials \
-  --server http://localhost:8080/auth --realm master \
-  --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null 2>&1 ||
-  { echo "bootstrap administrator login failed" >&2; exit 1; }
+login() {
+  KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD kc config credentials \
+    --server http://localhost:8080/auth --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null 2>&1 ||
+    { echo "bootstrap administrator login failed" >&2; exit 1; }
+}
+login
 if [[ $1 != check ]]; then
   kc update realms/master -s "attributes.frontendUrl=$KC_HOSTNAME_ADMIN" >/dev/null
+  # The update changes the master issuer, so the token above is no longer
+  # accepted: sign in again before reading back.
+  login
 fi
 got=$(kc get realms/master --fields "attributes(frontendUrl)" |
   sed -n "s/.*\"frontendUrl\" *: *\"\([^\"]*\)\".*/\1/p")
@@ -51,7 +61,7 @@ echo "want=$KC_HOSTNAME_ADMIN got=$got"
 '
 mode=set
 [[ -n $check ]] && mode=check
-# MSYS_NO_PATHCONV keeps Git Bash on Windows from rewriting the remote paths.
+# MSYS_NO_PATHCONV keeps Git Bash from rewriting the paths of the remote script.
 out=$(MSYS_NO_PATHCONV=1 kubectl -n rdv2-platform exec deploy/platform-keycloak -c keycloak -- bash -c "$remote" bash "$mode") ||
   rdv2_die "master realm frontend URL is not the admin host${out:+ ($out)}"
 rdv2_log "master realm frontend URL: $out"
