@@ -1,0 +1,46 @@
+# P07 destroy plan (READ-ONLY, nothing destroyed) - 2026-12-09T12:40:16Z - commit 9bff877 - tmp-site/791811745515 - via RDV2_INFRA_WSL=Ubuntu
+exit code 0
+destroy plan: destroy-20261209T124016Z.tfplan (72 resources)
+target ok: tmp-site (791811745515) as super@platform.rocks
+plan actions: map[delete:72]
+check-destroy policy: ok
+outside state:
+compute forwarding-rules: gkegw1-kbss-rdv2-edge-rdv2-edge-1b7wpfmws86k
+compute forwarding-rules: gkegw1-kbss-rdv2-edge-rdv2-edge-f6op7gu4ytb2
+compute target-https-proxies: gkegw1-kbss-rdv2-edge-rdv2-edge-ad7ikt3rmsup
+compute target-http-proxies: gkegw1-kbss-rdv2-edge-rdv2-edge-uy0ptjlhhfxy
+compute url-maps: gkegw1-kbss-rdv2-edge-rdv2-edge-ad7ikt3rmsup
+compute url-maps: gkegw1-kbss-rdv2-edge-rdv2-edge-uy0ptjlhhfxy
+compute backend-services: gkegw1-kbss-argocd-argocd-server-80-zblgmjdai6zf
+compute backend-services: gkegw1-kbss-rdv2-edge-gw-serve404-80-4z7r0z9rluc9
+compute backend-services: gkegw1-kbss-rdv2-edge-gw-serve500-80-rc4yek2fv7vs
+compute backend-services: gkegw1-kbss-rdv2-observability-grafana-3000-1kf0aty1n62i
+compute backend-services: gkegw1-kbss-rdv2-platfor-platform-keycloak-ad-8080-ulir8bfwzryg
+compute backend-services: gkegw1-kbss-rdv2-platform-platform-keycloak-8080-87xkzuwt1hjz
+compute backend-services: gkegw1-kbss-rdv2-platform-temporal-ui-8080-kqrs5rxzia0l
+compute health-checks: gkegw1-kbss-argocd-argocd-server-80-zblgmjdai6zf
+compute health-checks: gkegw1-kbss-rdv2-edge-gw-serve404-80-4z7r0z9rluc9
+compute health-checks: gkegw1-kbss-rdv2-edge-gw-serve500-80-rc4yek2fv7vs
+compute health-checks: gkegw1-kbss-rdv2-observability-grafana-3000-1kf0aty1n62i
+compute health-checks: gkegw1-kbss-rdv2-platfor-platform-keycloak-ad-8080-ulir8bfwzryg
+compute health-checks: gkegw1-kbss-rdv2-platform-platform-keycloak-8080-87xkzuwt1hjz
+compute health-checks: gkegw1-kbss-rdv2-platform-temporal-ui-8080-kqrs5rxzia0l
+compute network-endpoint-groups: k8s1-241d138c-argocd-argocd-server-80-5afc9f21
+compute network-endpoint-groups: k8s1-241d138c-rdv2-observability-grafana-3000-88347d6c
+compute network-endpoint-groups: k8s1-241d138c-rdv2-platform-platform-keycloak-8080-c9ccd26b
+compute network-endpoint-groups: k8s1-241d138c-rdv2-platform-platform-keycloak-admi-808-79c33ed8
+compute network-endpoint-groups: k8s1-241d138c-rdv2-platform-temporal-ui-8080-8ffbeb85
+compute disks: pvc-17a5cb6b-69a0-4967-81c5-ac7529d46d57
+compute disks: pvc-59c2745d-f95c-457f-9a5e-2eda32e461ca
+compute disks: pvc-ccd919b0-ce1b-4180-ac3e-1a8290bba2e6
+compute firewall-rules: gke-rdv2-study-c4dae6da-all
+compute firewall-rules: gke-rdv2-study-c4dae6da-vms
+compute firewall-rules: gkegw1-kbss-l7-rdv2-vpc-global
+github deploy key: rdv2-study-argocd-545ab56a
+kept: state bucket gs://rdv2-791811745515-tfstate (owner step)
+kept: Vercel NS records for the rdv2 label of tmp.site (owner step)
+== addresses per type
+1 google_artifact_registry_repository; 2 google_artifact_registry_repository_iam_member; 1 google_certificate_manager_certificate; 1 google_certificate_manager_certificate_map; 2 google_certificate_manager_certificate_map_entry; 1 google_certificate_manager_dns_authorization; 1 google_compute_global_address; 1 google_compute_network; 1 google_compute_router; 1 google_compute_router_nat; 1 google_compute_security_policy; 1 google_compute_ssl_policy; 1 google_compute_subnetwork; 1 google_container_cluster; 1 google_container_node_pool; 1 google_dns_managed_zone; 3 google_dns_record_set; 1 google_iam_workload_identity_pool; 1 google_iam_workload_identity_pool_provider; 5 google_project_iam_member; 16 google_project_service; 12 google_secret_manager_secret; 13 google_secret_manager_secret_iam_member; 1 google_service_account; 1 google_storage_bucket; 1 google_storage_bucket_iam_member
+infra.sh verify (12:40:56Z): second plan: no changes
+# Before the fix in 9bff877 the same plan was refused with 15 false "lacks the rdv2 prefix" violations (full resource paths in `name`).
+# Argo CD at 12:41Z: 12 Applications Synced/Healthy. kubectl top node: 461m CPU (5%), 5881Mi memory (20%).

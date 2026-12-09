@@ -1,6 +1,6 @@
 # ADR-0015: Cloud study target, topology and authenticated public access
 
-Status: **Proposed (RDV2-WS-P07, 2026-12-09)**. Selected for the P07 cloud foundation, pending the owner's review of the [decision record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/preflight/decision-record.md). Nothing in this ADR is provisioned or verified yet.
+Status: **Applied (RDV2-WS-P07, 2026-12-09)**, amended the same day by [A1](#amendment-a1--rdv2-ws-p07-2026-12-09-password-only-operator-login-and-a-public-keycloak-admin-host). Selected for the P07 cloud foundation in the [decision record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/preflight/decision-record.md); the owner authorized every step of the P07 prompt on 2026-12-09 and the foundation was provisioned that day ([cloud evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md)). The gate states are in the [acceptance table](../../delivery/acceptance.md#rdv2-ws-p07-cloud-foundation-gates-p07-a01a29); application rollout, promotion and remote restore remain P08.
 
 ## Context
 

@@ -36,3 +36,33 @@ Cluster `rdv2-study` (`southamerica-east1-a`, DNS endpoint `gke-c4dae6dae6204e2d
 ## Cost
 
 Standing cost runs since about 06:25 UTC: GKE zonal cluster fee and one `e2-standard-8` node (see `../preflight/cost-estimate.md`), plus the reserved global address, the Cloud DNS zone, Secret Manager, the buckets and the Gateway's load balancer.
+
+## After 07:04: delegation, operator login and corrections
+
+Same route and guards as above. Files named below are in this directory tree; they hold names, counts, statuses and lengths only.
+
+| Time | Step | Source | Result |
+| --- | --- | --- | --- |
+| 07:10–11:20 | Delegation and certificate | Vercel zone `tmp.site`, owner's browser | Four `NS` records for the label `rdv2` pointing at `ns-cloud-d1..d4.googledomains.com.` (owner decision; the Vercel connector answered 403 for this domain, so the records were created in the owner's signed-in browser at the owner's request). Nothing else in the parent zone changed. Certificate `rdv2-wildcard` became `ACTIVE`; `rdv2-identity` became Healthy. |
+| 11:24 | Operator SSO scopes | `f079482` | Logins failed with `invalid_scope`: a realm import that lists a client scope drops Keycloak's built-in ones. The realm was recreated from Git with the owner's approval. |
+| 11:36–11:50 | Operator SSO PKCE | `51dee0f` | `Missing parameter: code_challenge_method` for Argo CD and Temporal UI. Argo CD now sends S256; `temporal-ui` no longer requires PKCE (the pinned UI cannot send it). Read back: realm equals Git; the three tools reach the login page ([logs](sso-and-admin/oidc-logs-summary.txt), [claims per client](sso-and-admin/evaluate-scopes-summary.txt)). |
+| 11:54–12:10 | Keycloak admin host behind IAP | `2bf3684`, `d27227c` | Enabled in two steps so that no privileged path was reachable before IAP enforcement was observed on the generated backend service ([step 1](sso-and-admin/iap-admin-step1.txt), [step 2](sso-and-admin/iap-admin-step2.txt)). Superseded at 13:0x by the owner's decision below. |
+| 12:17 | `master` frontend URL | `2111a2f`, `7a4b665` | The console stopped at "Timeout when waiting for 3rd party check iframe message"; the `master` realm now uses the admin host ([read-back](sso-and-admin/identity-admin-frontend-url.txt)). |
+| 12:21 | First operator login | owner | User `gui` signed in, set a password and TOTP. |
+| 12:22–12:27 | Argo CD client secret | `cd9a571` | `unauthorized_client`: Argo CD referenced a Secret nobody created and sent the literal reference. An ExternalSecret now produces `argocd/rdv2-argocd-oidc`; ESO adopted the object (owner reference set, hash equal to Secret Manager). |
+| 12:27 | Browser validation | owner's browser, operator session | Argo CD 3.6.4: 12 Applications Synced/Healthy, user in group `rdv2-operators` with the admin role. Grafana 13.3.2: organization role Admin, not server admin; data sources Loki, Prometheus, Pyroscope, Tempo. Temporal UI 2.59.0: namespace `rdv2-main`. Keycloak admin host: reached the `master` login behind IAP. |
+| 12:27 | Argo CD local admin | `6a2f19d` | `admin.enabled: "false"` read back in `argocd-cm`; local login refused. `argocd-initial-admin-secret` still exists and waits for the owner's cleanup approval. |
+| 12:19 | Capacity profile | `d5e0356` | Observed allocatable of the node: cpu 7910m, memory 29074444Ki, ephemeral storage 18828602911 bytes, 110 pods. Requests at that time: 2934m and 7740Mi over 34 pods. |
+| 12:31–12:35 | Policy tool on the Windows device | `d4d0ca3` | Smart App Control refused the unsigned `go run` executable ("invalid target lock"). Owner's choice: run the tool in WSL (`RDV2_INFRA_WSL=Ubuntu`); no Windows security setting was changed. |
+| 12:40 | Destroy plan (read-only) | `9bff877` | `plan actions: map[delete:72]`, `check-destroy policy: ok`, 31 controller-created objects listed as outside state, state bucket and Vercel records kept as owner steps; nothing destroyed ([plan summary](recovery-and-disposal/destroy-plan.txt)). Before the fix the same plan was refused with 15 false prefix violations. `infra.sh verify` at 12:40:56: `second plan: no changes`. |
+| 12:42–12:58 | `master` console login | — | "Invalid username or password." was a pasted, superseded temporary password, not the bootstrap secret; the owner signed in at 12:58 ([diagnosis](sso-and-admin/bootstrap-admin-login.txt)). |
+| 12:44–13:15 | Password-only operator login (owner decision) | `3b195d2` | The owner asked for user name and password only for people who will test, and chose operator access plus a Keycloak admin host without the Google sign-in (ADR-0015 A1 records the decision and the risk). Git: no default required action, lockout 10 failures and at most 5 minutes, `rdv2-operators` administer the realm, `iap.enabled: false`. Running realm: `ops/gcp/identity-admin.sh` reported the expected differences and then every value equal; the TOTP credential of `gui` was removed; the shared user `demo` (`rdv2-operators`) was created from a password file generated on the device, and the script's password-only login as `demo` passed. IAP off on the admin backend; anonymous requests reach the two consoles and are still denied `master` and admin paths on the SSO host. Browser, operator session: the realm console, Argo CD, Grafana and Temporal UI work ([apply and checks](sso-and-admin/password-only-login.txt); the script was first exercised against a [local Keycloak 26.8.2](sso-and-admin/identity-admin-local-keycloak.txt)). No browser login as `demo` was made by the agent. |
+
+## Hosted complete check (helper branch `ci/rdv2-ws-p07-source-check`)
+
+| Source | Run | Result |
+| --- | --- | --- |
+| `cc281f8` | 48288425489 | failed: staticcheck ST1005 on a usage string, and convention fixtures that inherited the workflow's event inputs; fixed in `6e9e6fe` |
+| `51dee0f` | 48294141573 | success |
+| `6a2f19d` | 48302169686 | success |
+

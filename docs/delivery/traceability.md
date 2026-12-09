@@ -40,7 +40,7 @@ The full requirements and sources are in [business context](../product/business-
 | IaC and portability direction | PLT-02; PORT-01 deferred | T02, T10 |
 | Destruction support | LIFE-01; LIFE-02 owner-invoked later | T10 |
 
-RDV2-WS-P06 (2026-12-08) maps its local gates P06-A01..A26 to these rows in [acceptance](acceptance.md#rdv2-ws-p06-local-gates-p06-a01a26); the remote parts stay with P07/P08. T08 integrates remote evidence; T09 proves rollback/restore; T10 determines the final claim. Conditional items do not become mandatory by implication. A missing mandatory gate produces `PARTIAL-BLOCKED`; completion is determined by verified evidence, regardless of elapsed delivery time. Follow the [roadmap](../product/product-roadmap.md) for deferred scope.
+RDV2-WS-P07 (2026-12-09) maps its cloud foundation gates P07-A01..A29 to PLT-01..05, SEC-01..03, REL-01, REC-01, FIN and DOC rows in [acceptance](acceptance.md#rdv2-ws-p07-cloud-foundation-gates-p07-a01a29): the foundation is applied in `tmp-site` and the tool UIs are verified; application rollout, promotion, live inference, KEDA scaling and remote restore stay with P08. RDV2-WS-P06 (2026-12-08) maps its local gates P06-A01..A26 to these rows in [acceptance](acceptance.md#rdv2-ws-p06-local-gates-p06-a01a26); the remote parts stay with P07/P08. T08 integrates remote evidence; T09 proves rollback/restore; T10 determines the final claim. Conditional items do not become mandatory by implication. A missing mandatory gate produces `PARTIAL-BLOCKED`; completion is determined by verified evidence, regardless of elapsed delivery time. Follow the [roadmap](../product/product-roadmap.md) for deferred scope.
 
 ## Application stack and foundation ownership
 
