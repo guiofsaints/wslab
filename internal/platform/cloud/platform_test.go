@@ -225,6 +225,42 @@ func TestKeycloakAdminRoutesNeedIAP(t *testing.T) {
 	}
 }
 
+// Argo CD resolves `$<secret>:<key>` in its configuration only from Secrets
+// of its own namespace labelled app.kubernetes.io/part-of=argocd. A missing
+// Secret is not an error at sync time: the literal reference is sent as the
+// value, which for the OIDC client secret fails every login at the token
+// exchange. Each reference must be produced by an ExternalSecret here.
+func TestArgoCDSecretReferencesExist(t *testing.T) {
+	values, err := os.ReadFile(filepath.Join(repoRoot(t), "platform/gcp-study/bootstrap/argocd-values.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs := regexp.MustCompile(`\$([a-z0-9][a-z0-9.-]*):([A-Za-z0-9._-]+)`).FindAllStringSubmatch(string(values), -1)
+	if len(refs) == 0 {
+		t.Fatal("no secret reference in the Argo CD values: the OIDC client secret is expected")
+	}
+	produced := map[string]bool{}
+	for _, docs := range platformObjects(t) {
+		for _, o := range docs {
+			if o["kind"] != "ExternalSecret" || get(o, "metadata", "namespace") != "argocd" {
+				continue
+			}
+			if get(o, "spec", "target", "template", "metadata", "labels", "app.kubernetes.io/part-of") != "argocd" {
+				continue
+			}
+			data, _ := get(o, "spec", "data").([]any)
+			for _, d := range data {
+				produced[asString(get(o, "spec", "target", "name"))+":"+asString(get(d, "secretKey"))] = true
+			}
+		}
+	}
+	for _, r := range refs {
+		if !produced[r[1]+":"+r[2]] {
+			t.Errorf("argocd-values.yaml references $%s:%s, but no labelled ExternalSecret in argocd produces it", r[1], r[2])
+		}
+	}
+}
+
 // Every ExternalSecret may only name secrets that OpenTofu lets its
 // namespace read (identity of the reader is <namespace>/rdv2-secrets).
 func TestExternalSecretsMatchGrants(t *testing.T) {
