@@ -434,8 +434,9 @@ func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]
 		}
 		// Preconditions: only the exact object (uid) recorded at adoption.
 		body, _ := json.Marshal(map[string]any{"kind": "DeleteOptions", "apiVersion": "v1", "preconditions": map[string]string{"uid": r.ID}})
-		if err := x.Kube.do(http.MethodDelete, path, "application/json", body, nil); err != nil && !errors.Is(err, ErrNotFound) &&
-			!(errors.Is(err, errKubeConflict) && x.deleting(path, r.ID)) {
+		err := x.Kube.do(http.MethodDelete, path, "application/json", body, nil)
+		alreadyDeleting := errors.Is(err, errKubeConflict) && x.deleting(path, r.ID)
+		if err != nil && !errors.Is(err, ErrNotFound) && !alreadyDeleting {
 			residual = append(residual, r)
 			continue
 		}
