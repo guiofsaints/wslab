@@ -180,5 +180,20 @@ spec:
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
-# rdv2-identity-admin (components/identity-admin) is added here by the change
-# that records the IAP OAuth client ID; until then the admin host is unrouted.
+---
+# Keycloak admin host behind IAP (components/identity-admin).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-identity-admin
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-4"}
+spec:
+  project: rdv2-platform
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/components/identity-admin
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-platform}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

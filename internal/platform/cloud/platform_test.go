@@ -156,6 +156,75 @@ func TestPlatformManifestPolicy(t *testing.T) {
 	}
 }
 
+// The Keycloak admin console and the master realm are privileged: they may
+// be routed only on the admin host, and every backend of that host must be
+// behind Identity-Aware Proxy (ADR-0015, P07-A13).
+func TestKeycloakAdminRoutesNeedIAP(t *testing.T) {
+	const adminHost = "keycloak-admin.rdv2.tmp.site"
+	iap := map[string]bool{}
+	var routes []obj
+	for _, docs := range platformObjects(t) {
+		for _, o := range docs {
+			switch o["kind"] {
+			case "GCPBackendPolicy":
+				if get(o, "spec", "default", "iap", "enabled") == true {
+					iap[asString(get(o, "metadata", "namespace"))+"/"+asString(get(o, "spec", "targetRef", "name"))] = true
+				}
+			case "HTTPRoute":
+				routes = append(routes, o)
+			}
+		}
+	}
+	seen := false
+	for _, o := range routes {
+		if isRedirectOnly(o) {
+			continue
+		}
+		hosts, _ := get(o, "spec", "hostnames").([]any)
+		onAdmin := len(hosts) == 1 && hosts[0] == adminHost
+		for _, h := range hosts {
+			if h == adminHost && !onAdmin {
+				t.Errorf("%s: the admin host must not share a route with other hosts", fmtName(o))
+			}
+		}
+		rules, _ := get(o, "spec", "rules").([]any)
+		for _, r := range rules {
+			refs, _ := get(r, "backendRefs").([]any)
+			keycloak := false
+			for _, b := range refs {
+				keycloak = keycloak || strings.HasPrefix(asString(get(b, "name")), "platform-keycloak")
+			}
+			if keycloak && !onAdmin {
+				// Product-facing Keycloak routes are an allowlist: the operator
+				// realm and static resources only.
+				matches, _ := get(r, "matches").([]any)
+				if len(matches) == 0 {
+					t.Errorf("%s: a Keycloak route outside the admin host needs explicit path matches", fmtName(o))
+				}
+				for _, m := range matches {
+					v := asString(get(m, "path", "value"))
+					if !strings.HasPrefix(v, "/auth/realms/rdv2-ops/") && !strings.HasPrefix(v, "/auth/resources/") {
+						t.Errorf("%s: path %q reaches Keycloak beyond the operator realm outside the admin host", fmtName(o), v)
+					}
+				}
+			}
+			if !onAdmin {
+				continue
+			}
+			seen = true
+			for _, b := range refs {
+				key := asString(get(o, "metadata", "namespace")) + "/" + asString(get(b, "name"))
+				if !iap[key] {
+					t.Errorf("%s: backend %s on the admin host has no IAP-enabled GCPBackendPolicy", fmtName(o), key)
+				}
+			}
+		}
+	}
+	if !seen {
+		t.Error("no route on the admin host: the published access matrix lists it")
+	}
+}
+
 // Every ExternalSecret may only name secrets that OpenTofu lets its
 // namespace read (identity of the reader is <namespace>/rdv2-secrets).
 func TestExternalSecretsMatchGrants(t *testing.T) {

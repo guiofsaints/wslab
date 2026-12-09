@@ -1,23 +1,18 @@
-# Keycloak admin host (ADR-0015), a separate Argo CD application enabled only
-# after the IAP OAuth client exists (created once in the Console: there is no
-# API for custom IAP clients). Until then the admin host is not routed (404).
-# The client ID is not secret and is set here by the enabling change; the
-# client secret is synced by ESO from rdv2-platform-iap-oauth.
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: iap-oauth-client
-  namespace: rdv2-platform
-  annotations: {argocd.argoproj.io/sync-wave: "-1"}
-spec:
-  refreshInterval: 1h
-  secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
-  target: {name: iap-oauth-client, creationPolicy: Owner, deletionPolicy: Retain}
-  data:
-    - {secretKey: key, remoteRef: {key: rdv2-platform-iap-oauth, version: latest}}
----
-# keycloak-admin.rdv2.tmp.site: admin console and master realm only, behind
-# IAP (explicit Google identity allowlist) and Keycloak's own admin login.
+# Keycloak admin host (ADR-0015): keycloak-admin.rdv2.tmp.site routes only the
+# admin console, the master realm and their static resources of the platform
+# Keycloak, behind Identity-Aware Proxy and Keycloak's own admin login.
+#
+# IAP uses the Google-managed OAuth client, so no OAuth client ID or client
+# secret is configured here. That client admits identities of the project's
+# organization only; the allowlist is the explicit `user:` members holding
+# roles/iap.httpsResourceAccessor (infra/gcp/study/edge.tf). A custom OAuth
+# client (secret container rdv2-platform-iap-oauth) is needed only to admit
+# identities outside the organization.
+#
+# Staged enablement: this route carries static resources only until IAP
+# enforcement is verified on the generated backend service; the admin and
+# master realm paths are added by the change that records that evidence, so
+# the console is never reachable without IAP.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
@@ -26,8 +21,6 @@ spec:
   hostnames: [keycloak-admin.rdv2.tmp.site]
   rules:
     - matches:
-        - path: {type: PathPrefix, value: /auth/admin/}
-        - path: {type: PathPrefix, value: /auth/realms/master/}
         - path: {type: PathPrefix, value: /auth/resources/}
       backendRefs: [{name: platform-keycloak-admin, port: 8080}]
 ---
@@ -41,7 +34,10 @@ spec:
 ---
 apiVersion: networking.gke.io/v1
 kind: GCPBackendPolicy
-metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
+metadata:
+  name: platform-keycloak-admin
+  namespace: rdv2-platform
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
 spec:
   default:
     securityPolicy: rdv2-edge
@@ -49,6 +45,4 @@ spec:
     logging: {enabled: true, sampleRate: 100000}
     iap:
       enabled: true
-      clientID: REPLACE_WITH_IAP_CLIENT_ID
-      oauth2ClientSecret: {name: iap-oauth-client}
   targetRef: {group: "", kind: Service, name: platform-keycloak-admin}
