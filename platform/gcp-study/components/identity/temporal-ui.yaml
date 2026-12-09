@@ -35,7 +35,7 @@ spec:
             - name: TEMPORAL_AUTH_CLIENT_SECRET
               valueFrom: {secretKeyRef: {name: platform-identity, key: temporal-ui-client-secret}}
             - {name: TEMPORAL_AUTH_CALLBACK_URL, value: "https://temporal.rdv2.tmp.site/auth/sso/callback"}
-            - {name: TEMPORAL_AUTH_SCOPES, value: "openid,profile,email,groups"}
+            - {name: TEMPORAL_AUTH_SCOPES, value: "openid,profile,email"}
             - {name: TEMPORAL_CSRF_COOKIE_INSECURE, value: "false"}
           ports: [{name: http, containerPort: 8080}]
           readinessProbe:

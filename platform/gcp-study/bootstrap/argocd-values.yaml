@@ -28,7 +28,7 @@ configs:
       issuer: https://sso.rdv2.tmp.site/auth/realms/rdv2-ops
       clientID: argocd
       clientSecret: $rdv2-argocd-oidc:clientSecret
-      requestedScopes: ["openid", "profile", "email", "groups"]
+      requestedScopes: ["openid", "profile", "email"]
     # ExternalSecret health from its Ready condition. An isolation probe
     # labelled rdv2.dev/expect=denied is Healthy only while the provider
     # denies it, and Degraded if it ever syncs (P07-A10).
