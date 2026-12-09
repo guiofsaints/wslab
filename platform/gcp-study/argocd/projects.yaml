@@ -14,11 +14,9 @@ spec:
     - git@github.com:guiofsaints/rdv2-lab.git
     - https://argoproj.github.io/argo-helm
     - https://charts.external-secrets.io
-    - https://kedacore.github.io/charts
   destinations:
     - {server: https://kubernetes.default.svc, namespace: argocd}
     - {server: https://kubernetes.default.svc, namespace: external-secrets}
-    - {server: https://kubernetes.default.svc, namespace: keda}
     - {server: https://kubernetes.default.svc, namespace: rdv2-edge}
     - {server: https://kubernetes.default.svc, namespace: rdv2-platform}
     - {server: https://kubernetes.default.svc, namespace: rdv2-observability}
@@ -30,6 +28,35 @@ spec:
     - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
     - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration}
     - {group: admissionregistration.k8s.io, kind: MutatingWebhookConfiguration}
+    - {group: apiregistration.k8s.io, kind: APIService}
+  orphanedResources:
+    warn: true
+---
+# KEDA only: its metrics API server needs one RoleBinding in kube-system
+# (extension-apiserver-authentication-reader). A separate project keeps
+# kube-system out of rdv2-platform; it accepts only the pinned KEDA chart
+# and this repository (values). AppProjects cannot restrict kinds per
+# destination namespace, so the pinned chart is the bound on kube-system.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: rdv2-keda
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  description: KEDA controller (pinned chart) with its kube-system auth-reader binding
+  sourceRepos:
+    - git@github.com:guiofsaints/rdv2-lab.git
+    - https://kedacore.github.io/charts
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: keda}
+    - {server: https://kubernetes.default.svc, namespace: kube-system}
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}
+    - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
+    - {group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration}
     - {group: apiregistration.k8s.io, kind: APIService}
   orphanedResources:
     warn: true

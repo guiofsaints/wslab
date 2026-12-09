@@ -69,7 +69,7 @@ metadata:
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-8"}
 spec:
-  project: rdv2-platform
+  project: rdv2-keda
   sources:
     - repoURL: https://kedacore.github.io/charts
       chart: keda
