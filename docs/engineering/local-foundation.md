@@ -21,7 +21,7 @@ All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.
 
 | Service | Image | Notes |
 | --- | --- | --- |
-| `entry` | `rdv2-entry:<release>` (nginx-unprivileged) | TLS 1.2/1.3 and HTTP/2; leaf certificate mounted read-only; JSON access log without query strings or headers |
+| `entry` | `rdv2-entry:<release>` (official Nginx, uid 101) | TLS 1.2/1.3 and HTTP/2; leaf certificate mounted read-only; JSON access log without query strings or headers |
 | `api` | `rdv2-api:<release>` (distroless, nonroot) | `api healthcheck` probes `/health/ready` from loopback; graceful shutdown 10s; telemetry flush ≤ 5s |
 | `web` | `rdv2-web:<release>` (Node 24, `USER node`) | Next standalone `server.js`; telemetry only when runtime identity is provided |
 | `migrate` | `rdv2-api:<release>` (`migrate` binary) | Profile `migrate`; run by `make up`/`make migrate` before the API starts |
