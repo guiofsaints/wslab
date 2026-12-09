@@ -10,6 +10,7 @@
 //	rdv2infra check-unprotect -lock F -plan PLAN.json
 //	rdv2infra ledger          -lock F -op show|init|reserve|releasing [-env ID -kind K -incarnation N]
 //	rdv2infra realm           -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
+//	rdv2infra evidence        -lock F [-manifest FILE -checks FILE]   account the P07 evidence against its manifest
 //
 // Exit status: 0 done, 75 an admission request is queued (no free slot,
 // retry later), 1 anything else.
@@ -21,6 +22,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -37,7 +39,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|realm -lock <file> [flags]"
+const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|realm|evidence -lock <file> [flags]"
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -59,6 +61,8 @@ func run(args []string) error {
 	incarnation := fs.Int("incarnation", 0, "ledger: environment incarnation")
 	profile := fs.String("profile", "config/cloud/gcp-study-capacity.yaml", "ledger: capacity profile (slots)")
 	realmFile := fs.String("realm-file", "platform/gcp-study/components/identity/realm.yaml", "realm: operator realm ConfigMap")
+	manifestPath := fs.String("manifest", "ops/evidence/p07/manifest.txt", "evidence: required checks")
+	checksPath := fs.String("checks", "artifacts/evidence/v0.1.0/RDV2-WS-P07/checks.tsv", "evidence: results, artifacts relative to its directory")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -112,6 +116,8 @@ func run(args []string) error {
 		}
 		fmt.Println(strings.Join(login.Lines(), "\n"))
 		return nil
+	case "evidence":
+		return evidence(*manifestPath, *checksPath)
 	case "ledger":
 		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
 	case "check-plan", "check-destroy", "check-unprotect":
@@ -159,6 +165,34 @@ func run(args []string) error {
 		return nil
 	}
 	return errors.New(usage)
+}
+
+// evidence accounts a result file against the required-check manifest. Only
+// a run in which every required check passed, or is justified as not
+// applicable, succeeds; a partial run prints its verdict and fails.
+func evidence(manifestPath, checksPath string) error {
+	m, err := os.Open(manifestPath) //nolint:gosec // operator-selected path
+	if err != nil {
+		return err
+	}
+	defer func() { _ = m.Close() }()
+	c, err := os.Open(checksPath) //nolint:gosec // operator-selected path
+	if err != nil {
+		return err
+	}
+	defer func() { _ = c.Close() }()
+	v, err := cloud.VerifyEvidence(m, c, filepath.Dir(checksPath))
+	if err != nil {
+		return err
+	}
+	for _, p := range v.Problems {
+		fmt.Println("problem:", p)
+	}
+	fmt.Println(v)
+	if !v.Complete() {
+		return errors.New("the evidence does not close the gate")
+	}
+	return nil
 }
 
 // ledger operates the durable admission ledger object
