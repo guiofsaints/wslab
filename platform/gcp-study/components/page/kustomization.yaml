@@ -7,6 +7,10 @@
 # application, which stays locked until P08 (rdv2-main-app).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# The generated ConfigMap must share the objects' namespace, or Kustomize
+# leaves the volume on the unhashed name. A preview Application replaces it
+# (spec.source.kustomize.namespace).
+namespace: rdv2-main
 resources: [page.yaml]
 configMapGenerator:
   - name: rdv2-page

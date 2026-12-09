@@ -240,6 +240,33 @@ func TestToolsRefuseAnonymousAccess(t *testing.T) {
 	}
 }
 
+// Kustomize rewrites a reference to a generated ConfigMap (whose name gets a
+// content hash) only when the referring object and the generator share a
+// namespace. A component with a generator therefore sets the namespace in
+// its kustomization, and every object it lists agrees with it; otherwise a
+// pod mounts the unhashed name and never starts (P07 main page, 2026-12-09).
+func TestKustomizeGeneratorsShareTheNamespace(t *testing.T) {
+	files, _ := filepath.Glob(filepath.Join(repoRoot(t), "platform", "gcp-study", "components", "*", "kustomization.yaml"))
+	for _, f := range files {
+		k := loadDocs(t, f)[0]
+		if k["configMapGenerator"] == nil && k["secretGenerator"] == nil {
+			continue
+		}
+		ns := asString(k["namespace"])
+		if ns == "" {
+			t.Errorf("%s: a component with a generator must set its namespace", f)
+			continue
+		}
+		for _, r := range stringsOf(k["resources"]) {
+			for _, o := range loadDocs(t, filepath.Join(filepath.Dir(f), r)) {
+				if got := get(o, "metadata", "namespace"); got != nil && got != ns {
+					t.Errorf("%s: %s is in namespace %v, the kustomization in %s", f, fmtName(o), got, ns)
+				}
+			}
+		}
+	}
+}
+
 func TestPlatformManifestPolicy(t *testing.T) {
 	for f, docs := range platformObjects(t) {
 		name := filepath.Base(filepath.Dir(f)) + "/" + filepath.Base(f)
