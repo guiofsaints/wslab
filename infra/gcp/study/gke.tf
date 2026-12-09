@@ -105,7 +105,7 @@ resource "google_container_cluster" "study" {
   resource_labels = local.labels
 
   # Disposal flips this only through the guarded destroy-study path.
-  deletion_protection = true
+  deletion_protection = var.cluster_deletion_protection
 
   depends_on = [google_project_iam_member.node]
 

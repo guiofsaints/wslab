@@ -1,6 +1,7 @@
-# RDV2 command contract (local only). Thin wrappers over native Go, pnpm,
-# Docker Compose and mkcert implemented in ops/rdv2.sh. No target calls a cloud
-# API, publishes images or deploys remotely. Only the lifecycle commands
+# RDV2 command contract. Thin wrappers over native Go, pnpm, Docker Compose
+# and mkcert implemented in ops/rdv2.sh. Outside the "Cloud study" targets at
+# the end (RDV2-WS-P07, ops/gcp/*, guarded by infra/gcp/study/target.lock.json),
+# no target calls a cloud API, publishes images or deploys remotely. Only the lifecycle commands
 # (env-reconcile, env-expire, env-teardown) remove anything: the exact owned
 # resources of a lifecycle-managed preview/staging incarnation, after its
 # data export is validated; main, local records and unowned resources are refused.
@@ -18,7 +19,7 @@ export EVENT TTL GRACE EXPIRE_LOOP REASON BACKUP OUT MODE
 
 RUN := ./ops/rdv2.sh
 
-.PHONY: access env-reconcile env-expire env-teardown-plan env-teardown backup restore-check render-deployment check-deployment test-lifecycle test-local-acceptance help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e test-maestro test-observability logs down
+.PHONY: access env-reconcile env-expire env-teardown-plan env-teardown backup restore-check render-deployment check-deployment test-lifecycle test-local-acceptance help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e test-maestro test-observability logs down preflight infra-bootstrap infra-plan infra-apply infra-verify destroy-plan destroy-study
 
 help: ## List commands
 	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
@@ -149,3 +150,26 @@ test-lifecycle: ## Lifecycle boundary regressions (deterministic clock, fake eff
 
 test-local-acceptance: ## [MODE=fresh|retained] Consolidated P06 local acceptance (ops/evidence/p06-evidence.sh; peers RDV2_P06_A/B, see the harness guide): every required scenario, skips fail
 	@$(RUN) test-local-acceptance
+
+# --- Cloud study (RDV2-WS-P07, ADR-0015). Every target positively identifies
+# the locked account, project ID and number before acting.
+preflight: ## Cloud study: read-only before-inventory of the locked project (artifacts/private/gcp/before-inventory.json)
+	@mkdir -p artifacts/private/gcp && ./ops/gcp/inventory.sh > artifacts/private/gcp/before-inventory.json
+
+infra-bootstrap: ## Cloud study: create or verify the guarded OpenTofu state bucket
+	@./infra/bootstrap/bootstrap.sh
+
+infra-plan: ## Cloud study: init + saved plan + plan review policy (no changes)
+	@./ops/gcp/infra.sh init && ./ops/gcp/infra.sh plan
+
+infra-apply: ## Cloud study: PLAN=<reviewed saved plan>: apply exactly that plan
+	@./ops/gcp/infra.sh apply PLAN="$(PLAN)"
+
+infra-verify: ## Cloud study: a second plan must show no changes
+	@./ops/gcp/infra.sh verify
+
+destroy-plan: ## Cloud study: read-only destroy plan, destroy policy check and out-of-state listing
+	@./ops/gcp/destroy.sh plan
+
+destroy-study: ## Cloud study, DESTRUCTIVE, owner request only: PLAN=<reviewed destroy plan> CONFIRM=<projectId>/<projectNumber>/<ownerToken> [EMPTY_BACKUPS=1]
+	@./ops/gcp/destroy.sh study PLAN="$(PLAN)" CONFIRM="$(CONFIRM)" $(if $(EMPTY_BACKUPS),EMPTY_BACKUPS=1)

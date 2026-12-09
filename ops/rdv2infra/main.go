@@ -26,7 +26,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra guard|tfvars|check-plan -lock F ..."
+const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect -lock F ..."
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -58,7 +58,7 @@ func run(args []string) error {
 			{"RDV2_PROJECT_ID", lock.ProjectID}, {"RDV2_PROJECT_NUMBER", lock.ProjectNumber},
 			{"RDV2_OPERATOR", lock.OperatorAccount}, {"RDV2_REGION", lock.Region}, {"RDV2_ZONE", lock.Zone},
 			{"RDV2_OWNER_TOKEN", lock.StudyOwnerToken}, {"RDV2_STATE_BUCKET", lock.StateBucket},
-			{"RDV2_STATE_PREFIX", lock.StatePrefix}, {"RDV2_DNS_ZONE", lock.DNSZone},
+			{"RDV2_STATE_PREFIX", lock.StatePrefix}, {"RDV2_DNS_ZONE", lock.DNSZone}, {"RDV2_REPOSITORY", lock.Repository},
 		} {
 			fmt.Printf("%s=%s\n", kv[0], kv[1])
 		}
@@ -87,7 +87,7 @@ func run(args []string) error {
 		}
 		raw, _ := json.MarshalIndent(vars, "", "  ")
 		return os.WriteFile(*out, append(raw, '\n'), 0o600)
-	case "check-plan":
+	case "check-plan", "check-destroy", "check-unprotect":
 		raw, err := os.ReadFile(*planPath)
 		if err != nil {
 			return err
@@ -113,13 +113,22 @@ func run(args []string) error {
 			}
 		}
 		fmt.Printf("plan actions: %v\n", counts)
-		if v := cloud.CheckPlan(lock, plan, inv, *allowUpdate); len(v) > 0 {
+		var v []string
+		switch args[0] {
+		case "check-plan":
+			v = cloud.CheckPlan(lock, plan, inv, *allowUpdate)
+		case "check-destroy":
+			v = cloud.CheckDestroyPlan(lock, plan, inv)
+		default:
+			v = cloud.CheckUnprotectPlan(lock, plan)
+		}
+		if len(v) > 0 {
 			for _, line := range v {
 				fmt.Fprintln(os.Stderr, "violation:", line)
 			}
 			return fmt.Errorf("%d plan policy violation(s); do not apply", len(v))
 		}
-		fmt.Println("plan policy: ok")
+		fmt.Println(args[0] + " policy: ok")
 		return nil
 	}
 	return errors.New(usage)

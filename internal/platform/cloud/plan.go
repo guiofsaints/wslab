@@ -203,3 +203,99 @@ func nested(m map[string]any, block, key string) string {
 	}
 	return ""
 }
+
+// CheckUnprotectPlan accepts exactly one change: the study cluster's
+// deletion_protection going from true to false (first step of
+// destroy-study). Anything else in the plan is refused.
+func CheckUnprotectPlan(l TargetLock, p Plan) []string {
+	var v []string
+	changed := 0
+	for _, rc := range p.ResourceChanges {
+		acts := strings.Join(rc.Change.Actions, ",")
+		if rc.Mode == "data" || acts == "no-op" || acts == "read" {
+			continue
+		}
+		changed++
+		b, a := rc.Change.Before, rc.Change.After
+		if rc.Type != "google_container_cluster" || acts != "update" || str(a, "project") != l.ProjectID ||
+			b["deletion_protection"] != true || a["deletion_protection"] != false {
+			v = append(v, rc.Address+": only the study cluster's deletion_protection true->false may change")
+			continue
+		}
+		for k, bv := range b {
+			if k != "deletion_protection" && fmt.Sprint(bv) != fmt.Sprint(a[k]) && a[k] != nil {
+				v = append(v, rc.Address+": attribute "+k+" would also change")
+			}
+		}
+	}
+	if changed != 1 {
+		v = append(v, fmt.Sprintf("expected exactly one change, plan has %d", changed))
+	}
+	sort.Strings(v)
+	return v
+}
+
+// CheckDestroyPlan applies the destroy-study policy: every managed resource
+// change is a delete of an allowed type in the locked project, every
+// labelled resource carries this study's owner token, every named resource
+// carries the rdv2 prefix and none of them is in the before-inventory
+// (pre-existing resources are never adopted, so never deleted). The
+// cluster's deletion_protection is left to the provider, which refuses to
+// delete a protected cluster; destroy.sh clears it in a separately reviewed
+// unprotect step.
+func CheckDestroyPlan(l TargetLock, p Plan, inv Inventory) []string {
+	var v []string
+	bad := func(rc ResourceChange, format string, a ...any) {
+		v = append(v, rc.Address+": "+fmt.Sprintf(format, a...))
+	}
+	if !strings.HasPrefix(p.FormatVersion, "1.") {
+		v = append(v, fmt.Sprintf("unsupported plan format_version %q", p.FormatVersion))
+	}
+	deletes := 0
+	for _, rc := range p.ResourceChanges {
+		if rc.Mode == "data" {
+			continue
+		}
+		if !allowedTypes[rc.Type] {
+			bad(rc, "resource type %s is not allowed in the study module", rc.Type)
+			continue
+		}
+		if acts := strings.Join(rc.Change.Actions, ","); acts != "delete" {
+			bad(rc, "action %q refused in a destroy plan", acts)
+			continue
+		}
+		deletes++
+		before := rc.Change.Before
+		if proj, ok := before["project"].(string); ok && proj != l.ProjectID {
+			bad(rc, "project %q is not the locked project", proj)
+		}
+		labels, _ := before["terraform_labels"].(map[string]any)
+		if len(labels) == 0 {
+			labels, _ = before["labels"].(map[string]any)
+		}
+		if len(labels) > 0 && labels["owner-token"] != l.StudyOwnerToken {
+			bad(rc, "owner-token label %v is not this study's", labels["owner-token"])
+		}
+		if rc.Type == "google_project_service" || strings.HasSuffix(rc.Type, "_iam_member") || rc.Type == "google_dns_record_set" || rc.Type == "google_certificate_manager_certificate_map_entry" {
+			continue
+		}
+		for _, k := range nameKeys {
+			n, ok := before[k].(string)
+			if !ok || n == "" {
+				continue
+			}
+			if !strings.HasPrefix(n, "rdv2") {
+				bad(rc, "%s %q lacks the rdv2 prefix", k, n)
+			}
+			if slices.Contains(inv[rc.Type], n) {
+				bad(rc, "%s %q is a pre-existing resource", k, n)
+			}
+			break
+		}
+	}
+	if deletes == 0 {
+		v = append(v, "destroy plan deletes nothing")
+	}
+	sort.Strings(v)
+	return v
+}

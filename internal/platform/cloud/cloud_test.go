@@ -111,3 +111,65 @@ func TestCheckPlan(t *testing.T) {
 		t.Errorf("reviewed update refused: %v", v)
 	}
 }
+
+func del(typ string, before map[string]any) ResourceChange {
+	r := rc(typ, "delete", nil)
+	r.Change.Before = before
+	return r
+}
+
+func TestCheckDestroyPlan(t *testing.T) {
+	l := repoLock(t)
+	own := map[string]any{"owner-token": l.StudyOwnerToken}
+	good := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{
+		del("google_compute_network", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
+		del("google_container_cluster", map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": false, "terraform_labels": own}),
+		del("google_project_service", map[string]any{"project": "tmp-site", "service": "container.googleapis.com"}),
+	}}
+	if v := CheckDestroyPlan(l, good, nil); len(v) != 0 {
+		t.Fatalf("good destroy plan refused: %v", v)
+	}
+	cases := map[string]ResourceChange{
+		"create":          rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
+		"update":          rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
+		"foreign project": del("google_compute_network", map[string]any{"project": "other", "name": "rdv2-vpc"}),
+		"foreign token":   del("google_storage_bucket", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-backups", "terraform_labels": map[string]any{"owner-token": "x"}}),
+		"unprefixed":      del("google_compute_network", map[string]any{"project": "tmp-site", "name": "default"}),
+		"pre-existing":    del("google_compute_network", map[string]any{"project": "tmp-site", "name": "rdv2-existing"}),
+		"unknown type":    del("google_project", map[string]any{"project_id": "tmp-site"}),
+	}
+	inv := Inventory{"google_compute_network": {"rdv2-existing"}}
+	for name, c := range cases {
+		p := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{c}}
+		if v := CheckDestroyPlan(l, p, inv); len(v) == 0 {
+			t.Errorf("%s: destroy plan accepted", name)
+		}
+	}
+	if v := CheckDestroyPlan(l, Plan{FormatVersion: "1.2"}, nil); len(v) == 0 {
+		t.Error("empty destroy plan accepted")
+	}
+}
+
+func TestCheckUnprotectPlan(t *testing.T) {
+	l := repoLock(t)
+	mk := func(typ string, before, after map[string]any) Plan {
+		r := rc(typ, "update", after)
+		r.Change.Before = before
+		return Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{r}}
+	}
+	ok := mk("google_container_cluster", map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": true},
+		map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": false})
+	if v := CheckUnprotectPlan(l, ok); len(v) != 0 {
+		t.Fatalf("unprotect refused: %v", v)
+	}
+	for name, p := range map[string]Plan{
+		"other change": mk("google_container_cluster", map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": true, "min_master_version": "a"},
+			map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": false, "min_master_version": "b"}),
+		"other type": mk("google_compute_network", map[string]any{"project": "tmp-site", "deletion_protection": true}, map[string]any{"project": "tmp-site", "deletion_protection": false}),
+		"nothing":    {FormatVersion: "1.2"},
+	} {
+		if v := CheckUnprotectPlan(l, p); len(v) == 0 {
+			t.Errorf("%s: unprotect plan accepted", name)
+		}
+	}
+}

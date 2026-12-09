@@ -57,3 +57,9 @@ variable "node_kubernetes_version" {
   type        = string
   default     = ""
 }
+
+variable "cluster_deletion_protection" {
+  description = "Only ops/gcp/destroy.sh sets this to false, in the reviewed unprotect step of destroy-study."
+  type        = bool
+  default     = true
+}
