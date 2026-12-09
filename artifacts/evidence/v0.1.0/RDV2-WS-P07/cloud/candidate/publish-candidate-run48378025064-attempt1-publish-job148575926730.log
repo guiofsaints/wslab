@@ -1,0 +1,872 @@
+# publish-candidate run 48378025064 attempt 1, job publish 148575926730: scanner build failed on a sum.golang.org stream reset before any push
+# Trimmed for evidence: steps only (the post-job service container dump is cut), 0 line(s) with the
+# workflow event payload or e-mail addresses removed. Full log: gh api repos/guiofsaints/rdv2-lab/actions/jobs/<id>/logs
+
+2026-12-09T18:58:20.8655736Z Current runner version: '2.338.2'
+2026-12-09T18:58:20.8694894Z ##[group]Runner Image Provisioner
+2026-12-09T18:58:20.8695937Z Hosted Compute Agent
+2026-12-09T18:58:20.8696660Z Version: 20261111.635
+2026-12-09T18:58:20.8697535Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-09T18:58:20.8698447Z Build Date: 2026-11-11T01:49:01Z
+2026-12-09T18:58:20.8699299Z Worker ID: {d74d0810-d133-4b75-a348-1f4306814420}
+2026-12-09T18:58:20.8700338Z Region: eastus2
+2026-12-09T18:58:20.8701227Z Cloud: Azure
+2026-12-09T18:58:20.8701981Z ##[endgroup]
+2026-12-09T18:58:20.8703793Z ##[group]Operating System
+2026-12-09T18:58:20.8704616Z Ubuntu
+2026-12-09T18:58:20.8705424Z 24.04.5
+2026-12-09T18:58:20.8706104Z LTS
+2026-12-09T18:58:20.8706797Z ##[endgroup]
+2026-12-09T18:58:20.8707516Z ##[group]Runner Image
+2026-12-09T18:58:20.8708313Z Image: ubuntu-24.04
+2026-12-09T18:58:20.8709144Z Version: 20261129.29.1
+2026-12-09T18:58:20.8711057Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-09T18:58:20.8712876Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-09T18:58:20.8714143Z ##[endgroup]
+2026-12-09T18:58:20.8715553Z ##[group]GITHUB_TOKEN Permissions
+2026-12-09T18:58:20.8718046Z Contents: read
+2026-12-09T18:58:20.8718974Z Metadata: read
+2026-12-09T18:58:20.8719707Z ##[endgroup]
+2026-12-09T18:58:20.8722307Z Secret source: Actions
+2026-12-09T18:58:20.8723622Z Cache mode: write
+2026-12-09T18:58:20.8724829Z Prepare workflow directory
+2026-12-09T18:58:20.9262462Z Prepare all required actions
+2026-12-09T18:58:20.9323254Z Getting action download info
+2026-12-09T18:58:21.3339740Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-09T18:58:21.4867202Z Download action repository 'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5' (SHA:d8cbb8045d7f43706b9177cceb36c1f91a6644d5)
+2026-12-09T18:58:21.8354593Z Download action repository 'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093' (SHA:7c6bc770dae815cd3e89ee6cdf493a5fab2cc093)
+2026-12-09T18:58:21.9740355Z Download action repository 'google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db' (SHA:aa5489c8933f4cc7a4f7d45035b3b1440c9c10db)
+2026-12-09T18:58:22.1234800Z Download action repository 'docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069' (SHA:f87e5991a6d7451dcb8d9637bfbc97413f497069)
+2026-12-09T18:58:22.3159032Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-09T18:58:22.6775289Z Complete job name: publish
+2026-12-09T18:58:22.7568150Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-09T18:58:22.7569436Z with:
+2026-12-09T18:58:22.7570135Z   path: src
+2026-12-09T18:58:22.7571064Z   fetch-depth: 0
+2026-12-09T18:58:22.7571798Z   persist-credentials: false
+2026-12-09T18:58:22.7572547Z   repository: guiofsaints/rdv2-lab
+2026-12-09T18:58:22.7576085Z   token: ***
+2026-12-09T18:58:22.7576795Z   ssh-strict: true
+2026-12-09T18:58:22.7577498Z   ssh-user: git
+2026-12-09T18:58:22.7578181Z   clean: true
+2026-12-09T18:58:22.7578861Z   sparse-checkout-cone-mode: true
+2026-12-09T18:58:22.7579645Z   fetch-tags: false
+2026-12-09T18:58:22.7580366Z   show-progress: true
+2026-12-09T18:58:22.7581266Z   lfs: false
+2026-12-09T18:58:22.7581994Z   submodules: false
+2026-12-09T18:58:22.7582725Z   set-safe-directory: true
+2026-12-09T18:58:22.7583505Z   allow-unsafe-pr-checkout: false
+2026-12-09T18:58:22.7584583Z ##[endgroup]
+2026-12-09T18:58:23.2009580Z Syncing repository: guiofsaints/rdv2-lab
+2026-12-09T18:58:23.2057086Z ##[group]Getting Git version info
+2026-12-09T18:58:23.2099322Z Working directory is '/home/runner/work/rdv2-lab/rdv2-lab/src'
+2026-12-09T18:58:23.2125232Z [command]/usr/bin/git version
+2026-12-09T18:58:23.2126978Z git version 2.56.1
+2026-12-09T18:58:23.2132729Z ##[endgroup]
+2026-12-09T18:58:23.2141924Z Temporarily overriding HOME='/home/runner/work/_temp/3562b4ea-78b8-43ff-91a8-8da7eed6013b' before making global git config changes
+2026-12-09T18:58:23.2146026Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-09T18:58:23.2149521Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rdv2-lab/rdv2-lab/src
+2026-12-09T18:58:23.2155133Z ##[group]Determining repository object format
+2026-12-09T18:58:23.2157582Z ##[endgroup]
+2026-12-09T18:58:23.2159409Z ##[group]Initializing the repository
+2026-12-09T18:58:23.2161899Z [command]/usr/bin/git init /home/runner/work/rdv2-lab/rdv2-lab/src
+2026-12-09T18:58:23.2164667Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-09T18:58:23.2167586Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-09T18:58:23.2170192Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-09T18:58:23.2172791Z hint: call:
+2026-12-09T18:58:23.2173998Z hint:
+2026-12-09T18:58:23.2175538Z hint: 	git config --global init.defaultBranch <name>
+2026-12-09T18:58:23.2177427Z hint:
+2026-12-09T18:58:23.2179320Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-09T18:58:23.2182146Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-09T18:58:23.2197853Z hint:
+2026-12-09T18:58:23.2199141Z hint: 	git branch -m <name>
+2026-12-09T18:58:23.2200981Z hint:
+2026-12-09T18:58:23.2202913Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-09T18:58:23.2206115Z Initialized empty Git repository in /home/runner/work/rdv2-lab/rdv2-lab/src/.git/
+2026-12-09T18:58:23.2213247Z [command]/usr/bin/git remote add origin https://github.com/guiofsaints/rdv2-lab
+2026-12-09T18:58:23.2216998Z ##[endgroup]
+2026-12-09T18:58:23.2219319Z ##[group]Disabling automatic garbage collection
+2026-12-09T18:58:23.2220968Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-09T18:58:23.2224028Z ##[endgroup]
+2026-12-09T18:58:23.2225474Z ##[group]Setting up auth
+2026-12-09T18:58:23.2226913Z Removing SSH command configuration
+2026-12-09T18:58:23.2228630Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T18:58:23.2243568Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T18:58:23.2248053Z Removing HTTP extra header
+2026-12-09T18:58:23.2250117Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T18:58:23.2256756Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T18:58:23.2261059Z Removing includeIf entries pointing to credentials config files
+2026-12-09T18:58:23.2263236Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T18:58:23.2267673Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T18:58:23.2541852Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-09T18:58:23.2550808Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git.path /home/runner/work/_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:23.2559545Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:23.2569218Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/src/.git.path /github/runner_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:23.2579277Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/src/.git/worktrees/*.path /github/runner_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:23.2613240Z ##[endgroup]
+2026-12-09T18:58:23.2614779Z ##[group]Fetching the repository
+2026-12-09T18:58:23.2618940Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-09T18:58:24.4057601Z From https://github.com/guiofsaints/rdv2-lab
+2026-12-09T18:58:24.4067780Z  * [new branch]      chore/rdv2-ws-p07-follow-main -> origin/chore/rdv2-ws-p07-follow-main
+2026-12-09T18:58:24.4069734Z  * [new branch]      ci/rdv2-ws-p07-source-check -> origin/ci/rdv2-ws-p07-source-check
+2026-12-09T18:58:24.4078970Z  * [new branch]      docs/rdv2-ws-p06-closeout-and-roadmap-status -> origin/docs/rdv2-ws-p06-closeout-and-roadmap-status
+2026-12-09T18:58:24.4080291Z  * [new branch]      feat/rdv2-ws-p07-candidate-scan-provenance -> origin/feat/rdv2-ws-p07-candidate-scan-provenance
+2026-12-09T18:58:24.4081804Z  * [new branch]      feat/rdv2-ws-p07-gcp-foundation-release -> origin/feat/rdv2-ws-p07-gcp-foundation-release
+2026-12-09T18:58:24.4082797Z  * [new branch]      main       -> origin/main
+2026-12-09T18:58:24.4119316Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-09T18:58:24.4120329Z   origin/main
+2026-12-09T18:58:24.4166952Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-09T18:58:24.4171175Z b825505bf6f30d57190090b6fbe0fb35c451737f
+2026-12-09T18:58:24.4204562Z ##[endgroup]
+2026-12-09T18:58:24.4205440Z ##[group]Determining the checkout info
+2026-12-09T18:58:24.4211630Z ##[endgroup]
+2026-12-09T18:58:24.4212343Z [command]/usr/bin/git sparse-checkout disable
+2026-12-09T18:58:24.4244836Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-09T18:58:24.4276463Z ##[group]Checking out the ref
+2026-12-09T18:58:24.4299322Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-09T18:58:24.5827246Z Switched to a new branch 'main'
+2026-12-09T18:58:24.5842253Z branch 'main' set up to track 'origin/main'.
+2026-12-09T18:58:24.5856794Z ##[endgroup]
+2026-12-09T18:58:24.5947108Z [command]/usr/bin/git log -1 --format=%H
+2026-12-09T18:58:24.5971069Z b825505bf6f30d57190090b6fbe0fb35c451737f
+2026-12-09T18:58:24.6012306Z ##[group]Removing auth
+2026-12-09T18:58:24.6012896Z Removing SSH command configuration
+2026-12-09T18:58:24.6013729Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T18:58:24.6095864Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T18:58:24.6343507Z Removing HTTP extra header
+2026-12-09T18:58:24.6348540Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T18:58:24.6387872Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T18:58:24.6671619Z Removing includeIf entries pointing to credentials config files
+2026-12-09T18:58:24.6701545Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T18:58:24.6742934Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git.path
+2026-12-09T18:58:24.6749540Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git/worktrees/*.path
+2026-12-09T18:58:24.6750271Z includeif.gitdir:/github/workspace/src/.git.path
+2026-12-09T18:58:24.6750972Z includeif.gitdir:/github/workspace/src/.git/worktrees/*.path
+2026-12-09T18:58:24.6752408Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git.path
+2026-12-09T18:58:24.6779899Z /home/runner/work/_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:24.6792864Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-6d161e32\-34ad\-4535\-a9b9\-f391123d58fb\.config
+2026-12-09T18:58:24.6826508Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git/worktrees/*.path
+2026-12-09T18:58:24.6863380Z /home/runner/work/_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:24.6869817Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/src/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-6d161e32\-34ad\-4535\-a9b9\-f391123d58fb\.config
+2026-12-09T18:58:24.6904517Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/src/.git.path
+2026-12-09T18:58:24.6929881Z /github/runner_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:24.6938025Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/src/.git.path \/github\/runner_temp\/git\-credentials\-6d161e32\-34ad\-4535\-a9b9\-f391123d58fb\.config
+2026-12-09T18:58:24.6970762Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/src/.git/worktrees/*.path
+2026-12-09T18:58:24.6993303Z /github/runner_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config
+2026-12-09T18:58:24.7002887Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/src/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-6d161e32\-34ad\-4535\-a9b9\-f391123d58fb\.config
+2026-12-09T18:58:24.7034817Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T18:58:24.7273422Z Removing credentials config '/home/runner/work/_temp/git-credentials-6d161e32-34ad-4535-a9b9-f391123d58fb.config'
+2026-12-09T18:58:24.7275068Z ##[endgroup]
+2026-12-09T18:58:24.7553065Z ##[group]Run actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+2026-12-09T18:58:24.7553389Z with:
+2026-12-09T18:58:24.7553562Z   go-version: 1.26.11
+2026-12-09T18:58:24.7553762Z   cache: false
+2026-12-09T18:58:24.7553950Z   check-latest: false
+2026-12-09T18:58:24.7556645Z   token: ***
+2026-12-09T18:58:24.7556873Z ##[endgroup]
+2026-12-09T18:58:24.8583874Z ##[group]Installed version
+2026-12-09T18:58:24.8584708Z Setup go version spec 1.26.11
+2026-12-09T18:58:24.8602135Z Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+2026-12-09T18:58:24.8602763Z Added go to the path
+2026-12-09T18:58:24.8603251Z Successfully set up Go version 1.26.11
+2026-12-09T18:58:24.8604231Z ##[endgroup]
+2026-12-09T18:58:25.8453584Z go version go1.26.11 linux/amd64
+2026-12-09T18:58:25.8454441Z 
+2026-12-09T18:58:25.8455019Z ##[group]go env
+2026-12-09T18:58:25.8533231Z AR='ar'
+2026-12-09T18:58:25.8533743Z CC='gcc'
+2026-12-09T18:58:25.8534571Z CGO_CFLAGS='-O2 -g'
+2026-12-09T18:58:25.8535067Z CGO_CPPFLAGS=''
+2026-12-09T18:58:25.8535770Z CGO_CXXFLAGS='-O2 -g'
+2026-12-09T18:58:25.8536157Z CGO_ENABLED='1'
+2026-12-09T18:58:25.8536923Z CGO_FFLAGS='-O2 -g'
+2026-12-09T18:58:25.8537343Z CGO_LDFLAGS='-O2 -g'
+2026-12-09T18:58:25.8538011Z CXX='g++'
+2026-12-09T18:58:25.8538408Z GCCGO='gccgo'
+2026-12-09T18:58:25.8539126Z GO111MODULE=''
+2026-12-09T18:58:25.8539623Z GOAMD64='v1'
+2026-12-09T18:58:25.8540281Z GOARCH='amd64'
+2026-12-09T18:58:25.8540966Z GOAUTH='netrc'
+2026-12-09T18:58:25.8541636Z GOBIN=''
+2026-12-09T18:58:25.8542154Z GOCACHE='/home/runner/.cache/go-build'
+2026-12-09T18:58:25.8542947Z GOCACHEPROG=''
+2026-12-09T18:58:25.8543494Z GODEBUG=''
+2026-12-09T18:58:25.8544168Z GOENV='/home/runner/.config/go/env'
+2026-12-09T18:58:25.8544759Z GOEXE=''
+2026-12-09T18:58:25.8545414Z GOEXPERIMENT=''
+2026-12-09T18:58:25.8545966Z GOFIPS140='off'
+2026-12-09T18:58:25.8546652Z GOFLAGS=''
+2026-12-09T18:58:25.8547660Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build102535606=/tmp/go-build -gno-record-gcc-switches'
+2026-12-09T18:58:25.8549419Z GOHOSTARCH='amd64'
+2026-12-09T18:58:25.8549958Z GOHOSTOS='linux'
+2026-12-09T18:58:25.8551285Z GOINSECURE=''
+2026-12-09T18:58:25.8552017Z GOMOD='/dev/null'
+2026-12-09T18:58:25.8552972Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-12-09T18:58:25.8553609Z GONOPROXY=''
+2026-12-09T18:58:25.8554390Z GONOSUMDB=''
+2026-12-09T18:58:25.8554892Z GOOS='linux'
+2026-12-09T18:58:25.8555735Z GOPATH='/home/runner/go'
+2026-12-09T18:58:25.8556285Z GOPRIVATE=''
+2026-12-09T18:58:25.8557096Z GOPROXY='https://proxy.golang.org,direct'
+2026-12-09T18:58:25.8559304Z GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+2026-12-09T18:58:25.8559737Z GOSUMDB='sum.golang.org'
+2026-12-09T18:58:25.8560060Z GOTELEMETRY='local'
+2026-12-09T18:58:25.8560426Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-12-09T18:58:25.8560958Z GOTMPDIR=''
+2026-12-09T18:58:25.8561235Z GOTOOLCHAIN='local'
+2026-12-09T18:58:25.8561698Z GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+2026-12-09T18:58:25.8562202Z GOVCS=''
+2026-12-09T18:58:25.8562479Z GOVERSION='go1.26.11'
+2026-12-09T18:58:25.8562778Z GOWORK=''
+2026-12-09T18:58:25.8563062Z PKG_CONFIG='pkg-config'
+2026-12-09T18:58:25.8563269Z 
+2026-12-09T18:58:25.8563776Z ##[endgroup]
+2026-12-09T18:58:25.8709761Z ##[group]Run google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+2026-12-09T18:58:25.8710124Z with:
+2026-12-09T18:58:25.8710309Z   project_id: tmp-site
+2026-12-09T18:58:25.8711044Z   workload_identity_provider: projects/791811745515/locations/global/workloadIdentityPools/rdv2-github/providers/rdv2-lab
+2026-12-09T18:58:25.8711518Z   create_credentials_file: true
+2026-12-09T18:58:25.8711756Z   export_environment_variables: true
+2026-12-09T18:58:25.8711996Z   universe: googleapis.com
+2026-12-09T18:58:25.8712212Z   cleanup_credentials: true
+2026-12-09T18:58:25.8712427Z   access_token_lifetime: 3600s
+2026-12-09T18:58:25.8712744Z   access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+2026-12-09T18:58:25.8713091Z   id_token_include_email: false
+2026-12-09T18:58:25.8713306Z env:
+2026-12-09T18:58:25.8713481Z   GOTOOLCHAIN: local
+2026-12-09T18:58:25.8713673Z ##[endgroup]
+2026-12-09T18:58:26.4403271Z Created credentials file at "/home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json"
+2026-12-09T18:58:26.6335639Z ##[group]Run google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+2026-12-09T18:58:26.6336182Z with:
+2026-12-09T18:58:26.6336416Z   version: latest
+2026-12-09T18:58:26.6336667Z   skip_install: false
+2026-12-09T18:58:26.6336922Z   cache: false
+2026-12-09T18:58:26.6337152Z env:
+2026-12-09T18:58:26.6337374Z   GOTOOLCHAIN: local
+2026-12-09T18:58:26.6337902Z   CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:26.6338801Z   GOOGLE_APPLICATION_CREDENTIALS: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:26.6339656Z   GOOGLE_GHA_CREDS_PATH: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:26.6340237Z   CLOUDSDK_CORE_PROJECT: tmp-site
+2026-12-09T18:58:26.6341728Z   CLOUDSDK_PROJECT: tmp-site
+2026-12-09T18:58:26.6342051Z   GCLOUD_PROJECT: tmp-site
+2026-12-09T18:58:26.6342367Z   GCP_PROJECT: tmp-site
+2026-12-09T18:58:26.6342715Z   GOOGLE_CLOUD_PROJECT: tmp-site
+2026-12-09T18:58:26.6343034Z ##[endgroup]
+2026-12-09T18:58:27.4901910Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/89fbec0b-2c8d-4d22-9b6a-4b67cca3671f -f /home/runner/work/_temp/8c6c971f-4dd0-4e7e-a6c7-e5a911731a7e
+2026-12-09T18:58:33.0015336Z Successfully authenticated
+2026-12-09T18:58:33.0190939Z ##[group]Run gcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet
+2026-12-09T18:58:33.0191511Z [36;1mgcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet[0m
+2026-12-09T18:58:33.0234353Z shell: /usr/bin/bash -e {0}
+2026-12-09T18:58:33.0234914Z env:
+2026-12-09T18:58:33.0235152Z   GOTOOLCHAIN: local
+2026-12-09T18:58:33.0235675Z   CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:33.0236515Z   GOOGLE_APPLICATION_CREDENTIALS: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:33.0237321Z   GOOGLE_GHA_CREDS_PATH: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:33.0237846Z   CLOUDSDK_CORE_PROJECT: tmp-site
+2026-12-09T18:58:33.0238169Z   CLOUDSDK_PROJECT: tmp-site
+2026-12-09T18:58:33.0238472Z   GCLOUD_PROJECT: tmp-site
+2026-12-09T18:58:33.0238779Z   GCP_PROJECT: tmp-site
+2026-12-09T18:58:33.0239117Z   GOOGLE_CLOUD_PROJECT: tmp-site
+2026-12-09T18:58:33.0239532Z   CLOUDSDK_METRICS_ENVIRONMENT: github-actions-setup-gcloud
+2026-12-09T18:58:33.0239996Z   CLOUDSDK_METRICS_ENVIRONMENT_VERSION: 3.0.1
+2026-12-09T18:58:33.0240354Z ##[endgroup]
+2026-12-09T18:58:33.3668271Z Adding credentials for: southamerica-east1-docker.pkg.dev
+2026-12-09T18:58:33.3863910Z Docker configuration file updated.
+2026-12-09T18:58:33.5442308Z ##[group]Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+2026-12-09T18:58:33.5442664Z with:
+2026-12-09T18:58:33.5442844Z   driver: docker-container
+2026-12-09T18:58:33.5443047Z   use: true
+2026-12-09T18:58:33.5443220Z   keep-state: false
+2026-12-09T18:58:33.5443409Z   cache-binary: true
+2026-12-09T18:58:33.5443589Z   cleanup: true
+2026-12-09T18:58:33.5443761Z env:
+2026-12-09T18:58:33.5443928Z   GOTOOLCHAIN: local
+2026-12-09T18:58:33.5444298Z   CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:33.5444857Z   GOOGLE_APPLICATION_CREDENTIALS: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:33.5445356Z   GOOGLE_GHA_CREDS_PATH: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:33.5445719Z   CLOUDSDK_CORE_PROJECT: tmp-site
+2026-12-09T18:58:33.5445963Z   CLOUDSDK_PROJECT: tmp-site
+2026-12-09T18:58:33.5446198Z   GCLOUD_PROJECT: tmp-site
+2026-12-09T18:58:33.5446403Z   GCP_PROJECT: tmp-site
+2026-12-09T18:58:33.5446598Z   GOOGLE_CLOUD_PROJECT: tmp-site
+2026-12-09T18:58:33.5446865Z   CLOUDSDK_METRICS_ENVIRONMENT: github-actions-setup-gcloud
+2026-12-09T18:58:33.5447162Z   CLOUDSDK_METRICS_ENVIRONMENT_VERSION: 3.0.1
+2026-12-09T18:58:33.5447403Z ##[endgroup]
+2026-12-09T18:58:33.7074465Z ##[group]Docker info
+2026-12-09T18:58:33.7106378Z [command]/usr/bin/docker version
+2026-12-09T18:58:33.7310092Z Client: Docker Engine - Community
+2026-12-09T18:58:33.7321659Z  Version:           28.0.4
+2026-12-09T18:58:33.7322193Z  API version:       1.48
+2026-12-09T18:58:33.7323869Z  Go version:        go1.23.7
+2026-12-09T18:58:33.7324220Z  Git commit:        b8034c0
+2026-12-09T18:58:33.7324556Z  Built:             Tue Mar 25 15:07:16 2025
+2026-12-09T18:58:33.7324919Z  OS/Arch:           linux/amd64
+2026-12-09T18:58:33.7325235Z  Context:           default
+2026-12-09T18:58:33.7325468Z 
+2026-12-09T18:58:33.7325608Z Server: Docker Engine - Community
+2026-12-09T18:58:33.7325946Z  Engine:
+2026-12-09T18:58:33.7326219Z   Version:          28.0.4
+2026-12-09T18:58:33.7326596Z   API version:      1.48 (minimum version 1.24)
+2026-12-09T18:58:33.7327008Z   Go version:       go1.23.7
+2026-12-09T18:58:33.7327343Z   Git commit:       6430e49
+2026-12-09T18:58:33.7327693Z   Built:            Tue Mar 25 15:07:16 2025
+2026-12-09T18:58:33.7328087Z   OS/Arch:          linux/amd64
+2026-12-09T18:58:33.7328446Z   Experimental:     false
+2026-12-09T18:58:33.7328759Z  containerd:
+2026-12-09T18:58:33.7329032Z   Version:          v2.4.2
+2026-12-09T18:58:33.7329455Z   GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-09T18:58:33.7329883Z  runc:
+2026-12-09T18:58:33.7330147Z   Version:          1.5.3
+2026-12-09T18:58:33.7330829Z   GitCommit:        v1.5.3-0-g46365c62
+2026-12-09T18:58:33.7331193Z  docker-init:
+2026-12-09T18:58:33.7331681Z   Version:          0.19.0
+2026-12-09T18:58:33.7332422Z   GitCommit:        de40ad0
+2026-12-09T18:58:33.7359877Z [command]/usr/bin/docker info
+2026-12-09T18:58:34.3903859Z Client: Docker Engine - Community
+2026-12-09T18:58:34.3912042Z  Version:    28.0.4
+2026-12-09T18:58:34.3917149Z  Context:    default
+2026-12-09T18:58:34.3921029Z  Debug Mode: false
+2026-12-09T18:58:34.3921532Z  Plugins:
+2026-12-09T18:58:34.3923668Z   buildx: Docker Buildx (Docker Inc.)
+2026-12-09T18:58:34.3924066Z     Version:  v0.39.1
+2026-12-09T18:58:34.3924503Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+2026-12-09T18:58:34.3924986Z   compose: Docker Compose (Docker Inc.)
+2026-12-09T18:58:34.3925366Z     Version:  v2.38.2
+2026-12-09T18:58:34.3925826Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+2026-12-09T18:58:34.3926130Z 
+2026-12-09T18:58:34.3926252Z Server:
+2026-12-09T18:58:34.3926515Z  Containers: 0
+2026-12-09T18:58:34.3926794Z   Running: 0
+2026-12-09T18:58:34.3927059Z   Paused: 0
+2026-12-09T18:58:34.3927331Z   Stopped: 0
+2026-12-09T18:58:34.3927616Z  Images: 6
+2026-12-09T18:58:34.3927891Z  Server Version: 28.0.4
+2026-12-09T18:58:34.3928675Z  Storage Driver: overlay2
+2026-12-09T18:58:34.3929041Z   Backing Filesystem: extfs
+2026-12-09T18:58:34.3929385Z   Supports d_type: true
+2026-12-09T18:58:34.3929696Z   Using metacopy: false
+2026-12-09T18:58:34.3930005Z   Native Overlay Diff: false
+2026-12-09T18:58:34.3930338Z   userxattr: false
+2026-12-09T18:58:34.3931290Z  Logging Driver: json-file
+2026-12-09T18:58:34.3931602Z  Cgroup Driver: systemd
+2026-12-09T18:58:34.3931884Z  Cgroup Version: 2
+2026-12-09T18:58:34.3932121Z  Plugins:
+2026-12-09T18:58:34.3932357Z   Volume: local
+2026-12-09T18:58:34.3932714Z   Network: bridge host ipvlan macvlan null overlay
+2026-12-09T18:58:34.3933289Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+2026-12-09T18:58:34.3933800Z  Swarm: inactive
+2026-12-09T18:58:34.3934129Z  Runtimes: io.containerd.runc.v2 runc
+2026-12-09T18:58:34.3934513Z  Default Runtime: runc
+2026-12-09T18:58:34.3934828Z  Init Binary: docker-init
+2026-12-09T18:58:34.3935282Z  containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+2026-12-09T18:58:34.3935756Z  runc version: v1.5.3-0-g46365c62
+2026-12-09T18:58:34.3936107Z  init version: de40ad0
+2026-12-09T18:58:34.3936419Z  Security Options:
+2026-12-09T18:58:34.3936701Z   apparmor
+2026-12-09T18:58:34.3936961Z   seccomp
+2026-12-09T18:58:34.3937238Z    Profile: builtin
+2026-12-09T18:58:34.3937512Z   cgroupns
+2026-12-09T18:58:34.3937807Z  Kernel Version: 7.0.0-1020-azure
+2026-12-09T18:58:34.3938167Z  Operating System: Ubuntu 24.04.5 LTS
+2026-12-09T18:58:34.3938510Z  OSType: linux
+2026-12-09T18:58:34.3938786Z  Architecture: x86_64
+2026-12-09T18:58:34.3939085Z  CPUs: 2
+2026-12-09T18:58:34.3939350Z  Total Memory: 7.747GiB
+2026-12-09T18:58:34.3939664Z  Name: runnervmdxvd2
+2026-12-09T18:58:34.3939996Z  ID: f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520
+2026-12-09T18:58:34.3940367Z  Docker Root Dir: /var/lib/docker
+2026-12-09T18:58:34.3941245Z  Debug Mode: false
+2026-12-09T18:58:34.3941544Z  Username: githubactions
+2026-12-09T18:58:34.3941870Z  Experimental: false
+2026-12-09T18:58:34.3942182Z  Insecure Registries:
+2026-12-09T18:58:34.3942502Z   ::1/128
+2026-12-09T18:58:34.3942762Z   127.0.0.0/8
+2026-12-09T18:58:34.3943047Z  Live Restore Enabled: false
+2026-12-09T18:58:34.3943261Z 
+2026-12-09T18:58:34.3943681Z ##[endgroup]
+2026-12-09T18:58:34.6135714Z ##[group]Buildx version
+2026-12-09T18:58:34.6289954Z [command]/usr/bin/docker buildx version
+2026-12-09T18:58:34.6912214Z github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25
+2026-12-09T18:58:34.6941470Z ##[endgroup]
+2026-12-09T18:58:34.7118087Z ##[group]Inspecting default docker context
+2026-12-09T18:58:34.7352211Z [
+2026-12-09T18:58:34.7352858Z   {
+2026-12-09T18:58:34.7353662Z     "Name": "default",
+2026-12-09T18:58:34.7354240Z     "Metadata": {},
+2026-12-09T18:58:34.7355023Z     "Endpoints": {
+2026-12-09T18:58:34.7356594Z       "docker": {
+2026-12-09T18:58:34.7357364Z         "Host": "unix:///var/run/docker.sock",
+2026-12-09T18:58:34.7358838Z         "SkipTLSVerify": false
+2026-12-09T18:58:34.7361684Z       }
+2026-12-09T18:58:34.7361973Z     },
+2026-12-09T18:58:34.7362260Z     "TLSMaterial": {},
+2026-12-09T18:58:34.7362572Z     "Storage": {
+2026-12-09T18:58:34.7362918Z       "MetadataPath": "<IN MEMORY>",
+2026-12-09T18:58:34.7363523Z       "TLSPath": "<IN MEMORY>"
+2026-12-09T18:58:34.7363831Z     }
+2026-12-09T18:58:34.7364062Z   }
+2026-12-09T18:58:34.7364300Z ]
+2026-12-09T18:58:34.7364905Z ##[endgroup]
+2026-12-09T18:58:34.8510018Z ##[group]Pulling BuildKit image(s)
+2026-12-09T18:58:34.8527519Z [command]/usr/bin/docker pull moby/buildkit:buildx-stable-1
+2026-12-09T18:58:35.4968308Z buildx-stable-1: Pulling from moby/buildkit
+2026-12-09T18:58:35.7007839Z 881fc932939e: Pulling fs layer
+2026-12-09T18:58:35.7009172Z f38beb44996e: Pulling fs layer
+2026-12-09T18:58:35.7009564Z b00df0a8296e: Pulling fs layer
+2026-12-09T18:58:35.7011076Z 861e3ecba141: Pulling fs layer
+2026-12-09T18:58:35.7011334Z 48124e8335c1: Pulling fs layer
+2026-12-09T18:58:35.7011702Z 68eab75b32f8: Pulling fs layer
+2026-12-09T18:58:35.7012237Z 7ecbe013a2a5: Pulling fs layer
+2026-12-09T18:58:35.7012489Z 861e3ecba141: Waiting
+2026-12-09T18:58:35.7012742Z 48124e8335c1: Waiting
+2026-12-09T18:58:35.7013894Z 68eab75b32f8: Waiting
+2026-12-09T18:58:35.7014137Z 7ecbe013a2a5: Waiting
+2026-12-09T18:58:35.7532550Z b00df0a8296e: Verifying Checksum
+2026-12-09T18:58:35.7544415Z b00df0a8296e: Download complete
+2026-12-09T18:58:35.7942610Z 881fc932939e: Verifying Checksum
+2026-12-09T18:58:35.7943086Z 881fc932939e: Download complete
+2026-12-09T18:58:35.8167045Z f38beb44996e: Verifying Checksum
+2026-12-09T18:58:35.8167596Z f38beb44996e: Download complete
+2026-12-09T18:58:35.8334496Z 861e3ecba141: Verifying Checksum
+2026-12-09T18:58:35.8337254Z 861e3ecba141: Download complete
+2026-12-09T18:58:35.8688615Z 68eab75b32f8: Verifying Checksum
+2026-12-09T18:58:35.8689216Z 68eab75b32f8: Download complete
+2026-12-09T18:58:35.8843121Z 7ecbe013a2a5: Verifying Checksum
+2026-12-09T18:58:35.8843749Z 7ecbe013a2a5: Download complete
+2026-12-09T18:58:36.1748205Z 48124e8335c1: Verifying Checksum
+2026-12-09T18:58:36.1748715Z 48124e8335c1: Download complete
+2026-12-09T18:58:36.1764544Z 881fc932939e: Pull complete
+2026-12-09T18:58:44.0879844Z f38beb44996e: Pull complete
+2026-12-09T18:58:44.1088047Z b00df0a8296e: Pull complete
+2026-12-09T18:58:44.1485028Z 861e3ecba141: Pull complete
+2026-12-09T18:58:45.6721575Z 48124e8335c1: Pull complete
+2026-12-09T18:58:47.3199000Z 68eab75b32f8: Pull complete
+2026-12-09T18:58:47.3318361Z 7ecbe013a2a5: Pull complete
+2026-12-09T18:58:47.3351417Z Digest: sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+2026-12-09T18:58:47.3362475Z Status: Downloaded newer image for moby/buildkit:buildx-stable-1
+2026-12-09T18:58:47.3369684Z docker.io/moby/buildkit:buildx-stable-1
+2026-12-09T18:58:47.3389690Z ##[endgroup]
+2026-12-09T18:58:47.3390356Z ##[group]Creating a new builder instance
+2026-12-09T18:58:47.4083802Z [command]/usr/bin/docker buildx create --name builder-62d5b19c-aadf-43b1-96aa-84336a77efcd --driver docker-container --buildkitd-flags --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host --use
+2026-12-09T18:58:47.4725016Z builder-62d5b19c-aadf-43b1-96aa-84336a77efcd
+2026-12-09T18:58:47.4766774Z ##[endgroup]
+2026-12-09T18:58:47.4767573Z ##[group]Booting builder
+2026-12-09T18:58:47.4831556Z [command]/usr/bin/docker buildx inspect --bootstrap --builder builder-62d5b19c-aadf-43b1-96aa-84336a77efcd
+2026-12-09T18:58:47.5517450Z #1 [internal] booting buildkit
+2026-12-09T18:58:47.7024272Z #1 pulling image moby/buildkit:buildx-stable-1
+2026-12-09T18:58:47.7613335Z #1 pulling image moby/buildkit:buildx-stable-1 0.2s done
+2026-12-09T18:58:47.9156408Z #1 creating container buildx_buildkit_builder-62d5b19c-aadf-43b1-96aa-84336a77efcd0
+2026-12-09T18:58:48.1839830Z #1 creating container buildx_buildkit_builder-62d5b19c-aadf-43b1-96aa-84336a77efcd0 0.4s done
+2026-12-09T18:58:48.2167129Z #1 DONE 0.6s
+2026-12-09T18:58:48.2521975Z Name:          builder-62d5b19c-aadf-43b1-96aa-84336a77efcd
+2026-12-09T18:58:48.2531807Z Driver:        docker-container
+2026-12-09T18:58:48.2532467Z Last Activity: 2026-12-09 18:58:47 +0000 UTC
+2026-12-09T18:58:48.2532837Z 
+2026-12-09T18:58:48.2533066Z Nodes:
+2026-12-09T18:58:48.2533523Z Name:                  builder-62d5b19c-aadf-43b1-96aa-84336a77efcd0
+2026-12-09T18:58:48.2534119Z Endpoint:              unix:///var/run/docker.sock
+2026-12-09T18:58:48.2534606Z Status:                running
+2026-12-09T18:58:48.2535409Z BuildKit daemon flags: --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host
+2026-12-09T18:58:48.2536192Z BuildKit version:      v0.35.1
+2026-12-09T18:58:48.2536898Z Platforms:             linux/amd64, linux/amd64/v2, linux/amd64/v3, linux/amd64/v4, linux/386
+2026-12-09T18:58:48.2537569Z Labels:
+2026-12-09T18:58:48.2538024Z  org.mobyproject.buildkit.worker.executor:         oci
+2026-12-09T18:58:48.2538682Z  org.mobyproject.buildkit.worker.hostname:         698a08279978
+2026-12-09T18:58:48.2539354Z  org.mobyproject.buildkit.worker.network:          host
+2026-12-09T18:58:48.2540299Z  org.mobyproject.buildkit.worker.oci.process-mode: sandbox
+2026-12-09T18:58:48.2541111Z  org.mobyproject.buildkit.worker.selinux.enabled:  false
+2026-12-09T18:58:48.2541864Z  org.mobyproject.buildkit.worker.snapshotter:      overlayfs
+2026-12-09T18:58:48.2542400Z GC Policy rule#0:
+2026-12-09T18:58:48.2542766Z  All:            false
+2026-12-09T18:58:48.2543330Z  Filters:        type==source.local type==exec.cachemount type==source.git.checkout
+2026-12-09T18:58:48.2543917Z  Keep Duration:  48h0m0s
+2026-12-09T18:58:48.2544326Z  Max Used Space: 488.3MiB
+2026-12-09T18:58:48.2544732Z GC Policy rule#1:
+2026-12-09T18:58:48.2545118Z  All:            false
+2026-12-09T18:58:48.2545513Z  Keep Duration:  1440h0m0s
+2026-12-09T18:58:48.2545930Z  Reserved Space: 7.451GiB
+2026-12-09T18:58:48.2546339Z  Max Used Space: 54.02GiB
+2026-12-09T18:58:48.2546759Z  Min Free Space: 13.97GiB
+2026-12-09T18:58:48.2547158Z GC Policy rule#2:
+2026-12-09T18:58:48.2547554Z  All:            false
+2026-12-09T18:58:48.2547959Z  Reserved Space: 7.451GiB
+2026-12-09T18:58:48.2548380Z  Max Used Space: 54.02GiB
+2026-12-09T18:58:48.2548790Z  Min Free Space: 13.97GiB
+2026-12-09T18:58:48.2549181Z GC Policy rule#3:
+2026-12-09T18:58:48.2549555Z  All:            true
+2026-12-09T18:58:48.2549954Z  Reserved Space: 7.451GiB
+2026-12-09T18:58:48.2550414Z  Max Used Space: 54.02GiB
+2026-12-09T18:58:48.2551276Z  Min Free Space: 13.97GiB
+2026-12-09T18:58:48.2591956Z ##[endgroup]
+2026-12-09T18:58:48.3756080Z ##[group]Inspect builder
+2026-12-09T18:58:48.3901464Z {
+2026-12-09T18:58:48.3901984Z   "nodes": [
+2026-12-09T18:58:48.3902446Z     {
+2026-12-09T18:58:48.3903188Z       "name": "builder-62d5b19c-aadf-43b1-96aa-84336a77efcd0",
+2026-12-09T18:58:48.3910425Z       "endpoint": "unix:///var/run/docker.sock",
+2026-12-09T18:58:48.3911509Z       "status": "running",
+2026-12-09T18:58:48.3912554Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+2026-12-09T18:58:48.3913520Z       "buildkit": "v0.35.1",
+2026-12-09T18:58:48.3914300Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+2026-12-09T18:58:48.3915008Z       "features": {
+2026-12-09T18:58:48.3915814Z         "Automatically load images to the Docker Engine image store": true,
+2026-12-09T18:58:48.3916509Z         "Cache export": true,
+2026-12-09T18:58:48.3917066Z         "Direct push": true,
+2026-12-09T18:58:48.3917628Z         "Docker exporter": true,
+2026-12-09T18:58:48.3918196Z         "Multi-platform build": true,
+2026-12-09T18:58:48.3918711Z         "OCI exporter": true
+2026-12-09T18:58:48.3919142Z       },
+2026-12-09T18:58:48.3919570Z       "labels": {
+2026-12-09T18:58:48.3920212Z         "org.mobyproject.buildkit.worker.executor": "oci",
+2026-12-09T18:58:48.3921261Z         "org.mobyproject.buildkit.worker.hostname": "698a08279978",
+2026-12-09T18:58:48.3922085Z         "org.mobyproject.buildkit.worker.network": "host",
+2026-12-09T18:58:48.3923409Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+2026-12-09T18:58:48.3924360Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+2026-12-09T18:58:48.3925287Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+2026-12-09T18:58:48.3925934Z       },
+2026-12-09T18:58:48.3926573Z       "gcPolicy": [
+2026-12-09T18:58:48.3927039Z         {
+2026-12-09T18:58:48.3927472Z           "all": false,
+2026-12-09T18:58:48.3927996Z           "filter": [
+2026-12-09T18:58:48.3928869Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+2026-12-09T18:58:48.3929611Z           ],
+2026-12-09T18:58:48.3930232Z           "keepDuration": "48h0m0s",
+2026-12-09T18:58:48.3931072Z           "maxUsedSpace": "488.3MiB"
+2026-12-09T18:58:48.3931433Z         },
+2026-12-09T18:58:48.3931695Z         {
+2026-12-09T18:58:48.3932014Z           "all": false,
+2026-12-09T18:58:48.3932429Z           "keepDuration": "1440h0m0s",
+2026-12-09T18:58:48.3932914Z           "reservedSpace": "7.451GiB",
+2026-12-09T18:58:48.3933629Z           "maxUsedSpace": "54.02GiB",
+2026-12-09T18:58:48.3934088Z           "minFreeSpace": "13.97GiB"
+2026-12-09T18:58:48.3934591Z         },
+2026-12-09T18:58:48.3934849Z         {
+2026-12-09T18:58:48.3935162Z           "all": false,
+2026-12-09T18:58:48.3935574Z           "reservedSpace": "7.451GiB",
+2026-12-09T18:58:48.3936037Z           "maxUsedSpace": "54.02GiB",
+2026-12-09T18:58:48.3936508Z           "minFreeSpace": "13.97GiB"
+2026-12-09T18:58:48.3936948Z         },
+2026-12-09T18:58:48.3937258Z         {
+2026-12-09T18:58:48.3937587Z           "all": true,
+2026-12-09T18:58:48.3938035Z           "reservedSpace": "7.451GiB",
+2026-12-09T18:58:48.3938522Z           "maxUsedSpace": "54.02GiB",
+2026-12-09T18:58:48.3939000Z           "minFreeSpace": "13.97GiB"
+2026-12-09T18:58:48.3939371Z         }
+2026-12-09T18:58:48.3939685Z       ]
+2026-12-09T18:58:48.3939943Z     }
+2026-12-09T18:58:48.3940181Z   ],
+2026-12-09T18:58:48.3940713Z   "name": "builder-62d5b19c-aadf-43b1-96aa-84336a77efcd",
+2026-12-09T18:58:48.3941304Z   "driver": "docker-container",
+2026-12-09T18:58:48.3941753Z   "lastActivity": "2026-12-09T18:58:47.000Z"
+2026-12-09T18:58:48.3942134Z }
+2026-12-09T18:58:48.3942790Z ##[endgroup]
+2026-12-09T18:58:48.3943281Z ##[group]BuildKit version
+2026-12-09T18:58:48.3943713Z builder-62d5b19c-aadf-43b1-96aa-84336a77efcd0: v0.35.1
+2026-12-09T18:58:48.3944362Z ##[endgroup]
+2026-12-09T18:58:48.4104472Z ##[group]Run bash ops/gcp/publish-candidate.sh "$RUNNER_TEMP/candidate/candidate.yaml"
+2026-12-09T18:58:48.4105013Z [36;1mbash ops/gcp/publish-candidate.sh "$RUNNER_TEMP/candidate/candidate.yaml"[0m
+2026-12-09T18:58:48.4144747Z shell: /usr/bin/bash -e {0}
+2026-12-09T18:58:48.4144987Z env:
+2026-12-09T18:58:48.4145174Z   GOTOOLCHAIN: local
+2026-12-09T18:58:48.4145596Z   CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:48.4146197Z   GOOGLE_APPLICATION_CREDENTIALS: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:48.4146735Z   GOOGLE_GHA_CREDS_PATH: /home/runner/work/rdv2-lab/rdv2-lab/gha-creds-484f7914f4e4b2df.json
+2026-12-09T18:58:48.4147112Z   CLOUDSDK_CORE_PROJECT: tmp-site
+2026-12-09T18:58:48.4147353Z   CLOUDSDK_PROJECT: tmp-site
+2026-12-09T18:58:48.4147576Z   GCLOUD_PROJECT: tmp-site
+2026-12-09T18:58:48.4147786Z   GCP_PROJECT: tmp-site
+2026-12-09T18:58:48.4148043Z   GOOGLE_CLOUD_PROJECT: tmp-site
+2026-12-09T18:58:48.4148326Z   CLOUDSDK_METRICS_ENVIRONMENT: github-actions-setup-gcloud
+2026-12-09T18:58:48.4148644Z   CLOUDSDK_METRICS_ENVIRONMENT_VERSION: 3.0.1
+2026-12-09T18:58:48.4148944Z   RDV2_SCAN_REPORTS: /home/runner/work/_temp/candidate/scan
+2026-12-09T18:58:48.4149222Z ##[endgroup]
+2026-12-09T18:58:51.4213119Z go: downloading github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
+2026-12-09T18:58:51.5527073Z go: downloading go.yaml.in/yaml/v3 v3.0.6
+2026-12-09T18:58:52.7100689Z go: downloading golang.org/x/text v0.44.0
+2026-12-09T18:59:10.2636592Z go: downloading github.com/anchore/grype v0.122.1
+2026-12-09T18:59:11.5369115Z go: downloading github.com/glebarez/sqlite v1.11.0
+2026-12-09T18:59:11.5369880Z go: downloading github.com/anchore/clio v0.1.2
+2026-12-09T18:59:11.5833638Z go: downloading github.com/anchore/stereoscope v0.4.2
+2026-12-09T18:59:11.8567905Z go: downloading github.com/anchore/syft v1.57.2
+2026-12-09T18:59:12.6801447Z go: downloading github.com/charmbracelet/lipgloss v1.1.0
+2026-12-09T18:59:12.7336081Z go: downloading github.com/muesli/termenv v0.16.0
+2026-12-09T18:59:12.7847632Z go: downloading github.com/spf13/cobra v1.10.2
+2026-12-09T18:59:12.8871327Z go: downloading github.com/glebarez/go-sqlite v1.23.0
+2026-12-09T18:59:12.9342751Z go: downloading gorm.io/gorm v1.31.2
+2026-12-09T18:59:12.9910326Z go: downloading modernc.org/sqlite v1.61.1
+2026-12-09T18:59:14.6591475Z go: downloading github.com/anchore/go-version v1.2.2-0.20210903204242-51efa5b487c4
+2026-12-09T18:59:14.6934732Z go: downloading github.com/hashicorp/go-multierror v1.1.1
+2026-12-09T18:59:14.7359282Z go: downloading github.com/moby/moby/client v0.6.2
+2026-12-09T18:59:14.8105461Z go: downloading github.com/olekukonko/tablewriter v1.1.5
+2026-12-09T18:59:14.8669651Z go: downloading github.com/scylladb/go-set v1.0.3-0.20200225121959-cc7b2070d91e
+2026-12-09T18:59:14.9193852Z go: downloading github.com/wagoodman/go-partybus v0.0.0-20230516145632-8ccac152c651
+2026-12-09T18:59:14.9551324Z go: downloading golang.org/x/exp v0.0.0-20260410095643-746e56fc9e2f
+2026-12-09T18:59:15.2801879Z go: downloading github.com/anchore/bubbly v0.2.2
+2026-12-09T18:59:15.3996138Z go: downloading github.com/charmbracelet/bubbletea v1.3.10
+2026-12-09T18:59:15.4387925Z go: downloading github.com/dustin/go-humanize v1.1.0
+2026-12-09T18:59:15.4838770Z go: downloading github.com/wagoodman/go-progress v0.0.0-20260303201901-10176f79b2c0
+2026-12-09T18:59:15.5259061Z go: downloading github.com/anchore/go-logger v0.2.0
+2026-12-09T18:59:15.5977805Z go: downloading github.com/OneOfOne/xxhash v1.2.8
+2026-12-09T18:59:15.6390670Z go: downloading github.com/iancoleman/strcase v0.3.0
+2026-12-09T18:59:15.6778058Z go: downloading github.com/spf13/afero v1.15.0
+2026-12-09T18:59:15.7258500Z go: downloading github.com/anchore/fangs v0.1.1
+2026-12-09T18:59:15.8869412Z go: downloading github.com/anchore/go-homedir v0.1.1
+2026-12-09T18:59:15.9708003Z go: downloading github.com/gookit/color v1.6.3
+2026-12-09T18:59:16.0316180Z go: downloading github.com/pborman/indent v1.2.1
+2026-12-09T18:59:16.1737724Z go: downloading github.com/pkg/profile v1.7.0
+2026-12-09T18:59:16.2130634Z go: downloading github.com/sirupsen/logrus v1.10.2
+2026-12-09T18:59:16.2617614Z go: downloading github.com/spf13/pflag v1.0.10
+2026-12-09T18:59:16.3265633Z go: downloading golang.org/x/term v0.47.0
+2026-12-09T19:00:11.6632765Z go: downloading github.com/google/uuid v1.6.0
+2026-12-09T19:00:11.6633206Z go: downloading github.com/zyedidia/generic v1.2.2-0.20230320175451-4410d2372cb1
+2026-12-09T19:00:11.7067751Z go: downloading github.com/anchore/go-collections v0.1.1
+2026-12-09T19:00:11.7090140Z go: downloading github.com/anchore/go-sync v0.1.2
+2026-12-09T19:00:11.7401319Z go: downloading github.com/charmbracelet/x/ansi v0.11.6
+2026-12-09T19:00:11.7637363Z go: downloading github.com/charmbracelet/x/cellbuf v0.0.15
+2026-12-09T19:00:11.7881333Z go: downloading github.com/rivo/uniseg v0.4.7
+2026-12-09T19:00:11.8107486Z go: downloading github.com/aymanbagabas/go-osc52/v2 v2.0.1
+2026-12-09T19:00:11.8474413Z go: downloading github.com/lucasb-eyer/go-colorful v1.3.0
+2026-12-09T19:00:11.8482566Z go: downloading github.com/mattn/go-isatty v0.0.24
+2026-12-09T19:00:11.8821575Z go: downloading golang.org/x/sys v0.49.0
+2026-12-09T19:00:12.1235453Z go: downloading modernc.org/libc v1.79.0
+2026-12-09T19:00:13.7455129Z go: downloading github.com/jinzhu/now v1.1.5
+2026-12-09T19:00:14.1058239Z go: downloading github.com/jinzhu/inflection v1.0.0
+2026-12-09T19:00:14.1372458Z go: downloading golang.org/x/text v0.43.0
+2026-12-09T19:00:14.4950721Z go: downloading github.com/anchore/packageurl-go v0.2.0
+2026-12-09T19:00:14.4951702Z go: downloading github.com/araddon/dateparse v0.0.0-20210429162001-6b43995a97de
+2026-12-09T19:00:14.5292170Z go: downloading github.com/mholt/archives v0.1.5
+2026-12-09T19:00:14.8313958Z go: downloading github.com/hashicorp/go-cleanhttp v0.5.2
+2026-12-09T19:00:14.8649022Z go: downloading github.com/adrg/xdg v0.5.3
+2026-12-09T19:00:14.8649923Z go: downloading github.com/hako/durafmt v0.0.0-20210608085754-5c1018a4e16b
+2026-12-09T19:00:14.8976649Z go: downloading github.com/bmatcuk/doublestar/v2 v2.0.4
+2026-12-09T19:00:14.9014999Z go: downloading github.com/gohugoio/hashstructure v0.6.0
+2026-12-09T19:00:14.9306994Z go: downloading golang.org/x/time v0.16.0
+2026-12-09T19:00:14.9628973Z go: downloading github.com/gabriel-vasile/mimetype v1.4.16
+2026-12-09T19:00:15.0263254Z go: downloading github.com/klauspost/compress v1.20.3
+2026-12-09T19:00:15.1021195Z go: downloading github.com/aquasecurity/go-pep440-version v0.0.1
+2026-12-09T19:00:15.1693019Z go: downloading github.com/bitnami/go-version v0.0.0-20250505154626-452e8c5ee607
+2026-12-09T19:00:15.2052408Z go: downloading github.com/knqyf263/go-apk-version v0.0.0-20200609155635-041fdbb8563f
+2026-12-09T19:00:15.2697918Z go: downloading github.com/knqyf263/go-deb-version v0.0.0-20241115132648-6f4aee6ccd23
+2026-12-09T19:00:15.3666867Z go: downloading github.com/masahiro331/go-mvn-version v0.0.0-20250131095131-f4974fa13b8a
+2026-12-09T19:00:15.4236094Z go: downloading github.com/wagoodman/go-presenter v0.0.0-20211015174752-f9c01afc824b
+2026-12-09T19:00:15.4570331Z go: downloading github.com/go-viper/mapstructure/v2 v2.5.0
+2026-12-09T19:00:15.5041529Z go: downloading github.com/jinzhu/copier v0.4.0
+2026-12-09T19:00:15.5372178Z go: downloading github.com/hashicorp/errwrap v1.1.0
+2026-12-09T19:00:15.5690066Z go: downloading github.com/containerd/errdefs v1.0.0
+2026-12-09T19:00:15.6021163Z go: downloading github.com/containerd/errdefs/pkg v0.3.0
+2026-12-09T19:00:15.6116505Z go: downloading github.com/distribution/reference v0.6.0
+2026-12-09T19:00:15.6407700Z go: downloading github.com/docker/go-connections v0.8.2
+2026-12-09T19:00:15.6889018Z go: downloading github.com/moby/moby/api v1.56.1
+2026-12-09T19:00:15.8491748Z go: downloading github.com/opencontainers/go-digest v1.0.0
+2026-12-09T19:00:15.8492688Z go: downloading github.com/opencontainers/image-spec v1.1.1
+2026-12-09T19:00:15.8915933Z go: downloading go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.71.0
+2026-12-09T19:00:15.8960787Z go: downloading go.opentelemetry.io/otel/trace v1.47.0
+2026-12-09T19:00:15.9265797Z go: downloading go.opentelemetry.io/otel v1.47.0
+2026-12-09T19:00:15.9525069Z go: downloading github.com/mattn/go-runewidth v0.0.31
+2026-12-09T19:00:15.9965093Z go: downloading github.com/olekukonko/errors v1.2.0
+2026-12-09T19:00:16.0449933Z go: downloading github.com/olekukonko/ll v0.1.6
+2026-12-09T19:00:16.0935359Z go: downloading github.com/fatih/color v1.19.0
+2026-12-09T19:00:16.5616388Z go: downloading github.com/acarl005/stripansi v0.0.0-20180116102854-5a71ef0e047d
+2026-12-09T19:00:16.5742037Z go: downloading github.com/charmbracelet/bubbles v1.0.0
+2026-12-09T19:00:16.6265534Z go: downloading github.com/charmbracelet/x/term v0.2.2
+2026-12-09T19:00:16.6267046Z go: downloading github.com/muesli/ansi v0.0.0-20230316100256-276c6243b2f6
+2026-12-09T19:00:16.6610952Z go: downloading github.com/muesli/cancelreader v0.2.2
+2026-12-09T19:00:16.6630232Z go: downloading github.com/pandatix/go-cvss v0.6.4
+2026-12-09T19:00:16.7020837Z go: downloading github.com/hashicorp/go-getter v1.8.10
+2026-12-09T19:00:16.7593794Z go: downloading github.com/xi2/xz v0.0.0-20171230120015-48954b6210f8
+2026-12-09T19:00:16.7594663Z go: downloading github.com/facebookincubator/nvdtools v0.1.5
+2026-12-09T19:00:16.8063934Z go: downloading dario.cat/mergo v1.0.2
+2026-12-09T19:00:16.8451071Z go: downloading github.com/spf13/viper v1.21.0
+2026-12-09T19:00:16.8840439Z go: downloading github.com/mgutz/ansi v0.0.0-20200706080929-d51e80ef957d
+2026-12-09T19:00:16.9168015Z go: downloading github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e
+2026-12-09T19:00:16.9258432Z go: downloading github.com/felixge/fgprof v0.9.5
+2026-12-09T19:00:17.3211683Z go: downloading github.com/bmatcuk/doublestar/v4 v4.10.4
+2026-12-09T19:00:17.3880209Z go: downloading github.com/google/licensecheck v0.3.1
+2026-12-09T19:00:17.4196198Z go: downloading golang.org/x/sync v0.24.0
+2026-12-09T19:00:17.4542709Z go: downloading github.com/clipperhouse/displaywidth v0.11.0
+2026-12-09T19:00:17.4938986Z go: downloading github.com/clipperhouse/uax29/v2 v2.7.0
+2026-12-09T19:00:17.5589699Z go: downloading github.com/charmbracelet/colorprofile v0.4.3
+2026-12-09T19:00:17.7586494Z go: downloading modernc.org/mathutil v1.7.1
+2026-12-09T19:00:17.7986425Z go: downloading modernc.org/memory v1.12.1
+2026-12-09T19:00:17.9687521Z go: downloading github.com/STARRY-S/zip v0.2.3
+2026-12-09T19:00:17.9752149Z go: downloading github.com/andybalholm/brotli v1.2.8
+2026-12-09T19:00:18.0083074Z go: downloading github.com/bodgit/sevenzip v1.6.1
+2026-12-09T19:00:18.0661922Z go: downloading github.com/dsnet/compress v0.0.2-0.20230904184137-39efe44ab707
+2026-12-09T19:00:18.0782153Z go: downloading github.com/klauspost/pgzip v1.2.7
+2026-12-09T19:00:18.1856808Z go: downloading github.com/mikelolasagasti/xz v1.0.1
+2026-12-09T19:00:18.2315330Z go: downloading github.com/minio/minlz v1.0.1
+2026-12-09T19:00:18.2923663Z go: downloading github.com/nwaples/rardecode/v2 v2.4.1
+2026-12-09T19:00:18.3306343Z go: downloading github.com/pierrec/lz4/v4 v4.1.26
+2026-12-09T19:00:18.5260918Z go: downloading github.com/sorairolake/lzip-go v0.3.8
+2026-12-09T19:00:18.5712257Z go: downloading github.com/ulikunitz/xz v0.5.17
+2026-12-09T19:00:19.1011758Z go: downloading github.com/acobaugh/osrelease v0.1.0
+2026-12-09T19:00:19.1350199Z go: downloading github.com/google/go-cmp v0.7.0
+2026-12-09T19:00:19.1778026Z go: downloading github.com/Masterminds/semver/v3 v3.5.0
+2026-12-09T19:00:19.2075881Z go: downloading github.com/aquasecurity/go-version v0.0.1
+2026-12-09T19:00:19.2123277Z go: downloading golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da
+2026-12-09T19:00:19.3167099Z go: downloading github.com/gocsaf/csaf/v3 v3.7.1
+2026-12-09T19:00:19.3169237Z go: downloading github.com/google/go-containerregistry v0.22.1
+2026-12-09T19:00:19.3877051Z go: downloading github.com/openvex/go-vex v0.2.9
+2026-12-09T19:00:19.4321879Z go: downloading github.com/CycloneDX/cyclonedx-go v0.12.0
+2026-12-09T19:00:19.4759407Z go: downloading github.com/owenrumney/go-sarif v1.1.2-0.20231003122901-1000f5e05554
+2026-12-09T19:00:19.5166379Z go: downloading github.com/Masterminds/sprig/v3 v3.3.0
+2026-12-09T19:00:19.5225826Z go: downloading github.com/github/go-spdx/v2 v2.8.0
+2026-12-09T19:00:19.5791883Z go: downloading github.com/docker/go-units v0.5.0
+2026-12-09T19:00:19.6101512Z go: downloading github.com/moby/docker-image-spec v1.3.1
+2026-12-09T19:00:19.6266822Z go: downloading github.com/felixge/httpsnoop v1.1.0
+2026-12-09T19:00:19.6499825Z go: downloading go.opentelemetry.io/otel/metric v1.47.0
+2026-12-09T19:00:19.6665293Z go: downloading github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6
+2026-12-09T19:00:19.6835147Z go: downloading github.com/cespare/xxhash/v2 v2.3.0
+2026-12-09T19:00:19.7014654Z go: downloading github.com/mattn/go-colorable v0.1.14
+2026-12-09T19:00:19.8140646Z go: downloading github.com/charmbracelet/harmonica v0.2.0
+2026-12-09T19:00:19.8369675Z go: downloading cloud.google.com/go/storage v1.68.0
+2026-12-09T19:00:19.9001625Z go: downloading github.com/aws/aws-sdk-go-v2 v1.47.1
+2026-12-09T19:00:19.9227011Z go: downloading cloud.google.com/go v0.123.0
+2026-12-09T19:00:19.9887751Z go: downloading github.com/aws/aws-sdk-go-v2/config v1.33.6
+2026-12-09T19:00:20.0057756Z go: downloading github.com/aws/aws-sdk-go-v2/credentials v1.20.6
+2026-12-09T19:00:20.0368395Z go: downloading github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.1
+2026-12-09T19:00:20.0371488Z go: downloading github.com/aws/aws-sdk-go-v2/service/s3 v1.114.0
+2026-12-09T19:00:20.0658076Z go: downloading github.com/bgentry/go-netrc v0.0.0-20140422174119-9fd32a8b3d3d
+2026-12-09T19:00:20.0960678Z go: downloading github.com/hashicorp/aws-sdk-go-base/v2 v2.0.0-beta.74
+2026-12-09T19:00:20.1410913Z go: downloading github.com/hashicorp/go-version v1.9.0
+2026-12-09T19:00:20.1738798Z go: downloading github.com/mitchellh/go-homedir v1.1.0
+2026-12-09T19:00:20.2058721Z go: downloading golang.org/x/oauth2 v0.37.0
+2026-12-09T19:00:20.2071038Z go: downloading google.golang.org/api v0.299.0
+2026-12-09T19:00:22.9371467Z go: downloading github.com/fsnotify/fsnotify v1.10.1
+2026-12-09T19:00:22.9974688Z go: downloading github.com/sagikazarmark/locafero v0.11.0
+2026-12-09T19:00:23.1002899Z go: downloading github.com/spf13/cast v1.10.0
+2026-12-09T19:00:23.1242656Z go: downloading github.com/google/pprof v0.0.0-20261016150608-1facf8f91b50
+2026-12-09T19:00:23.2712591Z go: downloading github.com/diskfs/go-diskfs v1.9.4
+2026-12-09T19:00:23.5822420Z go: downloading github.com/gpustack/gguf-parser-go v0.28.1
+2026-12-09T19:00:23.6647856Z go: downloading howett.net/plist v1.0.1
+2026-12-09T19:00:23.7321131Z go: downloading github.com/vbatts/go-mtree v0.7.0
+2026-12-09T19:00:23.8181419Z go: downloading github.com/blakesmith/ar v0.0.0-20190502131153-809d4375e1fb
+2026-12-09T19:00:23.9969772Z go: downloading github.com/go-git/go-billy/v5 v5.9.2
+2026-12-09T19:00:24.0903084Z go: downloading github.com/go-git/go-git/v5 v5.19.3
+2026-12-09T19:00:24.4232034Z go: downloading github.com/kastenhq/goversion v0.0.0-20230811215019-93b2f8823953
+2026-12-09T19:00:25.1380222Z go: downloading golang.org/x/mod v0.42.0
+2026-12-09T19:00:25.4162286Z go: downloading golang.org/x/tools v0.52.0
+2026-12-09T19:00:25.6015367Z go: downloading github.com/goccy/go-yaml v1.19.2
+2026-12-09T19:00:25.7608030Z go: downloading github.com/tailscale/hujson v0.0.0-20260302212456-ecc657c15afd
+2026-12-09T19:00:25.7917189Z go: downloading github.com/deitch/magic v1.0.0
+2026-12-09T19:00:25.8317797Z go: downloading github.com/nix-community/go-nix v0.0.0-20250101154619-4bdde671e0a1
+2026-12-09T19:00:25.8880295Z go: downloading github.com/elliotchance/phpserialize v1.4.0
+2026-12-09T19:00:26.2241044Z go: downloading github.com/BurntSushi/toml v1.6.0
+2026-12-09T19:00:26.2423920Z go: downloading github.com/anchore/go-rpmdb v0.2.2
+2026-12-09T19:00:26.4465894Z go: downloading github.com/sassoftware/go-rpmutils v0.4.0
+2026-12-09T19:00:26.5282179Z go: downloading github.com/pelletier/go-toml v1.9.5
+2026-12-09T19:00:27.2132004Z go: downloading github.com/rust-secure-code/go-rustaudit v0.0.0-20250226111315-e20ec32e963c
+2026-12-09T19:00:27.2822419Z go: downloading github.com/hashicorp/hcl/v2 v2.25.0
+2026-12-09T19:00:27.7243098Z go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+2026-12-09T19:00:28.0464182Z go: downloading github.com/bodgit/plumbing v1.3.0
+2026-12-09T19:00:28.2184022Z go: downloading github.com/bodgit/windows v1.0.1
+2026-12-09T19:00:28.5496858Z go: downloading go4.org v0.0.0-20230225012048-214862532bf5
+2026-12-09T19:00:30.4283101Z go: downloading github.com/spdx/tools-golang v0.6.0-rc4
+2026-12-09T19:00:30.7093914Z go: downloading go.etcd.io/bbolt v1.5.0
+2026-12-09T19:00:30.8326678Z go: downloading github.com/in-toto/attestation v1.2.0
+2026-12-09T19:00:30.9362304Z go: downloading github.com/package-url/packageurl-go v0.1.7
+2026-12-09T19:00:31.0940782Z go: downloading gopkg.in/yaml.v3 v3.0.1
+2026-12-09T19:00:31.2359192Z go: downloading github.com/zclconf/go-cty v1.19.0
+2026-12-09T19:00:31.3034429Z go: downloading github.com/Masterminds/goutils v1.1.1
+2026-12-09T19:00:31.5020162Z go: downloading github.com/huandu/xstrings v1.5.0
+2026-12-09T19:00:31.7365922Z go: downloading github.com/mitchellh/copystructure v1.2.0
+2026-12-09T19:00:32.1807772Z go: downloading github.com/shopspring/decimal v1.6.0
+2026-12-09T19:00:32.3912100Z go: downloading golang.org/x/crypto v0.58.0
+2026-12-09T19:00:32.7696812Z go: downloading github.com/go-logr/logr v1.4.4
+2026-12-09T19:00:33.1253236Z go: downloading go.opentelemetry.io/otel/log v1.47.0
+2026-12-09T19:00:33.1548947Z go: downloading cloud.google.com/go/auth v0.23.3
+2026-12-09T19:00:33.1721865Z go: downloading cloud.google.com/go/compute/metadata v0.9.1
+2026-12-09T19:00:33.2164029Z go: downloading cloud.google.com/go/iam v1.12.0
+2026-12-09T19:00:33.4881837Z go: downloading github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.57.0
+2026-12-09T19:00:33.4882895Z go: downloading github.com/googleapis/gax-go/v2 v2.24.1
+2026-12-09T19:00:33.8036340Z go: downloading go.opentelemetry.io/otel/sdk/metric v1.47.0
+2026-12-09T19:00:33.8037332Z go: downloading go.opentelemetry.io/contrib/detectors/gcp v1.44.0
+2026-12-09T19:00:34.6166979Z go: downloading go.opentelemetry.io/otel/sdk v1.47.0
+2026-12-09T19:00:34.7847445Z go: downloading google.golang.org/genproto v0.0.0-20260715232425-e75dac1f907d
+2026-12-09T19:00:35.4823525Z go: downloading google.golang.org/grpc v1.84.0
+2026-12-09T19:00:35.7825880Z go: downloading google.golang.org/protobuf v1.36.12
+2026-12-09T19:00:36.2141774Z go: downloading github.com/aws/smithy-go v1.28.1
+2026-12-09T19:00:36.3781536Z go: downloading github.com/aws/aws-sdk-go-v2/service/signin v1.10.1
+2026-12-09T19:00:36.3782582Z go: downloading github.com/aws/aws-sdk-go-v2/service/sso v1.38.1
+2026-12-09T19:00:36.4677530Z go: downloading github.com/aws/aws-sdk-go-v2/service/ssooidc v1.43.1
+2026-12-09T19:00:36.4860300Z go: downloading github.com/aws/aws-sdk-go-v2/service/sts v1.51.1
+2026-12-09T19:00:36.5323954Z go: downloading github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.20
+2026-12-09T19:00:36.7504411Z go: downloading github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.4
+2026-12-09T19:00:36.7505125Z go: downloading github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.4
+2026-12-09T19:00:36.8218598Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.19
+2026-12-09T19:00:36.8237657Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.5
+2026-12-09T19:00:37.0007292Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.4
+2026-12-09T19:00:37.0465122Z go: downloading github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.4
+2026-12-09T19:00:37.2607093Z go: downloading github.com/sourcegraph/conc v0.3.1-0.20240121214520-5f936abd7ae8
+2026-12-09T19:00:37.7463844Z go: downloading github.com/subosito/gotenv v1.6.0
+2026-12-09T19:00:37.7658055Z go: downloading github.com/pelletier/go-toml/v2 v2.4.3
+2026-12-09T19:00:37.8337305Z go: downloading github.com/anchore/go-macholibre v0.1.1
+2026-12-09T19:00:37.8626591Z go: downloading github.com/moby/sys/mountinfo v0.7.3
+2026-12-09T19:00:37.8886297Z go: downloading github.com/ProtonMail/go-crypto v1.5.2
+2026-12-09T19:00:38.1665115Z go: downloading github.com/sergi/go-diff v1.4.0
+2026-12-09T19:00:38.5574628Z go: downloading github.com/saintfish/chardet v0.0.0-20230101081208-5e3ef4b5456d
+2026-12-09T19:00:38.5598872Z go: downloading github.com/vifraa/gopom v1.0.0
+2026-12-09T19:00:38.6255476Z go: downloading golang.org/x/net v0.62.0
+2026-12-09T19:00:39.1663244Z go: downloading github.com/DataDog/zstd v1.5.7
+2026-12-09T19:00:39.2897441Z go: downloading github.com/docker/cli v29.9.3+incompatible
+2026-12-09T19:00:39.7524131Z go: downloading github.com/anchore/go-lzo v0.1.1
+2026-12-09T19:00:39.7530922Z go: downloading github.com/pkg/xattr v0.4.12
+2026-12-09T19:00:39.8882185Z go: downloading github.com/hashicorp/golang-lru/v2 v2.0.7
+2026-12-09T19:00:40.0489630Z go: downloading github.com/anchore/go-struct-converter v0.2.0-rc2
+2026-12-09T19:00:40.0961038Z go: downloading github.com/Intevation/gval v1.3.0
+2026-12-09T19:00:40.3397793Z go: downloading github.com/Intevation/jsonpath v0.2.1
+2026-12-09T19:00:40.3580330Z go: downloading github.com/mitchellh/reflectwalk v1.0.2
+2026-12-09T19:00:40.4078780Z go: downloading github.com/go-logr/stdr v1.2.2
+2026-12-09T19:00:40.4084888Z go: downloading go.opentelemetry.io/auto/sdk v1.2.1
+2026-12-09T19:00:40.4560311Z go: downloading google.golang.org/genproto/googleapis/api v0.0.0-20260825221802-da73d73af1c5
+2026-12-09T19:00:40.4618053Z go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459
+2026-12-09T19:00:40.7342871Z go: downloading cloud.google.com/go/monitoring v1.30.0
+2026-12-09T19:00:41.1856494Z go: downloading github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.57.0
+2026-12-09T19:00:41.1857626Z go: downloading github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.34.0
+2026-12-09T19:00:41.6350824Z go: downloading cloud.google.com/go/auth/oauth2adapt v0.2.8
+2026-12-09T19:00:41.7728231Z go: downloading github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.4
+2026-12-09T19:00:41.9436405Z go: downloading github.com/google/s2a-go v0.1.10
+2026-12-09T19:00:42.0475154Z go: downloading github.com/henvic/httpretty v0.1.4
+2026-12-09T19:00:42.2565182Z go: downloading github.com/smallnest/ringbuffer v0.0.0-20241116012123-461381446e3d
+2026-12-09T19:00:42.4464080Z go: downloading github.com/json-iterator/go v1.1.12
+2026-12-09T19:00:42.6762282Z go: downloading github.com/emirpasic/gods v1.18.1
+2026-12-09T19:00:42.7818923Z go: downloading github.com/go-restruct/restruct v1.2.0-alpha
+2026-12-09T19:00:43.0172100Z go: downloading github.com/cloudflare/circl v1.6.5
+2026-12-09T19:00:43.6506334Z go: downloading github.com/cyphar/filepath-securejoin v0.7.0
+2026-12-09T19:00:43.6949546Z go: downloading github.com/go-git/gcfg v1.5.1-0.20230307220236-3a3c6141e376
+2026-12-09T19:00:43.7292425Z go: downloading github.com/pjbgf/sha1cd v0.7.0
+2026-12-09T19:00:43.7870301Z go: downloading github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99
+2026-12-09T19:00:43.8820046Z go: downloading github.com/agext/levenshtein v1.2.3
+2026-12-09T19:00:43.9193914Z go: downloading github.com/mitchellh/go-wordwrap v1.0.1
+2026-12-09T19:00:43.9545074Z go: downloading github.com/apparentlymart/go-textseg/v15 v15.0.0
+2026-12-09T19:00:44.0148786Z go: downloading github.com/spdx/gordf v0.0.0-20250128162952-000978ccd6fb
+2026-12-09T19:00:44.0149943Z go: downloading github.com/piprate/json-gold v0.7.0
+2026-12-09T19:00:44.0582084Z go: downloading go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.71.0
+2026-12-09T19:00:44.0877340Z go: downloading github.com/googleapis/enterprise-certificate-proxy v0.3.22
+2026-12-09T19:00:44.1309165Z go: downloading github.com/envoyproxy/go-control-plane/envoy v1.37.0
+2026-12-09T19:00:44.6596742Z go: downloading github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd
+2026-12-09T19:00:44.6597858Z go: downloading github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee
+2026-12-09T19:00:44.6919311Z go: downloading github.com/pkg/errors v0.9.1
+2026-12-09T19:00:44.6945909Z go: downloading gopkg.in/warnings.v0 v0.1.2
+2026-12-09T19:00:44.7257914Z go: downloading github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8
+2026-12-09T19:00:44.7261903Z go: downloading github.com/kevinburke/ssh_config v1.2.0
+2026-12-09T19:00:44.7616734Z go: downloading github.com/skeema/knownhosts v1.3.1
+2026-12-09T19:00:44.7625112Z go: downloading github.com/xanzy/ssh-agent v0.3.3
+2026-12-09T19:00:44.7964944Z go: downloading github.com/docker/docker-credential-helpers v0.9.10
+2026-12-09T19:00:44.9221743Z go: downloading github.com/pquerna/cachecontrol v0.0.0-20180517163645-1555304b9b35
+2026-12-09T19:00:44.9222250Z go: downloading github.com/spiffe/go-spiffe/v2 v2.8.1
+2026-12-09T19:00:44.9488027Z go: downloading github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2
+2026-12-09T19:00:44.9951656Z go: downloading github.com/envoyproxy/protoc-gen-validate v1.3.3
+2026-12-09T19:00:45.0566030Z go: downloading github.com/go-jose/go-jose/v4 v4.1.6
+2026-12-09T19:00:45.1040243Z go: downloading cel.dev/expr v0.25.2
+2026-12-09T19:00:46.0508103Z ##[error]../../../../go/pkg/mod/github.com/anchore/syft@v1.57.2/syft/file/location.go:8:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0519569Z ##[error]../../../../go/pkg/mod/github.com/anchore/syft@v1.57.2/syft/file/location.go:9:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0524946Z ##[error]../../../../go/pkg/mod/github.com/anchore/grype@v0.122.1/grype/pkg/syft_provider.go:10:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0529467Z ##[error]../../../../go/pkg/mod/github.com/anchore/syft@v1.57.2/internal/archive/resolver.go:22:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0533946Z ##[error]../../../../go/pkg/mod/github.com/anchore/syft@v1.57.2/cmd/syft/cli/ui/handler.go:11:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0538292Z ##[error]../../../../go/pkg/mod/github.com/anchore/syft@v1.57.2/cmd/syft/cli/ui/handle_fetch_image.go:8:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0543145Z ##[error]../../../../go/pkg/mod/github.com/anchore/syft@v1.57.2/cmd/syft/cli/ui/handle_pull_containerd_image.go:15:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0548813Z ##[error]../../../../go/pkg/mod/github.com/anchore/syft@v1.57.2/cmd/syft/cli/ui/handle_pull_docker_image.go:15:2: github.com/anchore/stereoscope@v0.4.2: verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/github.com/anchore/stereoscope@v0.4.2: stream error: stream ID 31; INTERNAL_ERROR; received from peer
+2026-12-09T19:00:46.0551429Z publish-candidate: scanner build failed
+2026-12-09T19:00:46.0558494Z ##[error]Process completed with exit code 1.

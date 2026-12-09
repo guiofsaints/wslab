@@ -1,7 +1,11 @@
-# Deployment rendering and offline validation (RDV2-WS-P06)
+# Deployment rendering and offline validation (RDV2-WS-P06, RDV2-WS-P07)
 
-Status: implemented and checked offline only. Nothing here was applied to a
-cluster, admitted by an API server, reconciled by Argo CD or scaled by KEDA.
+Status: implemented and checked offline (P06). In P07 the cloud inputs below
+render deployable manifests bound to the published candidate
+`main-b825505bf6f3`, and the API server of the study cluster admitted the
+`main` and preview renders in a server-side dry run (2026-12-09). Nothing
+rendered here was applied, reconciled by Argo CD or scaled by KEDA: the
+application rollout is RDV2-WS-P08.
 
 `ops/rdv2deploy` turns one environment's proposed deployment policy
 (`config/deployment/proposed/<kind>.yaml`, `rdv2.deployment/v1alpha1`) plus
@@ -22,8 +26,10 @@ regression tests render in memory.
 
 ## Inputs
 
-`config/deployment/render-inputs/{preview,staging,main}.yaml`
-(`rdv2.render-inputs/v1alpha1`, strict: unknown fields fail) name:
+`config/deployment/render-inputs/{preview,staging,main}.yaml` (templates) and
+`config/deployment/render-inputs/cloud/{main,staging,preview}.yaml` (the
+study, see "Cloud inputs" below) (`rdv2.render-inputs/v1alpha1`, strict:
+unknown fields fail) name:
 
 - `environment.id` / `environment.kind`, which must match the referenced
   environment record and the policy kind; the record must target `gke` with
@@ -36,17 +42,60 @@ regression tests render in memory.
   (`/usr/local/bin/migrate`); there is no fifth image;
 - `cloud`: `gcpProject`, `region`, `registry`
   (`<region>-docker.pkg.dev/<gcpProject>/<repository>`), `postgresHost` and
-  `scalerPrincipal` (the read-only KEDA scaler role, not yet created by any
-  migration).
+  `scalerPrincipal` (the read-only KEDA scaler role,
+  `database/provisioning/keda-scaler.sql`).
 
-The committed inputs are **non-deployable templates**: synthetic fixture
+The inputs directly under `render-inputs/` are **non-deployable templates**: synthetic fixture
 digests (`a1a1…`, `b2b2…`, `c3c3…`, `d4d4…`), `releaseId: pending`, every cloud
 value `pending`, and template environment records. Every pending item is
 listed in the output header and in the `rdv2-environment` ConfigMap
 (`render.deployable: "false"`, `render.pending`). While the registry is
 pending, image references use `pending.invalid/rdv2/...` (`.invalid` never
 resolves), so such output cannot pull an image. The renderer never invents a
-project ID, registry, host or secret value; resolving them is the P07 cloud gate.
+project ID, registry, host or secret value.
+
+## Cloud inputs (RDV2-WS-P07)
+
+`render-inputs/cloud/{main,staging,preview}.yaml` bind the materialized
+cloud records `config/environments/cloud/*.yaml` (environment ids `main`,
+`stg-b825505bf6f3` and `pv-feat-rdv2-ws-p07-page-change-e9eeb73d57`) to the
+candidate `main-b825505bf6f3`: the four digests with `status: published`,
+project `tmp-site`, region `southamerica-east1`, registry
+`southamerica-east1-docker.pkg.dev/tmp-site/rdv2`, PostgreSQL host
+`rdv2-postgres.rdv2-<id>.svc.cluster.local` and scaler principal
+`rdv2_keda_scaler`. They render `deployable: true` with nothing pending
+(`TestCloudInputsAreDeployable`), and `ops/rdv2.sh render-deployment` /
+`check-deployment` include them.
+
+The KEDA scaler principal is a login role with column `SELECT` on
+`integration.outbox (environment_id, status)` only, `USAGE` on schema
+`integration`, `CONNECT` on `rdv2_app`, read-only transactions by default, a
+5 s statement timeout and two connections at most
+(`database/provisioning/keda-scaler.sql`, `TestScalerPrincipalIsReadOnlyBacklogScope`).
+
+Observed on 2026-12-09 (operator device, study cluster v1.36.4-gke): `kubectl
+apply --dry-run=server` admitted the 11 objects of the `main` and preview
+renders (rc 0; the preview printed the usual missing
+`last-applied-configuration` warning for the namespace Argo CD created). The
+staging namespace did not exist, so only its Namespace was admitted and the
+namespaced objects returned NotFound, as expected for an environment that
+was not created. The controllers were Argo CD 3.6.4, External Secrets 2.15.0
+and KEDA 2.21.1; offline schemas stay pinned to Kubernetes 1.35.0.
+
+The renders are byte-identical across runs and checkouts: SHA-256 `9fc831d5…`
+(main), `097ec46c…` (staging) and `94752361…` (preview) for the inputs of
+2026-12-09 (main was `ed9cb5af…` before its record switched the live model to
+`gemini-3.5-flash-lite`; only the embedded record differs). The device's dry run used a Git for Windows checkout (CRLF), which
+then embedded the record with CRLF and produced other digests (`40583a06…` for
+main) for the same objects; the record is normalized to LF since
+(`TestRenderIgnoresCheckoutLineEndings`).
+
+What the render does not include, by design: the environment's data and
+identity servers (application PostgreSQL, product Keycloak, Temporal), the
+Secret Manager secrets and their ExternalSecrets, the entry TLS leaf, the
+HTTPRoute and the application NetworkPolicies. The records and the render fix
+their names (Secrets by name and key only); the environment reconciler that
+creates them and the application rollout are RDV2-WS-P08.
 
 ## Output (per environment, namespace `rdv2-<id>`)
 
@@ -71,7 +120,8 @@ summed against the single-node envelope in P07). Secrets are never rendered:
 the Go binaries read passwords from files, so database passwords are mounted
 from named Secrets (`rdv2-app-runtime-password`, `rdv2-migrator-password`, key
 `password`) and passed as `*_PASSWORD_FILE` paths. Those Secrets are expected
-to be materialized by the cloud secret path (ESO, P07).
+to be materialized by the cloud secret path (ESO), which the P08 environment
+reconciler sets up per environment.
 
 The worker's one-activity limit is compiled into the binary
 (`apps/worker/cmd/worker/main.go`, `MaxConcurrentActivityExecutionSize: 1`); the

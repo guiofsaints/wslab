@@ -1,0 +1,9 @@
+# P07-A20 cloud lifecycle probe (operator device C3P0), source 1fda4106df298513d825c4e2f461af0338be0c42
+# target tmp-site / 791811745515. Sanitized from artifacts/private/gcp/review/a20-*.txt on the device.
+## step 1: pre-state, read-only (2026-12-09T21:06:59Z)
+{"schema":"rdv2.reservations/v1","reservations":[{"envId":"main","kind":"main","incarnation":1,"state":"active","since":"2026-12-09T14:56:30.910693399Z"},{"envId":"pv-feat-rdv2-ws-p07-page-change-e9eeb73d57","kind":"preview","incarnation":1,"state":"active","since":"2026-12-09T20:25:24.830131196Z"}]}
+generation 1796847924802994
+Applications, all Synced/Healthy: rdv2-argocd, rdv2-argocd-route, rdv2-edge, rdv2-external-secrets, rdv2-identity, rdv2-identity-admin, rdv2-keda, rdv2-main-data, rdv2-main-page, rdv2-observability, rdv2-platform-root, rdv2-probes, rdv2-projects, rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+rc=0
+## step 2 onwards
+Stopped before step 2: the device's permission check refused the negative tests against main until the owner releases the probe on the device.

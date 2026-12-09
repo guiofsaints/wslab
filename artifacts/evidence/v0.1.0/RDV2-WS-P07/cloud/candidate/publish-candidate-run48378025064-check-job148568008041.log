@@ -1,0 +1,971 @@
+# publish-candidate run 48378025064, job check 148568008041 (make check and check-conventions on main b825505)
+# Trimmed for evidence: steps only (the post-job service container dump is cut), 0 line(s) with the
+# workflow event payload or e-mail addresses removed. Full log: gh api repos/guiofsaints/rdv2-lab/actions/jobs/<id>/logs
+
+2026-12-09T18:47:13.9783312Z Current runner version: '2.338.2'
+2026-12-09T18:47:13.9823356Z ##[group]Runner Image Provisioner
+2026-12-09T18:47:13.9824729Z Hosted Compute Agent
+2026-12-09T18:47:13.9825873Z Version: 20261111.635
+2026-12-09T18:47:13.9826974Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-09T18:47:13.9828369Z Build Date: 2026-11-11T01:49:01Z
+2026-12-09T18:47:13.9829534Z Worker ID: {18fb101e-f428-4d38-b95e-919f36fff283}
+2026-12-09T18:47:13.9830778Z Region: eastus2
+2026-12-09T18:47:13.9831733Z Cloud: Azure
+2026-12-09T18:47:13.9832650Z ##[endgroup]
+2026-12-09T18:47:13.9835110Z ##[group]Operating System
+2026-12-09T18:47:13.9836421Z Ubuntu
+2026-12-09T18:47:13.9837283Z 24.04.5
+2026-12-09T18:47:13.9838159Z LTS
+2026-12-09T18:47:13.9839041Z ##[endgroup]
+2026-12-09T18:47:13.9840092Z ##[group]Runner Image
+2026-12-09T18:47:13.9841100Z Image: ubuntu-24.04
+2026-12-09T18:47:13.9842117Z Version: 20261129.29.1
+2026-12-09T18:47:13.9844325Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-09T18:47:13.9847531Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-09T18:47:13.9849259Z ##[endgroup]
+2026-12-09T18:47:13.9851209Z ##[group]GITHUB_TOKEN Permissions
+2026-12-09T18:47:13.9854499Z Contents: read
+2026-12-09T18:47:13.9855548Z Metadata: read
+2026-12-09T18:47:13.9856673Z ##[endgroup]
+2026-12-09T18:47:13.9859891Z Secret source: Actions
+2026-12-09T18:47:13.9861468Z Cache mode: write
+2026-12-09T18:47:13.9863056Z Prepare workflow directory
+2026-12-09T18:47:14.0344079Z Prepare all required actions
+2026-12-09T18:47:14.0415887Z Getting action download info
+2026-12-09T18:47:14.3462746Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-09T18:47:14.4699449Z Download action repository 'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5' (SHA:d8cbb8045d7f43706b9177cceb36c1f91a6644d5)
+2026-12-09T18:47:14.8120631Z Download action repository 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-09T18:47:15.1073310Z Complete job name: check
+2026-12-09T18:47:15.2170649Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-09T18:47:15.2171756Z with:
+2026-12-09T18:47:15.2172238Z   fetch-depth: 0
+2026-12-09T18:47:15.2172744Z   persist-credentials: false
+2026-12-09T18:47:15.2173358Z   repository: guiofsaints/rdv2-lab
+2026-12-09T18:47:15.2177425Z   token: ***
+2026-12-09T18:47:15.2177910Z   ssh-strict: true
+2026-12-09T18:47:15.2178398Z   ssh-user: git
+2026-12-09T18:47:15.2178866Z   clean: true
+2026-12-09T18:47:15.2179370Z   sparse-checkout-cone-mode: true
+2026-12-09T18:47:15.2179952Z   fetch-tags: false
+2026-12-09T18:47:15.2180465Z   show-progress: true
+2026-12-09T18:47:15.2180958Z   lfs: false
+2026-12-09T18:47:15.2181437Z   submodules: false
+2026-12-09T18:47:15.2181946Z   set-safe-directory: true
+2026-12-09T18:47:15.2182514Z   allow-unsafe-pr-checkout: false
+2026-12-09T18:47:15.2183382Z ##[endgroup]
+2026-12-09T18:47:15.4868451Z Syncing repository: guiofsaints/rdv2-lab
+2026-12-09T18:47:15.4872583Z ##[group]Getting Git version info
+2026-12-09T18:47:15.4874672Z Working directory is '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-09T18:47:15.4878681Z [command]/usr/bin/git version
+2026-12-09T18:47:15.4967697Z git version 2.56.1
+2026-12-09T18:47:15.4993312Z ##[endgroup]
+2026-12-09T18:47:15.5007257Z Temporarily overriding HOME='/home/runner/work/_temp/6a1b6f1e-9f9c-422f-a363-0f242af17960' before making global git config changes
+2026-12-09T18:47:15.5010185Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-09T18:47:15.5016644Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-09T18:47:15.5064766Z Deleting the contents of '/home/runner/work/rdv2-lab/rdv2-lab'
+2026-12-09T18:47:15.5121373Z ##[group]Determining repository object format
+2026-12-09T18:47:15.5125096Z ##[endgroup]
+2026-12-09T18:47:15.5126997Z ##[group]Initializing the repository
+2026-12-09T18:47:15.5128475Z [command]/usr/bin/git init /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-09T18:47:15.5195735Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-09T18:47:15.5197835Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-09T18:47:15.5199476Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-09T18:47:15.5201150Z hint: call:
+2026-12-09T18:47:15.5202124Z hint:
+2026-12-09T18:47:15.5203255Z hint: 	git config --global init.defaultBranch <name>
+2026-12-09T18:47:15.5204538Z hint:
+2026-12-09T18:47:15.5205978Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-09T18:47:15.5207915Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-09T18:47:15.5210407Z hint:
+2026-12-09T18:47:15.5211534Z hint: 	git branch -m <name>
+2026-12-09T18:47:15.5213016Z hint:
+2026-12-09T18:47:15.5214486Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-09T18:47:15.5219063Z Initialized empty Git repository in /home/runner/work/rdv2-lab/rdv2-lab/.git/
+2026-12-09T18:47:15.5223282Z [command]/usr/bin/git remote add origin https://github.com/guiofsaints/rdv2-lab
+2026-12-09T18:47:15.5272882Z ##[endgroup]
+2026-12-09T18:47:15.5274496Z ##[group]Disabling automatic garbage collection
+2026-12-09T18:47:15.5277402Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-09T18:47:15.5319036Z ##[endgroup]
+2026-12-09T18:47:15.5320186Z ##[group]Setting up auth
+2026-12-09T18:47:15.5320791Z Removing SSH command configuration
+2026-12-09T18:47:15.5323078Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T18:47:15.5360218Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T18:47:15.5678580Z Removing HTTP extra header
+2026-12-09T18:47:15.5686439Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T18:47:15.5713022Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T18:47:15.5895041Z Removing includeIf entries pointing to credentials config files
+2026-12-09T18:47:15.5899674Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T18:47:15.5940204Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T18:47:15.6133858Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-09T18:47:15.6170629Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path /home/runner/work/_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:15.6201179Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:15.6230973Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:15.6260310Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:15.6288733Z ##[endgroup]
+2026-12-09T18:47:15.6290700Z ##[group]Fetching the repository
+2026-12-09T18:47:15.6296455Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-09T18:47:16.6098828Z From https://github.com/guiofsaints/rdv2-lab
+2026-12-09T18:47:16.6101004Z  * [new branch]      chore/rdv2-ws-p07-follow-main -> origin/chore/rdv2-ws-p07-follow-main
+2026-12-09T18:47:16.6103012Z  * [new branch]      ci/rdv2-ws-p07-source-check -> origin/ci/rdv2-ws-p07-source-check
+2026-12-09T18:47:16.6105485Z  * [new branch]      docs/rdv2-ws-p06-closeout-and-roadmap-status -> origin/docs/rdv2-ws-p06-closeout-and-roadmap-status
+2026-12-09T18:47:16.6110201Z  * [new branch]      feat/rdv2-ws-p07-candidate-scan-provenance -> origin/feat/rdv2-ws-p07-candidate-scan-provenance
+2026-12-09T18:47:16.6115071Z  * [new branch]      feat/rdv2-ws-p07-gcp-foundation-release -> origin/feat/rdv2-ws-p07-gcp-foundation-release
+2026-12-09T18:47:16.6120519Z  * [new branch]      main       -> origin/main
+2026-12-09T18:47:16.6124621Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-09T18:47:16.6126604Z   origin/main
+2026-12-09T18:47:16.6247938Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-09T18:47:16.6250069Z b825505bf6f30d57190090b6fbe0fb35c451737f
+2026-12-09T18:47:16.6254272Z ##[endgroup]
+2026-12-09T18:47:16.6256481Z ##[group]Determining the checkout info
+2026-12-09T18:47:16.6258887Z ##[endgroup]
+2026-12-09T18:47:16.6260217Z [command]/usr/bin/git sparse-checkout disable
+2026-12-09T18:47:16.6264715Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-09T18:47:16.6273194Z ##[group]Checking out the ref
+2026-12-09T18:47:16.6277234Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-09T18:47:16.8736559Z Switched to a new branch 'main'
+2026-12-09T18:47:16.8738678Z branch 'main' set up to track 'origin/main'.
+2026-12-09T18:47:16.8762340Z ##[endgroup]
+2026-12-09T18:47:16.8766451Z [command]/usr/bin/git log -1 --format=%H
+2026-12-09T18:47:16.8768516Z b825505bf6f30d57190090b6fbe0fb35c451737f
+2026-12-09T18:47:16.8773457Z ##[group]Removing auth
+2026-12-09T18:47:16.8775193Z Removing SSH command configuration
+2026-12-09T18:47:16.8778852Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T18:47:16.8832575Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T18:47:16.8847030Z Removing HTTP extra header
+2026-12-09T18:47:16.8850126Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T18:47:16.8863381Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T18:47:16.8978205Z Removing includeIf entries pointing to credentials config files
+2026-12-09T18:47:16.8981888Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T18:47:16.8986144Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-09T18:47:16.8989169Z includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-09T18:47:16.8992405Z includeif.gitdir:/github/workspace/.git.path
+2026-12-09T18:47:16.8995049Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-09T18:47:16.9001904Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path
+2026-12-09T18:47:16.9007581Z /home/runner/work/_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:16.9015445Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-324c126d\-c58c\-44f0\-8885\-dd802c9aa4eb\.config
+2026-12-09T18:47:16.9024184Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path
+2026-12-09T18:47:16.9029133Z /home/runner/work/_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:16.9037545Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/rdv2-lab/rdv2-lab/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-324c126d\-c58c\-44f0\-8885\-dd802c9aa4eb\.config
+2026-12-09T18:47:16.9045566Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-09T18:47:16.9050691Z /github/runner_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:16.9058139Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-324c126d\-c58c\-44f0\-8885\-dd802c9aa4eb\.config
+2026-12-09T18:47:16.9066034Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-09T18:47:16.9070009Z /github/runner_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config
+2026-12-09T18:47:16.9078135Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-324c126d\-c58c\-44f0\-8885\-dd802c9aa4eb\.config
+2026-12-09T18:47:16.9086586Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T18:47:16.9389048Z Removing credentials config '/home/runner/work/_temp/git-credentials-324c126d-c58c-44f0-8885-dd802c9aa4eb.config'
+2026-12-09T18:47:16.9396374Z ##[endgroup]
+2026-12-09T18:47:16.9662969Z ##[group]Run actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+2026-12-09T18:47:16.9664333Z with:
+2026-12-09T18:47:16.9665016Z   go-version: 1.26.11
+2026-12-09T18:47:16.9665900Z   cache: false
+2026-12-09T18:47:16.9666625Z   check-latest: false
+2026-12-09T18:47:16.9674722Z   token: ***
+2026-12-09T18:47:16.9675430Z ##[endgroup]
+2026-12-09T18:47:17.0878524Z ##[group]Installed version
+2026-12-09T18:47:17.0879969Z Setup go version spec 1.26.11
+2026-12-09T18:47:17.0890729Z Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+2026-12-09T18:47:17.0892946Z Added go to the path
+2026-12-09T18:47:17.0895815Z Successfully set up Go version 1.26.11
+2026-12-09T18:47:17.0898505Z ##[endgroup]
+2026-12-09T18:47:18.5844914Z go version go1.26.11 linux/amd64
+2026-12-09T18:47:18.5876378Z 
+2026-12-09T18:47:18.5877524Z ##[group]go env
+2026-12-09T18:47:18.5908962Z AR='ar'
+2026-12-09T18:47:18.5909505Z CC='gcc'
+2026-12-09T18:47:18.5910022Z CGO_CFLAGS='-O2 -g'
+2026-12-09T18:47:18.5910796Z CGO_CPPFLAGS=''
+2026-12-09T18:47:18.5912222Z CGO_CXXFLAGS='-O2 -g'
+2026-12-09T18:47:18.5912777Z CGO_ENABLED='1'
+2026-12-09T18:47:18.5913357Z CGO_FFLAGS='-O2 -g'
+2026-12-09T18:47:18.5936430Z CGO_LDFLAGS='-O2 -g'
+2026-12-09T18:47:18.5937172Z CXX='g++'
+2026-12-09T18:47:18.5937807Z GCCGO='gccgo'
+2026-12-09T18:47:18.5938436Z GO111MODULE=''
+2026-12-09T18:47:18.5939016Z GOAMD64='v1'
+2026-12-09T18:47:18.5939599Z GOARCH='amd64'
+2026-12-09T18:47:18.5940166Z GOAUTH='netrc'
+2026-12-09T18:47:18.5940852Z GOBIN=''
+2026-12-09T18:47:18.5941366Z GOCACHE='/home/runner/.cache/go-build'
+2026-12-09T18:47:18.5942002Z GOCACHEPROG=''
+2026-12-09T18:47:18.5942542Z GODEBUG=''
+2026-12-09T18:47:18.5943124Z GOENV='/home/runner/.config/go/env'
+2026-12-09T18:47:18.5943790Z GOEXE=''
+2026-12-09T18:47:18.5944289Z GOEXPERIMENT=''
+2026-12-09T18:47:18.5947232Z GOFIPS140='off'
+2026-12-09T18:47:18.5947877Z GOFLAGS=''
+2026-12-09T18:47:18.5949121Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build3064178234=/tmp/go-build -gno-record-gcc-switches'
+2026-12-09T18:47:18.5950407Z GOHOSTARCH='amd64'
+2026-12-09T18:47:18.5950908Z GOHOSTOS='linux'
+2026-12-09T18:47:18.5951419Z GOINSECURE=''
+2026-12-09T18:47:18.5967094Z GOMOD='/home/runner/work/rdv2-lab/rdv2-lab/go.mod'
+2026-12-09T18:47:18.5987917Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-12-09T18:47:18.5988689Z GONOPROXY=''
+2026-12-09T18:47:18.5988997Z GONOSUMDB=''
+2026-12-09T18:47:18.5989313Z GOOS='linux'
+2026-12-09T18:47:18.5989673Z GOPATH='/home/runner/go'
+2026-12-09T18:47:18.5990315Z GOPRIVATE=''
+2026-12-09T18:47:18.5990808Z GOPROXY='https://proxy.golang.org,direct'
+2026-12-09T18:47:18.5991401Z GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+2026-12-09T18:47:18.5991890Z GOSUMDB='sum.golang.org'
+2026-12-09T18:47:18.5992317Z GOTELEMETRY='local'
+2026-12-09T18:47:18.5992807Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-12-09T18:47:18.5993363Z GOTMPDIR=''
+2026-12-09T18:47:18.5993944Z GOTOOLCHAIN='local'
+2026-12-09T18:47:18.5994579Z GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+2026-12-09T18:47:18.5995272Z GOVCS=''
+2026-12-09T18:47:18.5996288Z GOVERSION='go1.26.11'
+2026-12-09T18:47:18.5996719Z GOWORK=''
+2026-12-09T18:47:18.5997127Z PKG_CONFIG='pkg-config'
+2026-12-09T18:47:18.5997407Z 
+2026-12-09T18:47:18.5997974Z ##[endgroup]
+2026-12-09T18:47:18.6138189Z ##[group]Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+2026-12-09T18:47:18.6138853Z with:
+2026-12-09T18:47:18.6139173Z   node-version: 24.23.0
+2026-12-09T18:47:18.6139600Z   package-manager-cache: false
+2026-12-09T18:47:18.6140012Z   check-latest: false
+2026-12-09T18:47:18.6140380Z   allow-alpha: false
+2026-12-09T18:47:18.6144609Z   token: ***
+2026-12-09T18:47:18.6144921Z env:
+2026-12-09T18:47:18.6145213Z   GOTOOLCHAIN: local
+2026-12-09T18:47:18.6145537Z ##[endgroup]
+2026-12-09T18:47:18.7990229Z Attempting to download 24.23.0...
+2026-12-09T18:47:19.4733533Z Acquiring 24.23.0 - x64 from https://github.com/actions/node-versions/releases/download/24.23.0-46561907900/node-24.23.0-linux-x64.tar.gz
+2026-12-09T18:47:20.0443664Z Extracting ...
+2026-12-09T18:47:20.0616019Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/41a865b7-b7f2-404c-86d4-d98ef7710a8c -f /home/runner/work/_temp/4afa7600-4fa1-4ede-9ea5-fde7e98fdad7
+2026-12-09T18:47:21.3584698Z Adding to the cache ...
+2026-12-09T18:47:23.6779733Z ##[group]Environment details
+2026-12-09T18:47:23.9627155Z node: v24.23.0
+2026-12-09T18:47:23.9627591Z npm: 11.21.3
+2026-12-09T18:47:23.9627983Z yarn: 1.22.22
+2026-12-09T18:47:23.9628969Z ##[endgroup]
+2026-12-09T18:47:23.9782743Z ##[group]Run npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9
+2026-12-09T18:47:23.9783434Z [36;1mnpm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9[0m
+2026-12-09T18:47:23.9783861Z [36;1mpnpm install --frozen-lockfile[0m
+2026-12-09T18:47:23.9815319Z shell: /usr/bin/bash -e {0}
+2026-12-09T18:47:23.9815787Z env:
+2026-12-09T18:47:23.9816033Z   GOTOOLCHAIN: local
+2026-12-09T18:47:23.9816264Z ##[endgroup]
+2026-12-09T18:47:25.2695303Z 
+2026-12-09T18:47:25.2704558Z added 1 package in 1s
+2026-12-09T18:47:25.7306882Z Scope: all 5 workspace projects
+2026-12-09T18:47:25.8237241Z Lockfile is up to date, resolution step is skipped
+2026-12-09T18:47:25.9097233Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-09T18:47:25.9751400Z Packages: +464
+2026-12-09T18:47:25.9758218Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-09T18:47:26.9142742Z Progress: resolved 464, reused 0, downloaded 15, added 0
+2026-12-09T18:47:28.3403436Z Progress: resolved 464, reused 0, downloaded 16, added 0
+2026-12-09T18:47:29.3404567Z Progress: resolved 464, reused 0, downloaded 65, added 19
+2026-12-09T18:47:30.3407302Z Progress: resolved 464, reused 0, downloaded 210, added 105
+2026-12-09T18:47:31.3447282Z Progress: resolved 464, reused 0, downloaded 349, added 196
+2026-12-09T18:47:32.3440596Z Progress: resolved 464, reused 0, downloaded 374, added 201
+2026-12-09T18:47:33.3457439Z Progress: resolved 464, reused 0, downloaded 462, added 238
+2026-12-09T18:47:33.8197051Z Progress: resolved 464, reused 0, downloaded 464, added 464, done
+2026-12-09T18:47:34.3326296Z 
+2026-12-09T18:47:34.3346662Z devDependencies:
+2026-12-09T18:47:34.3366567Z + @commitlint/cli 21.3.0
+2026-12-09T18:47:34.3396804Z + @commitlint/config-conventional 21.3.0
+2026-12-09T18:47:34.3397517Z + prettier 3.10.2
+2026-12-09T18:47:34.3426523Z + typescript 6.0.3
+2026-12-09T18:47:34.3446129Z 
+2026-12-09T18:47:34.3697260Z Done in 9s using pnpm v10.34.9
+2026-12-09T18:47:34.4452333Z ##[group]Run make check
+2026-12-09T18:47:34.4452977Z [36;1mmake check[0m
+2026-12-09T18:47:34.4492410Z shell: /usr/bin/bash -e {0}
+2026-12-09T18:47:34.4493112Z env:
+2026-12-09T18:47:34.4493598Z   GOTOOLCHAIN: local
+2026-12-09T18:47:34.4494139Z ##[endgroup]
+2026-12-09T18:47:34.4747240Z [1m==>[0m contracts
+2026-12-09T18:47:34.7646630Z go: downloading github.com/getkin/kin-openapi v0.153.0
+2026-12-09T18:47:34.7867225Z go: downloading github.com/go-chi/chi/v5 v5.5.0
+2026-12-09T18:47:35.0480287Z go: downloading github.com/oapi-codegen/runtime v1.10.0
+2026-12-09T18:47:35.7709487Z go: downloading github.com/google/jsonschema-go v0.4.3
+2026-12-09T18:47:35.8037504Z go: downloading github.com/modelcontextprotocol/go-sdk v1.9.0
+2026-12-09T18:47:35.8781226Z go: downloading go.opentelemetry.io/otel v1.48.0
+2026-12-09T18:47:36.2580016Z go: downloading go.opentelemetry.io/otel/trace v1.48.0
+2026-12-09T18:47:38.4163857Z go: downloading github.com/apapsch/go-jsonmerge/v2 v2.0.0
+2026-12-09T18:47:38.4367991Z go: downloading github.com/google/uuid v1.6.0
+2026-12-09T18:47:38.4786323Z go: downloading github.com/go-openapi/jsonpointer v1.0.2
+2026-12-09T18:47:38.4842170Z go: downloading github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
+2026-12-09T18:47:38.5120326Z go: downloading go.yaml.in/yaml/v4 v4.0.0
+2026-12-09T18:47:40.4726289Z go: downloading github.com/MicahParks/jwkset v0.12.0
+2026-12-09T18:47:40.4954730Z go: downloading github.com/golang-jwt/jwt/v5 v5.4.0
+2026-12-09T18:47:40.5724639Z go: downloading github.com/yosida95/uritemplate/v3 v3.0.2
+2026-12-09T18:47:40.5910952Z go: downloading golang.org/x/oauth2 v0.36.0
+2026-12-09T18:47:40.6180107Z go: downloading golang.org/x/sync v0.25.0
+2026-12-09T18:47:40.6245458Z go: downloading golang.org/x/time v0.15.0
+2026-12-09T18:47:40.6787150Z go: downloading github.com/go-logr/logr v1.4.4
+2026-12-09T18:47:40.6927678Z go: downloading go.opentelemetry.io/otel/log v1.48.0
+2026-12-09T18:47:40.7039655Z go: downloading go.opentelemetry.io/otel/metric v1.48.0
+2026-12-09T18:47:41.0808972Z go: downloading golang.org/x/text v0.44.0
+2026-12-09T18:47:41.9548362Z go: downloading github.com/segmentio/encoding v0.5.4
+2026-12-09T18:47:41.9759665Z go: downloading github.com/go-logr/stdr v1.2.2
+2026-12-09T18:47:41.9932582Z go: downloading go.opentelemetry.io/auto/sdk v1.2.2
+2026-12-09T18:47:42.0150003Z go: downloading github.com/cespare/xxhash/v2 v2.3.0
+2026-12-09T18:47:42.5536780Z go: downloading github.com/segmentio/asm v1.2.1
+2026-12-09T18:47:42.5834869Z go: downloading golang.org/x/sys v0.50.0
+2026-12-09T18:48:20.0465038Z ok  	github.com/guiofsaints/rdv2-lab/contracts	0.495s
+2026-12-09T18:48:20.5282542Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.085s
+2026-12-09T18:48:29.3255716Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.129s
+2026-12-09T18:48:29.3995324Z [1m==>[0m Go formatting
+2026-12-09T18:48:29.7972290Z [1m==>[0m go vet
+2026-12-09T18:48:29.8555421Z go: downloading github.com/oapi-codegen/nethttp-middleware v1.3.1
+2026-12-09T18:48:29.8581713Z go: downloading go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0
+2026-12-09T18:48:30.0409901Z go: downloading go.opentelemetry.io/otel/sdk v1.48.0
+2026-12-09T18:48:30.1397817Z go: downloading go.temporal.io/sdk v1.52.0
+2026-12-09T18:48:30.1398757Z go: downloading github.com/jackc/pgx/v5 v5.13.0
+2026-12-09T18:48:30.3089846Z go: downloading cloud.google.com/go/auth v0.9.3
+2026-12-09T18:48:30.3091804Z go: downloading go.temporal.io/api v1.64.3
+2026-12-09T18:48:30.3579177Z go: downloading cloud.google.com/go v0.116.0
+2026-12-09T18:48:30.4481171Z go: downloading github.com/stretchr/testify v1.12.1
+2026-12-09T18:48:30.4915991Z go: downloading github.com/pressly/goose/v3 v3.30.2
+2026-12-09T18:48:30.5263254Z go: downloading go.yaml.in/yaml/v3 v3.0.6
+2026-12-09T18:48:30.5499682Z go: downloading google.golang.org/genai v1.80.0
+2026-12-09T18:48:30.5907056Z go: downloading go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
+2026-12-09T18:48:30.6097968Z go: downloading go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.24.0
+2026-12-09T18:48:30.6344170Z go: downloading go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.48.0
+2026-12-09T18:48:30.6682327Z go: downloading go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.48.0
+2026-12-09T18:48:30.6750301Z go: downloading go.opentelemetry.io/otel/sdk/log v1.48.0
+2026-12-09T18:48:30.6877047Z go: downloading go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.48.0
+2026-12-09T18:48:30.7014371Z go: downloading go.opentelemetry.io/otel/sdk/metric v1.48.0
+2026-12-09T18:48:30.7615482Z go: downloading github.com/felixge/httpsnoop v1.1.0
+2026-12-09T18:48:30.7659541Z go: downloading github.com/jackc/pgpassfile v1.0.0
+2026-12-09T18:48:30.7809078Z go: downloading github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761
+2026-12-09T18:48:30.7994014Z go: downloading github.com/jackc/puddle/v2 v2.2.3
+2026-12-09T18:48:30.8181635Z go: downloading github.com/nexus-rpc/sdk-go v0.8.0
+2026-12-09T18:48:30.8388574Z go: downloading google.golang.org/protobuf v1.36.12
+2026-12-09T18:48:31.0357955Z go: downloading github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0
+2026-12-09T18:48:31.1124226Z go: downloading github.com/nexus-rpc/nexus-proto-annotations v0.1.0
+2026-12-09T18:48:31.1125525Z go: downloading google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972
+2026-12-09T18:48:31.1296639Z go: downloading google.golang.org/grpc v1.85.0
+2026-12-09T18:48:31.3970250Z go: downloading github.com/gogo/protobuf v1.3.2
+2026-12-09T18:48:31.6088766Z go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972
+2026-12-09T18:48:31.6261901Z go: downloading github.com/stretchr/objx v0.5.3
+2026-12-09T18:48:31.6432475Z go: downloading go.uber.org/multierr v1.11.0
+2026-12-09T18:48:31.6465562Z go: downloading cloud.google.com/go/compute/metadata v0.9.0
+2026-12-09T18:48:31.6628223Z go: downloading go.opencensus.io v0.24.0
+2026-12-09T18:48:31.7111354Z go: downloading golang.org/x/net v0.63.0
+2026-12-09T18:48:31.7236504Z go: downloading go.opentelemetry.io/proto/slim/otlp v1.11.1
+2026-12-09T18:48:31.7575001Z go: downloading github.com/google/go-cmp v0.7.0
+2026-12-09T18:48:31.7908316Z go: downloading github.com/gorilla/websocket v1.5.3
+2026-12-09T18:48:31.8284953Z go: downloading go.opentelemetry.io/proto/otlp v1.11.0
+2026-12-09T18:48:31.8581632Z go: downloading github.com/gorilla/mux v1.8.1
+2026-12-09T18:48:31.9352358Z go: downloading github.com/facebookgo/clock v0.0.0-20150410010913-600d898af40a
+2026-12-09T18:48:31.9357202Z go: downloading github.com/golang/mock v1.6.0
+2026-12-09T18:48:31.9505191Z go: downloading github.com/robfig/cron v1.2.0
+2026-12-09T18:48:31.9683928Z go: downloading github.com/mfridman/interpolate v0.2.0
+2026-12-09T18:48:31.9710042Z go: downloading github.com/google/s2a-go v0.1.8
+2026-12-09T18:48:32.0180034Z go: downloading github.com/googleapis/enterprise-certificate-proxy v0.3.4
+2026-12-09T18:48:32.0412046Z go: downloading github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da
+2026-12-09T18:48:32.0413185Z go: downloading github.com/cenkalti/backoff/v7 v7.0.3
+2026-12-09T18:48:32.0687004Z go: downloading github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.3.2
+2026-12-09T18:48:32.1352389Z go: downloading golang.org/x/crypto v0.59.0
+2026-12-09T18:49:54.8241207Z [1m==>[0m golangci-lint
+2026-12-09T18:49:54.8958717Z Unable to find image 'golangci/golangci-lint:v2.15.0-alpine@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf' locally
+2026-12-09T18:49:55.1875761Z docker.io/golangci/golangci-lint@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf: Pulling from golangci/golangci-lint
+2026-12-09T18:49:55.2767313Z e2de96513ba9: Already exists
+2026-12-09T18:49:55.2795514Z e2443a591f62: Pulling fs layer
+2026-12-09T18:49:55.2803915Z b2b6413ae8f3: Pulling fs layer
+2026-12-09T18:49:55.2809496Z 6ff05f868da7: Pulling fs layer
+2026-12-09T18:49:55.2810223Z 4f4fb700ef54: Pulling fs layer
+2026-12-09T18:49:55.2810814Z 7320965ea60b: Pulling fs layer
+2026-12-09T18:49:55.2811244Z e9759dbf8e4e: Pulling fs layer
+2026-12-09T18:49:55.2811536Z 97da82dfdfff: Pulling fs layer
+2026-12-09T18:49:55.2811805Z 4f4fb700ef54: Waiting
+2026-12-09T18:49:55.2812056Z 7320965ea60b: Waiting
+2026-12-09T18:49:55.2812287Z e9759dbf8e4e: Waiting
+2026-12-09T18:49:55.2812520Z 97da82dfdfff: Waiting
+2026-12-09T18:49:55.3368334Z 6ff05f868da7: Download complete
+2026-12-09T18:49:55.3497344Z e2443a591f62: Verifying Checksum
+2026-12-09T18:49:55.3500788Z e2443a591f62: Download complete
+2026-12-09T18:49:55.3946508Z 4f4fb700ef54: Verifying Checksum
+2026-12-09T18:49:55.3948171Z 4f4fb700ef54: Download complete
+2026-12-09T18:49:55.4867634Z e9759dbf8e4e: Verifying Checksum
+2026-12-09T18:49:55.4869472Z e9759dbf8e4e: Download complete
+2026-12-09T18:49:55.6004440Z b2b6413ae8f3: Verifying Checksum
+2026-12-09T18:49:55.6005990Z b2b6413ae8f3: Download complete
+2026-12-09T18:49:55.6908048Z 97da82dfdfff: Verifying Checksum
+2026-12-09T18:49:55.6911747Z 97da82dfdfff: Download complete
+2026-12-09T18:49:55.9171173Z 7320965ea60b: Verifying Checksum
+2026-12-09T18:49:55.9171858Z 7320965ea60b: Download complete
+2026-12-09T18:49:56.8150588Z e2443a591f62: Pull complete
+2026-12-09T18:50:02.0100917Z b2b6413ae8f3: Pull complete
+2026-12-09T18:50:02.0216250Z 6ff05f868da7: Pull complete
+2026-12-09T18:50:02.0311699Z 4f4fb700ef54: Pull complete
+2026-12-09T18:50:05.1648971Z 7320965ea60b: Pull complete
+2026-12-09T18:50:05.1785143Z e9759dbf8e4e: Pull complete
+2026-12-09T18:50:05.4163837Z 97da82dfdfff: Pull complete
+2026-12-09T18:50:05.4197256Z Digest: sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf
+2026-12-09T18:50:05.4202092Z Status: Downloaded newer image for golangci/golangci-lint@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf
+2026-12-09T18:52:10.0568338Z 0 issues.
+2026-12-09T18:52:11.2883486Z [1m==>[0m golangci-lint (tagged tests)
+2026-12-09T18:53:55.6113957Z 0 issues.
+2026-12-09T18:53:56.5379414Z [1m==>[0m go test (unit, contract, architecture)
+2026-12-09T18:53:56.7971128Z ?   	github.com/guiofsaints/rdv2-lab/agents/followup-assistant	[no test files]
+2026-12-09T18:54:02.7797129Z ?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/api	[no test files]
+2026-12-09T18:54:02.7799569Z ?   	github.com/guiofsaints/rdv2-lab/apps/api/cmd/migrate	[no test files]
+2026-12-09T18:54:02.7827166Z ?   	github.com/guiofsaints/rdv2-lab/apps/api/internal/config	[no test files]
+2026-12-09T18:54:03.6242838Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi	0.198s
+2026-12-09T18:54:03.6902033Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen	0.064s
+2026-12-09T18:54:04.2155419Z ok  	github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi	0.247s
+2026-12-09T18:54:10.6495036Z ?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/dispatcher	[no test files]
+2026-12-09T18:54:10.7581447Z ?   	github.com/guiofsaints/rdv2-lab/apps/worker/cmd/worker	[no test files]
+2026-12-09T18:54:11.8207023Z ok  	github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime	0.024s
+2026-12-09T18:54:11.8227296Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service	[no test files]
+2026-12-09T18:54:11.8247056Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres	[no test files]
+2026-12-09T18:54:11.8255564Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen	[no test files]
+2026-12-09T18:54:13.1541937Z ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal	0.074s
+2026-12-09T18:54:13.1568275Z ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application	0.006s
+2026-12-09T18:54:13.1571300Z ok  	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain	0.003s
+2026-12-09T18:54:13.1572919Z ?   	github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports	[no test files]
+2026-12-09T18:54:14.2427962Z ok  	github.com/guiofsaints/rdv2-lab/contracts	0.606s
+2026-12-09T18:54:14.2446720Z ok  	github.com/guiofsaints/rdv2-lab/database/migrations	0.008s
+2026-12-09T18:54:14.2467251Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/authz	[no test files]
+2026-12-09T18:54:14.2486656Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo	[no test files]
+2026-12-09T18:54:14.7988929Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/cloud	0.169s
+2026-12-09T18:54:14.8000808Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/database	[no test files]
+2026-12-09T18:54:14.8017062Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen	[no test files]
+2026-12-09T18:54:15.8072120Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/deployment	0.559s
+2026-12-09T18:54:15.8097209Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/environment	0.021s
+2026-12-09T18:54:18.7835998Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/identity	2.824s
+2026-12-09T18:54:18.7836986Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle	0.515s
+2026-12-09T18:54:18.7837853Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro	0.003s
+2026-12-09T18:54:18.9592195Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex	0.266s
+2026-12-09T18:54:18.9606849Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/outbox	[no test files]
+2026-12-09T18:54:18.9646781Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/procid	0.002s
+2026-12-09T18:54:18.9647944Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/readiness	[no test files]
+2026-12-09T18:54:19.3880670Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/release	0.011s
+2026-12-09T18:54:20.2645152Z ok  	github.com/guiofsaints/rdv2-lab/internal/platform/telemetry	0.013s
+2026-12-09T18:54:20.2647309Z ?   	github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest	[no test files]
+2026-12-09T18:54:30.6028804Z ok  	github.com/guiofsaints/rdv2-lab/ops/rdv2ctl	10.206s
+2026-12-09T18:54:30.6030304Z ?   	github.com/guiofsaints/rdv2-lab/ops/rdv2deploy	[no test files]
+2026-12-09T18:54:30.6031680Z ?   	github.com/guiofsaints/rdv2-lab/ops/rdv2infra	[no test files]
+2026-12-09T18:54:30.6033081Z ?   	github.com/guiofsaints/rdv2-lab/ops/rdv2seed	[no test files]
+2026-12-09T18:54:30.6034174Z ok  	github.com/guiofsaints/rdv2-lab/tests/architecture	1.944s
+2026-12-09T18:54:30.6035510Z ?   	github.com/guiofsaints/rdv2-lab/tests/entry/echoupstream	[no test files]
+2026-12-09T18:54:30.6038740Z ok  	github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence	0.010s
+2026-12-09T18:54:30.6371726Z [1m==>[0m govulncheck
+2026-12-09T18:54:30.6814875Z go: downloading golang.org/x/vuln v1.10.0
+2026-12-09T18:54:41.8553669Z go: downloading golang.org/x/telemetry v0.0.0-20261116191925-e77a43154acb
+2026-12-09T18:54:41.8693993Z go: downloading golang.org/x/mod v0.43.0
+2026-12-09T18:54:42.1036932Z go: downloading golang.org/x/tools v0.53.0
+2026-12-09T18:55:14.0166899Z === Symbol Results ===
+2026-12-09T18:55:14.0175926Z 
+2026-12-09T18:55:14.0196405Z No vulnerabilities found.
+2026-12-09T18:55:14.0221443Z 
+2026-12-09T18:55:14.0236365Z Your code is affected by 0 vulnerabilities.
+2026-12-09T18:55:14.0256429Z This scan also found 1 vulnerability in packages you import and 0
+2026-12-09T18:55:14.0276449Z vulnerabilities in modules you require, but your code doesn't appear to call
+2026-12-09T18:55:14.0296097Z these vulnerabilities.
+2026-12-09T18:55:14.0316152Z Use '-show verbose' for more details.
+2026-12-09T18:55:14.2188267Z [1m==>[0m records and proposals
+2026-12-09T18:55:15.4187971Z [1m==>[0m prettier
+2026-12-09T18:55:15.7344473Z 
+2026-12-09T18:55:15.7345500Z > rdv2-lab@ format:check /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-09T18:55:15.7346660Z > prettier --check "**/*.{ts,tsx,mjs,css,json}"
+2026-12-09T18:55:15.7347122Z 
+2026-12-09T18:55:15.8249736Z Checking formatting...
+2026-12-09T18:55:17.2543485Z All matched files use Prettier code style!
+2026-12-09T18:55:17.2803078Z [1m==>[0m eslint
+2026-12-09T18:55:17.6021798Z 
+2026-12-09T18:55:17.6022916Z > rdv2-lab@ lint /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-09T18:55:17.6023972Z > pnpm -r --if-present lint
+2026-12-09T18:55:17.6024938Z 
+2026-12-09T18:55:17.9438137Z Scope: 4 of 5 workspace projects
+2026-12-09T18:55:17.9492745Z apps/web lint$ eslint .
+2026-12-09T18:55:21.1363452Z apps/web lint: Done
+2026-12-09T18:55:21.1536465Z [1m==>[0m tsc
+2026-12-09T18:55:21.4737363Z 
+2026-12-09T18:55:21.4738589Z > rdv2-lab@ typecheck /home/runner/work/rdv2-lab/rdv2-lab
+2026-12-09T18:55:21.4739721Z > pnpm -r --if-present typecheck
+2026-12-09T18:55:21.4740235Z 
+2026-12-09T18:55:21.8076246Z Scope: 4 of 5 workspace projects
+2026-12-09T18:55:21.8131045Z packages/api-client typecheck$ tsc --noEmit -p .
+2026-12-09T18:55:21.8138572Z packages/ui typecheck$ tsc --noEmit -p .
+2026-12-09T18:55:23.2512684Z packages/api-client typecheck: Done
+2026-12-09T18:55:23.2586918Z tests/e2e typecheck$ tsc --noEmit -p .
+2026-12-09T18:55:24.0989148Z packages/ui typecheck: Done
+2026-12-09T18:55:25.6157258Z tests/e2e typecheck: Done
+2026-12-09T18:55:25.6165106Z apps/web typecheck$ tsc --noEmit -p .
+2026-12-09T18:55:28.9877126Z apps/web typecheck: Done
+2026-12-09T18:55:29.0055121Z [1m==>[0m web unit tests
+2026-12-09T18:55:29.3368644Z 
+2026-12-09T18:55:29.3369810Z > @rdv2/web@0.1.0 test /home/runner/work/rdv2-lab/rdv2-lab/apps/web
+2026-12-09T18:55:29.3371003Z > node --test "app/**/*.test.ts"
+2026-12-09T18:55:29.3371443Z 
+2026-12-09T18:55:29.4770382Z ✔ a refresh released after logout cannot leave tokens on the retired adapter (5.134187ms)
+2026-12-09T18:55:29.4781743Z ✔ a late refresh of the old adapter never touches a replacement session (0.76132ms)
+2026-12-09T18:55:29.4792256Z ✔ a late refresh failure of the old adapter does not end the new session (0.66478ms)
+2026-12-09T18:55:29.4793820Z ✔ concurrent callers share one refresh of the current session (1.297646ms)
+2026-12-09T18:55:29.4795375Z ✔ a refresh failure of the current session ends it exactly once (0.693729ms)
+2026-12-09T18:55:29.4801714Z ✔ retire can keep the logout hint until the protocol request is prepared (0.522547ms)
+2026-12-09T18:55:29.4806531Z ✔ an adapter retired during initialization is scrubbed when its result arrives (0.336812ms)
+2026-12-09T18:55:29.5800547Z ✔ stripQuery drops query and fragment only (0.762424ms)
+2026-12-09T18:55:29.5807300Z ✔ exported spans carry no query value in names or attributes (0.579347ms)
+2026-12-09T18:55:29.5885078Z ℹ tests 9
+2026-12-09T18:55:29.5886025Z ℹ suites 0
+2026-12-09T18:55:29.5886724Z ℹ pass 9
+2026-12-09T18:55:29.5887327Z ℹ fail 0
+2026-12-09T18:55:29.5887859Z ℹ cancelled 0
+2026-12-09T18:55:29.5888381Z ℹ skipped 0
+2026-12-09T18:55:29.5888866Z ℹ todo 0
+2026-12-09T18:55:29.5889410Z ℹ duration_ms 218.976006
+2026-12-09T18:55:29.6026218Z [1m==>[0m web boundary
+2026-12-09T18:55:29.6069433Z web boundary: OK
+2026-12-09T18:55:29.6072017Z [1m==>[0m generated outputs
+2026-12-09T18:55:29.6172363Z go: downloading github.com/oapi-codegen/oapi-codegen/v2 v2.9.0
+2026-12-09T18:55:29.7441148Z go: downloading github.com/oasdiff/yaml v0.1.3
+2026-12-09T18:55:29.7449302Z go: downloading github.com/theory/jsonpath v0.12.3
+2026-12-09T18:55:29.7673227Z go: downloading github.com/oasdiff/yaml3 v0.0.16
+2026-12-09T18:55:34.4382638Z Unable to find image 'sqlc/sqlc:1.31.1@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537' locally
+2026-12-09T18:55:34.6174149Z docker.io/sqlc/sqlc@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537: Pulling from sqlc/sqlc
+2026-12-09T18:55:34.7000493Z 526604835308: Pulling fs layer
+2026-12-09T18:55:34.7015928Z 990a9c434e5e: Pulling fs layer
+2026-12-09T18:55:34.7016718Z ef49c20a7b35: Pulling fs layer
+2026-12-09T18:55:34.7017378Z bf7a4185f015: Pulling fs layer
+2026-12-09T18:55:34.7018003Z 2780920e5dbf: Pulling fs layer
+2026-12-09T18:55:34.7018621Z 7c12895b777b: Pulling fs layer
+2026-12-09T18:55:34.7019229Z 3214acf345c0: Pulling fs layer
+2026-12-09T18:55:34.7019852Z 52630fc75a18: Pulling fs layer
+2026-12-09T18:55:34.7020302Z dd64bf2dd177: Pulling fs layer
+2026-12-09T18:55:34.7020670Z b839dfae01f6: Pulling fs layer
+2026-12-09T18:55:34.7021122Z dcaa5a89b0cc: Pulling fs layer
+2026-12-09T18:55:34.7021466Z 069d1e267530: Pulling fs layer
+2026-12-09T18:55:34.7022479Z c65bb0c25578: Pulling fs layer
+2026-12-09T18:55:34.7022831Z 09a293e23ad4: Pulling fs layer
+2026-12-09T18:55:34.7023263Z f30d2a71c277: Pulling fs layer
+2026-12-09T18:55:34.7023607Z bf7a4185f015: Waiting
+2026-12-09T18:55:34.7024017Z 2780920e5dbf: Waiting
+2026-12-09T18:55:34.7024424Z 7c12895b777b: Waiting
+2026-12-09T18:55:34.7024703Z 3214acf345c0: Waiting
+2026-12-09T18:55:34.7025100Z 52630fc75a18: Waiting
+2026-12-09T18:55:34.7025479Z dd64bf2dd177: Waiting
+2026-12-09T18:55:34.7026022Z b839dfae01f6: Waiting
+2026-12-09T18:55:34.7026311Z dcaa5a89b0cc: Waiting
+2026-12-09T18:55:34.7026742Z 069d1e267530: Waiting
+2026-12-09T18:55:34.7027032Z c65bb0c25578: Waiting
+2026-12-09T18:55:34.7027360Z 09a293e23ad4: Waiting
+2026-12-09T18:55:34.7027694Z f30d2a71c277: Waiting
+2026-12-09T18:55:34.7625907Z 990a9c434e5e: Verifying Checksum
+2026-12-09T18:55:34.7627321Z 990a9c434e5e: Download complete
+2026-12-09T18:55:34.7724893Z 526604835308: Download complete
+2026-12-09T18:55:34.7834015Z ef49c20a7b35: Verifying Checksum
+2026-12-09T18:55:34.7837231Z ef49c20a7b35: Download complete
+2026-12-09T18:55:34.7956019Z 526604835308: Pull complete
+2026-12-09T18:55:34.8138961Z bf7a4185f015: Verifying Checksum
+2026-12-09T18:55:34.8140373Z bf7a4185f015: Download complete
+2026-12-09T18:55:34.8141330Z 990a9c434e5e: Pull complete
+2026-12-09T18:55:34.8342554Z 2780920e5dbf: Verifying Checksum
+2026-12-09T18:55:34.8353983Z 2780920e5dbf: Download complete
+2026-12-09T18:55:34.8460985Z 7c12895b777b: Verifying Checksum
+2026-12-09T18:55:34.8461879Z 7c12895b777b: Download complete
+2026-12-09T18:55:34.8724396Z 3214acf345c0: Verifying Checksum
+2026-12-09T18:55:34.8729195Z 3214acf345c0: Download complete
+2026-12-09T18:55:34.8863780Z 52630fc75a18: Verifying Checksum
+2026-12-09T18:55:34.8865875Z 52630fc75a18: Download complete
+2026-12-09T18:55:34.8993034Z dd64bf2dd177: Verifying Checksum
+2026-12-09T18:55:34.8994134Z dd64bf2dd177: Download complete
+2026-12-09T18:55:34.9235831Z b839dfae01f6: Verifying Checksum
+2026-12-09T18:55:34.9237163Z b839dfae01f6: Download complete
+2026-12-09T18:55:34.9365069Z dcaa5a89b0cc: Verifying Checksum
+2026-12-09T18:55:34.9371072Z dcaa5a89b0cc: Download complete
+2026-12-09T18:55:34.9646430Z 069d1e267530: Verifying Checksum
+2026-12-09T18:55:34.9648884Z 069d1e267530: Download complete
+2026-12-09T18:55:35.0188993Z c65bb0c25578: Verifying Checksum
+2026-12-09T18:55:35.0197096Z c65bb0c25578: Download complete
+2026-12-09T18:55:35.0261007Z 09a293e23ad4: Verifying Checksum
+2026-12-09T18:55:35.0261591Z 09a293e23ad4: Download complete
+2026-12-09T18:55:35.0866384Z ef49c20a7b35: Pull complete
+2026-12-09T18:55:35.1070490Z bf7a4185f015: Pull complete
+2026-12-09T18:55:35.1177540Z 2780920e5dbf: Pull complete
+2026-12-09T18:55:35.1344709Z 7c12895b777b: Pull complete
+2026-12-09T18:55:35.1465497Z 3214acf345c0: Pull complete
+2026-12-09T18:55:35.1576148Z 52630fc75a18: Pull complete
+2026-12-09T18:55:35.1669885Z dd64bf2dd177: Pull complete
+2026-12-09T18:55:35.1807424Z b839dfae01f6: Pull complete
+2026-12-09T18:55:35.1843753Z f30d2a71c277: Verifying Checksum
+2026-12-09T18:55:35.1846004Z f30d2a71c277: Download complete
+2026-12-09T18:55:35.1898694Z dcaa5a89b0cc: Pull complete
+2026-12-09T18:55:35.1977159Z 069d1e267530: Pull complete
+2026-12-09T18:55:35.3254035Z c65bb0c25578: Pull complete
+2026-12-09T18:55:35.3664509Z 09a293e23ad4: Pull complete
+2026-12-09T18:55:35.8164374Z f30d2a71c277: Pull complete
+2026-12-09T18:55:35.8194800Z Digest: sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537
+2026-12-09T18:55:35.8200473Z Status: Downloaded newer image for sqlc/sqlc@sha256:70f53171d27b2424e9358869975455a6e955a5aa8e58a998a270a6e34e525537
+2026-12-09T18:55:38.2800659Z check-generated: 8 declared outputs match two isolated regenerations
+2026-12-09T18:55:38.2829961Z [1m==>[0m convention fixtures
+2026-12-09T18:56:10.9567485Z ✔ valid branch names pass (183.531948ms)
+2026-12-09T18:56:10.9589229Z ✔ invalid branch names fail (541.547092ms)
+2026-12-09T18:56:10.9596743Z ✔ compliant messages pass (1242.078181ms)
+2026-12-09T18:56:10.9601557Z ✔ a missing commitlint install fails with the install command, not a TypeError (35.076359ms)
+2026-12-09T18:56:10.9609308Z ✔ invalid type, scope, trailer and header fail (3670.803074ms)
+2026-12-09T18:56:10.9610492Z ✔ malformed breaking markers fail (815.141855ms)
+2026-12-09T18:56:10.9636910Z ✔ merge, revert, version-only and fixup messages are not ignored (2847.887244ms)
+2026-12-09T18:56:10.9646927Z ✔ message mode also validates the intended branch (445.060287ms)
+2026-12-09T18:56:10.9657057Z ✔ every introduced commit is validated; one invalid commit between valid ones fails (1303.264522ms)
+2026-12-09T18:56:10.9668003Z ✔ hook bypass (--no-verify) is still rejected by the authoritative checker (455.222319ms)
+2026-12-09T18:56:10.9673842Z ✔ merge commits fail even with a compliant message (857.592436ms)
+2026-12-09T18:56:10.9677160Z ✔ detached CI head uses the given source branch, never HEAD (649.550201ms)
+2026-12-09T18:56:10.9678277Z ✔ empty, truncated, unrelated and narrowed ranges fail (299.269702ms)
+2026-12-09T18:56:10.9679475Z ✔ frozen historical exception passes only at its exact SHA (97.057073ms)
+2026-12-09T18:56:10.9680899Z ✔ a release-visible change without a CHANGELOG entry fails; whitespace does not count (2492.404359ms)
+2026-12-09T18:56:10.9682370Z ✔ contract path changes require an entry; docs-only changes do not (1286.470764ms)
+2026-12-09T18:56:10.9683534Z ✔ an invented released section without its tag fails (456.152518ms)
+2026-12-09T18:56:10.9684371Z ✔ release version policy (390.679211ms)
+2026-12-09T18:56:10.9685234Z ✔ a pending template is valid but never publication-ready (600.268864ms)
+2026-12-09T18:56:10.9687652Z ✔ a local-only candidate descriptor is never publication-ready (1765.473523ms)
+2026-12-09T18:56:10.9688824Z ✔ G01 a declared prepared stable release passes before its tag exists (1922.211544ms)
+2026-12-09T18:56:10.9690058Z ✔ G01 untagged historical or undeclared extra sections still fail (1361.419729ms)
+2026-12-09T18:56:10.9691338Z ✔ G02 release candidates and stable versions follow SemVer precedence (522.018968ms)
+2026-12-09T18:56:10.9692677Z ✔ G03 consecutive main pushes each need their own CHANGELOG entry (2207.729178ms)
+2026-12-09T18:56:10.9693769Z ✔ G03 trusted inputs are required and consistent (735.10337ms)
+2026-12-09T18:56:10.9694969Z ✔ G03 first push and rebased work branches use the increment main lacks (4488.884927ms)
+2026-12-09T18:56:10.9696281Z ✔ G03 pull requests use the trusted base and its merge base (912.623845ms)
+2026-12-09T18:56:11.0076231Z ℹ tests 27
+2026-12-09T18:56:11.0077271Z ℹ suites 0
+2026-12-09T18:56:11.0077833Z ℹ pass 27
+2026-12-09T18:56:11.0078311Z ℹ fail 0
+2026-12-09T18:56:11.0078776Z ℹ cancelled 0
+2026-12-09T18:56:11.0079274Z ℹ skipped 0
+2026-12-09T18:56:11.0079747Z ℹ todo 0
+2026-12-09T18:56:11.0080300Z ℹ duration_ms 32696.223427
+2026-12-09T18:56:11.0120667Z [1m==>[0m repository conventions
+2026-12-09T18:56:11.0219099Z skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+2026-12-09T18:57:12.4161980Z check-conventions: branch main OK; 161 commit(s) after adoption baseline 304864cefbc0 validated:
+2026-12-09T18:57:12.4176669Z   ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+2026-12-09T18:57:12.4177406Z   ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+2026-12-09T18:57:12.4177927Z   7d4228d4eec732bdb98c954295bdccbb7313122a
+2026-12-09T18:57:12.4178475Z   290a7337574ef3d1e879225b903aad0fb4419149
+2026-12-09T18:57:12.4178986Z   629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+2026-12-09T18:57:12.4179540Z   717cd5f56da339b42b3082ac8d98ee160fd839be
+2026-12-09T18:57:12.4180098Z   df6422e73c640e7c7d85245887e96c09321ffac4
+2026-12-09T18:57:12.4180633Z   3dc225dcb7a8cdff3032e93123037958b44104ad
+2026-12-09T18:57:12.4181242Z   837004910ecc331dc5694b4bbbd48ac0facf749e
+2026-12-09T18:57:12.4181840Z   1b6d40c5bb585321fed3554502ec690ad125ec2a
+2026-12-09T18:57:12.4182437Z   471170f1572c119de95cab7826b71d3bf8044c92
+2026-12-09T18:57:12.4183032Z   183a8254ba8031c5dd811bc52e7628e9665e99af
+2026-12-09T18:57:12.4183626Z   d92e3a72df6e46f69024ded23da2d7c8a9288f90
+2026-12-09T18:57:12.4186068Z   3ce118d8459d01385a2cd1bb8a6db316b542c4f9
+2026-12-09T18:57:12.4186641Z   468b4eb114324c6d512c325262df40d5d70d5e42
+2026-12-09T18:57:12.4187163Z   6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-09T18:57:12.4187691Z   a8404d691189242dcf3718236b0a833ce1bb5018
+2026-12-09T18:57:12.4188196Z   9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f
+2026-12-09T18:57:12.4188714Z   0524687f2d0af0e4d528c623e3b32f3afe65cfb1
+2026-12-09T18:57:12.4189251Z   42a04a9a5b61d84153172c29b7de0dd291e288d3
+2026-12-09T18:57:12.4189767Z   d0adfdbdc7454fdd299e6957734fa5b0c1cafb20
+2026-12-09T18:57:12.4190316Z   d4ae02328ed8e9b69a00e586f7ee506c50a19866
+2026-12-09T18:57:12.4190838Z   2c46258e30f5f25102da027432636c9e9eb25186
+2026-12-09T18:57:12.4191343Z   cfe26c737be7ecb099e7f27b58cddfbe873bfe25
+2026-12-09T18:57:12.4191971Z   6b81d6ace27c05d10a11a62565bd446e15b6fead
+2026-12-09T18:57:12.4192532Z   323432bf510a8b7dba510257662b497cef677685
+2026-12-09T18:57:12.4193090Z   59efe76a18983f19c714671a6958f4d6a18ec602
+2026-12-09T18:57:12.4193750Z   ae519711284e741dcefe3c4c89ee3ce593c792fe
+2026-12-09T18:57:12.4194341Z   ef407076692cc29b2108c0b99cf5709c6f0f2f5e
+2026-12-09T18:57:12.4194931Z   4aaefde7783f6ab99638bc803d6f8426422a07e8
+2026-12-09T18:57:12.4195560Z   7aaa9c367f9b920feee98832ba60eec40caeb32a
+2026-12-09T18:57:12.4196401Z   ec8a0a53431bc7072d9c978b57aba97f3c1ff821
+2026-12-09T18:57:12.4197006Z   7e9bdc5db6bca73d99c9a588ffc3e62ea4bb6194
+2026-12-09T18:57:12.4197582Z   5c316760998316d7a1d66319921023531a96e6eb
+2026-12-09T18:57:12.4198235Z   3381411a332e75d8d1c1ead8d3575560eadc665c
+2026-12-09T18:57:12.4198845Z   542af6c93fdf1bdf13485fe65a8503dce75a09cb
+2026-12-09T18:57:12.4199452Z   bc4ca9ca59b8b0f96fbc042b8941bbdfecab7670
+2026-12-09T18:57:12.4200033Z   95a93958815a11d42bcf42ecea0a17869a9308bc
+2026-12-09T18:57:12.4200644Z   f911ff872f751d07bafd69c29ce5e9926535cf49
+2026-12-09T18:57:12.4201212Z   24511fbdf1229e1d402b41a64f16e41cc16f08ae
+2026-12-09T18:57:12.4201815Z   fd6ed6c80b4454064a80c8e2652d6d15318c4a0b
+2026-12-09T18:57:12.4202433Z   9d4d1544811792bae67919fb82619c0c86694291
+2026-12-09T18:57:12.4203042Z   ee10a72e81df7dd490f6ab085de0de6d1bf4319d
+2026-12-09T18:57:12.4203642Z   04d888971c608d13608c170dd665fb8c29d81cc5
+2026-12-09T18:57:12.4204244Z   381d608a3dc9c3892717e91846ae0e668ea772c0
+2026-12-09T18:57:12.4204880Z   f8c3929455544d0e88509c67e1d595e6f08d6d13
+2026-12-09T18:57:12.4205442Z   7807892bf42486c749bf47b5a9d00f96408e62f8
+2026-12-09T18:57:12.4211001Z   0eaa0f2a1cc704415e194281b0711ae384acfa31
+2026-12-09T18:57:12.4211552Z   85cd47cd4d3427d831c718f923ad96f92cb5308b
+2026-12-09T18:57:12.4212088Z   b29d2d59428f772d14fa2ff5fc055d3e6f2bf0ed
+2026-12-09T18:57:12.4212642Z   cda0c0e257d77c53575bccaf98c7ae0db77c2d41
+2026-12-09T18:57:12.4213213Z   53b4cf91d29aed2822657e3cd758f9b96da6ce02
+2026-12-09T18:57:12.4213820Z   d07e17ff45668439375eb89f9e6913c4bf00c00b
+2026-12-09T18:57:12.4214418Z   13a66e36f93ce8fae4d9f8a235e6056acb41a030
+2026-12-09T18:57:12.4215009Z   2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-09T18:57:12.4215822Z   0496ba7182a1de5da7a009eb65850937868d7b4e
+2026-12-09T18:57:12.4216352Z   eb81fa830054920c4b9e3dcc352fe47208e7d294
+2026-12-09T18:57:12.4216885Z   8d72ce8e90f47a8320d533173c43b98d47717153
+2026-12-09T18:57:12.4217413Z   721468fe38d9aa897886425c74deda7149538e35
+2026-12-09T18:57:12.4217934Z   b7f86c2854d1c0a66a440e9506d78e79119ce417
+2026-12-09T18:57:12.4218469Z   9993fd7bc8f33ebed4c85d91be4e9e71a5631642
+2026-12-09T18:57:12.4219005Z   333f79740b7525485552d3004628d8035df0f5a3
+2026-12-09T18:57:12.4219519Z   9576ea93930b3d303b03518ebf9df56ecaec5e6d
+2026-12-09T18:57:12.4220026Z   b572052f21cf4c3064317fc758eec68f81bec468
+2026-12-09T18:57:12.4220482Z   8edfd9154f2937d6040fe53f2c37d651f349072f
+2026-12-09T18:57:12.4220851Z   e3915554958d502605dddc743288e9dc135b36f3
+2026-12-09T18:57:12.4221185Z   2428e3afd48b4542a5b192de69ae82d5b5bf4ed7
+2026-12-09T18:57:12.4221519Z   967f6b5bd44a0cbb7fbeece0b59c50838df9764b
+2026-12-09T18:57:12.4221853Z   a40a624daf1013b038c6b55349fc690a2abf98bc
+2026-12-09T18:57:12.4222705Z   74db2e297ecde77b91da6a558d49829d64b6649b
+2026-12-09T18:57:12.4223131Z   06d0d19fbe24af7d642ba6f91e57a045b7da98b2
+2026-12-09T18:57:12.4223549Z   00dafb2cc22b6adae99c1e1d237b0278b20e4d28
+2026-12-09T18:57:12.4223900Z   d0122e7f86815ee8dd0a096a7f269dda9db6e6a0
+2026-12-09T18:57:12.4224229Z   67281af904121154df5c9eba3475ca97d8a9d698
+2026-12-09T18:57:12.4224558Z   a3129961606884f1170a357e2942cbb573f7f6f7
+2026-12-09T18:57:12.4224889Z   bcb0cdee730737979dd3adad75349e37cf7b404f
+2026-12-09T18:57:12.4225230Z   78592933ac71ba1ad9834b4b98e8602864e59529
+2026-12-09T18:57:12.4225785Z   da01317e9a0216dcfc4b31f457541ffcad95ca9a
+2026-12-09T18:57:12.4226364Z   182fcf9160a5677b1d35a2e36fdd99966fb96ac8
+2026-12-09T18:57:12.4227026Z   d6bbdc147136f1aa4aa2616d0dbaba6f8f6a3ae8
+2026-12-09T18:57:12.4227605Z   f6af80b039b355082124fcd836e824897d15dc4d
+2026-12-09T18:57:12.4228170Z   320b42298153eef9ce1f298a9e4cd27d2ca83c59
+2026-12-09T18:57:12.4228742Z   8542cf13bd3874127f2229f119a862da8a64b1f5
+2026-12-09T18:57:12.4229366Z   6de8264f75385d2e88f7115338f4ee237ea738df
+2026-12-09T18:57:12.4230021Z   8e4cab0c30875bb3e9859dac06cedabfc6417afe
+2026-12-09T18:57:12.4230611Z   a05edb5ea5d0ed3888f406978bcc20a4ccd79958
+2026-12-09T18:57:12.4231179Z   f6bc282b14154aa865a2a3037e271477f64a529f
+2026-12-09T18:57:12.4231743Z   a47898ea95571b8420be4ae1f8f4d92c356da8c7
+2026-12-09T18:57:12.4232292Z   4e773d59e2374ae088ef0fdbce992ab5f77aeec1
+2026-12-09T18:57:12.4232772Z   391a2a3390439ec3bd7adf23e3ca6b585e739a00
+2026-12-09T18:57:12.4233382Z   b5267c89131edbaf321346df9810d9ae911d5dea
+2026-12-09T18:57:12.4233898Z   08b6b34ee5cd753c0c9ce413ed3d020172c8d834
+2026-12-09T18:57:12.4234360Z   4c45322ee80f4ef7535f8de407c8fc8df80b4cce
+2026-12-09T18:57:12.4234912Z   15bfe1f95a184efe024c9fa394ee5b8e62acb4ae
+2026-12-09T18:57:12.4235548Z   014b06f2c6847d53db37f6202a1b43f562a6ca39
+2026-12-09T18:57:12.4236304Z   07b0c4a463663b00103feab64f0ce59ec910e685
+2026-12-09T18:57:12.4236903Z   dbb2e373b989b8802fd8db2ee2e3b9ed08cec4c5
+2026-12-09T18:57:12.4237417Z   8c428098cd4c0650f9287e90b9a4f862de8bbdf8
+2026-12-09T18:57:12.4237949Z   de877dbc8aab2bd8adbbbbd1a4b1489081f2299f
+2026-12-09T18:57:12.4238499Z   9f3e932e97c1d554d69aae3f11a6d8a442d00292
+2026-12-09T18:57:12.4239025Z   1d71db9295c78da97512a22ec8fee93fe6bcf9ac
+2026-12-09T18:57:12.4239609Z   b76986c1ebcadd1bf61e8bd36348aa2c74aad528
+2026-12-09T18:57:12.4240148Z   79bae3f502ee4d3719f1d635667d7a812d665682
+2026-12-09T18:57:12.4240713Z   b9872189a8a77be70fbee54a2cbe0ac6a75b6ea9
+2026-12-09T18:57:12.4241227Z   95ef713dd77d7c6268b4a7d832e650da58684ab3
+2026-12-09T18:57:12.4241747Z   46243b0c59bd01ec68a005a6e8b506e0e95fe182
+2026-12-09T18:57:12.4242258Z   ff1f205d3beffb83ca7004b9e255d17466492040
+2026-12-09T18:57:12.4242806Z   a477eff3166f26a906f876c4b82aff86fe440331
+2026-12-09T18:57:12.4243357Z   970417289518a047a9ee83cf5351b2da04ed4ea1
+2026-12-09T18:57:12.4243975Z   4a30fc3c1373a565ed60a3dd1aed4f9abe202b26
+2026-12-09T18:57:12.4244612Z   2a31345f9a054e212755dad6ce579028f1ef870c
+2026-12-09T18:57:12.4245184Z   2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e
+2026-12-09T18:57:12.4245907Z   17f3e7bd360e6765d98c8576c26f4d3439a0f870
+2026-12-09T18:57:12.4246472Z   cd1f465f6e9f46cd718b924702025b90041a2864
+2026-12-09T18:57:12.4246987Z   064735ecb5a38b4f07c5606f6acfc3ad8c1135f8
+2026-12-09T18:57:12.4247473Z   e34ea638c03026c84cc73be8dffe7c110c4b7f2b
+2026-12-09T18:57:12.4248051Z   819dfe8b4852c31d868923e0d7ff792f362e35ac
+2026-12-09T18:57:12.4248596Z   711deb8277303f119a6173267d3b65d7789d22cc
+2026-12-09T18:57:12.4249120Z   cd22c8f0905085bfe02ac777824ce8e977e1d119
+2026-12-09T18:57:12.4249629Z   77a9683caecf46107b7a7c67929276445e4a8dd8
+2026-12-09T18:57:12.4250203Z   659ce1ace595ee0902b0a6e0154faba88d2f8473
+2026-12-09T18:57:12.4250821Z   db0ffe094a839c357a522e98bbdf106f00c35286
+2026-12-09T18:57:12.4251372Z   a2690e2f0141e015c425502dfbe9fd7e0b5d2cc3
+2026-12-09T18:57:12.4251887Z   a5c4f806e88389776db547a6108ebbe74b80a63f
+2026-12-09T18:57:12.4252407Z   e83e5972f2d050609fd03250e339388d3d6a053a
+2026-12-09T18:57:12.4252911Z   36198200a1f5c1c4a1734ab5cb7925b6ed2c3fd9
+2026-12-09T18:57:12.4254241Z   9dd577603207aaece6e393e4a6e540d2da4f9ceb
+2026-12-09T18:57:12.4254964Z   834ceba6a4a8e5b6b272aad1d96763556bc43b43
+2026-12-09T18:57:12.4255833Z   bd990d39b4cf4481424d0e4e705cbfcf3cb19c3c
+2026-12-09T18:57:12.4256406Z   f8d1c41b10787ab9941dc7cc4a22c977a27e1543
+2026-12-09T18:57:12.4257014Z   33a55ac2a898e866b7e9202bb0184b39816446c8
+2026-12-09T18:57:12.4257591Z   a457ea6835a9ff33588e62fd046ce338708da4e5
+2026-12-09T18:57:12.4257947Z   cc281f8d5cb70be4db2d4207b37073f6111ab86d
+2026-12-09T18:57:12.4258278Z   f0794825ae216d5d5ef1073a231928c91b08438d
+2026-12-09T18:57:12.4258605Z   6e9e6fe3841481b61592b2ff3ba278f7fcb15c40
+2026-12-09T18:57:12.4258929Z   51dee0f1fe00777f19405807daefe80f3ca238b2
+2026-12-09T18:57:12.4259268Z   2bf3684a5ecb6d21d0725fb008c26a8e5e3d1582
+2026-12-09T18:57:12.4259598Z   d27227c7bbee6759e72caeb5990f0ae03b38b614
+2026-12-09T18:57:12.4259930Z   2111a2feba7f0c5b89ca9735048448ccc5e4233a
+2026-12-09T18:57:12.4260255Z   7a4b665cfd05588572921da699d463e35deee78e
+2026-12-09T18:57:12.4260571Z   d5e0356660123677fa0006067b85407831c52d44
+2026-12-09T18:57:12.4260921Z   6ad336bcdeafed83e83199625f50ee6ffd9b02ac
+2026-12-09T18:57:12.4261255Z   cd9a57150df9e7dbd80781bfd56f22ac34ee0be9
+2026-12-09T18:57:12.4261577Z   6a2f19d1042b0377268211008659216fd73a863b
+2026-12-09T18:57:12.4261902Z   d4d0ca3303e558b4a5b71207151cf8be70d8705f
+2026-12-09T18:57:12.4262234Z   9bff8779059b308c1eee2d7cebe3c4f6fa609ef8
+2026-12-09T18:57:12.4262567Z   3b195d26878ac4ed00a8a71f3c8b3baec0a552a9
+2026-12-09T18:57:12.4262903Z   a8687a0384e1cc65f11244f61beac243187ffaca
+2026-12-09T18:57:12.4263228Z   2fac0907f142ae9b035261093ef295273a079fec
+2026-12-09T18:57:12.4263563Z   fda83c9c0bea19448e45ffd257dccdbfbf6c8040
+2026-12-09T18:57:12.4263903Z   f73871a880dadc0eb6526ace5d363fa35c2571c9
+2026-12-09T18:57:12.4264233Z   df3dac864c51243e5fb1fa18446a5815af018e6a
+2026-12-09T18:57:12.4264575Z   de13bea8a4a2e6cc9e523da87c32686afd7595de
+2026-12-09T18:57:12.4264903Z   3d5368c32f7a2457756cb127e93675c018277de2
+2026-12-09T18:57:12.4265244Z   5caf451449a49b2a5d8845682311ace38ededba9
+2026-12-09T18:57:12.4265902Z   f77bbb6d8c93b717fb7b44222ee219f2b23d69f3
+2026-12-09T18:57:12.4266516Z   29c74f0ccb76f8963c8a92308cd8ec6d9527c518
+2026-12-09T18:57:12.4266853Z   4ffd5166d15622fadb877a02dab595463361633d
+2026-12-09T18:57:12.4267183Z   836ca9d61211b926904c9123dbde17571fdb412b
+2026-12-09T18:57:12.4267504Z   043cc8022cb34252dc23a198850611770097823d
+2026-12-09T18:57:12.4267827Z   b825505bf6f30d57190090b6fbe0fb35c451737f
+2026-12-09T18:57:12.4268314Z check-conventions: no CHANGELOG entry required for b825505bf6f3..b825505bf6f3
+2026-12-09T18:57:12.4268705Z check: OK
+2026-12-09T18:57:12.4314362Z ##[group]Run make check-conventions
+2026-12-09T18:57:12.4314701Z [36;1mmake check-conventions[0m
+2026-12-09T18:57:12.4368227Z shell: /usr/bin/bash -e {0}
+2026-12-09T18:57:12.4368503Z env:
+2026-12-09T18:57:12.4368711Z   GOTOOLCHAIN: local
+2026-12-09T18:57:12.4368939Z   BRANCH_NAME: main
+2026-12-09T18:57:12.4369192Z   HEAD_REF: b825505bf6f30d57190090b6fbe0fb35c451737f
+2026-12-09T18:57:12.4369508Z   EVENT_NAME: push
+2026-12-09T18:57:12.4369772Z   BEFORE_REF: 5caf451449a49b2a5d8845682311ace38ededba9
+2026-12-09T18:57:12.4370072Z ##[endgroup]
+2026-12-09T18:57:12.4616069Z skill committing-with-commitlint: pinned content verified (conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3)
+2026-12-09T18:58:13.9818504Z check-conventions: branch main OK; 161 commit(s) after adoption baseline 304864cefbc0 validated:
+2026-12-09T18:58:13.9820293Z   ff6917cb4bab9a4ef45dcb484f6ad64cb83125e0
+2026-12-09T18:58:13.9825545Z   ea37acb9513b0767fd3708c0f3071c4f62b23fe6
+2026-12-09T18:58:13.9827214Z   7d4228d4eec732bdb98c954295bdccbb7313122a
+2026-12-09T18:58:13.9828025Z   290a7337574ef3d1e879225b903aad0fb4419149
+2026-12-09T18:58:13.9828785Z   629dd90ec4a41b81dd19db06a00e38f438c5ba0a
+2026-12-09T18:58:13.9829537Z   717cd5f56da339b42b3082ac8d98ee160fd839be
+2026-12-09T18:58:13.9830295Z   df6422e73c640e7c7d85245887e96c09321ffac4
+2026-12-09T18:58:13.9830973Z   3dc225dcb7a8cdff3032e93123037958b44104ad
+2026-12-09T18:58:13.9832007Z   837004910ecc331dc5694b4bbbd48ac0facf749e
+2026-12-09T18:58:13.9832636Z   1b6d40c5bb585321fed3554502ec690ad125ec2a
+2026-12-09T18:58:13.9835506Z   471170f1572c119de95cab7826b71d3bf8044c92
+2026-12-09T18:58:13.9836527Z   183a8254ba8031c5dd811bc52e7628e9665e99af
+2026-12-09T18:58:13.9837230Z   d92e3a72df6e46f69024ded23da2d7c8a9288f90
+2026-12-09T18:58:13.9837891Z   3ce118d8459d01385a2cd1bb8a6db316b542c4f9
+2026-12-09T18:58:13.9838534Z   468b4eb114324c6d512c325262df40d5d70d5e42
+2026-12-09T18:58:13.9839179Z   6fa55682d2605c287ff3ededc76851e3735c5d30
+2026-12-09T18:58:13.9839968Z   a8404d691189242dcf3718236b0a833ce1bb5018
+2026-12-09T18:58:13.9840633Z   9a33641fa4c1a56c2caae7ca51d859ac92ea0e1f
+2026-12-09T18:58:13.9841349Z   0524687f2d0af0e4d528c623e3b32f3afe65cfb1
+2026-12-09T18:58:13.9842062Z   42a04a9a5b61d84153172c29b7de0dd291e288d3
+2026-12-09T18:58:13.9842886Z   d0adfdbdc7454fdd299e6957734fa5b0c1cafb20
+2026-12-09T18:58:13.9843643Z   d4ae02328ed8e9b69a00e586f7ee506c50a19866
+2026-12-09T18:58:13.9844425Z   2c46258e30f5f25102da027432636c9e9eb25186
+2026-12-09T18:58:13.9845188Z   cfe26c737be7ecb099e7f27b58cddfbe873bfe25
+2026-12-09T18:58:13.9846165Z   6b81d6ace27c05d10a11a62565bd446e15b6fead
+2026-12-09T18:58:13.9846906Z   323432bf510a8b7dba510257662b497cef677685
+2026-12-09T18:58:13.9847633Z   59efe76a18983f19c714671a6958f4d6a18ec602
+2026-12-09T18:58:13.9848427Z   ae519711284e741dcefe3c4c89ee3ce593c792fe
+2026-12-09T18:58:13.9849168Z   ef407076692cc29b2108c0b99cf5709c6f0f2f5e
+2026-12-09T18:58:13.9849913Z   4aaefde7783f6ab99638bc803d6f8426422a07e8
+2026-12-09T18:58:13.9850668Z   7aaa9c367f9b920feee98832ba60eec40caeb32a
+2026-12-09T18:58:13.9851410Z   ec8a0a53431bc7072d9c978b57aba97f3c1ff821
+2026-12-09T18:58:13.9852145Z   7e9bdc5db6bca73d99c9a588ffc3e62ea4bb6194
+2026-12-09T18:58:13.9852868Z   5c316760998316d7a1d66319921023531a96e6eb
+2026-12-09T18:58:13.9853585Z   3381411a332e75d8d1c1ead8d3575560eadc665c
+2026-12-09T18:58:13.9854320Z   542af6c93fdf1bdf13485fe65a8503dce75a09cb
+2026-12-09T18:58:13.9855083Z   bc4ca9ca59b8b0f96fbc042b8941bbdfecab7670
+2026-12-09T18:58:13.9856059Z   95a93958815a11d42bcf42ecea0a17869a9308bc
+2026-12-09T18:58:13.9856869Z   f911ff872f751d07bafd69c29ce5e9926535cf49
+2026-12-09T18:58:13.9857637Z   24511fbdf1229e1d402b41a64f16e41cc16f08ae
+2026-12-09T18:58:13.9858385Z   fd6ed6c80b4454064a80c8e2652d6d15318c4a0b
+2026-12-09T18:58:13.9859771Z   9d4d1544811792bae67919fb82619c0c86694291
+2026-12-09T18:58:13.9860657Z   ee10a72e81df7dd490f6ab085de0de6d1bf4319d
+2026-12-09T18:58:13.9861466Z   04d888971c608d13608c170dd665fb8c29d81cc5
+2026-12-09T18:58:13.9862495Z   381d608a3dc9c3892717e91846ae0e668ea772c0
+2026-12-09T18:58:13.9863194Z   f8c3929455544d0e88509c67e1d595e6f08d6d13
+2026-12-09T18:58:13.9863910Z   7807892bf42486c749bf47b5a9d00f96408e62f8
+2026-12-09T18:58:13.9864656Z   0eaa0f2a1cc704415e194281b0711ae384acfa31
+2026-12-09T18:58:13.9865343Z   85cd47cd4d3427d831c718f923ad96f92cb5308b
+2026-12-09T18:58:13.9866195Z   b29d2d59428f772d14fa2ff5fc055d3e6f2bf0ed
+2026-12-09T18:58:13.9866861Z   cda0c0e257d77c53575bccaf98c7ae0db77c2d41
+2026-12-09T18:58:13.9867540Z   53b4cf91d29aed2822657e3cd758f9b96da6ce02
+2026-12-09T18:58:13.9868190Z   d07e17ff45668439375eb89f9e6913c4bf00c00b
+2026-12-09T18:58:13.9868842Z   13a66e36f93ce8fae4d9f8a235e6056acb41a030
+2026-12-09T18:58:13.9869502Z   2e0f8f4d34ebe188b4fc004aa5ece35c3896c6da
+2026-12-09T18:58:13.9870407Z   0496ba7182a1de5da7a009eb65850937868d7b4e
+2026-12-09T18:58:13.9871118Z   eb81fa830054920c4b9e3dcc352fe47208e7d294
+2026-12-09T18:58:13.9871817Z   8d72ce8e90f47a8320d533173c43b98d47717153
+2026-12-09T18:58:13.9872520Z   721468fe38d9aa897886425c74deda7149538e35
+2026-12-09T18:58:13.9873200Z   b7f86c2854d1c0a66a440e9506d78e79119ce417
+2026-12-09T18:58:13.9873865Z   9993fd7bc8f33ebed4c85d91be4e9e71a5631642
+2026-12-09T18:58:13.9874566Z   333f79740b7525485552d3004628d8035df0f5a3
+2026-12-09T18:58:13.9875322Z   9576ea93930b3d303b03518ebf9df56ecaec5e6d
+2026-12-09T18:58:13.9876135Z   b572052f21cf4c3064317fc758eec68f81bec468
+2026-12-09T18:58:13.9876811Z   8edfd9154f2937d6040fe53f2c37d651f349072f
+2026-12-09T18:58:13.9877732Z   e3915554958d502605dddc743288e9dc135b36f3
+2026-12-09T18:58:13.9878477Z   2428e3afd48b4542a5b192de69ae82d5b5bf4ed7
+2026-12-09T18:58:13.9879336Z   967f6b5bd44a0cbb7fbeece0b59c50838df9764b
+2026-12-09T18:58:13.9880060Z   a40a624daf1013b038c6b55349fc690a2abf98bc
+2026-12-09T18:58:13.9880668Z   74db2e297ecde77b91da6a558d49829d64b6649b
+2026-12-09T18:58:13.9881395Z   06d0d19fbe24af7d642ba6f91e57a045b7da98b2
+2026-12-09T18:58:13.9882035Z   00dafb2cc22b6adae99c1e1d237b0278b20e4d28
+2026-12-09T18:58:13.9886340Z   d0122e7f86815ee8dd0a096a7f269dda9db6e6a0
+2026-12-09T18:58:13.9887102Z   67281af904121154df5c9eba3475ca97d8a9d698
+2026-12-09T18:58:13.9887802Z   a3129961606884f1170a357e2942cbb573f7f6f7
+2026-12-09T18:58:13.9888435Z   bcb0cdee730737979dd3adad75349e37cf7b404f
+2026-12-09T18:58:13.9889156Z   78592933ac71ba1ad9834b4b98e8602864e59529
+2026-12-09T18:58:13.9889858Z   da01317e9a0216dcfc4b31f457541ffcad95ca9a
+2026-12-09T18:58:13.9890508Z   182fcf9160a5677b1d35a2e36fdd99966fb96ac8
+2026-12-09T18:58:13.9891234Z   d6bbdc147136f1aa4aa2616d0dbaba6f8f6a3ae8
+2026-12-09T18:58:13.9892054Z   f6af80b039b355082124fcd836e824897d15dc4d
+2026-12-09T18:58:13.9892884Z   320b42298153eef9ce1f298a9e4cd27d2ca83c59
+2026-12-09T18:58:13.9893671Z   8542cf13bd3874127f2229f119a862da8a64b1f5
+2026-12-09T18:58:13.9894280Z   6de8264f75385d2e88f7115338f4ee237ea738df
+2026-12-09T18:58:13.9894759Z   8e4cab0c30875bb3e9859dac06cedabfc6417afe
+2026-12-09T18:58:13.9895250Z   a05edb5ea5d0ed3888f406978bcc20a4ccd79958
+2026-12-09T18:58:13.9896660Z   f6bc282b14154aa865a2a3037e271477f64a529f
+2026-12-09T18:58:13.9897341Z   a47898ea95571b8420be4ae1f8f4d92c356da8c7
+2026-12-09T18:58:13.9897957Z   4e773d59e2374ae088ef0fdbce992ab5f77aeec1
+2026-12-09T18:58:13.9898471Z   391a2a3390439ec3bd7adf23e3ca6b585e739a00
+2026-12-09T18:58:13.9899018Z   b5267c89131edbaf321346df9810d9ae911d5dea
+2026-12-09T18:58:13.9899514Z   08b6b34ee5cd753c0c9ce413ed3d020172c8d834
+2026-12-09T18:58:13.9900024Z   4c45322ee80f4ef7535f8de407c8fc8df80b4cce
+2026-12-09T18:58:13.9900528Z   15bfe1f95a184efe024c9fa394ee5b8e62acb4ae
+2026-12-09T18:58:13.9901108Z   014b06f2c6847d53db37f6202a1b43f562a6ca39
+2026-12-09T18:58:13.9901577Z   07b0c4a463663b00103feab64f0ce59ec910e685
+2026-12-09T18:58:13.9902062Z   dbb2e373b989b8802fd8db2ee2e3b9ed08cec4c5
+2026-12-09T18:58:13.9902643Z   8c428098cd4c0650f9287e90b9a4f862de8bbdf8
+2026-12-09T18:58:13.9903249Z   de877dbc8aab2bd8adbbbbd1a4b1489081f2299f
+2026-12-09T18:58:13.9903872Z   9f3e932e97c1d554d69aae3f11a6d8a442d00292
+2026-12-09T18:58:13.9904479Z   1d71db9295c78da97512a22ec8fee93fe6bcf9ac
+2026-12-09T18:58:13.9905376Z   b76986c1ebcadd1bf61e8bd36348aa2c74aad528
+2026-12-09T18:58:13.9906101Z   79bae3f502ee4d3719f1d635667d7a812d665682
+2026-12-09T18:58:13.9906609Z   b9872189a8a77be70fbee54a2cbe0ac6a75b6ea9
+2026-12-09T18:58:13.9906938Z   95ef713dd77d7c6268b4a7d832e650da58684ab3
+2026-12-09T18:58:13.9907274Z   46243b0c59bd01ec68a005a6e8b506e0e95fe182
+2026-12-09T18:58:13.9907606Z   ff1f205d3beffb83ca7004b9e255d17466492040
+2026-12-09T18:58:13.9907942Z   a477eff3166f26a906f876c4b82aff86fe440331
+2026-12-09T18:58:13.9908273Z   970417289518a047a9ee83cf5351b2da04ed4ea1
+2026-12-09T18:58:13.9908599Z   4a30fc3c1373a565ed60a3dd1aed4f9abe202b26
+2026-12-09T18:58:13.9908929Z   2a31345f9a054e212755dad6ce579028f1ef870c
+2026-12-09T18:58:13.9909260Z   2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e
+2026-12-09T18:58:13.9909581Z   17f3e7bd360e6765d98c8576c26f4d3439a0f870
+2026-12-09T18:58:13.9909904Z   cd1f465f6e9f46cd718b924702025b90041a2864
+2026-12-09T18:58:13.9910228Z   064735ecb5a38b4f07c5606f6acfc3ad8c1135f8
+2026-12-09T18:58:13.9910554Z   e34ea638c03026c84cc73be8dffe7c110c4b7f2b
+2026-12-09T18:58:13.9910889Z   819dfe8b4852c31d868923e0d7ff792f362e35ac
+2026-12-09T18:58:13.9911210Z   711deb8277303f119a6173267d3b65d7789d22cc
+2026-12-09T18:58:13.9911535Z   cd22c8f0905085bfe02ac777824ce8e977e1d119
+2026-12-09T18:58:13.9911942Z   77a9683caecf46107b7a7c67929276445e4a8dd8
+2026-12-09T18:58:13.9938900Z   659ce1ace595ee0902b0a6e0154faba88d2f8473
+2026-12-09T18:58:13.9939492Z   db0ffe094a839c357a522e98bbdf106f00c35286
+2026-12-09T18:58:13.9940252Z   a2690e2f0141e015c425502dfbe9fd7e0b5d2cc3
+2026-12-09T18:58:13.9940767Z   a5c4f806e88389776db547a6108ebbe74b80a63f
+2026-12-09T18:58:13.9941256Z   e83e5972f2d050609fd03250e339388d3d6a053a
+2026-12-09T18:58:13.9941747Z   36198200a1f5c1c4a1734ab5cb7925b6ed2c3fd9
+2026-12-09T18:58:13.9942244Z   9dd577603207aaece6e393e4a6e540d2da4f9ceb
+2026-12-09T18:58:13.9942745Z   834ceba6a4a8e5b6b272aad1d96763556bc43b43
+2026-12-09T18:58:13.9943280Z   bd990d39b4cf4481424d0e4e705cbfcf3cb19c3c
+2026-12-09T18:58:13.9943667Z   f8d1c41b10787ab9941dc7cc4a22c977a27e1543
+2026-12-09T18:58:13.9944015Z   33a55ac2a898e866b7e9202bb0184b39816446c8
+2026-12-09T18:58:13.9944344Z   a457ea6835a9ff33588e62fd046ce338708da4e5
+2026-12-09T18:58:13.9944669Z   cc281f8d5cb70be4db2d4207b37073f6111ab86d
+2026-12-09T18:58:13.9944992Z   f0794825ae216d5d5ef1073a231928c91b08438d
+2026-12-09T18:58:13.9945316Z   6e9e6fe3841481b61592b2ff3ba278f7fcb15c40
+2026-12-09T18:58:13.9945939Z   51dee0f1fe00777f19405807daefe80f3ca238b2
+2026-12-09T18:58:13.9946286Z   2bf3684a5ecb6d21d0725fb008c26a8e5e3d1582
+2026-12-09T18:58:13.9946620Z   d27227c7bbee6759e72caeb5990f0ae03b38b614
+2026-12-09T18:58:13.9946953Z   2111a2feba7f0c5b89ca9735048448ccc5e4233a
+2026-12-09T18:58:13.9947290Z   7a4b665cfd05588572921da699d463e35deee78e
+2026-12-09T18:58:13.9947614Z   d5e0356660123677fa0006067b85407831c52d44
+2026-12-09T18:58:13.9947944Z   6ad336bcdeafed83e83199625f50ee6ffd9b02ac
+2026-12-09T18:58:13.9948279Z   cd9a57150df9e7dbd80781bfd56f22ac34ee0be9
+2026-12-09T18:58:13.9948612Z   6a2f19d1042b0377268211008659216fd73a863b
+2026-12-09T18:58:13.9948940Z   d4d0ca3303e558b4a5b71207151cf8be70d8705f
+2026-12-09T18:58:13.9949272Z   9bff8779059b308c1eee2d7cebe3c4f6fa609ef8
+2026-12-09T18:58:13.9949622Z   3b195d26878ac4ed00a8a71f3c8b3baec0a552a9
+2026-12-09T18:58:13.9949950Z   a8687a0384e1cc65f11244f61beac243187ffaca
+2026-12-09T18:58:13.9950273Z   2fac0907f142ae9b035261093ef295273a079fec
+2026-12-09T18:58:13.9950608Z   fda83c9c0bea19448e45ffd257dccdbfbf6c8040
+2026-12-09T18:58:13.9950949Z   f73871a880dadc0eb6526ace5d363fa35c2571c9
+2026-12-09T18:58:13.9951289Z   df3dac864c51243e5fb1fa18446a5815af018e6a
+2026-12-09T18:58:13.9951626Z   de13bea8a4a2e6cc9e523da87c32686afd7595de
+2026-12-09T18:58:13.9951960Z   3d5368c32f7a2457756cb127e93675c018277de2
+2026-12-09T18:58:13.9952285Z   5caf451449a49b2a5d8845682311ace38ededba9
+2026-12-09T18:58:13.9952613Z   f77bbb6d8c93b717fb7b44222ee219f2b23d69f3
+2026-12-09T18:58:13.9952945Z   29c74f0ccb76f8963c8a92308cd8ec6d9527c518
+2026-12-09T18:58:13.9953280Z   4ffd5166d15622fadb877a02dab595463361633d
+2026-12-09T18:58:13.9953796Z   836ca9d61211b926904c9123dbde17571fdb412b
+2026-12-09T18:58:13.9954131Z   043cc8022cb34252dc23a198850611770097823d
+2026-12-09T18:58:13.9954455Z   b825505bf6f30d57190090b6fbe0fb35c451737f
+2026-12-09T18:58:13.9955008Z check-conventions: CHANGELOG entry present for 5caf451449a4..b825505bf6f3 (4 trigger(s))

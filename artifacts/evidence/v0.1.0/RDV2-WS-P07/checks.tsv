@@ -22,13 +22,13 @@ P07-C20	public	pass	cloud/final-state/final-state.txt	unknown hosts, admin and m
 P07-C21	offline	blocked		the cloud environment records and render inputs are not written yet; they need the published candidate (documented continuation of P07)
 P07-C22	cloud	pass	cloud/review-fixes/review-fixes.txt	network policy probes on the live cluster
 P07-C23	cloud	pass	cloud/final-state/final-state.txt	workloads, versions, digests, secrets and volumes
-P07-C24	cloud	blocked		the cloud environment records and render inputs are not written yet; they need the published candidate (documented continuation of P07)
+P07-C24	cloud	pass	cloud/gates-closeout/a17-dryrun.txt	cloud renders of main-b825505bf6f3 (no pending input) admitted by the API server: main and preview 11 objects each, rc 0; staging namespace not created (expected NotFound); controllers and CRDs in a17-facts.txt
 P07-C25	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCommittedProfileFitsEveryScenario, TestSlotsMatchTheSizedWorstCase
 P07-C26	cloud	pass	cloud/SUMMARY.md	allocatable 7910m / 29074444Ki / 110 pods; requests 2934m / 7740Mi
 P07-C27	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestReserveAndRelease, TestOvercapacityIsRefused
 P07-C28	cloud	pass	cloud/review-fixes/review-fixes.txt	ledger absent, init, show with the main reservation
 P07-C29	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	lifecycle engine tests (P06) and TestGCSLedgerStoreSerializesWriters
-P07-C30	cloud	blocked		the lifecycle engine has no cloud realization of its effects yet, so no cloud probe was exercised (documented continuation of P07)
+P07-C30	cloud	blocked		cloud effects and adoption implemented and tested (envfx.go, adopt.go); the cloud probe stopped at its pre-state (cloud/gates-closeout/a20-probe.txt) until the owner releases it on the operator device
 P07-C31	cloud	pass	cloud/review-fixes/review-fixes.txt	projects as applied, default project empty, annotations
 P07-C32	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestArgoProjectsAndApplications, TestStatefulObjectsAreNeverPruned
 P07-C33	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	deployment policy tests (P06, internal/platform/deployment)
@@ -44,5 +44,5 @@ P07-C42	cloud	pass	cloud/recovery-and-disposal/destroy-plan.txt	policy passed, n
 P07-C43	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckDestroyPlan, TestCheckUnprotectPlan
 P07-C44	record	pass	review/README.md	43 findings, one disposition each
 P07-C45	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	complete make check, exit 0
-P07-C46	github	blocked		the scan, read-back and descriptor facts are implemented and passed a rehearsal against a local registry on 043cc80 (candidate-scan/); the first candidate published with them follows the owner's integration of feat/rdv2-ws-p07-candidate-scan-provenance
+P07-C46	github	pass	cloud/candidate/publish-candidate-run48378025064-attempt2-publish-job148578726928.log	candidate main-b825505bf6f3: four published images scanned with Grype v0.122.1, no blocking finding (residual 9 High web, 3 Medium entry, no fix), results bound in cloud/candidate/main-b825505bf6f3.yaml; publication-ready passed
 P07-C47	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckPublication (25 negatives for missing or wrong observed facts), TestFirstCandidateLacksObservedFacts, TestSummarizeScan, TestSummarizeScanRefusesUnattributedReports; conventions fixtures for a blocking scan and a missing scanner

@@ -1,0 +1,38 @@
+# P07 integration of PR #16 (P07-A25) - 2026-12-09 - owner's card answer 18:45:15Z "Integrar o PR #16 na main"
+# repository guiofsaints/rdv2-lab (id 1485075807, private, default branch main)
+
+1 (18:45:49Z) preflight, read-only
+  origin/main 5caf451449a49b2a5d8845682311ace38ededba9 ; PR #16 head b825505bf6f30d57190090b6fbe0fb35c451737f (open, mergeable_state clean)
+  5caf451 is an ancestor of b825505 (fast-forward possible) ; PR checks repository-conventions x2: success
+  no GitOps manifest in 5caf451..b825505 (platform/gcp-study untouched), so the Argo CD applications on main do not change
+
+2 (18:47:06Z) git push origin b825505:refs/heads/main -> "5caf451..b825505 main" (fast-forward, no force, no merge commit)
+  pre-push check-conventions: CHANGELOG entry present for 5caf451449a4..b825505bf6f3 (4 triggers)
+  GitHub marked PR #16 merged at 18:47:08Z, merge_commit_sha b825505bf6f30d57190090b6fbe0fb35c451737f
+
+3 main push runs
+  repository-conventions run 48378025028: success
+  publish-candidate run 48378025064:
+    job check 148568008041 (18:47-18:58Z): make check (check: OK) and check-conventions on main b825505
+    attempt 1, job publish 148575926730 (18:58-19:00Z): failed while building the pinned scanner, before any image build or push:
+      "verifying module: github.com/anchore/stereoscope@v0.4.2: reading https://sum.golang.org/lookup/...: stream error: stream ID 31; INTERNAL_ERROR; received from peer"
+      (an HTTP/2 stream reset by the Go checksum database; the same install passed in four hosted rehearsals); no tag was pushed
+    one re-run of the failed job (19:02:06Z, gh api .../runs/48378025064/rerun-failed-jobs)
+    attempt 2, job publish 148578726928 (19:02-19:15Z): success
+      federation through WIF, no key ; buildx nopush then push with provenance mode=max and SBOM
+      pushed by digest under the immutable tag main-b825505bf6f3, then read back from Artifact Registry, pulled by index digest and scanned:
+        rdv2-api    index sha256:e088765c24dbbee5a1ec9662f2246ec444233d183a4f82cf64eb72bcf523502e  attestation sha256:a27657668e6388f862869c6605f623b1e4ff78c605597f04a8297c138f4d6c57  scan 0 findings
+        rdv2-web    index sha256:f260f55d96c311f0bda5d6d19fa57ff78e39a3b8de8aeac4239e32d2b0da8be2  attestation sha256:0d638913dde3e2d8ae531a5a5c46ceec0f2defcc2999df8d068dce777cbb34dc  scan 9 High residual (busybox 1.38.0-r9, no fix), 0 blocking
+        rdv2-entry  index sha256:e0a37c2563a67e041f9d137c4d2c8978f416b61c87b5252fe2ad8ce2f3a74295  attestation sha256:4fa2dc8c473c04f38edd79f1613727e88bb498ca4d4d5b4934da16f1dfb84aec  scan 3 Medium residual (busybox 1.37.0-r32, no fix), 0 blocking
+        rdv2-worker index sha256:0fc758a3f0307c24a0b990bd234076f91781996cd4863afcf4774f320ad5ce78  attestation sha256:49e3d9805c1bb8cd301ba54784557cd6fbb27277b83c662bdd64d8d920b16355  scan 0 findings (worker and dispatcher)
+      scanner github.com/anchore/grype@v0.122.1, database v6.1.10 built 2026-12-09T06:24:53Z, policy block-fixable-critical-high-or-known-exploited
+      descriptor main-b825505bf6f3.yaml (run URL .../runs/48378025064/attempts/2, publishedAt 2026-12-09T19:14:37Z); validate-release and publication-ready passed in the job
+
+4 release policy on the published descriptor (agent container, read-only): check-release.txt
+  make check-release RELEASE_VERSION=v0.1.0-rc.1 ... PUBLICATION_READY=1 -> policy checks OK, exit 0
+  publication-ready against southamerica-east1-docker.pkg.dev/tmp-site/rdv2/ -> exit 0 ; against another registry -> refused ; the first candidate main-5caf451449a4 -> refused (no build, scanner, platform, command, provenance, scan)
+
+5 operator-side registry read-back on C3P0 (read-only, 19:18:14Z): not done. The gcloud credential of super@platform.rocks needs an interactive re-login ("Reauthentication failed. cannot prompt during non-interactive execution"); all reads returned 401, nothing was changed. Repeated after the owner signs in again.
+  repeated 19:45Z after the owner's new login: the four index digests read from Artifact Registry equal the descriptor (../cloud/gates-closeout/SUMMARY.md, candidates table)
+
+6 cleanup dry run: unchanged (policies in DRY_RUN, deletion disabled; result only in Data Access audit logs, which are off)

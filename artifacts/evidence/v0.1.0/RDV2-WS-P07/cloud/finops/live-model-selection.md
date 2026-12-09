@@ -1,8 +1,8 @@
-# RDV2-WS-P07 — live model: proposed selection and price provenance (2026-12-09)
+# RDV2-WS-P07 — live model: selection and price provenance (2026-12-09)
 
-Status: **proposal from published documentation, not an owner approval and not an availability proof.** No Vertex AI call was made in P07, the Vertex AI API is not enabled in `tmp-site` by the study (the plan policy refuses it), and no identity holds a Vertex role. Availability of the exact model ID in a location can only be confirmed with the API enabled; that confirmation, the IAM grant to the `main` workload identity and the operator-written live binding are P08 preflight steps ([ADR-0011](../../../../../../docs/architecture/adr/0011-bounded-maestro-and-trust.md) A3).
+Status: **selected and confirmed from model metadata, without inference.** The first version of this file (kept below) was a proposal from documentation only. With the owner's approval (decision card, 2026-12-09 19:49 UTC) the Vertex AI API was enabled through a reviewed plan, and the publisher model metadata was read in `us-central1` and `southamerica-east1` ([`../gates-closeout/vertex.txt`](../gates-closeout/vertex.txt)): `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` and `gemini-2.5-flash-lite` answer GA in `us-central1` and 404 in `southamerica-east1`. **Selected: `gemini-3.5-flash-lite` in `us-central1`** (regional prices below). `gemini-2.5-flash-lite` is not selected: the Vertex AI model lifecycle lists its retirement on 2026-10-20 although its metadata still answers. No Vertex AI call that runs a model was made in P07, and no identity holds a Vertex role: the grant to the worker identity of `main`, the operator-written live binding and the first measured call are P08 steps ([ADR-0011](../../../../../../docs/architecture/adr/0011-bounded-maestro-and-trust.md) A3, [ADR-0015 A4](../../../../../../docs/architecture/adr/0015-cloud-study-target-topology-and-public-access.md)).
 
-## Proposal
+## Original proposal (kept as history)
 
 | Item | Proposed | Why |
 | --- | --- | --- |
@@ -36,6 +36,6 @@ This is an upper bound from reservations, not a measurement: a real attempt uses
 
 ## What P08 has to record to close this
 
-1. The exact model ID and the location the project can call, read from the API with the `main` workload identity.
+1. A first call with the `main` workload identity confirms that `gemini-3.5-flash-lite` can be called in `us-central1` (P07 confirmed it from metadata only), and the model lifecycle page is read again for its retirement date.
 2. The rate card (`maestro.RateCard`: version, model, region, as-of date, source URL, integer micro-prices) written from the price page as read that day.
 3. The first live execution's reported usage next to its reservation, in the usage ledger.

@@ -1,0 +1,25 @@
+# Page on main and branch page environment (owner request 2026-12-09 19:51:05Z), operator device C3P0
+# Sanitized copy of artifacts/private/gcp/review/page-3.txt (operator account replaced by <operator>).
+UTC 20:25:01Z HEAD 0c3d0d9 branch a5b0c5661fa7
+target: tmp-site 791811745515 ctx gke_tmp-site_southamerica-east1-a_rdv2-study
+## page-preview apply
+target ok: tmp-site (791811745515) as <operator>
+[2026-12-09T20:25:20Z] preview pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 of feat/rdv2-ws-p07-page-change at a5b0c5661fa79a04fdcbd64b7011d11281fe2de7: namespace rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57, https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site
+application.argoproj.io/rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 created
+[2026-12-09T20:25:28Z] created; Argo CD syncs rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 from feat/rdv2-ws-p07-page-change
+rc=0
+after 40s (20:25:50Z): rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 Synced/Healthy rev a5b0c5661fa79a04fdcbd64b7011d11281fe2de7
+rdv2-page-595b4dd475-nsnqh 1/1 Running 0
+httproute status: {"hosts":["pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site"],"parents":[["ResolvedRefs=True/ResolvedRefs","Accepted=True/Accepted"]]}
+## curl -sS -o /dev/null -w '%{http_code} %{ssl_verify_result}' (TLS verified, no -k)
+https://main.rdv2.tmp.site/ -> 200 0 after 0s (20:25:55Z)
+    <span class="tag">RDV2 main environment</span>
+    <h1>Hello from main</h1>
+      <dt>Git revision</dt><dd><code>0c3d0d95ccb033d6496fe547943bcf4d7b9e6cf9</code></dd>
+https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site/ -> 200 0 after 300s (20:30:59Z)
+    <span class="tag">RDV2 branch preview</span>
+    <h1>Hello from a branch preview</h1>
+    <p><strong>This green version exists only on the branch <code>feat/rdv2-ws-p07-page-change</code>.</strong> ...</p>
+      <dt>Git revision</dt><dd><code>a5b0c5661fa79a04fdcbd64b7011d11281fe2de7</code></dd>
+## admission ledger after the reservation
+generation 1796847924802994 {"schema":"rdv2.reservations/v1","reservations":[{"envId":"main","kind":"main","incarnation":1,"state":"active","since":"2026-12-09T14:56:30.910693399Z"},{"envId":"pv-feat-rdv2-ws-p07-page-change-e9eeb73d57","kind":"preview","incarnation":1,"state":"active","since":"2026-12-09T20:25:24.830131196Z"}]}
