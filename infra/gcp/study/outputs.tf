@@ -38,3 +38,7 @@ output "certificate_map" {
 output "security_policy" {
   value = google_compute_security_policy.edge.name
 }
+
+output "ssl_policy" {
+  value = google_compute_ssl_policy.edge.name
+}

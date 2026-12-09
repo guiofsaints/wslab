@@ -8,6 +8,10 @@ locals {
     "rdv2-platform-grafana-oauth",
     "rdv2-platform-grafana-admin",
     "rdv2-platform-temporal-ui-oidc",
+    "rdv2-platform-iap-oauth",
+    "rdv2-main-workflow-superuser",
+    "rdv2-main-workflow-schema",
+    "rdv2-main-workflow-runtime",
   ])
   # Synthetic secrets for the ESO positive/negative probe (P07-A10).
   probe_secrets = toset(["rdv2-probe-a-synthetic", "rdv2-probe-b-synthetic"])
@@ -29,12 +33,33 @@ resource "google_secret_manager_secret" "platform" {
   depends_on = [google_project_service.required]
 }
 
+# Each secret is readable only by the namespaces that consume it.
+locals {
+  secret_readers = {
+    "rdv2-platform-keycloak-bootstrap-admin" = ["rdv2-platform"]
+    "rdv2-platform-keycloak-db"              = ["rdv2-platform"]
+    "rdv2-platform-argocd-oidc"              = ["rdv2-platform", "argocd"]
+    "rdv2-platform-grafana-oauth"            = ["rdv2-platform", "rdv2-observability"]
+    "rdv2-platform-grafana-admin"            = ["rdv2-observability"]
+    "rdv2-platform-temporal-ui-oidc"         = ["rdv2-platform"]
+    "rdv2-platform-iap-oauth"                = ["rdv2-platform"]
+    "rdv2-main-workflow-superuser"           = ["rdv2-main"]
+    "rdv2-main-workflow-schema"              = ["rdv2-main"]
+    "rdv2-main-workflow-runtime"             = ["rdv2-main"]
+  }
+  secret_grants = merge([
+    for secret, namespaces in local.secret_readers : {
+      for ns in namespaces : "${secret}/${ns}" => { secret = secret, ns = ns }
+    }
+  ]...)
+}
+
 resource "google_secret_manager_secret_iam_member" "platform_reader" {
-  for_each  = local.platform_secrets
+  for_each  = local.secret_grants
   project   = data.google_project.target.project_id
-  secret_id = google_secret_manager_secret.platform[each.value].secret_id
+  secret_id = google_secret_manager_secret.platform[each.value.secret].secret_id
   role      = "roles/secretmanager.secretAccessor"
-  member    = local.platform_secrets_principal
+  member    = "${local.ksa_principal_prefix}/ns/${each.value.ns}/sa/rdv2-secrets"
 }
 
 # Probe A may read only its own synthetic secret; probe B's grant does not

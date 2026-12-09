@@ -1,0 +1,224 @@
+package cloud
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+)
+
+func repoRoot(t *testing.T) string {
+	t.Helper()
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(file), "..", "..", "..")
+}
+
+type obj map[string]any
+
+func loadDocs(t *testing.T, path string) []obj {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	var out []obj
+	for {
+		var o obj
+		err := dec.Decode(&o)
+		if errors.Is(err, io.EOF) {
+			return out
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		if o != nil {
+			out = append(out, o)
+		}
+	}
+}
+
+func get(o any, path ...string) any {
+	for _, p := range path {
+		m, ok := o.(obj)
+		if !ok {
+			if mm, ok2 := o.(map[string]any); ok2 {
+				m = mm
+			} else {
+				return nil
+			}
+		}
+		o = m[p]
+	}
+	return o
+}
+
+func platformObjects(t *testing.T) map[string][]obj {
+	t.Helper()
+	files, _ := filepath.Glob(filepath.Join(repoRoot(t), "platform", "gcp-study", "components", "*", "*.yaml"))
+	if len(files) == 0 {
+		t.Fatal("no platform manifests")
+	}
+	out := map[string][]obj{}
+	for _, f := range files {
+		if strings.HasSuffix(f, "values.yaml") {
+			continue
+		}
+		out[f] = loadDocs(t, f)
+	}
+	return out
+}
+
+// The cloud main engine must run the exact local workflow procedures.
+func TestWorkflowScriptsMatchLocal(t *testing.T) {
+	root := repoRoot(t)
+	docs := loadDocs(t, filepath.Join(root, "platform/gcp-study/components/temporal-main/scripts.yaml"))
+	data := get(docs[0], "data").(obj)
+	for key, local := range map[string]string{
+		"provision.sh": "platform/local/temporal/provision.sh", "schema.sh": "platform/local/temporal/schema.sh",
+		"namespace.sh": "platform/local/temporal/namespace.sh", "dynamicconfig.yaml": "platform/local/temporal/dynamicconfig.yaml",
+	} {
+		want, err := os.ReadFile(filepath.Join(root, local))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if data[key] != string(want) {
+			t.Errorf("%s drifted from %s", key, local)
+		}
+	}
+}
+
+var allowedHosts = map[string]bool{
+	"argocd.rdv2.tmp.site": true, "grafana.rdv2.tmp.site": true, "temporal.rdv2.tmp.site": true,
+	"sso.rdv2.tmp.site": true, "keycloak-admin.rdv2.tmp.site": true,
+}
+
+func TestPlatformManifestPolicy(t *testing.T) {
+	for f, docs := range platformObjects(t) {
+		name := filepath.Base(filepath.Dir(f)) + "/" + filepath.Base(f)
+		for _, o := range docs {
+			kind, _ := o["kind"].(string)
+			meta := fmtName(o)
+			switch kind {
+			case "Service":
+				if ty, _ := get(o, "spec", "type").(string); ty != "" && ty != "ClusterIP" {
+					t.Errorf("%s %s: service type %s exposes a node or load balancer", name, meta, ty)
+				}
+			case "ServiceAccount":
+				if b, ok := o["automountServiceAccountToken"].(bool); !ok || b {
+					t.Errorf("%s %s: token automount must be explicitly false", name, meta)
+				}
+			case "HTTPRoute":
+				if isRedirectOnly(o) {
+					continue
+				}
+				for _, h := range get(o, "spec", "hostnames").([]any) {
+					if !allowedHosts[h.(string)] {
+						t.Errorf("%s %s: host %v is not in the published access matrix", name, meta, h)
+					}
+				}
+				for _, p := range get(o, "spec", "parentRefs").([]any) {
+					if get(p, "name") != "rdv2-edge" || get(p, "sectionName") != "https" {
+						t.Errorf("%s %s: routes attach only to the rdv2-edge https listener", name, meta)
+					}
+				}
+			case "Deployment", "StatefulSet", "Job":
+				spec := get(o, "spec", "template", "spec")
+				if b, ok := get(spec, "automountServiceAccountToken").(bool); !ok || b {
+					t.Errorf("%s %s: pod token automount must be explicitly false", name, meta)
+				}
+				for _, c := range get(spec, "containers").([]any) {
+					for _, k := range []string{"requests", "limits"} {
+						r := get(c, "resources", k)
+						if get(r, "cpu") == nil || get(r, "memory") == nil {
+							t.Errorf("%s %s: container %v lacks cpu/memory %s", name, meta, get(c, "name"), k)
+						}
+					}
+					img, _ := get(c, "image").(string)
+					if !regexp.MustCompile(`@sha256:[0-9a-f]{64}$`).MatchString(img) {
+						t.Errorf("%s %s: image %q is not digest-pinned", name, meta, img)
+					}
+					if get(c, "securityContext", "allowPrivilegeEscalation") != false {
+						t.Errorf("%s %s: container %v may escalate privileges", name, meta, get(c, "name"))
+					}
+				}
+			case "ClusterSecretStore", "ClusterExternalSecret":
+				t.Errorf("%s %s: cluster-wide secret stores are not allowed", name, meta)
+			}
+		}
+	}
+}
+
+// Every ExternalSecret may only name secrets that OpenTofu lets its
+// namespace read (identity of the reader is <namespace>/rdv2-secrets).
+func TestExternalSecretsMatchGrants(t *testing.T) {
+	root := repoRoot(t)
+	tf, err := os.ReadFile(filepath.Join(root, "infra/gcp/study/secrets.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	grants := map[string]map[string]bool{}
+	for _, m := range regexp.MustCompile(`"(rdv2-[a-z0-9-]+)"\s*=\s*\[([^\]]*)\]`).FindAllStringSubmatch(string(tf), -1) {
+		for _, ns := range regexp.MustCompile(`"([a-z0-9-]+)"`).FindAllStringSubmatch(m[2], -1) {
+			if grants[ns[1]] == nil {
+				grants[ns[1]] = map[string]bool{}
+			}
+			grants[ns[1]][m[1]] = true
+		}
+	}
+	grants["rdv2-probe-a"] = map[string]bool{"rdv2-probe-a-synthetic": true}
+	for f, docs := range platformObjects(t) {
+		for _, o := range docs {
+			if o["kind"] != "ExternalSecret" {
+				continue
+			}
+			ns, _ := get(o, "metadata", "namespace").(string)
+			for _, d := range get(o, "spec", "data").([]any) {
+				key, _ := get(d, "remoteRef", "key").(string)
+				if grants[ns][key] {
+					continue
+				}
+				if get(o, "metadata", "name") == "foreign-synthetic" {
+					continue // the deliberate negative probe
+				}
+				t.Errorf("%s: %s/%v reads %s without a grant", filepath.Base(f), ns, get(o, "metadata", "name"), key)
+			}
+		}
+	}
+}
+
+// isRedirectOnly accepts the port-80 route: http listener, no backend, only
+// an HTTPS redirect filter.
+func isRedirectOnly(o obj) bool {
+	parents, _ := get(o, "spec", "parentRefs").([]any)
+	rules, _ := get(o, "spec", "rules").([]any)
+	if len(parents) != 1 || get(parents[0], "sectionName") != "http" || len(rules) == 0 {
+		return false
+	}
+	for _, r := range rules {
+		if get(r, "backendRefs") != nil {
+			return false
+		}
+		f, _ := get(r, "filters").([]any)
+		if len(f) != 1 || get(f[0], "type") != "RequestRedirect" || get(f[0], "requestRedirect", "scheme") != "https" {
+			return false
+		}
+	}
+	return true
+}
+
+func fmtName(o obj) string {
+	return strings.TrimSpace(strings.Join([]string{asString(get(o, "metadata", "namespace")), asString(get(o, "metadata", "name"))}, "/"))
+}
+
+func asString(v any) string {
+	s, _ := v.(string)
+	return s
+}

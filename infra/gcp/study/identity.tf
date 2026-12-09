@@ -53,9 +53,8 @@ resource "google_artifact_registry_repository_iam_member" "ci_writer" {
 locals {
   ksa_principal_prefix = "principal://iam.googleapis.com/projects/${var.project_number}/locations/global/workloadIdentityPools/${local.workload_pool}/subject"
 
-  platform_secrets_principal = "${local.ksa_principal_prefix}/ns/rdv2-platform/sa/rdv2-secrets"
-  probe_secrets_principal    = "${local.ksa_principal_prefix}/ns/rdv2-probe-a/sa/rdv2-secrets"
-  main_backup_principal      = "${local.ksa_principal_prefix}/ns/rdv2-main/sa/rdv2-backup"
+  probe_secrets_principal = "${local.ksa_principal_prefix}/ns/rdv2-probe-a/sa/rdv2-secrets"
+  main_backup_principal   = "${local.ksa_principal_prefix}/ns/rdv2-main/sa/rdv2-backup"
 }
 
 # Main-only backup writer, limited to its prefix by an IAM condition.

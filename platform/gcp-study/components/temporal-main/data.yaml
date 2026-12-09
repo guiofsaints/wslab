@@ -1,0 +1,373 @@
+# Main environment data tier realized in P07 (ADR-0015): the permanent main
+# namespace, its Temporal 1.32.2 engine on its own PostgreSQL 16.16, using the
+# same guarded provisioning/schema/namespace procedures as local (P04). The
+# main application, its PostgreSQL 18 and Keycloak arrive with the P08
+# promotion (rdv2-main-app, locked by the rdv2-main sync window).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rdv2-main
+  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+  labels: {study: rdv2, rdv2.dev/environment: main, rdv2.dev/telemetry: "true", rdv2.dev/edge-routes: "true"}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rdv2-secrets
+  namespace: rdv2-main
+  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: workflow, namespace: rdv2-main}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: rdv2-main, namespace: rdv2-main}
+spec:
+  # Mirrors the main group of config/cloud/gcp-study-capacity.yaml plus the
+  # rollout/migration transients; the reservation ledger bounds the total.
+  hard:
+    requests.cpu: 1800m
+    requests.memory: 4Gi
+    limits.memory: 8Gi
+    requests.storage: 10Gi
+    persistentvolumeclaims: "3"
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+apiVersion: v1
+kind: LimitRange
+metadata: {name: rdv2-main, namespace: rdv2-main}
+spec:
+  limits:
+    - type: Container
+      default: {cpu: 250m, memory: 256Mi}
+      defaultRequest: {cpu: 50m, memory: 64Mi}
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: gcp-secret-manager
+  namespace: rdv2-main
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  provider:
+    gcpsm:
+      projectID: tmp-site
+      auth:
+        workloadIdentity:
+          clusterLocation: southamerica-east1-a
+          clusterName: rdv2-study
+          clusterProjectID: tmp-site
+          serviceAccountRef: {name: rdv2-secrets}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: workflow-db
+  namespace: rdv2-main
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
+  target:
+    name: workflow-db
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      data:
+        temporal_superuser_password: "{{ .superuser }}"
+        temporal_schema_password: "{{ .schema }}"
+        temporal_runtime_password: "{{ .runtime }}"
+        pgpass: "main-workflow-postgres:5432:*:postgres:{{ .superuser }}"
+  data:
+    - {secretKey: superuser, remoteRef: {key: rdv2-main-workflow-superuser, version: latest}}
+    - {secretKey: schema, remoteRef: {key: rdv2-main-workflow-schema, version: latest}}
+    - {secretKey: runtime, remoteRef: {key: rdv2-main-workflow-runtime, version: latest}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: main-workflow-postgres, namespace: rdv2-main}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard-rwo
+  resources: {requests: {storage: 3Gi}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: main-workflow-postgres, namespace: rdv2-main}
+spec:
+  serviceName: main-workflow-postgres
+  replicas: 1
+  selector: {matchLabels: {app: main-workflow-postgres}}
+  template:
+    metadata: {labels: {app: main-workflow-postgres}}
+    spec:
+      serviceAccountName: workflow
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: postgres
+          image: postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06
+          env:
+            - {name: POSTGRES_USER, value: postgres}
+            - {name: POSTGRES_DB, value: postgres}
+            - {name: POSTGRES_PASSWORD_FILE, value: /run/secrets/temporal_superuser_password}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports: [{name: postgres, containerPort: 5432}]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, postgres, -d, postgres]}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: secrets, mountPath: /run/secrets, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: main-workflow-postgres}
+        - name: secrets
+          secret: {secretName: workflow-db, defaultMode: 0400, items: [{key: temporal_superuser_password, path: temporal_superuser_password}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: main-workflow-postgres, namespace: rdv2-main}
+spec:
+  selector: {app: main-workflow-postgres}
+  ports: [{name: postgres, port: 5432, targetPort: postgres}]
+---
+# Guarded provisioning (roles, databases, ownership marker), every sync.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: workflow-provision
+  namespace: rdv2-main
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: workflow
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 70, runAsGroup: 70, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: provision
+          image: postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06
+          command: [sh, -c, "until pg_isready -q; do sleep 2; done; exec sh /scripts/provision.sh"]
+          env:
+            - {name: RDV2_ENV_ID, value: main}
+            - {name: PGHOST, value: main-workflow-postgres}
+            - {name: PGPASSFILE, value: /run/secrets/pgpass}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: secrets, mountPath: /run/secrets, readOnly: true}
+      volumes:
+        - name: scripts
+          configMap: {name: workflow-scripts}
+        - name: secrets
+          secret:
+            secretName: workflow-db
+            defaultMode: 0400
+            items:
+              - {key: pgpass, path: pgpass}
+              - {key: temporal_schema_password, path: temporal_schema_password}
+              - {key: temporal_runtime_password, path: temporal_runtime_password}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: workflow-schema
+  namespace: rdv2-main
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: workflow
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: schema
+          image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+          # schema.sh addresses the server as temporal-postgres (local name).
+          command: [sh, -c, "sed 's/SQL_HOST=temporal-postgres/SQL_HOST=main-workflow-postgres/' /scripts/schema.sh > /tmp/schema.sh && exec sh /tmp/schema.sh"]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: secrets, mountPath: /run/secrets, readOnly: true}
+      volumes:
+        - name: scripts
+          configMap: {name: workflow-scripts}
+        - name: secrets
+          secret: {secretName: workflow-db, defaultMode: 0444, items: [{key: temporal_schema_password, path: temporal_schema_password}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: main-workflow
+  namespace: rdv2-main
+  annotations: {argocd.argoproj.io/sync-wave: "3"}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: main-workflow}}
+  template:
+    metadata: {labels: {app: main-workflow}}
+    spec:
+      serviceAccountName: workflow
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: temporal
+          image: temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670
+          command: [sh, -c, 'export POSTGRES_PWD="$(cat /run/secrets/temporal_runtime_password)"; exec /etc/temporal/entrypoint.sh']
+          env:
+            - {name: DB, value: postgres12_pgx}
+            - {name: DB_PORT, value: "5432"}
+            - {name: POSTGRES_SEEDS, value: main-workflow-postgres}
+            - {name: POSTGRES_USER, value: temporal_runtime}
+            - {name: DBNAME, value: temporal}
+            - {name: VISIBILITY_DBNAME, value: temporal_visibility}
+            - {name: BIND_ON_IP, value: 0.0.0.0}
+            - {name: NUM_HISTORY_SHARDS, value: "4"}
+            - {name: LOG_LEVEL, value: warn}
+          ports: [{name: frontend, containerPort: 7233}]
+          readinessProbe:
+            tcpSocket: {port: frontend}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 768Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: secrets, mountPath: /run/secrets, readOnly: true}
+            - {name: scripts, mountPath: /etc/temporal/config/dynamicconfig/docker.yaml, subPath: dynamicconfig.yaml, readOnly: true}
+      volumes:
+        - name: secrets
+          secret: {secretName: workflow-db, defaultMode: 0444, items: [{key: temporal_runtime_password, path: temporal_runtime_password}]}
+        - name: scripts
+          configMap: {name: workflow-scripts}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: main-workflow, namespace: rdv2-main}
+spec:
+  selector: {app: main-workflow}
+  ports: [{name: frontend, port: 7233, targetPort: frontend}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: workflow-namespace
+  namespace: rdv2-main
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: workflow
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: namespace
+          image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+          command: [sh, /scripts/namespace.sh]
+          env:
+            - {name: TEMPORAL_ADDRESS, value: "main-workflow:7233"}
+            - {name: RDV2_WORKFLOW_NAMESPACE, value: rdv2-main}
+            - {name: RDV2_WORKFLOW_RETENTION, value: 720h}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: scripts, mountPath: /scripts, readOnly: true}]
+      volumes:
+        - name: scripts
+          configMap: {name: workflow-scripts}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: rdv2-main}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: dns-egress, namespace: rdv2-main}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: workflow-postgres, namespace: rdv2-main}
+spec:
+  podSelector: {matchLabels: {app: main-workflow-postgres}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: main-workflow}}
+        - podSelector: {matchLabels: {job-name: workflow-provision}}
+        - podSelector: {matchLabels: {job-name: workflow-schema}}
+      ports: [{protocol: TCP, port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: workflow-egress, namespace: rdv2-main}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: main-workflow-postgres}}}]
+      ports: [{protocol: TCP, port: 5432}]
+    - to: [{podSelector: {matchLabels: {app: main-workflow}}}]
+      ports: [{protocol: TCP, port: 7233}, {protocol: TCP, port: 7234}, {protocol: TCP, port: 7235}, {protocol: TCP, port: 7239}, {protocol: TCP, port: 6933}, {protocol: TCP, port: 6934}, {protocol: TCP, port: 6935}, {protocol: TCP, port: 6939}]
+---
+# The engine's frontend: its own services, the namespace job, and the
+# platform Temporal Web UI (read-only) only. Never routed publicly.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: workflow-frontend, namespace: rdv2-main}
+spec:
+  podSelector: {matchLabels: {app: main-workflow}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: rdv2-platform}}
+          podSelector: {matchLabels: {app: temporal-ui}}
+      ports: [{protocol: TCP, port: 7233}]
+    - from: [{podSelector: {matchLabels: {app: main-workflow}}}]

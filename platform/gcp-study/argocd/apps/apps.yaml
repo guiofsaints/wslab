@@ -1,0 +1,184 @@
+# Platform applications. Charts are pinned by version; values come from Git.
+# Each object has exactly one reconciler (ADR-0012/0015).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-argocd
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-10"}
+spec:
+  project: rdv2-platform
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.20.6
+      helm:
+        releaseName: argocd
+        valueFiles: [$values/platform/gcp-study/bootstrap/argocd-values.yaml]
+    - repoURL: git@github.com:guiofsaints/rdv2-lab.git
+      targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+      ref: values
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-projects
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-9"}
+spec:
+  project: rdv2-platform
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/argocd
+    directory: {include: projects.yaml}
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-external-secrets
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-8"}
+spec:
+  project: rdv2-platform
+  sources:
+    - repoURL: https://charts.external-secrets.io
+      chart: external-secrets
+      targetRevision: 2.15.0
+      helm:
+        releaseName: external-secrets
+        valueFiles: [$values/platform/gcp-study/components/eso/values.yaml]
+    - repoURL: git@github.com:guiofsaints/rdv2-lab.git
+      targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+      ref: values
+  destination: {server: https://kubernetes.default.svc, namespace: external-secrets}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-keda
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-8"}
+spec:
+  project: rdv2-platform
+  sources:
+    - repoURL: https://kedacore.github.io/charts
+      chart: keda
+      targetRevision: 2.21.1
+      helm:
+        releaseName: keda
+        valueFiles: [$values/platform/gcp-study/components/keda/values.yaml]
+    - repoURL: git@github.com:guiofsaints/rdv2-lab.git
+      targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+      ref: values
+  destination: {server: https://kubernetes.default.svc, namespace: keda}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-edge
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-5"}
+spec:
+  project: rdv2-platform
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/components/edge
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-edge}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-identity
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-5"}
+spec:
+  project: rdv2-platform
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/components/identity
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-platform}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-observability
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-5"}
+spec:
+  project: rdv2-platform
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/components/observability
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-observability}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-probes
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-5"}
+spec:
+  project: rdv2-platform
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/components/probes
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-probe-a}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-argocd-route
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-5"}
+spec:
+  project: rdv2-platform
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/components/argocd-route
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-main-data
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-5"}
+spec:
+  project: rdv2-main
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: feat/rdv2-ws-p07-gcp-foundation-release
+    path: platform/gcp-study/components/temporal-main
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+# rdv2-identity-admin (components/identity-admin) is added here by the change
+# that records the IAP OAuth client ID; until then the admin host is unrouted.

@@ -1,0 +1,102 @@
+# Temporal Web UI 2.59.0 for the main engine at https://temporal.rdv2.tmp.site:
+# operator SSO (rdv2-ops) and write actions disabled for everyone. UI login
+# is not Temporal Service authorization: the engine's raw gRPC is never
+# exposed, and the UI's backend reaches only the main frontend.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: temporal-ui, namespace: rdv2-platform}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: temporal-ui, namespace: rdv2-platform}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: temporal-ui}}
+  template:
+    metadata: {labels: {app: temporal-ui}}
+    spec:
+      serviceAccountName: temporal-ui
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: ui
+          image: temporalio/ui:2.59.0@sha256:ab8e1e9a4e7b06a297dc25f6eff131a5a1b83338d7e88341bd25f5e9ef10db89
+          env:
+            - {name: TEMPORAL_ADDRESS, value: "main-workflow.rdv2-main.svc.cluster.local:7233"}
+            - {name: TEMPORAL_UI_PORT, value: "8080"}
+            - {name: TEMPORAL_DEFAULT_NAMESPACE, value: rdv2-main}
+            - {name: TEMPORAL_DISABLE_WRITE_ACTIONS, value: "true"}
+            - {name: TEMPORAL_SHOW_TEMPORAL_SYSTEM_NAMESPACE, value: "false"}
+            - {name: TEMPORAL_AUTH_ENABLED, value: "true"}
+            - {name: TEMPORAL_AUTH_PROVIDER_URL, value: "https://sso.rdv2.tmp.site/auth/realms/rdv2-ops"}
+            - {name: TEMPORAL_AUTH_ISSUER_URL, value: "https://sso.rdv2.tmp.site/auth/realms/rdv2-ops"}
+            - {name: TEMPORAL_AUTH_CLIENT_ID, value: temporal-ui}
+            - name: TEMPORAL_AUTH_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: platform-identity, key: temporal-ui-client-secret}}
+            - {name: TEMPORAL_AUTH_CALLBACK_URL, value: "https://temporal.rdv2.tmp.site/auth/sso/callback"}
+            - {name: TEMPORAL_AUTH_SCOPES, value: "openid,profile,email,groups"}
+            - {name: TEMPORAL_CSRF_COOKIE_INSECURE, value: "false"}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 100m, memory: 128Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, readOnlyRootFilesystem: false}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: temporal-ui, namespace: rdv2-platform}
+spec:
+  selector: {app: temporal-ui}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: temporal-ui, namespace: rdv2-platform}
+spec:
+  parentRefs: [{name: rdv2-edge, namespace: rdv2-edge, sectionName: https}]
+  hostnames: [temporal.rdv2.tmp.site]
+  rules:
+    - backendRefs: [{name: temporal-ui, port: 8080}]
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata: {name: temporal-ui, namespace: rdv2-platform}
+spec:
+  default:
+    config: {type: HTTP, httpHealthCheck: {port: 8080, requestPath: /healthz}}
+  targetRef: {group: "", kind: Service, name: temporal-ui}
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata: {name: temporal-ui, namespace: rdv2-platform}
+spec:
+  default:
+    securityPolicy: rdv2-edge
+    timeoutSec: 60
+    logging: {enabled: true, sampleRate: 100000}
+  targetRef: {group: "", kind: Service, name: temporal-ui}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: temporal-ui, namespace: rdv2-platform}
+spec:
+  podSelector: {matchLabels: {app: temporal-ui}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - ipBlock: {cidr: 35.191.0.0/16}
+        - ipBlock: {cidr: 130.211.0.0/22}
+      ports: [{protocol: TCP, port: 8080}]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: rdv2-main}}
+          podSelector: {matchLabels: {app: main-workflow}}
+      ports: [{protocol: TCP, port: 7233}]
+    # OIDC discovery/token calls to the public operator issuer.
+    - to:
+        - ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}
+      ports: [{protocol: TCP, port: 443}]

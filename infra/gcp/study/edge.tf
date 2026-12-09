@@ -166,3 +166,13 @@ resource "google_project_iam_member" "iap_admin" {
   role     = "roles/iap.httpsResourceAccessor"
   member   = each.value
 }
+
+resource "google_compute_ssl_policy" "edge" {
+  project         = data.google_project.target.project_id
+  name            = "rdv2-edge-tls"
+  description     = "RDV2 Gateway: TLS 1.2+, modern ciphers"
+  profile         = "MODERN"
+  min_tls_version = "TLS_1_2"
+
+  depends_on = [google_project_service.required]
+}

@@ -1,0 +1,60 @@
+# ESO isolation probe (P07-A10), no application workload. rdv2-probe-a may
+# read only rdv2-probe-a-synthetic; its ExternalSecret for probe B's secret
+# must stay in SecretSyncedError (permission denied). Disposed after the
+# evidence is retained (recorded in the ownership ledger).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rdv2-probe-a
+  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+  labels: {study: rdv2, rdv2.dev/probe: "true"}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rdv2-secrets
+  namespace: rdv2-probe-a
+  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+automountServiceAccountToken: false
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: gcp-secret-manager
+  namespace: rdv2-probe-a
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  provider:
+    gcpsm:
+      projectID: tmp-site
+      auth:
+        workloadIdentity:
+          clusterLocation: southamerica-east1-a
+          clusterName: rdv2-study
+          clusterProjectID: tmp-site
+          serviceAccountRef: {name: rdv2-secrets}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: own-synthetic, namespace: rdv2-probe-a}
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
+  target: {name: own-synthetic, creationPolicy: Owner, deletionPolicy: Delete}
+  data:
+    - {secretKey: value, remoteRef: {key: rdv2-probe-a-synthetic, version: latest}}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: foreign-synthetic
+  namespace: rdv2-probe-a
+  annotations:
+    # Expected to stay unhealthy: Argo CD must not wait on it.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
+  target: {name: foreign-synthetic, creationPolicy: Owner, deletionPolicy: Delete}
+  data:
+    - {secretKey: value, remoteRef: {key: rdv2-probe-b-synthetic, version: latest}}

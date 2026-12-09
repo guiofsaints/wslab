@@ -1,0 +1,54 @@
+# Keycloak admin host (ADR-0015), a separate Argo CD application enabled only
+# after the IAP OAuth client exists (created once in the Console: there is no
+# API for custom IAP clients). Until then the admin host is not routed (404).
+# The client ID is not secret and is set here by the enabling change; the
+# client secret is synced by ESO from rdv2-platform-iap-oauth.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: iap-oauth-client
+  namespace: rdv2-platform
+  annotations: {argocd.argoproj.io/sync-wave: "-1"}
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
+  target: {name: iap-oauth-client, creationPolicy: Owner, deletionPolicy: Retain}
+  data:
+    - {secretKey: key, remoteRef: {key: rdv2-platform-iap-oauth, version: latest}}
+---
+# keycloak-admin.rdv2.tmp.site: admin console and master realm only, behind
+# IAP (explicit Google identity allowlist) and Keycloak's own admin login.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
+spec:
+  parentRefs: [{name: rdv2-edge, namespace: rdv2-edge, sectionName: https}]
+  hostnames: [keycloak-admin.rdv2.tmp.site]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /auth/admin/}
+        - path: {type: PathPrefix, value: /auth/realms/master/}
+        - path: {type: PathPrefix, value: /auth/resources/}
+      backendRefs: [{name: platform-keycloak-admin, port: 8080}]
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
+spec:
+  default:
+    config: {type: HTTP, httpHealthCheck: {port: 9000, requestPath: /auth/health/ready}}
+  targetRef: {group: "", kind: Service, name: platform-keycloak-admin}
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
+spec:
+  default:
+    securityPolicy: rdv2-edge
+    timeoutSec: 30
+    logging: {enabled: true, sampleRate: 100000}
+    iap:
+      enabled: true
+      clientID: REPLACE_WITH_IAP_CLIENT_ID
+      oauth2ClientSecret: {name: iap-oauth-client}
+  targetRef: {group: "", kind: Service, name: platform-keycloak-admin}

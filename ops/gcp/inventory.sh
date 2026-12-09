@@ -21,6 +21,7 @@ specs=(
   "google_compute_router|compute.googleapis.com|gcloud compute routers list --project=$P --format=value(name)"
   "google_compute_global_address|compute.googleapis.com|gcloud compute addresses list --global --project=$P --format=value(name)"
   "google_compute_security_policy|compute.googleapis.com|gcloud compute security-policies list --project=$P --format=value(name)"
+  "google_compute_ssl_policy|compute.googleapis.com|gcloud compute ssl-policies list --project=$P --format=value(name)"
   "google_service_account|iam.googleapis.com|gcloud iam service-accounts list --project=$P --format=value(email.split(@).slice(0))"
   "google_iam_workload_identity_pool|iam.googleapis.com|gcloud iam workload-identity-pools list --location=global --project=$P --format=value(name.basename())"
   "google_storage_bucket|storage.googleapis.com|gcloud storage buckets list --project=$P --format=value(name)"

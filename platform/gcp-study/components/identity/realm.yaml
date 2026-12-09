@@ -1,0 +1,171 @@
+# Operator realm imported at Keycloak start (--import-realm skips an existing
+# realm, so later changes go through the admin console or a migration note).
+# Client secrets are ${ENV} placeholders resolved from the ESO-synced Secret;
+# no user exists until the operator procedure creates named users with
+# required TOTP and password update (docs/platform/gcp-study-operations.md).
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: rdv2-ops-realm, namespace: rdv2-platform}
+data:
+  rdv2-ops-realm.json: |
+    {
+      "realm": "rdv2-ops",
+      "enabled": true,
+      "displayName": "RDV2 platform operators",
+      "registrationAllowed": false,
+      "resetPasswordAllowed": false,
+      "rememberMe": false,
+      "loginWithEmailAllowed": true,
+      "duplicateEmailsAllowed": false,
+      "editUsernameAllowed": false,
+      "bruteForceProtected": true,
+      "permanentLockout": false,
+      "failureFactor": 5,
+      "waitIncrementSeconds": 60,
+      "maxFailureWaitSeconds": 900,
+      "maxDeltaTimeSeconds": 43200,
+      "sslRequired": "external",
+      "accessTokenLifespan": 300,
+      "ssoSessionIdleTimeout": 1800,
+      "ssoSessionMaxLifespan": 36000,
+      "passwordPolicy": "length(14) and notUsername and notEmail",
+      "otpPolicyType": "totp",
+      "otpPolicyAlgorithm": "HmacSHA1",
+      "otpPolicyDigits": 6,
+      "otpPolicyPeriod": 30,
+      "requiredActions": [
+        {
+          "alias": "CONFIGURE_TOTP",
+          "name": "Configure OTP",
+          "providerId": "CONFIGURE_TOTP",
+          "enabled": true,
+          "defaultAction": true,
+          "priority": 10
+        },
+        {
+          "alias": "UPDATE_PASSWORD",
+          "name": "Update Password",
+          "providerId": "UPDATE_PASSWORD",
+          "enabled": true,
+          "defaultAction": true,
+          "priority": 20
+        }
+      ],
+      "groups": [
+        {
+          "name": "rdv2-operators",
+          "path": "/rdv2-operators"
+        },
+        {
+          "name": "rdv2-viewers",
+          "path": "/rdv2-viewers"
+        }
+      ],
+      "clientScopes": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "attributes": {
+            "include.in.token.scope": "true"
+          },
+          "protocolMappers": [
+            {
+              "name": "groups",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-group-membership-mapper",
+              "config": {
+                "full.path": "false",
+                "id.token.claim": "true",
+                "access.token.claim": "true",
+                "userinfo.token.claim": "true",
+                "claim.name": "groups"
+              }
+            }
+          ]
+        }
+      ],
+      "clients": [
+        {
+          "clientId": "argocd",
+          "enabled": true,
+          "protocol": "openid-connect",
+          "publicClient": false,
+          "secret": "${RDV2_ARGOCD_CLIENT_SECRET}",
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "implicitFlowEnabled": false,
+          "serviceAccountsEnabled": false,
+          "redirectUris": [
+            "https://argocd.rdv2.tmp.site/auth/callback"
+          ],
+          "webOrigins": [
+            "https://argocd.rdv2.tmp.site"
+          ],
+          "attributes": {
+            "pkce.code.challenge.method": "S256",
+            "post.logout.redirect.uris": "https://argocd.rdv2.tmp.site/*"
+          },
+          "defaultClientScopes": [
+            "profile",
+            "email",
+            "groups"
+          ],
+          "optionalClientScopes": []
+        },
+        {
+          "clientId": "grafana",
+          "enabled": true,
+          "protocol": "openid-connect",
+          "publicClient": false,
+          "secret": "${RDV2_GRAFANA_CLIENT_SECRET}",
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "implicitFlowEnabled": false,
+          "serviceAccountsEnabled": false,
+          "redirectUris": [
+            "https://grafana.rdv2.tmp.site/login/generic_oauth"
+          ],
+          "webOrigins": [
+            "https://grafana.rdv2.tmp.site"
+          ],
+          "attributes": {
+            "pkce.code.challenge.method": "S256",
+            "post.logout.redirect.uris": "https://grafana.rdv2.tmp.site/*"
+          },
+          "defaultClientScopes": [
+            "profile",
+            "email",
+            "groups"
+          ],
+          "optionalClientScopes": []
+        },
+        {
+          "clientId": "temporal-ui",
+          "enabled": true,
+          "protocol": "openid-connect",
+          "publicClient": false,
+          "secret": "${RDV2_TEMPORAL_UI_CLIENT_SECRET}",
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "implicitFlowEnabled": false,
+          "serviceAccountsEnabled": false,
+          "redirectUris": [
+            "https://temporal.rdv2.tmp.site/auth/sso/callback"
+          ],
+          "webOrigins": [
+            "https://temporal.rdv2.tmp.site"
+          ],
+          "attributes": {
+            "pkce.code.challenge.method": "S256",
+            "post.logout.redirect.uris": "https://temporal.rdv2.tmp.site/*"
+          },
+          "defaultClientScopes": [
+            "profile",
+            "email",
+            "groups"
+          ],
+          "optionalClientScopes": []
+        }
+      ],
+      "users": []
+    }

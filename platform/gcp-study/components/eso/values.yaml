@@ -1,0 +1,21 @@
+# External Secrets Operator 2.15.0, compact profile. Only namespaced
+# SecretStores are used; no ClusterSecretStore exists (no cross-namespace read).
+installCRDs: true
+replicaCount: 1
+concurrent: 2
+processClusterStore: false
+processClusterExternalSecret: false
+processPushSecret: false
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {cpu: 200m, memory: 256Mi}
+webhook:
+  replicaCount: 1
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {cpu: 100m, memory: 128Mi}
+certController:
+  replicaCount: 1
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {cpu: 100m, memory: 128Mi}

@@ -44,6 +44,7 @@ var allowedTypes = map[string]bool{
 	"google_compute_router":                            true,
 	"google_compute_router_nat":                        true,
 	"google_compute_security_policy":                   true,
+	"google_compute_ssl_policy":                        true,
 	"google_compute_subnetwork":                        true,
 	"google_container_cluster":                         true,
 	"google_container_node_pool":                       true,

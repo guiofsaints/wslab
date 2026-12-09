@@ -1,0 +1,78 @@
+# Argo CD 3.6.4 (chart argo-cd 10.20.6), compact non-HA profile for the RDV2
+# cloud study (ADR-0015). The same file is installed once by the bootstrap
+# owner (ops/gcp/cluster-bootstrap.sh) and afterwards reconciled by Argo CD
+# itself through the `rdv2-argocd` Application: one owner at a time.
+global:
+  domain: argocd.rdv2.tmp.site
+  logging:
+    format: json
+
+configs:
+  params:
+    # TLS terminates at the Google edge; the Gateway reaches argocd-server
+    # over the private VPC through a NEG (documented trust boundary).
+    server.insecure: true
+    controller.status.processors: "10"
+    controller.operation.processors: "5"
+  cm:
+    url: https://argocd.rdv2.tmp.site
+    # Local admin stays enabled only until operator OIDC login is verified
+    # (P07-A13); the verification step sets this to "false" in Git.
+    admin.enabled: "true"
+    users.anonymous.enabled: "false"
+    exec.enabled: "false"
+    statusbadge.enabled: "false"
+    accounts.admin: login
+    oidc.config: |
+      name: RDV2 operators
+      issuer: https://sso.rdv2.tmp.site/auth/realms/rdv2-ops
+      clientID: argocd
+      clientSecret: $rdv2-argocd-oidc:clientSecret
+      requestedScopes: ["openid", "profile", "email", "groups"]
+    resource.exclusions: |
+      - apiGroups: ["cilium.io"]
+        kinds: ["CiliumIdentity", "CiliumEndpoint", "CiliumEndpointSlice"]
+        clusters: ["*"]
+  rbac:
+    # No default role: an authenticated user without a mapped group sees nothing.
+    policy.default: ""
+    scopes: "[groups]"
+    policy.csv: |
+      g, rdv2-operators, role:admin
+      g, rdv2-viewers, role:readonly
+  secret:
+    createSecret: true
+
+dex:
+  enabled: false
+notifications:
+  enabled: false
+redis-ha:
+  enabled: false
+
+controller:
+  replicas: 1
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: "1", memory: 1Gi}
+repoServer:
+  replicas: 1
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+server:
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+  service:
+    type: ClusterIP
+redis:
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 100m, memory: 128Mi}
+applicationSet:
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}

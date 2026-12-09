@@ -1,0 +1,31 @@
+# sso.rdv2.tmp.site: only the operator realm's public paths. Admin console,
+# admin REST and the master realm are not routed on this host (404).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: platform-sso, namespace: rdv2-platform}
+spec:
+  parentRefs: [{name: rdv2-edge, namespace: rdv2-edge, sectionName: https}]
+  hostnames: [sso.rdv2.tmp.site]
+  rules:
+    - matches:
+        - path: {type: PathPrefix, value: /auth/realms/rdv2-ops/}
+        - path: {type: PathPrefix, value: /auth/resources/}
+      backendRefs: [{name: platform-keycloak, port: 8080}]
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata: {name: platform-keycloak, namespace: rdv2-platform}
+spec:
+  default:
+    securityPolicy: rdv2-edge
+    timeoutSec: 30
+    logging: {enabled: true, sampleRate: 100000}
+  targetRef: {group: "", kind: Service, name: platform-keycloak}
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata: {name: platform-keycloak, namespace: rdv2-platform}
+spec:
+  default:
+    config: {type: HTTP, httpHealthCheck: {port: 9000, requestPath: /auth/health/ready}}
+  targetRef: {group: "", kind: Service, name: platform-keycloak}

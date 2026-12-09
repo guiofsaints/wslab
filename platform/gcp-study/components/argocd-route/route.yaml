@@ -1,0 +1,39 @@
+# Argo CD UI/API at https://argocd.rdv2.tmp.site (native OIDC to rdv2-ops;
+# RBAC in bootstrap/argocd-values.yaml). The argocd namespace and its
+# rdv2.dev/edge-routes label are created by the bootstrap owner.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  parentRefs:
+    - {name: rdv2-edge, namespace: rdv2-edge, sectionName: https}
+  hostnames: [argocd.rdv2.tmp.site]
+  rules:
+    - backendRefs:
+        - {name: argocd-server, port: 80}
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: argocd-server
+  namespace: argocd
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck: {port: 8080, requestPath: /healthz}
+  targetRef: {group: "", kind: Service, name: argocd-server}
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: argocd-server
+  namespace: argocd
+spec:
+  default:
+    securityPolicy: rdv2-edge
+    timeoutSec: 60
+    logging: {enabled: true, sampleRate: 100000}
+  targetRef: {group: "", kind: Service, name: argocd-server}
