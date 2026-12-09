@@ -29,6 +29,35 @@ configs:
       clientID: argocd
       clientSecret: $rdv2-argocd-oidc:clientSecret
       requestedScopes: ["openid", "profile", "email", "groups"]
+    # ExternalSecret health from its Ready condition. An isolation probe
+    # labelled rdv2.dev/expect=denied is Healthy only while the provider
+    # denies it, and Degraded if it ever syncs (P07-A10).
+    resource.customizations.health.external-secrets.io_ExternalSecret: |
+      hs = {status = "Progressing", message = "Waiting for the Ready condition"}
+      local expect = nil
+      if obj.metadata.labels ~= nil then expect = obj.metadata.labels["rdv2.dev/expect"] end
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Ready" then
+            if expect == "denied" then
+              if c.status == "True" then
+                hs.status = "Degraded"
+                hs.message = "isolation probe read a foreign secret"
+              elseif c.reason == "SecretSyncedError" then
+                hs.status = "Healthy"
+                hs.message = "denied as expected"
+              end
+            elseif c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message
+            elseif c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = c.message
+            end
+          end
+        end
+      end
+      return hs
     resource.exclusions: |
       - apiGroups: ["cilium.io"]
         kinds: ["CiliumIdentity", "CiliumEndpoint", "CiliumEndpointSlice"]

@@ -49,8 +49,11 @@ kind: ExternalSecret
 metadata:
   name: foreign-synthetic
   namespace: rdv2-probe-a
+  labels:
+    # Healthy only while Secret Manager denies the read (Argo CD health
+    # customization in bootstrap/argocd-values.yaml).
+    rdv2.dev/expect: denied
   annotations:
-    # Expected to stay unhealthy: Argo CD must not wait on it.
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   refreshInterval: 5m

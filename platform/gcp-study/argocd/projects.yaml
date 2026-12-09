@@ -31,6 +31,17 @@ spec:
     - {group: apiregistration.k8s.io, kind: APIService}
   orphanedResources:
     warn: true
+    # Expected unmanaged objects in argocd: Kubernetes defaults, the Helm
+    # release record and the repository credential written by
+    # cluster-bootstrap.sh, and the chart's generated Redis password.
+    # argocd-initial-admin-secret stays visible until it is deleted after
+    # the first verified login.
+    ignore:
+      - {kind: ConfigMap, name: kube-root-ca.crt}
+      - {kind: ServiceAccount, name: default}
+      - {kind: Secret, name: "sh.helm.release.v1.argocd.*"}
+      - {kind: Secret, name: rdv2-lab-repo}
+      - {kind: Secret, name: argocd-redis}
 ---
 # KEDA only: its metrics API server needs one RoleBinding in kube-system
 # (extension-apiserver-authentication-reader). A separate project keeps
@@ -112,6 +123,8 @@ spec:
     - {group: "", kind: Service}
     - {group: "", kind: ServiceAccount}
     - {group: "", kind: PersistentVolumeClaim}
+    - {group: "", kind: ResourceQuota}
+    - {group: "", kind: LimitRange}
     - {group: apps, kind: Deployment}
     - {group: apps, kind: StatefulSet}
     - {group: batch, kind: Job}
