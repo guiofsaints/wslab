@@ -245,6 +245,24 @@ func TestToolsRefuseAnonymousAccess(t *testing.T) {
 // namespace. A component with a generator therefore sets the namespace in
 // its kustomization, and every object it lists agrees with it; otherwise a
 // pod mounts the unhashed name and never starts (P07 main page, 2026-12-09).
+// The page on an application host serves only "/" and the health check:
+// while no release is promoted, the application routes fail closed instead
+// of answering with the page (RDV2-WS-P07-A14).
+func TestPageServesOnlyItself(t *testing.T) {
+	conf := readFile(t, "platform/gcp-study/components/page/site/page.conf.template")
+	locations := regexp.MustCompile(`(?m)^\s*location\s+([^{]+?)\s*\{`).FindAllStringSubmatch(conf, -1)
+	got := []string{}
+	for _, m := range locations {
+		got = append(got, m[1])
+	}
+	if strings.Join(got, "|") != "= /healthz|/|= /" {
+		t.Errorf("page locations are %q; want exactly = /healthz, / (404) and = /", got)
+	}
+	if !regexp.MustCompile(`location / \{\s*return 404;\s*\}`).MatchString(conf) {
+		t.Error("the page's catch-all location must return 404")
+	}
+}
+
 func TestKustomizeGeneratorsShareTheNamespace(t *testing.T) {
 	files, _ := filepath.Glob(filepath.Join(repoRoot(t), "platform", "gcp-study", "components", "*", "kustomization.yaml"))
 	for _, f := range files {

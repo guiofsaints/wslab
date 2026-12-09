@@ -15,7 +15,14 @@ server {
     return 200 "ok\n";
   }
 
+  # Only the page itself. Every other path, including the application's
+  # /api/, /mcp, /auth/ and /.well-known/ routes, fails closed with 404
+  # until a promoted release serves them (RDV2-WS-P07-A14).
   location / {
+    return 404;
+  }
+
+  location = / {
     try_files /index.html =404;
     sub_filter_once off;
     sub_filter '__RDV2_HOST__' '$host';
