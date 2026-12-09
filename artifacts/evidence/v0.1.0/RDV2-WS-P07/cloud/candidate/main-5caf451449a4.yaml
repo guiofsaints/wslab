@@ -1,0 +1,28 @@
+# Candidate descriptor written by ops/gcp/publish-candidate.sh in
+# GitHub Actions run 48340472439 (attempt 1).
+# Digests are registry manifest digests read back from Artifact Registry;
+# each image index carries BuildKit SBOM and max-mode provenance.
+schemaVersion: rdv2.release/v1alpha1
+status: candidate
+releaseId: main-5caf451449a4
+source:
+  repositoryKey: github:1485075807
+  ref: refs/heads/main
+  revision: 5caf451449a49b2a5d8845682311ace38ededba9
+  state: clean
+  contentDigest: sha256:b9043226757307263ded34e83cd9471cdf574063135f70969b6bb62fa86f360c
+components:
+  - {name: api, implementation: implemented, image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-api, digest: sha256:c032ec673289296d135ccf722b70d7b11778a7dfe9249e5bee54b940ee70cfeb}
+  - {name: web, implementation: implemented, image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-web, digest: sha256:3bf272d3e5c87322d1e2f6c57ffccc30b6a6a1bd2dd1c605aa268e2f3823c976}
+  - {name: entry, implementation: implemented, image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-entry, digest: sha256:8d9c3c6a0f1ee17fdf7ff7ca882c9b55a08b270a6e1373b9a1b2a742a5687770}
+  - {name: worker, implementation: implemented, image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker, digest: sha256:bac6989dd9a3cd23e37fa56ff366b38fcb04e36e1a00fc7491992da1083783ba}
+  # The dispatcher runs the worker image with another entrypoint.
+  - {name: dispatcher, implementation: implemented, image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker, digest: sha256:bac6989dd9a3cd23e37fa56ff366b38fcb04e36e1a00fc7491992da1083783ba}
+versions:
+  contract: "0.4.0"
+  schema: "8"
+  workflow: FollowupWorkflow@1
+  agent: followup-assistant@1
+promotion:
+  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]
+  evidence: artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/

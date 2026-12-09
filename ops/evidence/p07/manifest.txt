@@ -61,3 +61,5 @@ P07-C42 cloud   P07-A28   # destroy plan limited to the study, policy passed, no
 P07-C43 offline P07-A28   # destroy and unprotect guard negatives
 P07-C44 record  P07-A29   # independent review with a disposition for every finding
 P07-C45 offline P07-A29   # complete hosted check of the final source head
+P07-C46 github  P07-A25   # vulnerability scan of the four published images, findings handled by severity, results bound in the descriptor
+P07-C47 offline P07-A25   # publication-ready refuses a descriptor without provenance or scan records, or with a wrong platform or entrypoint

@@ -4,12 +4,12 @@ Data: 2026-12-09 (horários em Brasília, UTC-3). Prompt: RDV2-WS-P07 rev 1.0. A
 
 ## 1. Resultado
 
-**Estado do P07: `implemented`, ainda não `verified`.** A fundação está aplicada no projeto `tmp-site`, as cinco interfaces respondem em HTTPS público com login, a revisão independente foi feita e corrigida, e o plano de destruição passa na política sem ter destruído nada. O P07 só vira `verified` quando os 29 gates passarem, e hoje 18 passam, 7 estão implementados com uma parte aberta, 1 está aberto (A17) e 3 estão bloqueados (A24 a A26).
+**Estado do P07: `implemented`, ainda não `verified`.** A fundação está aplicada no projeto `tmp-site`, as cinco interfaces respondem em HTTPS público com login, a revisão independente foi feita e corrigida, e o plano de destruição passa na política sem ter destruído nada. Com a sua aprovação, o PR #15 entrou na `main` às 12:46, todas as Applications do Argo CD seguem a `main` desde 12:48 e o primeiro candidato da `main`, `main-5caf451449a4`, foi publicado entre 12:46 e 13:00. O P07 só vira `verified` quando os 29 gates passarem, e hoje 21 passam, 7 estão implementados com uma parte aberta e 1 está aberto (A17).
 
 O que falta, em três grupos:
 
-1. **Publicação do candidato (A24, A25, A26 e metade do A08).** Depende da sua aprovação para integrar o PR na `main`. O prompt só permite publicar imagem a partir da `main` real.
-2. **Definições de ambiente da aplicação na nuvem (A17 e a parte de nuvem de A14, A16, A20 e A22).** Os registros de ambiente e as entradas do render ainda trazem origem local, digests de fixture e valores `pending`. O render real precisa dos digests do candidato publicado, então esse bloco vem depois do grupo 1. Não foi adiado para o P08: continua sendo P07.
+1. **Varredura e proveniência do candidato (A25).** As quatro imagens estão no registry com SBOM e proveniência anexadas, mas o publicador não faz varredura de vulnerabilidades nas imagens, e o descritor não registra os digests da proveniência, a plataforma, os entrypoints, o resultado da varredura e a hora da publicação. O `publication-ready` também não exige esses campos. Isso entra em um PR do P07, e o candidato seguinte da `main` sai completo.
+2. **Definições de ambiente da aplicação na nuvem (A17 e a parte de nuvem de A14, A16, A20 e A22).** Os registros de ambiente e as entradas do render ainda trazem origem local, digests de fixture e valores `pending`. O render real usa os digests do candidato completo do grupo 1, então esse bloco vem depois dele. Não foi adiado para o P08: continua sendo P07.
 3. **Modelo live (parte do A27).** O modelo está proposto a partir da tabela pública de preços, sem chamada à API. Nenhuma inferência paga foi feita.
 
 Nenhuma aplicação foi implantada, nenhuma tag `v0.1.0` foi criada, nada foi promovido e nada foi destruído.
@@ -20,18 +20,18 @@ Nenhuma aplicação foi implantada, nenhuma tag `v0.1.0` foi criada, nada foi pr
 | --- | --- |
 | Repositório | `guiofsaints/rdv2-lab` (ID `1485075807`, privado) |
 | Branch de trabalho | `feat/rdv2-ws-p07-gcp-foundation-release` |
-| Head do código | `de13bea` (último commit com código e documentos; os seguintes são só evidências e este relatório) |
-| Head do PR (com evidências) | o head atual do PR #15 (este relatório faz parte dele) |
-| Pull request | [PR #15](https://github.com/guiofsaints/rdv2-lab/pull/15), aberto, aguardando sua decisão |
-| `main` | `77a9683` (inalterada) |
-| Check completo hospedado | [run 48328204518](https://github.com/guiofsaints/rdv2-lab/actions/runs/48328204518) em `de13bea`, verde (`0 issues.` duas vezes, `No vulnerabilities found.`, `check: OK`) |
+| Head do código | `5caf451` na `main` (código e documentos do PR #15 mais o commit que aponta o Argo CD para a `main`) |
+| Head do PR (com evidências) | o head da branch `feat/rdv2-ws-p07-candidate-scan-provenance` (este relatório faz parte dela) |
+| Pull request | [PR #15](https://github.com/guiofsaints/rdv2-lab/pull/15), integrado na `main` às 12:46 com a sua aprovação |
+| `main` | `5caf451` (fast-forward de `77a9683` com a sua aprovação, 12:46) |
+| Check completo hospedado | [run 48337412121](https://github.com/guiofsaints/rdv2-lab/actions/runs/48337412121) em `5caf451` antes da integração e o job `check` do [publish-candidate 48340472439](https://github.com/guiofsaints/rdv2-lab/actions/runs/48340472439) na própria `main`, ambos verdes |
 | Projeto GCP | `tmp-site`, número `791811745515`, operador `super@platform.rocks` |
 | Região e zona | `southamerica-east1`, `southamerica-east1-a` |
 | Cluster | `rdv2-study`, GKE Standard zonal `1.36.4-gke.2377003`, um nó fixo `e2-standard-8` privado |
 | Zona DNS | `rdv2.tmp.site`, delegada por quatro registros `NS` na Vercel |
 | Endereço da borda | `34.8.40.144` |
 | Endereço de saída (NAT) | `34.151.243.10` (reservado, `rdv2-nat-ip`) |
-| Registry | `southamerica-east1-docker.pkg.dev/tmp-site/rdv2` (privado, vazio) |
+| Registry | `southamerica-east1-docker.pkg.dev/tmp-site/rdv2` (privado; candidato `main-5caf451449a4`) |
 | Buckets | `rdv2-791811745515-tfstate` e `rdv2-791811745515-backups` |
 
 ## 3. O que existe na nuvem
@@ -79,7 +79,7 @@ Depois da troca do NAT e das regras novas na borda, nenhuma troca de código fal
 | P07-A05 | verificado | Bucket de state criado pelo script com guarda e conferido com `--check` |
 | P07-A06 | verificado | 73 recursos em applies revisados; um nó fixo observado |
 | P07-A07 | verificado | Segundo plano sem mudanças; negativos da política de plano |
-| P07-A08 | implementado | Condição de federação conferida na nuvem e testada; falta o primeiro token real do publicador, que vem depois da integração |
+| P07-A08 | verificado | Condição de federação conferida na nuvem e testada; o publicador real trocou o token sem chave na run 48340472439 |
 | P07-A09 | verificado | Identidades por namespace com acesso nominal, sem chave e sem membro público |
 | P07-A10 | verificado | A sonda A recebe o próprio segredo e a sonda B é negada pelo IAM |
 | P07-A11 | verificado | Controladores nos digests fixados, 12 apps sincronizadas, deploy key somente leitura |
@@ -95,14 +95,14 @@ Depois da troca do NAT e das regras novas na borda, nenhuma troca de código fal
 | P07-A21 | verificado | Projetos do Argo CD como aplicados; nada com estado é podado |
 | P07-A22 | implementado | Rollout, worker, KEDA e lock de migração testados offline; falta o perfil de nuvem do A17 |
 | P07-A23 | verificado | Promoção trancada pela janela de bloqueio da `main`; a publicação falha fechado |
-| P07-A24 | bloqueado | Precisa da integração na `main` |
-| P07-A25 | bloqueado | Registry vazio; precisa da integração |
-| P07-A26 | bloqueado | Tags imutáveis e limpeza em dry-run conferidas; precisa do primeiro candidato |
+| P07-A24 | verificado | Check completo e convenções verdes na `main` `5caf451`, fonte do candidato |
+| P07-A25 | implementado | Quatro imagens por digest, conferidas no registry, com SBOM e proveniência; faltam a varredura das imagens e a proveniência no descritor |
+| P07-A26 | verificado | `PUBLICATION_READY=1` passa no descritor da `main`; tags imutáveis e retenção conferidas; resultado do dry-run pendente, exclusão desligada |
 | P07-A27 | implementado | Inventário, custo, pré-requisitos de backup e vaga de restauração; modelo live só proposto |
 | P07-A28 | verificado | Plano de destruição de 73 recursos passa a política; nada destruído |
 | P07-A29 | implementado | Manifesto de checks, revisão, documentos e este relatório; fecha junto com os gates acima |
 
-O manifesto `ops/evidence/p07/manifest.txt` lista os 45 checks exigidos e o arquivo `checks.tsv` registra cada um. O comando `go run ./ops/rdv2infra evidence -lock infra/gcp/study/target.lock.json` dá o veredito: hoje `PARTIAL`, com 38 checks aprovados e 7 bloqueados (C12, C21, C24, C30 e C36 a C38).
+O manifesto `ops/evidence/p07/manifest.txt` lista os 47 checks exigidos (C46 e C47 entraram depois do candidato, para a varredura e a proveniência no descritor) e o arquivo `checks.tsv` registra cada um. O comando `go run ./ops/rdv2infra evidence -lock infra/gcp/study/target.lock.json` dá o veredito: hoje `PARTIAL`, com 42 checks aprovados e 5 bloqueados (C21, C24, C30, C46 e C47).
 
 ## 6. Revisão independente e correções
 
@@ -139,7 +139,19 @@ Política de admissão: 1 vaga para a `main` (reserva permanente, nunca cedida a
 
 ## 8. Candidato e proveniência
 
-Ainda não existe imagem publicada. O workflow `publish-candidate` só roda na `main` (push ou disparo manual), usa federação sem chave e publica as quatro imagens com proveniência do BuildKit. Depois da integração, a primeira execução gera o candidato `main-<sha12>`, e eu confiro os digests no registry, o descritor com `PUBLICATION_READY=1` e o resultado do dry-run de limpeza.
+O push da `main` disparou o workflow `publish-candidate` ([run 48340472439](https://github.com/guiofsaints/rdv2-lab/actions/runs/48340472439)), que terminou com sucesso:
+
+| Passo | Resultado |
+| --- | --- |
+| Check completo na `main` `5caf451` (12:46–12:54) | `make check` e convenções sem erro: lint com `0 issues.` duas vezes, `No vulnerabilities found.`, `check: OK`, entrada no CHANGELOG para `77a9683..5caf451` |
+| Federação (12:54) | O publicador real trocou o token do GitHub sem chave nenhuma |
+| Publicação (12:54–13:00) | Quatro imagens enviadas por digest com a tag imutável `main-5caf451449a4` |
+| Conferência no C3P0, só leitura | Os quatro digests do registry batem com o descritor; cada índice tem uma imagem `linux/amd64` e um manifesto de atestação com SBOM SPDX e proveniência SLSA |
+| `make check-release RELEASE_VERSION=v0.1.0-rc.1 ... PUBLICATION_READY=1` | Passou; o mesmo descritor contra outro registry é recusado; nenhuma tag ou release foi criada |
+
+Digests: api `sha256:c032ec67…`, web `sha256:3bf272d3…`, entry `sha256:8d9c3c6a…`, worker e dispatcher `sha256:bac6989d…` (valores completos no descritor `cloud/candidate/main-5caf451449a4.yaml`).
+
+O que esse candidato ainda não mostra: varredura de vulnerabilidades das imagens (o `govulncheck` cobre só as dependências Go do código) e os campos de proveniência, plataforma, entrypoints, varredura e hora de publicação no descritor. O resultado do dry-run de limpeza também não aparece, porque o Artifact Registry só o grava nos logs de auditoria de acesso a dados, que estão desligados no `tmp-site`. A exclusão continua desligada, como o prompt pede nesse caso.
 
 ## 9. Riscos residuais
 
@@ -148,17 +160,16 @@ Ainda não existe imagem publicada. O workflow `publish-candidate` só roda na `
 - **Endereço do cliente nos logs das ferramentas.** As ferramentas leem o endereço do cabeçalho `X-Forwarded-For`, que um cliente pode prefixar. A referência confiável é o log do balanceador, e nenhuma regra da borda confia nesse cabeçalho.
 - **Temporal UI sem checagem de grupo.** Qualquer usuário do realm `rdv2-ops` entra, mas as ações de escrita estão desligadas para todos.
 - **Rotas e namespaces.** Qualquer namespace com o rótulo de borda pode anexar uma rota a um host da zona. O reconciliador de ambientes do P08 precisa ser o dono desse rótulo. Os namespaces `external-secrets`, `keda` e `rdv2-edge` não têm NetworkPolicy própria.
-- **Limpeza do registry em dry-run.** Fica assim até o primeiro candidato mostrar que nenhum filho de um índice mantido seria apagado.
+- **Limpeza do registry em dry-run.** Fica assim até o resultado do dry-run mostrar que nenhum filho de um índice mantido seria apagado. Esse resultado só aparece se os logs de auditoria de acesso a dados do Artifact Registry forem ligados, o que muda a configuração do projeto e precisa do seu OK.
 - **Restauração remota e rotação de segredos não exercitadas.** São do P08.
 - **Nó único.** Um upgrade ou falha do nó derruba tudo por alguns minutos. É o envelope aprovado.
 
 ## 10. Próximos passos
 
-1. Você decide a integração do PR na `main` (cartão nesta conversa). São dois fast-forwards sob a mesma aprovação: o head do PR e, em seguida, um commit que aponta o Argo CD para a `main`.
-2. Eu publico o primeiro candidato a partir da `main` e fecho A08, A24, A25 e A26.
-3. Eu escrevo os registros de ambiente de nuvem com os digests reais, estendo o render, faço o dry-run no API server e exercito o ciclo de vida com uma sonda que não é a aplicação (A14, A16, A17, A20, A22), em um segundo PR.
-4. Confirmo o modelo live contra a API, sem inferência paga (A27).
-5. Com os 29 gates passando, o P07 vira `verified` e o P08 pode começar.
+1. Eu preparo um PR do P07 com a varredura das imagens no publicador e o descritor com proveniência, plataforma, entrypoints e resultado da varredura, exigidos pelo `publication-ready` (A25). Você aprova a integração em um cartão, e o candidato seguinte da `main` sai completo.
+2. Eu escrevo os registros de ambiente de nuvem com os digests desse candidato, estendo o render, faço o dry-run no API server e exercito o ciclo de vida com uma sonda que não é a aplicação (A14, A16, A17, A20, A22), em outro PR do P07, também integrado com o seu OK.
+3. Confirmo o modelo live contra a API, sem inferência paga (A27).
+4. Com os 29 gates passando, o P07 vira `verified` e o P08 pode começar.
 
 ## 11. Obrigações do P08
 
@@ -180,6 +191,7 @@ No C3P0:
 No GitHub:
 
 - A branch auxiliar `ci/rdv2-ws-p07-source-check`.
+- As branches já integradas `feat/rdv2-ws-p07-gcp-foundation-release` e `chore/rdv2-ws-p07-follow-main`.
 - A branch antiga `docs/rdv2-ws-p06-closeout-and-roadmap-status`.
 
 No ambiente de trabalho na nuvem, que é descartável:
@@ -202,6 +214,8 @@ A limpeza final do estudo (`destroy-study`) não foi executada e não faz parte 
 - Inventário, custo e modelo live: `artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/finops/`.
 - Revisão independente: `artifacts/evidence/v0.1.0/RDV2-WS-P07/review/README.md`.
 - Check hospedado: `artifacts/evidence/v0.1.0/RDV2-WS-P07/hosted-check/`.
+- Integração na `main`: `artifacts/evidence/v0.1.0/RDV2-WS-P07/integration/integration.txt`.
+- Candidato, logs do publish-candidate e check-release: `artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/`.
 - Gates: `docs/delivery/acceptance.md`. Procedimento do operador: `docs/operations/runbooks.md`, seção 9. Decisões: ADR-0015.
 
 ## 14. Como demonstrar

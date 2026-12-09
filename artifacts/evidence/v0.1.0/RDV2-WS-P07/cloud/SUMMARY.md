@@ -76,6 +76,22 @@ The review record is in [`../review/README.md`](../review/README.md). The cloud-
 
 The scripted password login as `demo` was not run: signing in to a hosted site with a stored password from a script is left to a person in a browser.
 
+## Integration into `main` and the first candidate (15:28–16:05)
+
+Times in UTC. Record: [`integration/integration.txt`](../integration/integration.txt).
+
+| Time | Step | Result |
+| --- | --- | --- |
+| 15:28:25 | Owner's decision card | "Integrar e apontar para a main": both commits into `main`, the root Application re-applied, the first candidate |
+| 15:44 | Helper check on `5caf451` (the commit that moves every Application to `main`) | run 48337412121 success |
+| 15:46 | One fast-forward push of `main` `77a9683..5caf451` (PR head `3d5368c` plus `5caf451`, one push so that only one candidate is published) | PR #15 merged 15:46:01; `main` push conventions run 48340472536 success |
+| 15:48:19 | Root Application re-applied on the device behind the target guard | 12 Applications Synced/Healthy at `5caf451` on `main`; nothing pruned; stateful namespaces and volumes keep `Prune=false,Delete=false` |
+| 15:46–15:59 | `publish-candidate` run 48340472439 | job `check`: complete `make check` and conventions, exit 0; job `publish`: federation token exchange (no key), four images pushed by digest under `main-5caf451449a4` |
+| after the run | Registry read-back on the device (read-only) | four index digests equal to the descriptor; each index holds a `linux/amd64` image and an attestation manifest with SPDX SBOM and SLSA provenance |
+| 16:03 | `make check-release RELEASE_VERSION=v0.1.0-rc.1 ... PUBLICATION_READY=1` | policy checks OK; another registry refused; no tag or release created ([output](candidate/check-release.txt)) |
+
+Not shown by this candidate: an image vulnerability scan (the publisher has none yet), descriptor fields for provenance digests, platform, entrypoints, scan results and publication time, and the cleanup dry-run result (Artifact Registry writes it only to Data Access audit logs, which are off in `tmp-site`; deletion stays disabled).
+
 ## Hosted complete check (helper branch `ci/rdv2-ws-p07-source-check`)
 
 | Source | Run | Result |
@@ -84,4 +100,4 @@ The scripted password login as `demo` was not run: signing in to a hosted site w
 | `51dee0f` | 48294141573 | success |
 | `6a2f19d` | 48302169686 | success |
 | `de13bea` | 48328204518 | success (`0 issues.` twice, `No vulnerabilities found.`, `check: OK`; [job log](../hosted-check/make-check-de13bea-run48328204518-job148389038853.log)) |
-
+| `5caf451` | 48337412121 | success ([job log](../hosted-check/make-check-5caf451-run48337412121-job148422153085.log)); the same source then passed the `check` job of `publish-candidate` run 48340472439 on `main` |

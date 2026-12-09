@@ -1,0 +1,19 @@
+# make check-release on main 5caf451 with the published candidate descriptor (2026-12-09T16:03:30Z)
+$ make check-release RELEASE_VERSION=v0.1.0 RELEASE_DESCRIPTOR=artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/main-5caf451449a4.yaml PUBLICATION_READY=1
+conventions: CHANGELOG.md has no "## [0.1.0] - YYYY-MM-DD" section frozen for v0.1.0
+make: *** [Makefile:59: check-release] Error 1
+exit 2
+$ make check-release RELEASE_VERSION=v0.1.0-rc.1 RELEASE_DESCRIPTOR=artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/main-5caf451449a4.yaml PUBLICATION_READY=1
+release v0.1.0-rc.1: policy checks OK (read-only; no tag, release or publication was created)
+exit 0
+$ go run ./ops/rdv2ctl publication-ready -repository-key github:1485075807 -registry southamerica-east1-docker.pkg.dev/tmp-site/rdv2/ artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/main-5caf451449a4.yaml
+publication-ready: artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/main-5caf451449a4.yaml
+exit 0
+$ negative: same descriptor against another registry
+rdv2ctl: artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/main-5caf451449a4.yaml is not a published candidate of github:1485075807 in us-docker.pkg.dev/other/rdv2/: component api: image southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-api is not us-docker.pkg.dev/other/rdv2/rdv2-api
+component web: image southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-web is not us-docker.pkg.dev/other/rdv2/rdv2-web
+component entry: image southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-entry is not us-docker.pkg.dev/other/rdv2/rdv2-entry
+component worker: image southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker is not us-docker.pkg.dev/other/rdv2/rdv2-worker
+component dispatcher: image southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker is not us-docker.pkg.dev/other/rdv2/rdv2-worker
+exit status 1
+exit 1
