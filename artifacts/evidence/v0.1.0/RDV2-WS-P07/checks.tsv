@@ -19,7 +19,7 @@ P07-C17	public	pass	cloud/SUMMARY.md	operator login to Argo CD, Grafana, Tempora
 P07-C18	public	pass	cloud/sso-and-admin/temporal-ui-api-auth.txt	also grafana-metrics.txt and argocd-anonymous-and-webhook.txt
 P07-C19	cloud	pass	cloud/final-state/final-state.txt	live Argo CD policy evaluated for the viewer role; no viewer account has signed in
 P07-C20	public	pass	cloud/final-state/final-state.txt	unknown hosts, admin and master paths, main host without release
-P07-C21	offline	blocked		the cloud environment records and render inputs are not written yet; they need the published candidate (documented continuation of P07)
+P07-C21	offline	pass	hosted-check/make-check-7b0c631-run48415104467-job148700930332.log	cloud records config/environments/cloud/{main,staging,preview}.yaml carry https://<id>.rdv2.tmp.site, issuer /auth/realms/rdv2-<id>, MCP resource /mcp and the private JWKS entry; six negative fixtures refused (internal/platform/environment tests on the final code head 7b0c631)
 P07-C22	cloud	pass	cloud/review-fixes/review-fixes.txt	network policy probes on the live cluster
 P07-C23	cloud	pass	cloud/final-state/final-state.txt	workloads, versions, digests, secrets and volumes
 P07-C24	cloud	pass	cloud/gates-closeout/a17-dryrun.txt	cloud renders of main-b825505bf6f3 (no pending input) admitted by the API server: main and preview 11 objects each, rc 0; staging namespace not created (expected NotFound); controllers and CRDs in a17-facts.txt
@@ -28,7 +28,7 @@ P07-C26	cloud	pass	cloud/SUMMARY.md	allocatable 7910m / 29074444Ki / 110 pods; r
 P07-C27	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestReserveAndRelease, TestOvercapacityIsRefused
 P07-C28	cloud	pass	cloud/review-fixes/review-fixes.txt	ledger absent, init, show with the main reservation
 P07-C29	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	lifecycle engine tests (P06) and TestGCSLedgerStoreSerializesWriters
-P07-C30	cloud	blocked		cloud effects and adoption implemented and tested (envfx.go, adopt.go); the cloud probe stopped at its pre-state (cloud/gates-closeout/a20-probe.txt) until the owner releases it on the operator device
+P07-C30	cloud	pass	cloud/gates-closeout/a20-probe.txt	staging page stg-0c3d0d95ccb0 of main created, admitted, adopted and disposed twice on tmp-site (owner card 21:15:10Z): main teardown and admission refused, full preview and staging slots refused, write-once evidence read back, removal verified through the GKE NEG finalizer, slot released after verified cleanup; round 1 (ce42153) found two defects fixed in 101e5eb, round 2 passed in one run
 P07-C31	cloud	pass	cloud/review-fixes/review-fixes.txt	projects as applied, default project empty, annotations
 P07-C32	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestArgoProjectsAndApplications, TestStatefulObjectsAreNeverPruned
 P07-C33	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	deployment policy tests (P06, internal/platform/deployment)
@@ -43,6 +43,6 @@ P07-C41	record	pass	cloud/finops/inventory-and-cost.md	estimate by resource; act
 P07-C42	cloud	pass	cloud/recovery-and-disposal/destroy-plan.txt	policy passed, nothing destroyed
 P07-C43	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckDestroyPlan, TestCheckUnprotectPlan
 P07-C44	record	pass	review/README.md	43 findings, one disposition each
-P07-C45	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	complete make check, exit 0
+P07-C45	offline	pass	hosted-check/make-check-7b0c631-run48415104467-job148700930332.log	complete make check and check-conventions on the final code head 7b0c631, exit 0 (check: OK, 0 issues, No vulnerabilities found.); earlier heads ce42153 run 48405637548 and 4646dcf run 48407914518 green, 101e5eb run 48412162524 failed in lint only
 P07-C46	github	pass	cloud/candidate/publish-candidate-run48378025064-attempt2-publish-job148578726928.log	candidate main-b825505bf6f3: four published images scanned with Grype v0.122.1, no blocking finding (residual 9 High web, 3 Medium entry, no fix), results bound in cloud/candidate/main-b825505bf6f3.yaml; publication-ready passed
 P07-C47	offline	pass	hosted-check/make-check-043cc80-run48360735945-job148506263307.log	TestCheckPublication (25 negatives for missing or wrong observed facts), TestFirstCandidateLacksObservedFacts, TestSummarizeScan, TestSummarizeScanRefusesUnattributedReports; conventions fixtures for a blocking scan and a missing scanner

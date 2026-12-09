@@ -35,7 +35,7 @@ Selection: `gemini-3.5-flash-lite` in `us-central1` (list price outside the glob
 
 ## Cloud renders and server dry run (A17, 20:41)
 
-Source `1fdba37`. `ops/rdv2deploy render` of `config/deployment/render-inputs/cloud/{main,staging,preview}.yaml`: `deployable: true`, nothing pending, 11 objects each. The device checkout has CRLF line endings, so its renders had other digests (main `40583a06…`, staging `cee0af42…`, preview `aa6d3339…`) than the LF renders Argo CD would read (`ed9cb5af…`, `097ec46c…`, `94752361…`); the difference is only the line endings of the embedded record, and the renderer now normalizes it (`ce42153`, `TestRenderIgnoresCheckoutLineEndings`). The model switch to `gemini-3.5-flash-lite` changed only the embedded main record: the LF main render is now `9fc831d5…`; staging and preview are unchanged.
+Source `1fdba37`. `ops/rdv2deploy render` of `config/deployment/render-inputs/cloud/{main,staging,preview}.yaml`: `deployable: true`, nothing pending, 11 objects each. The device checkout has CRLF line endings, so its renders had other digests (main `40583a06…`, staging `cee0af42…`, preview `aa6d3339…`) than the LF renders Argo CD would read (`ed9cb5af…`, `097ec46c…`, `94752361…`); the difference is only the line endings of the embedded record, and the renderer now normalizes it (`ce42153`, `TestRenderIgnoresCheckoutLineEndings`). The model switch to `gemini-3.5-flash-lite` changed only the embedded main record: the LF main render is now `9fc831d5…`; staging and preview are unchanged. Re-run on the device before integration (21:54, source `101e5eb`, [`a17-dryrun.txt`](a17-dryrun.txt)): the device renders now equal the Linux renders (`9fc831d5…`, `097ec46c…`, `94752361…`), the `main` render is admitted (11 objects, rc 0), and the GitOps changes Argo CD would sync from this branch (page 404 outside `/`, environment limits, projects) pass the server dry run.
 
 `kubectl apply --dry-run=server`:
 
@@ -45,6 +45,19 @@ Source `1fdba37`. `ops/rdv2deploy render` of `config/deployment/render-inputs/cl
 
 Controllers and APIs observed: Kubernetes `v1.36.4-gke.2377003` (offline schemas pinned to 1.35.0); Argo CD `quay.io/argoproj/argocd:v3.6.4` (Redis `8.6.4-alpine`), External Secrets `v2.15.0`, KEDA `2.21.1`. Stored CRD versions: `argoproj.io` v1alpha1; `keda.sh` v1alpha1; `external-secrets.io` v1; `gateway.networking.k8s.io` v1 (ReferenceGrant v1beta1); `networking.gke.io` v1 (some v1beta1/v1alpha1). `rdv2-main` quota used with the page: 510m CPU requests, 1296Mi memory requests, 2112Mi memory limits. The preview namespace had no ResourceQuota or LimitRange, which led to `environment-limits`.
 
-## Cloud lifecycle probe (A20)
+## Cloud lifecycle probe (A20, owner card 21:15:10, "Liberar a sonda completa")
 
-Pending: the instructions were delivered to the device at 20:59; the session had not resumed when this file was written.
+A staging page environment of `main` `0c3d0d9` (`stg-0c3d0d95ccb0`, the page component only, never the application) was created, admitted, adopted and disposed on the cluster, twice; full log in [`a20-probe.txt`](a20-probe.txt).
+
+| Time | Step | Result |
+| --- | --- | --- |
+| 21:06:59 | Pre-state (read-only) | Ledger generation 1796847924802994: `main` and the page preview; 14 Applications Synced/Healthy |
+| 21:17:02–21:17:39 | Main protection and capacity admission | `teardown main` refused ("not owned by this ledger; nothing changed"), `admit main main` refused (not ephemeral), a second preview refused ("no free slot"); ledger generation unchanged |
+| 21:17:53–21:23:03 | Staging create (round 1, source `ce42153`) | Dry run, admission of incarnation 1, Application Synced/Healthy in 40 s, `https://stg-0c3d0d95ccb0.rdv2.tmp.site/` `200 0` once the load balancer routed it; a second staging refused |
+| 21:23:23 | Adoption | Incarnation 1 with the Application and namespace (uids recorded) |
+| 21:23:52–21:34 | Dispose `a20-probe-dispose-1` | Fence, drain, writer stop, write-once export to `evidence/stg-0c3d0d95ccb0/i1/` with read-back, Application removed; the namespace stayed Terminating past the 10-minute wait (GKE `networking.gke.io/neg-finalizer` on the page's ServiceNetworkEndpointGroup), so the teardown stopped as `teardown_blocked` with the slot still `releasing`. Nothing was removed by hand |
+| 21:36:54–21:38:20 | Resume with the same event, duplicates, post-state | The namespace was gone about 13 minutes after its delete; the same event resumed and released the slot; repeated events had no effect; staging host `404`, `main` and the page preview `200`, the same 14 Applications |
+| | Defects found | `httproutes.json` was empty (the fence deleted the routes before the export); a resumed teardown would have read the API server's 409 for a namespace already Terminating as a residual without waiting. Fixed in `101e5eb` (`TestCloudTeardownResumesAHeldNamespace`) |
+| 21:41:41–21:53:34 | Round 2 (source `101e5eb`) | Incarnation 2 admitted, served `200`, adopted and disposed in one run of 265 s (the removal waited for the Terminating namespace); `i2/httproutes.json` holds the route written before its deletion; tombstones i1 and i2; ledger generation 1796853186166252 with `released` 2; `main`, the page preview and the 14 Applications unchanged |
+
+What stays by design: the write-once evidence objects `gs://rdv2-791811745515-backups/evidence/stg-0c3d0d95ccb0/i1/` and `i2/` (8 objects each) and the engine ledger on the operator device. The owner's page preview was not touched and stays outside the engine ledger until it is closed.
