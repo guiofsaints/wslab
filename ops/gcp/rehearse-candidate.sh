@@ -25,6 +25,7 @@ val() { sed -n "s/^$1=//p" <<<"$ids"; }
 SOURCE_REVISION="$(val SOURCE_REVISION)"
 SOURCE_STATE="$(val SOURCE_STATE)"
 SOURCE_CONTENT_DIGEST="$(val SOURCE_CONTENT_DIGEST)"
+SOURCE_REF="$(val SOURCE_REF)"
 [[ "$SOURCE_REVISION" =~ ^[0-9a-f]{40}$ && "$SOURCE_STATE" == clean ]] || die "rehearse a clean commit (state $SOURCE_STATE)"
 release="main-${SOURCE_REVISION:0:12}"
 
@@ -37,7 +38,7 @@ cand_scanner_install "$work/scanner"
 cand_build_all
 for n in api web entry worker; do cand_read_back "$n"; done
 cand_describe "$out" "https://github.com/rehearsal/rdv2-lab/actions/runs/0/attempts/1" \
-  "# REHEARSAL ONLY, NOT A CANDIDATE: source $SOURCE_REVISION ($(val SOURCE_REF)),
+  "# REHEARSAL ONLY, NOT A CANDIDATE: source $SOURCE_REVISION ($SOURCE_REF),
 # pushed to the throwaway registry $registry by ops/gcp/rehearse-candidate.sh."
 echo "rehearsal of $SOURCE_REVISION passed; descriptor $out"
 cat "$out"

@@ -75,6 +75,10 @@ cand_build_all() {
   done
 }
 
+# cand_kv <key> <text>: the value of a key=value line (its own name, so the
+# scripts that source this library keep their own helpers).
+cand_kv() { sed -n "s/^$1=//p" <<<"$2"; }
+
 # cand_read_back <name>: everything the descriptor says about an image is
 # read from the registry, never from the build output alone: the tag
 # resolves to the pushed index; the index holds exactly one linux/amd64
@@ -114,9 +118,8 @@ cand_read_back() {
   "$GRYPE" -q -o json "docker:$ref@$idx" >"$report" || die "rdv2-$n: scan failed"
   echo "--- scan of rdv2-$n@$idx (policy: block fixable Critical/High or known-exploited) ---" >&2
   local out; out="$(go run ./ops/rdv2ctl scan-result "$report")" || die "rdv2-$n: the scan blocks the publication"
-  val() { sed -n "s/^$1=//p" <<<"$out"; }
-  scan[$n]="{critical: $(val critical), high: $(val high), medium: $(val medium), low: $(val low), negligible: $(val negligible), unknown: $(val unknown), blocking: $(val blocking), report: \"$(val report)\"}"
-  cand_db_schema="$(val databaseSchema)"; cand_db_built="$(val databaseBuilt)"
+  scan[$n]="{critical: $(cand_kv critical "$out"), high: $(cand_kv high "$out"), medium: $(cand_kv medium "$out"), low: $(cand_kv low "$out"), negligible: $(cand_kv negligible "$out"), unknown: $(cand_kv unknown "$out"), blocking: $(cand_kv blocking "$out"), report: \"$(cand_kv report "$out")\"}"
+  cand_db_schema="$(cand_kv databaseSchema "$out")"; cand_db_built="$(cand_kv databaseBuilt "$out")"
 }
 
 # cand_component <name> <repo>: one descriptor entry (the dispatcher is the
