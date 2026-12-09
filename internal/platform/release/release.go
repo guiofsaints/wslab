@@ -1,8 +1,11 @@
 // Package release validates the versioned release-descriptor contract
 // (rdv2.release/v1alpha1): the shape of every descriptor, and for a
 // published candidate its binding to one repository, one registry and the
-// main revision it was built from. Reading digests back from the registry
-// is the publication step's job; promotion is P08.
+// main revision it was built from, together with the build run, the
+// observed platform, command and provenance of every image and the result
+// of the vulnerability scan under the publication policy. Reading those
+// facts back from the registry is the publication step's job; promotion is
+// P08.
 package release
 
 import (
@@ -11,6 +14,8 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -26,15 +31,44 @@ const (
 	pending         = "pending"
 )
 
-// Descriptor links source, immutable component digests and versions.
+// Descriptor links source, immutable component digests and versions. The
+// build, scanner and migration sections and the observed fields of each
+// component are optional in the format (templates and local descriptors do
+// not have them) and required for a published candidate.
 type Descriptor struct {
 	SchemaVersion string      `yaml:"schemaVersion"`
 	Status        string      `yaml:"status"`
 	ReleaseID     string      `yaml:"releaseId"`
 	Source        Source      `yaml:"source"`
+	Build         *Build      `yaml:"build,omitempty"`
+	Scanner       *Scanner    `yaml:"scanner,omitempty"`
 	Components    []Component `yaml:"components"`
+	Migration     *Migration  `yaml:"migration,omitempty"`
 	Versions      Versions    `yaml:"versions"`
 	Promotion     Promotion   `yaml:"promotion"`
+}
+
+// Build identifies the run that published the candidate.
+type Build struct {
+	Workflow    string `yaml:"workflow"`    // repository path of the publishing workflow
+	Run         string `yaml:"run"`         // https://github.com/<owner>/<repo>/actions/runs/<id>/attempts/<n>
+	PublishedAt string `yaml:"publishedAt"` // RFC 3339 UTC, after the registry read-back
+}
+
+// Scanner identifies the vulnerability scanner, its database and the
+// publication policy the results were judged by.
+type Scanner struct {
+	Tool           string `yaml:"tool"`           // Go module path@version of the scanner
+	DatabaseSchema string `yaml:"databaseSchema"` // scanner database schema version
+	DatabaseBuilt  string `yaml:"databaseBuilt"`  // RFC 3339 build time of the database
+	Policy         string `yaml:"policy"`         // ScanPolicy
+}
+
+// Migration maps the schema migration job to the api image and its command.
+type Migration struct {
+	Image   string   `yaml:"image"`
+	Digest  string   `yaml:"digest"`
+	Command []string `yaml:"command"`
 }
 
 // Source identifies the build input.
@@ -46,12 +80,31 @@ type Source struct {
 	ContentDigest string `yaml:"contentDigest"`
 }
 
-// Component is one deployable image.
+// Component is one deployable image. Platform, Command, Provenance and
+// Scan are observed on the published image index by the publication step.
 type Component struct {
-	Name           string `yaml:"name"`
-	Implementation string `yaml:"implementation"`
-	Image          string `yaml:"image"`
-	Digest         string `yaml:"digest"`
+	Name           string   `yaml:"name"`
+	Implementation string   `yaml:"implementation"`
+	Image          string   `yaml:"image"`
+	Digest         string   `yaml:"digest"`
+	Platform       string   `yaml:"platform,omitempty"`
+	Command        []string `yaml:"command,omitempty"`
+	Provenance     string   `yaml:"provenance,omitempty"` // attestation manifest digest (SBOM and provenance)
+	Scan           *Scan    `yaml:"scan,omitempty"`
+}
+
+// Scan is the per-image result of the vulnerability scan: findings by
+// severity, the findings the policy blocks on, and the digest of the full
+// scanner report.
+type Scan struct {
+	Critical   int    `yaml:"critical"`
+	High       int    `yaml:"high"`
+	Medium     int    `yaml:"medium"`
+	Low        int    `yaml:"low"`
+	Negligible int    `yaml:"negligible"`
+	Unknown    int    `yaml:"unknown"`
+	Blocking   int    `yaml:"blocking"`
+	Report     string `yaml:"report"`
 }
 
 // Versions lists compatibility-relevant versions.
@@ -68,12 +121,41 @@ type Promotion struct {
 	Evidence string   `yaml:"evidence"`
 }
 
+// Publication facts every published candidate must show.
+const (
+	// PublishWorkflow is the only workflow that publishes candidates.
+	PublishWorkflow = ".github/workflows/publish-candidate.yml"
+	// NodePlatform is the platform of the study node (one e2-standard-8).
+	NodePlatform = "linux/amd64"
+	// ScanPolicy names the publication policy of ScanBlocks.
+	ScanPolicy = "block-fixable-critical-high-or-known-exploited"
+	// MaxDatabaseAge bounds how old the scanner database may be at
+	// publication (the scanner's own default refusal age).
+	MaxDatabaseAge = 120 * time.Hour
+)
+
+// Commands are the processes each component runs: the image entrypoint and
+// command as built (apps/*/Dockerfile, platform/entry/Dockerfile), and for
+// the dispatcher and the migration the override the deployment renderer
+// sets on the worker and api images (internal/platform/deployment).
+var Commands = map[string][]string{
+	"api":        {"/usr/local/bin/api"},
+	"web":        {"docker-entrypoint.sh", "node", "apps/web/server.js"},
+	"entry":      {"/docker-entrypoint.sh", "nginx", "-g", "daemon off;"},
+	"worker":     {"/usr/local/bin/worker"},
+	"dispatcher": {"/usr/local/bin/dispatcher"},
+	"migration":  {"/usr/local/bin/migrate"},
+}
+
 var (
-	sha        = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	digest     = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	repoKey    = regexp.MustCompile(`^github:[0-9]+$`)
-	wantPath   = []string{"main-revision", "immutable-candidate", "ephemeral-staging", "main-production"}
-	components = []string{"api", "web", "entry", "worker", "dispatcher"}
+	sha         = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	digest      = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+	repoKey     = regexp.MustCompile(`^github:[0-9]+$`)
+	runURL      = regexp.MustCompile(`^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]+/attempts/[0-9]+$`)
+	scannerTool = regexp.MustCompile(`^github\.com/anchore/grype@v[0-9]+\.[0-9]+\.[0-9]+$`)
+	dbSchema    = regexp.MustCompile(`^v[0-9]+(\.[0-9]+)*$`)
+	wantPath    = []string{"main-revision", "immutable-candidate", "ephemeral-staging", "main-production"}
+	components  = []string{"api", "web", "entry", "worker", "dispatcher"}
 )
 
 // Parse strictly decodes and validates a descriptor.
@@ -136,6 +218,12 @@ func (d *Descriptor) Validate() error {
 			}
 		default:
 			add("component %s: implementation must be implemented or not_implemented", c.Name)
+		}
+		if c.Provenance != "" && !digest.MatchString(c.Provenance) {
+			add("component %s: provenance must be the attestation manifest digest", c.Name)
+		}
+		if s := c.Scan; s != nil && (min(s.Critical, s.High, s.Medium, s.Low, s.Negligible, s.Unknown, s.Blocking) < 0 || !digest.MatchString(s.Report)) {
+			add("component %s: scan counts must not be negative and the report must be a sha256 digest", c.Name)
 		}
 	}
 	for _, n := range components {
@@ -206,7 +294,84 @@ func (d *Descriptor) CheckPublication(repositoryKey, registry string) error {
 	if byName["dispatcher"].Digest != byName["worker"].Digest {
 		add("the dispatcher must be the worker image at the same digest")
 	}
+	errs = append(errs, d.checkObserved(byName)...)
 	return errors.Join(errs...)
+}
+
+// checkObserved requires the facts the publication step read back from the
+// registry and the scan result: one build run, the node platform and the
+// expected command of every image, an attestation manifest, a scan with no
+// blocking finding under ScanPolicy, and the migration on the api image.
+func (d *Descriptor) checkObserved(byName map[string]Component) []error {
+	var errs []error
+	add := func(f string, a ...any) { errs = append(errs, fmt.Errorf(f, a...)) }
+	var published time.Time
+	if b := d.Build; b == nil {
+		add("build is missing: a published candidate names its publishing run")
+	} else {
+		if b.Workflow != PublishWorkflow {
+			add("build.workflow %q is not %s", b.Workflow, PublishWorkflow)
+		}
+		if !runURL.MatchString(b.Run) {
+			add("build.run %q is not a GitHub Actions run attempt URL", b.Run)
+		}
+		var err error
+		if published, err = time.Parse(time.RFC3339, b.PublishedAt); err != nil || published.Location() != time.UTC {
+			add("build.publishedAt %q is not an RFC 3339 UTC time", b.PublishedAt)
+		}
+	}
+	if s := d.Scanner; s == nil {
+		add("scanner is missing: a published candidate carries its vulnerability scan")
+	} else {
+		if !scannerTool.MatchString(s.Tool) {
+			add("scanner.tool %q is not a pinned github.com/anchore/grype version", s.Tool)
+		}
+		if !dbSchema.MatchString(s.DatabaseSchema) {
+			add("scanner.databaseSchema %q is not a schema version", s.DatabaseSchema)
+		}
+		if s.Policy != ScanPolicy {
+			add("scanner.policy %q is not %s", s.Policy, ScanPolicy)
+		}
+		built, err := time.Parse(time.RFC3339, s.DatabaseBuilt)
+		switch {
+		case err != nil:
+			add("scanner.databaseBuilt %q is not an RFC 3339 time", s.DatabaseBuilt)
+		case !published.IsZero() && (built.After(published) || published.Sub(built) > MaxDatabaseAge):
+			add("scanner database built %s is not within %s before the publication %s", s.DatabaseBuilt, MaxDatabaseAge, d.Build.PublishedAt)
+		}
+	}
+	for _, n := range components {
+		c, ok := byName[n]
+		if !ok || c.Implementation != "implemented" {
+			continue // reported by CheckPublication
+		}
+		if c.Platform != NodePlatform {
+			add("component %s: platform %q is not %s", n, c.Platform, NodePlatform)
+		}
+		if !slices.Equal(c.Command, Commands[n]) {
+			add("component %s: command %q is not %q", n, c.Command, Commands[n])
+		}
+		if !digest.MatchString(c.Provenance) {
+			add("component %s: no attestation manifest (SBOM and provenance) recorded", n)
+		}
+		switch {
+		case c.Scan == nil:
+			add("component %s: no vulnerability scan recorded", n)
+		case c.Scan.Blocking != 0:
+			add("component %s: %d blocking findings under %s", n, c.Scan.Blocking, ScanPolicy)
+		}
+	}
+	if w, x := byName["worker"], byName["dispatcher"]; x.Provenance != w.Provenance || (x.Scan == nil) != (w.Scan == nil) || (x.Scan != nil && *x.Scan != *w.Scan) {
+		add("the dispatcher must carry the worker image's provenance and scan")
+	}
+	api := byName["api"]
+	switch m := d.Migration; {
+	case m == nil:
+		add("migration is missing: the migration job runs the api image")
+	case m.Image != api.Image || m.Digest != api.Digest || !slices.Equal(m.Command, Commands["migration"]):
+		add("migration must run the api image at its digest with %q", Commands["migration"])
+	}
+	return errs
 }
 
 // matchOrPending accepts a well-formed value, or the pending placeholder in a

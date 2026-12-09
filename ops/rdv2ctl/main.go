@@ -38,6 +38,8 @@ func main() {
 		err = each(os.Args[2:], func(p string) error { _, e := release.Load(p); return e })
 	case "publication-ready":
 		err = publicationReady(os.Args[2:])
+	case "scan-result":
+		err = scanResult(os.Args[2:])
 	case "env-id":
 		err = envID(os.Args[2:])
 	case "runtime-env":
@@ -69,6 +71,7 @@ func usage() {
   validate-deploy FILE...    validate proposed deployment policies
   validate-release FILE...   validate release descriptors
   publication-ready -repository-key K -registry R FILE   a published candidate of that repository and registry
+  scan-result FILE           summarize a Grype JSON image report under the publication policy (exit 1 if it blocks)
   env-id -repository-key K -ref R   derive a preview environment ID
   runtime-env FILE           print non-secret Compose variables for a runnable record
   source-id [-manifest F]    print source revision/ref/state/content digest
@@ -102,6 +105,41 @@ func publicationReady(args []string) error {
 		return fmt.Errorf("%s is not a published candidate of %s in %s: %w", fs.Arg(0), *key, *registry, err)
 	}
 	fmt.Println("publication-ready:", fs.Arg(0))
+	return nil
+}
+
+// scanResult prints the per-image scan record of one Grype JSON report as
+// key=value lines (stdout) and every finding as a table (stderr), and fails
+// when the publication policy blocks on a finding.
+func scanResult(args []string) error {
+	if len(args) != 1 {
+		return errors.New("scan-result needs exactly one Grype JSON report")
+	}
+	data, err := os.ReadFile(args[0]) //nolint:gosec // operator-selected path
+	if err != nil {
+		return err
+	}
+	r, err := release.SummarizeScan(data)
+	if err != nil {
+		return fmt.Errorf("%s: %w", args[0], err)
+	}
+	s := r.Scan
+	fmt.Printf("critical=%d\nhigh=%d\nmedium=%d\nlow=%d\nnegligible=%d\nunknown=%d\nblocking=%d\nreport=%s\ndatabaseSchema=%s\ndatabaseBuilt=%s\n",
+		s.Critical, s.High, s.Medium, s.Low, s.Negligible, s.Unknown, s.Blocking, s.Report, r.DatabaseSchema, r.DatabaseBuilt)
+	for _, f := range r.Findings {
+		mark := "residual"
+		if f.Blocking {
+			mark = "BLOCKING"
+		}
+		kev := ""
+		if f.KnownExploited {
+			kev = " known-exploited"
+		}
+		fmt.Fprintf(os.Stderr, "%-8s %-10s %-22s %s %s %s fix=%s %v%s\n", mark, f.Severity, f.ID, f.Type, f.Package, f.Version, f.FixState, f.FixedIn, kev)
+	}
+	if s.Blocking > 0 {
+		return fmt.Errorf("%s: %d blocking findings under %s", args[0], s.Blocking, release.ScanPolicy)
+	}
 	return nil
 }
 

@@ -410,17 +410,36 @@ test("a local-only candidate descriptor is never publication-ready", () => {
   const f = fixtureRepo();
   const d = join(f.dir, "local-candidate.yaml");
   const dig = (c) => "sha256:" + c.repeat(64);
-  // The dispatcher is the worker image at the worker digest.
+  // The dispatcher is the worker image at the worker digest, with the
+  // worker's attestation and scan; the migration runs the api image. The
+  // observed facts (platform, command, attestation, scan, build run) are
+  // what the publication step reads back (RDV2-WS-P07-A25).
+  const commands = {
+    api: '["/usr/local/bin/api"]',
+    web: '["docker-entrypoint.sh", "node", "apps/web/server.js"]',
+    entry: '["/docker-entrypoint.sh", "nginx", "-g", "daemon off;"]',
+    worker: '["/usr/local/bin/worker"]',
+    dispatcher: '["/usr/local/bin/dispatcher"]',
+  };
+  const scan = (c) =>
+    `{critical: 0, high: 1, medium: 2, low: 0, negligible: 0, unknown: 0, blocking: 0, report: "${dig(c)}"}`;
   const comps = ["api", "web", "entry", "worker", "dispatcher"]
     .map(
       (n, i) =>
-        `  - {name: ${n}, implementation: implemented, image: rdv2-${n === "dispatcher" ? "worker" : n}, digest: "${dig("abcdd"[i])}"}`,
+        `  - {name: ${n}, implementation: implemented, image: rdv2-${n === "dispatcher" ? "worker" : n}, digest: "${dig("abcdd"[i])}", ` +
+        `platform: linux/amd64, command: ${commands[n]}, provenance: "${dig("12344"[i])}", scan: ${scan("56788"[i])}}`,
     )
     .join("\n");
   const body = (key, img, id = "local-0123456789ab") =>
     `schemaVersion: rdv2.release/v1alpha1\nstatus: candidate\nreleaseId: ${id}\nsource:\n  repositoryKey: ${key}\n` +
-    `  ref: refs/heads/main\n  revision: ${"a".repeat(40)}\n  state: clean\n  contentDigest: ${dig("f")}\ncomponents:\n` +
+    `  ref: refs/heads/main\n  revision: ${"a".repeat(40)}\n  state: clean\n  contentDigest: ${dig("f")}\n` +
+    `build:\n  workflow: .github/workflows/publish-candidate.yml\n` +
+    `  run: https://github.com/guiofsaints/rdv2-lab/actions/runs/1/attempts/1\n  publishedAt: "2026-12-10T12:00:00Z"\n` +
+    `scanner:\n  tool: github.com/anchore/grype@v0.122.1\n  databaseSchema: v6.1.3\n` +
+    `  databaseBuilt: "2026-12-10T04:00:00Z"\n  policy: block-fixable-critical-high-or-known-exploited\n` +
+    `components:\n` +
     comps.replaceAll("image: rdv2-", `image: ${img}rdv2-`) +
+    `\nmigration: {image: ${img}rdv2-api, digest: "${dig("a")}", command: ["/usr/local/bin/migrate"]}` +
     `\nversions:\n  contract: 0.4.0\n  schema: "8"\n  workflow: not_applicable\n  agent: not_applicable\n` +
     `promotion:\n  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]\n  evidence: artifacts/evidence/v0.1.0/\n`;
   writeFileSync(d, body("github:1485075807", ""));
@@ -458,6 +477,16 @@ test("a local-only candidate descriptor is never publication-ready", () => {
   rejects(ready(lock.repositoryKey, registry, "main-bbbbbbbbbbbb"), /releaseId/);
   rejects(ready(`${lock.repositoryKey}0`, registry, "main-aaaaaaaaaaaa"), /publishing repository/);
   ok(ready(lock.repositoryKey, registry, "main-aaaaaaaaaaaa"));
+  // A blocking finding or a missing scan keeps the descriptor unpublishable.
+  const variant = (from, to) => {
+    writeFileSync(d, body(lock.repositoryKey, registry, "main-aaaaaaaaaaaa").replace(from, to));
+    return run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], {
+      repo: f.dir,
+      config: f.config,
+    });
+  };
+  rejects(variant("blocking: 0", "blocking: 1"), /blocking findings/);
+  rejects(variant(/scanner:\n(  .*\n){4}/, ""), /scanner is missing/);
 });
 
 // --- RDV2-WS-P02-A: prepared releases (G01) ---------------------------------

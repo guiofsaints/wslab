@@ -1,0 +1,197 @@
+# shellcheck shell=bash disable=SC2154 # registry, release, repo_key and cand_reports are set by the caller
+# Shared steps of candidate publication (RDV2-WS-P07): build the four images
+# once, read every published fact back from the registry, scan the published
+# bytes and write the rdv2.release/v1alpha1 descriptor. Sourced by
+# ops/gcp/publish-candidate.sh (study registry, main only) and
+# ops/gcp/rehearse-candidate.sh (a throwaway local registry, any commit).
+# The caller sets: registry (image prefix without the trailing /), release,
+# repo_key, SOURCE_REVISION, SOURCE_STATE, SOURCE_CONTENT_DIGEST, and
+# defines die().
+
+# Pinned scanner, built from its checksum-verified Go module (the same
+# mechanism as govulncheck in ops/rdv2.sh). Grype, not Trivy: Trivy releases
+# and actions were compromised in March 2026 (GHSA-69fq-xp46-6x23).
+GRYPE_MODULE="github.com/anchore/grype/cmd/grype@v0.122.1"
+GRYPE_TOOL="github.com/anchore/grype@v0.122.1"
+
+# Files every image must hold: the command of each component and the
+# overrides the deployment renderer uses (dispatcher, migration).
+declare -A cand_paths=(
+  [api]="usr/local/bin/api usr/local/bin/migrate"
+  [web]="usr/local/bin/docker-entrypoint.sh app/apps/web/server.js"
+  [entry]="docker-entrypoint.sh usr/sbin/nginx etc/nginx/nginx.conf"
+  [worker]="usr/local/bin/worker usr/local/bin/dispatcher"
+)
+declare -A digest provenance command scan
+cand_scanner_db=""
+
+# cand_scanner_install <dir>: builds the pinned scanner, checks the module
+# version it was built from, and downloads its database once, so every image
+# is judged against the same database. Runs before anything is pushed.
+cand_scanner_install() {
+  local dir="$1"
+  GOBIN="$dir" go install "$GRYPE_MODULE" >&2 || die "scanner build failed"
+  go version -m "$dir/grype" | grep -Eq "^[[:space:]]+mod[[:space:]]+github.com/anchore/grype[[:space:]]+v0\.122\.1[[:space:]]" ||
+    die "the scanner binary is not built from github.com/anchore/grype v0.122.1"
+  export GRYPE="$dir/grype" GRYPE_CHECK_FOR_APP_UPDATE=false GRYPE_DB_CACHE_DIR="$dir/db"
+  GRYPE_DB_AUTO_UPDATE=true "$GRYPE" db update >&2 || die "scanner database download failed"
+  export GRYPE_DB_AUTO_UPDATE=false GRYPE_DB_VALIDATE_AGE=true GRYPE_DB_MAX_ALLOWED_BUILT_AGE=120h
+  cand_scanner_db="$("$GRYPE" db status -o json)" || die "scanner database is not valid"
+  jq -e '.valid == true' <<<"$cand_scanner_db" >/dev/null || die "scanner database is not valid"
+}
+
+# cand_build <nopush|push> <name> <dockerfile> [build-args...]
+cand_build() {
+  local mode="$1" name="$2" file="$3"; shift 3
+  local common=(--platform linux/amd64 -f "$file" "${cand_labels[@]}" "$@" --provenance mode=max --sbom true)
+  if [[ $mode == nopush ]]; then
+    # Fills the builder cache only; the push pass below reuses it.
+    docker buildx build "${common[@]}" --output type=cacheonly . >&2
+    return
+  fi
+  local meta; meta="$(mktemp)"
+  docker buildx build "${common[@]}" \
+    --tag "$registry/rdv2-$name:$release" --metadata-file "$meta" --push . >&2
+  digest[$name]="$(jq -er '."containerimage.digest"' "$meta")"
+  [[ "${digest[$name]}" =~ ^sha256:[0-9a-f]{64}$ ]] || die "no registry digest for $name"
+}
+
+# cand_build_all: both passes for the four images, so a build failure
+# publishes nothing.
+cand_build_all() {
+  cand_labels=(--label "dev.rdv2.release.id=$release" --label "dev.rdv2.source.revision=$SOURCE_REVISION"
+    --label "dev.rdv2.source.ref=refs/heads/main" --label "dev.rdv2.source.state=$SOURCE_STATE"
+    --label "dev.rdv2.source.content-digest=$SOURCE_CONTENT_DIGEST"
+    --label "org.opencontainers.image.revision=$SOURCE_REVISION"
+    --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-guiofsaints/rdv2-lab}")
+  local args=(--build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION"
+    --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST")
+  local pass
+  for pass in nopush push; do
+    cand_build "$pass" api apps/api/Dockerfile "${args[@]}"
+    cand_build "$pass" web apps/web/Dockerfile
+    cand_build "$pass" entry platform/entry/Dockerfile
+    cand_build "$pass" worker apps/worker/Dockerfile "${args[@]}"
+  done
+}
+
+# cand_read_back <name>: everything the descriptor says about an image is
+# read from the registry, never from the build output alone: the tag
+# resolves to the pushed index; the index holds exactly one linux/amd64
+# image and its attestation manifest with an SPDX SBOM and SLSA provenance;
+# the image config gives the command; the pulled filesystem holds every
+# required file; the scanner judges the pulled bytes.
+cand_read_back() {
+  local n="$1" ref="$registry/rdv2-$1" idx pm att cfg got
+  idx="${digest[$n]}"
+  got="$(docker buildx imagetools inspect "$ref:$release" --format '{{json .Manifest}}' | jq -er .digest)"
+  [[ "$got" == "$idx" ]] || die "registry digest of rdv2-$n:$release is $got, build reported $idx"
+  local index; index="$(docker buildx imagetools inspect --raw "$ref@$idx")"
+  pm="$(jq -er '[.manifests[] | select(.platform.os != "unknown")] |
+    if length == 1 and .[0].platform.os == "linux" and .[0].platform.architecture == "amd64" and (.[0].platform.variant // "") == ""
+    then .[0].digest else error("expected exactly one linux/amd64 image, found \(map(.platform))") end' <<<"$index")" ||
+    die "rdv2-$n: the index is not one linux/amd64 image"
+  att="$(jq -er --arg pm "$pm" '[.manifests[] | select(.annotations["vnd.docker.reference.type"] == "attestation-manifest"
+    and .annotations["vnd.docker.reference.digest"] == $pm)] | if length == 1 then .[0].digest else error("no single attestation manifest") end' <<<"$index")" ||
+    die "rdv2-$n: no attestation manifest for $pm"
+  docker buildx imagetools inspect --raw "$ref@$att" | jq -e '[.layers[].annotations["in-toto.io/predicate-type"]] as $t |
+    ($t | index("https://spdx.dev/Document")) != null and ($t | map(startswith("https://slsa.dev/provenance/")) | any)' >/dev/null ||
+    die "rdv2-$n: the attestation manifest lacks the SPDX SBOM or the SLSA provenance"
+  cfg="$(docker buildx imagetools inspect "$ref@$pm" --format '{{json .Image}}')"
+  command[$n]="$(jq -ec 'if has("config") then . else .["linux/amd64"] end |
+    if .os == "linux" and .architecture == "amd64" then (.config.Entrypoint // []) + (.config.Cmd // []) else error("platform \(.os)/\(.architecture)") end' <<<"$cfg")" ||
+    die "rdv2-$n: image config is not linux/amd64"
+  provenance[$n]="$att"
+
+  docker pull --quiet --platform linux/amd64 "$ref@$idx" >&2
+  local cid files p; cid="$(docker create --platform linux/amd64 "$ref@$idx")"
+  files="$(docker export "$cid" | tar -tf -)"; docker rm "$cid" >/dev/null
+  for p in ${cand_paths[$n]}; do
+    grep -qxF "$p" <<<"$files" || die "rdv2-$n: $p is missing from the published image"
+  done
+
+  local report="$cand_reports/rdv2-$n.grype.json"
+  "$GRYPE" -q -o json "docker:$ref@$idx" >"$report" || die "rdv2-$n: scan failed"
+  echo "--- scan of rdv2-$n@$idx (policy: block fixable Critical/High or known-exploited) ---" >&2
+  local out; out="$(go run ./ops/rdv2ctl scan-result "$report")" || die "rdv2-$n: the scan blocks the publication"
+  val() { sed -n "s/^$1=//p" <<<"$out"; }
+  scan[$n]="{critical: $(val critical), high: $(val high), medium: $(val medium), low: $(val low), negligible: $(val negligible), unknown: $(val unknown), blocking: $(val blocking), report: \"$(val report)\"}"
+  cand_db_schema="$(val databaseSchema)"; cand_db_built="$(val databaseBuilt)"
+}
+
+# cand_component <name> <repo>: one descriptor entry (the dispatcher is the
+# worker image with the renderer's command).
+cand_component() {
+  local n="$1" img="$2" cmd="${command[$2]}"
+  [[ $n == dispatcher ]] && cmd='["/usr/local/bin/dispatcher"]'
+  cat <<ENTRY
+  - name: $n
+    implementation: implemented
+    image: $registry/rdv2-$img
+    digest: ${digest[$img]}
+    platform: linux/amd64
+    command: $cmd
+    provenance: ${provenance[$img]}
+    scan: ${scan[$img]}
+ENTRY
+}
+
+# cand_describe <out> <run-url> <header>: writes and checks the descriptor.
+cand_describe() {
+  local out="$1" run="$2" header="$3" contract schema workflow agent published n
+  contract="$(sed -n 's/^  version: \([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' contracts/http/openapi.yaml | head -1)"
+  schema="$(find database/migrations -name '[0-9][0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort | tail -1 | cut -c1-5 | sed 's/^0*//')"
+  workflow="$(jq -er .workflow agents/followup-assistant/definition.json)"
+  agent="$(jq -er '"\(.id)@\(.version)"' agents/followup-assistant/definition.json)"
+  [[ -n "$contract" && -n "$schema" ]] || die "contract or schema version not found"
+  published="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  umask 077
+  {
+    printf '%s\n' "$header"
+    cat <<EOF2
+schemaVersion: rdv2.release/v1alpha1
+status: candidate
+releaseId: $release
+source:
+  repositoryKey: $repo_key
+  ref: refs/heads/main
+  revision: $SOURCE_REVISION
+  state: $SOURCE_STATE
+  contentDigest: $SOURCE_CONTENT_DIGEST
+build:
+  workflow: .github/workflows/publish-candidate.yml
+  run: $run
+  publishedAt: "$published"
+scanner:
+  tool: $GRYPE_TOOL
+  databaseSchema: $cand_db_schema
+  databaseBuilt: "$cand_db_built"
+  policy: block-fixable-critical-high-or-known-exploited
+components:
+EOF2
+    cand_component api api
+    cand_component web web
+    cand_component entry entry
+    cand_component worker worker
+    cand_component dispatcher worker
+    cat <<EOF2
+migration:
+  image: $registry/rdv2-api
+  digest: ${digest[api]}
+  command: ["/usr/local/bin/migrate"]
+versions:
+  contract: "$contract"
+  schema: "$schema"
+  workflow: $workflow
+  agent: $agent
+promotion:
+  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]
+  evidence: artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/
+EOF2
+  } >"$out"
+  go run ./ops/rdv2ctl validate-release "$out" >&2 || die "descriptor failed validation"
+  # The same binding that `make check-release ... PUBLICATION_READY=1`
+  # applies, including the observed facts and the scan policy.
+  go run ./ops/rdv2ctl publication-ready -repository-key "$repo_key" -registry "$registry/" "$out" >&2 ||
+    die "descriptor is not a published candidate of $repo_key in $registry"
+}

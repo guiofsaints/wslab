@@ -5,8 +5,10 @@
 # workflow path. The federated principal holds only Artifact Registry writer
 # on the study repository; no service-account key or stored cloud secret
 # exists. Images are pushed once under main-<sha12> (immutable tags) with
-# SBOM and max-mode provenance; the candidate descriptor is a run artifact.
-# Promotion and deployment are not part of this workflow (P08).
+# SBOM and max-mode provenance, read back from the registry and scanned with
+# the pinned scanner (ops/gcp/candidate-lib.sh); the candidate descriptor and
+# the scan reports are run artifacts. Promotion and deployment are not part
+# of this workflow (P08).
 name: publish-candidate
 
 on:
@@ -95,14 +97,15 @@ jobs:
       - name: Registry login for the study region only
         run: gcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build, push and describe the candidate
+      - name: Build, push, read back, scan and describe the candidate
         working-directory: src
         env:
           GOTOOLCHAIN: local
-        run: bash ops/gcp/publish-candidate.sh "$RUNNER_TEMP/candidate.yaml"
+          RDV2_SCAN_REPORTS: ${{ runner.temp }}/candidate/scan
+        run: bash ops/gcp/publish-candidate.sh "$RUNNER_TEMP/candidate/candidate.yaml"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-${{ github.sha }}
-          path: ${{ runner.temp }}/candidate.yaml
+          path: ${{ runner.temp }}/candidate/
           retention-days: 90
           if-no-files-found: error
