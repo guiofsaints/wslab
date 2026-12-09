@@ -110,6 +110,11 @@ func TestCheckPlan(t *testing.T) {
 	if v := CheckPlan(l, upd, nil, true); len(v) != 0 {
 		t.Errorf("reviewed update refused: %v", v)
 	}
+	// An update knows `name` as the full resource path.
+	updPath := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{rc("google_secret_manager_secret", "update", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/rdv2-platform-argocd-oidc", "secret_id": "rdv2-platform-argocd-oidc", "terraform_labels": map[string]any{"owner-token": l.StudyOwnerToken}})}}
+	if v := CheckPlan(l, updPath, nil, true); len(v) != 0 {
+		t.Errorf("update with a full resource path refused: %v", v)
+	}
 }
 
 func del(typ string, before map[string]any) ResourceChange {
@@ -129,6 +134,18 @@ func TestCheckDestroyPlan(t *testing.T) {
 	if v := CheckDestroyPlan(l, good, nil); len(v) != 0 {
 		t.Fatalf("good destroy plan refused: %v", v)
 	}
+	// In state, some types carry their full resource path in `name` and the
+	// short name in a type-specific id attribute (seen on the applied study).
+	stateful := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{
+		del("google_secret_manager_secret", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/rdv2-platform-argocd-oidc", "secret_id": "rdv2-platform-argocd-oidc", "terraform_labels": own}),
+		del("google_service_account", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/serviceAccounts/rdv2-gke-node@tmp-site.iam.gserviceaccount.com", "account_id": "rdv2-gke-node"}),
+		del("google_iam_workload_identity_pool", map[string]any{"project": "tmp-site", "name": "projects/791811745515/locations/global/workloadIdentityPools/rdv2-github", "workload_identity_pool_id": "rdv2-github"}),
+		del("google_iam_workload_identity_pool_provider", map[string]any{"project": "tmp-site", "name": "projects/791811745515/locations/global/workloadIdentityPools/rdv2-github/providers/rdv2-lab", "workload_identity_pool_provider_id": "rdv2-lab"}),
+		del("google_compute_security_policy", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/global/securityPolicies/rdv2-edge"}),
+	}}
+	if v := CheckDestroyPlan(l, stateful, Inventory{"google_secret_manager_secret": {"other"}}); len(v) != 0 {
+		t.Fatalf("destroy plan with full resource paths refused: %v", v)
+	}
 	cases := map[string]ResourceChange{
 		"create":          rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
 		"update":          rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
@@ -137,8 +154,11 @@ func TestCheckDestroyPlan(t *testing.T) {
 		"unprefixed":      del("google_compute_network", map[string]any{"project": "tmp-site", "name": "default"}),
 		"pre-existing":    del("google_compute_network", map[string]any{"project": "tmp-site", "name": "rdv2-existing"}),
 		"unknown type":    del("google_project", map[string]any{"project_id": "tmp-site"}),
+		"unprefixed path": del("google_secret_manager_secret", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/billing-export", "secret_id": "billing-export"}),
+		"pre-existing id": del("google_service_account", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/serviceAccounts/rdv2-old@tmp-site.iam.gserviceaccount.com", "account_id": "rdv2-old"}),
+		"path, no id":     del("google_compute_security_policy", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/global/securityPolicies/default-policy"}),
 	}
-	inv := Inventory{"google_compute_network": {"rdv2-existing"}}
+	inv := Inventory{"google_compute_network": {"rdv2-existing"}, "google_service_account": {"rdv2-old"}}
 	for name, c := range cases {
 		p := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{c}}
 		if v := CheckDestroyPlan(l, p, inv); len(v) == 0 {

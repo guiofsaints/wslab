@@ -77,8 +77,23 @@ var allowedProjectRoles = map[string]bool{
 	"roles/iap.httpsResourceAccessor": true,
 }
 
-// nameKeys are the attributes that carry a resource's own name.
-var nameKeys = []string{"name", "account_id", "repository_id", "secret_id", "workload_identity_pool_id", "workload_identity_pool_provider_id"}
+// nameKeys are the attributes that carry a resource's own name, the
+// type-specific short ids first. In state (the `before` of an update or a
+// delete) `name` is the full resource path for several types, for example
+// projects/<number>/secrets/<id>, while a create plan does not know it yet.
+var nameKeys = []string{"account_id", "repository_id", "secret_id", "workload_identity_pool_id", "workload_identity_pool_provider_id", "name"}
+
+// ownName returns the attribute and the short name a resource is known by:
+// the first set name key, reduced to its last path segment, which is the
+// form the before-inventory records.
+func ownName(attrs map[string]any) (key, name string, ok bool) {
+	for _, k := range nameKeys {
+		if n, _ := attrs[k].(string); n != "" {
+			return k, n[strings.LastIndex(n, "/")+1:], true
+		}
+	}
+	return "", "", false
+}
 
 // CheckPlan applies the review policy to a parsed plan. allowUpdate permits
 // in-place updates of owned resources (second and later applies); deletes
@@ -163,18 +178,13 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 		if rc.Type == "google_project_service" || strings.HasSuffix(rc.Type, "_iam_member") || rc.Type == "google_dns_record_set" || rc.Type == "google_certificate_manager_certificate_map_entry" {
 			continue
 		}
-		for _, k := range nameKeys {
-			n, ok := after[k].(string)
-			if !ok || n == "" {
-				continue
-			}
+		if k, n, ok := ownName(after); ok {
 			if !strings.HasPrefix(n, "rdv2") {
 				bad(rc, "%s %q lacks the rdv2 prefix", k, n)
 			}
 			if acts == "create" && slices.Contains(inv[rc.Type], n) {
 				bad(rc, "%s %q collides with a pre-existing resource", k, n)
 			}
-			break
 		}
 	}
 	sort.Strings(v)
@@ -279,18 +289,13 @@ func CheckDestroyPlan(l TargetLock, p Plan, inv Inventory) []string {
 		if rc.Type == "google_project_service" || strings.HasSuffix(rc.Type, "_iam_member") || rc.Type == "google_dns_record_set" || rc.Type == "google_certificate_manager_certificate_map_entry" {
 			continue
 		}
-		for _, k := range nameKeys {
-			n, ok := before[k].(string)
-			if !ok || n == "" {
-				continue
-			}
+		if k, n, ok := ownName(before); ok {
 			if !strings.HasPrefix(n, "rdv2") {
 				bad(rc, "%s %q lacks the rdv2 prefix", k, n)
 			}
 			if slices.Contains(inv[rc.Type], n) {
 				bad(rc, "%s %q is a pre-existing resource", k, n)
 			}
-			break
 		}
 	}
 	if deletes == 0 {
