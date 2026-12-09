@@ -80,6 +80,30 @@ Gates of the P06 executable prompt §9 (local scope only; added 2026-12-08; the 
 
 Contributions to the register above (local only; the remote parts keep their P07/P08 obligations): DX-01..DX-03 and DOC-01 (harness, reproducible startup, onboarding, extension, handoff); SEC-01..SEC-03, WS-01, WS-02 and MCP-01 (real local authentication, policy, approval and HTTP/MCP journey; WS-01 remote evidence stays pending); RUN-01..RUN-03 and AI-02 (local durability, timers, deduplication, deterministic bounded execution); OBS-01..OBS-03 and FIN-02 (local observability and durable accounting, no live usage); REC-01 (coordinated local logical restore and scoped restore-target disposal; the controller-aware remote procedure stays pending); REL-01, REL-02 and LIFE-01 (local candidate, configuration and ownership preparation only; no registry/GitOps rollout, remote rollback or study-project destruction). PLT-01..PLT-05, AI-01, SCL-01 and the cloud-cost gates keep their P07/P08 requirements.
 
+## RDV2-WS-P07 cloud foundation gates (P07-A01..A29)
+
+Source: the RDV2-WS-P07 prompt rev 1.0 (owner upload 2026-12-09, §10). PLT-01 ("new owned project") and PLT-03 ("private access, no public endpoint") are read through [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md): existing project `tmp-site`, RDV2-owned resources only, authenticated public HTTPS for tool UIs. State on 2026-12-09: code and offline tests on `feat/rdv2-ws-p07-gcp-foundation-release`; nothing applied in GCP (the billing account was closed at preflight and the owner reopened it on 2026-12-09; re-check pending). Cloud evidence is recorded separately from offline tests.
+
+| Gate | Scope (abridged) | State | Evidence so far |
+| --- | --- | --- | --- |
+| P07-A01 | P06 verified and integrated; repo, main, checks read back | verified | P06 status; `main` `77a9683` read back at start |
+| P07-A02 | Exact project/number/account, billing, quotas, before-inventory, wrong target refused | blocked (billing re-check, before-inventory) | read-only preflight; `TestGuardRefusesEveryMismatch` |
+| P07-A03 | ADRs/profile reconciled with the owner's decisions | implemented | ADR-0015 (proposed), profile current-state note, DNS and tool-install owner decisions |
+| P07-A04 | Dated incremental cost estimate and finite envelope | implemented | `RDV2-WS-P07/preflight/cost-estimate.md`, capacity profile |
+| P07-A05 | Guarded idempotent bootstrap and private state bucket | implemented | `infra/bootstrap/bootstrap.sh`; not run |
+| P07-A06..A07 | Reviewed apply, observed envelope, idempotent second plan, negatives | implemented | `make infra-plan/apply/verify`, plan policy tests; not applied |
+| P07-A08 | CI WIF restricted to repo/owner/workflow/ref/event | implemented | `identity.tf`, `publish-candidate.yml`, `TestPublishWorkflowMatchesFederation` |
+| P07-A09..A10 | GKE WIF, distinct identities, ESO own/foreign probes | implemented | `secrets.tf`, probes, `TestExternalSecretsMatchGrants` |
+| P07-A11 | Pinned Argo/ESO/KEDA, scoped GitOps sync, read-only key | implemented | `platform/gcp-study/`, `cluster-bootstrap.sh` |
+| P07-A12..A15 | Delegation, public-trust HTTPS, authenticated tool UIs, private data plane | implemented | edge/identity/observability manifests, `TestPlatformManifestPolicy`; IAP client is an owner step |
+| P07-A16..A17 | Topology inventory, deterministic cloud manifests, server dry-run | implemented (offline) | render policy tests; server dry-run needs the cluster |
+| P07-A18..A19 | Capacity scenarios and admission refusal | implemented | `capacity_test.go`, `gcsledger_test.go` (racing writers) |
+| P07-A20..A23 | Cloud lifecycle, Argo ownership, strategies, promotion fail-closed | implemented (reuses the verified P06 engine) | P06 lifecycle tests; `rdv2-main` sync window; actual rollout P08 |
+| P07-A24..A26 | Green CI on real main, published digests, publication-ready descriptor | implemented | workflow and script; needs integration into `main` |
+| P07-A27 | Resource/cost inventory, backup prerequisites, no paid inference | implemented | backups bucket design, cost estimate; no Vertex call |
+| P07-A28 | Scoped destroy plan and guard negatives; no final destroy | implemented | `destroy.sh`, `TestCheckDestroyPlan`, `TestCheckUnprotectPlan` |
+| P07-A29 | Evidence manifest, docs, pt-BR handoff | in_progress | this table, runbook §9 |
+
 ## Conditional or follow-on checks
 
 | ID | Condition | Reporting rule |

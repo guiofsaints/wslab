@@ -18,6 +18,7 @@
 | [ADR-0012](0012-iac-lifecycle-and-portability.md) | Assign resource ownership, guard lifecycle operations, and defer portability claims until tested. |
 | [ADR-0013](0013-environment-identity-and-lifecycle.md) | Permanent main plus ephemeral preview/staging, stable environment IDs, a validated non-secret environment record and positive database ownership. |
 | [ADR-0014](0014-repository-conventions-and-release-governance.md) | Conventional Commits with required scope and `Refs:` trailer, `<type>/rdv2-ws-pNN-...` branches, Keep a Changelog, one coordinated SemVer product version, linear integration without merge or squash commits (A2: fast-forward keeps SHAs, GitHub rebase merge creates new ones), enforced by commitlint, `make check-conventions` and CI (RDV2-WS-P02). |
+| [ADR-0015](0015-cloud-study-target-topology-and-public-access.md) | Proposed (RDV2-WS-P07): run the cloud study in the existing project `tmp-site` (`791811745515`) as RDV2-owned resources only, with the fixed one-node GKE envelope, a delegated `rdv2.tmp.site` zone and authenticated public HTTPS for the tool UIs (platform Keycloak SSO, IAP for the Keycloak admin console), keyless CI and workload identity, a durable admission ledger and guarded RDV2-only disposal. |
 
 ### P01 amendments (A1, 2026-12-05)
 
@@ -68,6 +69,19 @@
 | 0009 | A4: offline preview/staging/main rendering, local candidate (OCI layouts, inventory), staging acceptance and promotion eligibility; local-only images never publication-ready | Yes (local; verified with the genuine main candidate on `e34ea63`) |
 | 0010 | A3: coordinated backup at verified writer quiescence (PostgreSQL 18.7 and 16.16), isolated restore check with a restored Temporal server | Yes (local; GCP backups P07+) |
 | 0013 | A3: durable local lifecycle ledger and events, kind/runtime-target independence, local defaults, finite admission, access selector, guarded teardown | Yes (local; verified, genuine main realized on `e34ea63`) |
+
+### P07 amendments (2026-12-09, proposed in ADR-0015)
+
+ADR-0015 records these changes to earlier decisions; the earlier ADR texts are kept as written and are read through it.
+
+| ADR | Change recorded | Implemented in P07 |
+| --- | --- | --- |
+| 0001 | The owner's existing project `tmp-site` replaces a new dedicated `rdv2` project; disposal removes RDV2-owned resources, never the project, billing or the parent domain | Code (target lock, guards, `destroy-plan`/`destroy-study`); not applied |
+| 0003 | Envelope unchanged; public tool access through one external Gateway, certificate map and Cloud Armor policy | Code; not applied |
+| 0004 | Cloud tool identity: platform Keycloak realm `rdv2-ops` (TOTP, groups), Argo CD/Grafana/Temporal UI by OIDC, Keycloak admin console behind IAP; the local localhost profile is kept | Code; IAP client is a manual owner step |
+| 0009 | Keyless main-only candidate publication (immutable `main-<sha12>`, SBOM and provenance, registry read-back); promotion stays P08 | Workflow; first run after integration |
+| 0012 | OpenTofu owns cloud primitives, Argo CD owns Kubernetes desired state, ESO owns secret values, Cloud DNS child zone owned by OpenTofu; review policies for apply and destroy | Code and tests |
+| 0013 | Cloud admission: durable ledger object with generation preconditions; one preview and one staging slot beside main and restore | Code and tests; not applied |
 
 **Numbering:** ADR-0013 took the next free number and stays as is. **Provenance correction (2026-12-05, owner review of `4ade523`):** the claim that ADRs 0013-0016 (API governance), `docs/architecture/api-governance.md` and an OpenAPI 3.1.2 profile are required has no source in this repository, in the owner documents imported as baseline `29afc61`, or in the RDV2-WS-P01 prompt, which assigns API governance to ADR-0005 and the contract documents. It first entered the repository in new text of `6458c5b`, attributed to agent "project instructions" kept outside the repository. It is not an open owner question. This ADR keeps its number; nothing is renumbered and no placeholder is created. If an authentic external source appears, its decisions are reconciled through a new ADR at that time.
 
