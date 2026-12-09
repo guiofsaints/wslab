@@ -410,14 +410,15 @@ test("a local-only candidate descriptor is never publication-ready", () => {
   const f = fixtureRepo();
   const d = join(f.dir, "local-candidate.yaml");
   const dig = (c) => "sha256:" + c.repeat(64);
+  // The dispatcher is the worker image at the worker digest.
   const comps = ["api", "web", "entry", "worker", "dispatcher"]
     .map(
       (n, i) =>
-        `  - {name: ${n}, implementation: implemented, image: rdv2-${n}, digest: "${dig("abcde"[i])}"}`,
+        `  - {name: ${n}, implementation: implemented, image: rdv2-${n === "dispatcher" ? "worker" : n}, digest: "${dig("abcdd"[i])}"}`,
     )
     .join("\n");
-  const body = (key, img) =>
-    `schemaVersion: rdv2.release/v1alpha1\nstatus: candidate\nreleaseId: local-0123456789ab\nsource:\n  repositoryKey: ${key}\n` +
+  const body = (key, img, id = "local-0123456789ab") =>
+    `schemaVersion: rdv2.release/v1alpha1\nstatus: candidate\nreleaseId: ${id}\nsource:\n  repositoryKey: ${key}\n` +
     `  ref: refs/heads/main\n  revision: ${"a".repeat(40)}\n  state: clean\n  contentDigest: ${dig("f")}\ncomponents:\n` +
     comps.replaceAll("image: rdv2-", `image: ${img}rdv2-`) +
     `\nversions:\n  contract: 0.4.0\n  schema: "8"\n  workflow: not_applicable\n  agent: not_applicable\n` +
@@ -438,13 +439,25 @@ test("a local-only candidate descriptor is never publication-ready", () => {
     }),
     /local-only/,
   );
-  writeFileSync(d, body("github:1485075807", "registry.example.test/rdv2/"));
-  ok(
-    run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], {
+  // Publication-ready means a candidate of the locked repository in the
+  // locked registry, named after its own main revision.
+  const lock = JSON.parse(readFileSync(join(ROOT, "infra/gcp/study/target.lock.json"), "utf8"));
+  const registry = `${lock.region}-docker.pkg.dev/${lock.projectId}/rdv2/`;
+  const ready = (key, img, id) => {
+    writeFileSync(d, body(key, img, id));
+    return run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], {
       repo: f.dir,
       config: f.config,
-    }),
+    });
+  };
+  rejects(
+    ready(lock.repositoryKey, "registry.example.test/rdv2/", "main-aaaaaaaaaaaa"),
+    /is not .*docker\.pkg\.dev/,
   );
+  rejects(ready(lock.repositoryKey, registry, "local-0123456789ab"), /releaseId/);
+  rejects(ready(lock.repositoryKey, registry, "main-bbbbbbbbbbbb"), /releaseId/);
+  rejects(ready(`${lock.repositoryKey}0`, registry, "main-aaaaaaaaaaaa"), /publishing repository/);
+  ok(ready(lock.repositoryKey, registry, "main-aaaaaaaaaaaa"));
 });
 
 // --- RDV2-WS-P02-A: prepared releases (G01) ---------------------------------

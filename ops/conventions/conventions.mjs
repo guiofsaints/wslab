@@ -419,6 +419,31 @@ export function checkRelease(repo, cfg, version, opts = {}) {
           `release descriptor ${opts.descriptor} is not publication-ready: local-only images or fixture repository (${local.join(", ") || "github:0"})`,
         );
       }
+      // The one publication target is the registry of the cloud target lock,
+      // for the one repository that lock names. The descriptor is checked
+      // against both: release id, repository key, image paths and the
+      // dispatcher bound to the worker digest.
+      const lock = JSON.parse(
+        readFileSync(resolve(ROOT, "infra/gcp/study/target.lock.json"), "utf8"),
+      );
+      const p = spawnSync(
+        "go",
+        [
+          "run",
+          "./ops/rdv2ctl",
+          "publication-ready",
+          "-repository-key",
+          lock.repositoryKey,
+          "-registry",
+          `${lock.region}-docker.pkg.dev/${lock.projectId}/rdv2/`,
+          resolve(opts.descriptor),
+        ],
+        { cwd: ROOT, encoding: "utf8" },
+      );
+      if (p.status !== 0)
+        fail(
+          `release descriptor ${opts.descriptor} is not publication-ready: ${(p.stderr || "").trim()}`,
+        );
     }
   } else if (opts.publicationReady) {
     fail("--publication-ready requires --descriptor <file>");

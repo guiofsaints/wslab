@@ -10,6 +10,13 @@
 # repository has immutable tags, so a repeated run of the same revision
 # fails at push instead of replacing a published digest.
 #
+# All four images are built before the first push, so a build failure
+# publishes nothing. If a push still fails midway, that revision is
+# abandoned: its tags stay, no descriptor names them, and the next main
+# revision publishes a complete candidate (runbook section 9). The
+# descriptor is printed to the run log as well as written to the file, and
+# the registry holds everything needed to write it again.
+#
 # Usage: ops/gcp/publish-candidate.sh <descriptor-out>
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -52,19 +59,26 @@ args=(--build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REV
   --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST")
 
 declare -A digest
-build() { # name dockerfile [build-args...]
-  local name="$1" file="$2"; shift 2
+build() { # nopush|push name dockerfile [build-args...]
+  local mode="$1" name="$2" file="$3"; shift 3
+  local common=(--platform linux/amd64 -f "$file" "${labels[@]}" "$@" --provenance mode=max --sbom true)
+  if [[ $mode == nopush ]]; then
+    # Fills the builder cache only; the push pass below reuses it.
+    docker buildx build "${common[@]}" --output type=cacheonly . >&2
+    return
+  fi
   local meta; meta="$(mktemp)"
-  docker buildx build --platform linux/amd64 -f "$file" "${labels[@]}" "$@" \
-    --provenance mode=max --sbom true \
+  docker buildx build "${common[@]}" \
     --tag "$registry/rdv2-$name:$release" --metadata-file "$meta" --push . >&2
   digest[$name]="$(jq -er '."containerimage.digest"' "$meta")"
   [[ "${digest[$name]}" =~ ^sha256:[0-9a-f]{64}$ ]] || die "no registry digest for $name"
 }
-build api apps/api/Dockerfile "${args[@]}"
-build web apps/web/Dockerfile
-build entry platform/entry/Dockerfile
-build worker apps/worker/Dockerfile "${args[@]}"
+for pass in nopush push; do
+  build "$pass" api apps/api/Dockerfile "${args[@]}"
+  build "$pass" web apps/web/Dockerfile
+  build "$pass" entry platform/entry/Dockerfile
+  build "$pass" worker apps/worker/Dockerfile "${args[@]}"
+done
 
 # Read back every digest from the registry (the descriptor never trusts the
 # build output alone).
@@ -108,7 +122,13 @@ versions:
   agent: $agent
 promotion:
   path: [main-revision, immutable-candidate, ephemeral-staging, main-production]
-  evidence: artifacts/evidence/v0.1.0/RDV2-WS-P07/candidate/
+  evidence: artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/
 EOF
 go run ./ops/rdv2ctl validate-release "$out" >&2 || die "descriptor failed validation"
+# The same binding that `make check-release ... PUBLICATION_READY=1` applies.
+go run ./ops/rdv2ctl publication-ready -repository-key "$repo_key" -registry "$registry/" "$out" >&2 ||
+  die "descriptor is not a published candidate of $repo_key in $registry"
 echo "candidate $release published; descriptor $out"
+echo "----- candidate descriptor -----"
+cat "$out"
+echo "----- end of candidate descriptor -----"

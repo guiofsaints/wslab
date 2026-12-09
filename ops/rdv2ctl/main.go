@@ -36,6 +36,8 @@ func main() {
 		err = each(os.Args[2:], func(p string) error { _, e := deployment.Load(p); return e })
 	case "validate-release":
 		err = each(os.Args[2:], func(p string) error { _, e := release.Load(p); return e })
+	case "publication-ready":
+		err = publicationReady(os.Args[2:])
 	case "env-id":
 		err = envID(os.Args[2:])
 	case "runtime-env":
@@ -66,6 +68,7 @@ func usage() {
   validate-env FILE...       validate environment records
   validate-deploy FILE...    validate proposed deployment policies
   validate-release FILE...   validate release descriptors
+  publication-ready -repository-key K -registry R FILE   a published candidate of that repository and registry
   env-id -repository-key K -ref R   derive a preview environment ID
   runtime-env FILE           print non-secret Compose variables for a runnable record
   source-id [-manifest F]    print source revision/ref/state/content digest
@@ -76,6 +79,30 @@ func usage() {
   lifecycle teardown-plan -id ID               read-only deletion/retention plan
   lifecycle status [-id ID] | resolve -id ID | ports -id ID [-lookup|-release] | admit -project P`)
 	os.Exit(2)
+}
+
+// publicationReady checks one descriptor against the repository and the
+// registry a published candidate must name (the callers read both from the
+// target lock).
+func publicationReady(args []string) error {
+	fs := flag.NewFlagSet("publication-ready", flag.ContinueOnError)
+	key := fs.String("repository-key", "", "immutable key of the publishing repository (github:<id>)")
+	registry := fs.String("registry", "", "image path prefix of the publication registry, ending in /")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *key == "" || *registry == "" || fs.NArg() != 1 {
+		return errors.New("publication-ready needs -repository-key, -registry and one descriptor file")
+	}
+	d, err := release.Load(fs.Arg(0))
+	if err != nil {
+		return fmt.Errorf("%s: %w", fs.Arg(0), err)
+	}
+	if err := d.CheckPublication(*key, *registry); err != nil {
+		return fmt.Errorf("%s is not a published candidate of %s in %s: %w", fs.Arg(0), *key, *registry, err)
+	}
+	fmt.Println("publication-ready:", fs.Arg(0))
+	return nil
 }
 
 func each(paths []string, fn func(string) error) error {
