@@ -73,6 +73,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Fixed
 
+- Deployment render line endings (RDV2-WS-P07-A17): a Git for Windows checkout (CRLF) embedded the environment record with CRLF and rendered other bytes than Linux and Argo CD for the same commit; the record is normalized to LF before rendering, with a regression test
 - Candidate publication lost to a transient checksum-database error (RDV2-WS-P07, 2026-12-09): `ops/gcp/candidate-lib.sh` retries the pinned scanner build at most twice before failing; nothing is pushed before the scanner is built
 - Main page pod stuck in `ContainerCreating` (RDV2-WS-P07, 2026-12-09): `components/page` now sets its namespace in the kustomization, so the page volume names the generated, hashed ConfigMap; a test requires every component with a generator to do so
 - Edge login rate limit (RDV2-WS-P07): the rule matched login and token paths with one pattern holding a capture group, which Cloud Armor accepts in a plan and refuses at apply (`Capture Groups are not allowed`), after the policy's other rules had already changed; the rule now uses two patterns. The plan policy refuses an edge rule pattern with a capture group, and `TestEdgeRulesHoldNoCaptureGroup` reads the rule source offline.

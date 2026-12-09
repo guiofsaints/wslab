@@ -341,3 +341,45 @@ func TestCloudInputsAreDeployable(t *testing.T) {
 		}
 	}
 }
+
+// TestRenderIgnoresCheckoutLineEndings pins the bytes of a render against the
+// line endings of the checkout: on 2026-12-09 a Git for Windows checkout
+// (CRLF) rendered other digests than Linux for the same commit, because the
+// record is embedded verbatim.
+func TestRenderIgnoresCheckoutLineEndings(t *testing.T) {
+	_, _, want := rendered(t, "cloud/main")
+	src, err := os.ReadFile(inputsPath("cloud/main"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	inputs := string(src)
+	for _, f := range []struct{ field, from, to string }{
+		{"environmentRecord", "../../../environments/cloud/main.yaml", "record.yaml"},
+		{"policy", "../../proposed/main.yaml", "policy.yaml"},
+	} {
+		inputs = strings.Replace(inputs, f.field+": "+f.from, f.field+": "+f.to, 1)
+		raw, err := os.ReadFile(filepath.Join(filepath.Dir(inputsPath("cloud/main")), f.from))
+		if err != nil {
+			t.Fatal(err)
+		}
+		crlf := bytes.ReplaceAll(raw, []byte("\n"), []byte("\r\n"))
+		if err := os.WriteFile(filepath.Join(dir, f.to), crlf, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "inputs.yaml"), []byte(strings.ReplaceAll(inputs, "\n", "\r\n")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := LoadInputs(filepath.Join(dir, "inputs.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Marshal(p, Render(p))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatal("a CRLF checkout renders different bytes than an LF checkout")
+	}
+}

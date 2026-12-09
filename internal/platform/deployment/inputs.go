@@ -113,6 +113,10 @@ func LoadInputs(path string) (*Plan, error) {
 	if p.RecordRaw, err = os.ReadFile(filepath.Join(dir, in.EnvironmentRecord)); err != nil {
 		return nil, fmt.Errorf("render inputs: environmentRecord: %w", err)
 	}
+	// The record is embedded verbatim in the rendered ConfigMap: a checkout
+	// with CRLF line endings (Git for Windows) must render the same bytes as
+	// the LF checkout Argo CD reads.
+	p.RecordRaw = bytes.ReplaceAll(p.RecordRaw, []byte("\r\n"), []byte("\n"))
 	if p.Record, err = environment.Parse(p.RecordRaw); err != nil {
 		return nil, fmt.Errorf("render inputs: environmentRecord: %w", err)
 	}
