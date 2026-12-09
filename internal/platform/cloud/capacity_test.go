@@ -19,9 +19,22 @@ func repoProfile(t *testing.T) CapacityProfile {
 }
 
 func TestCommittedProfileFitsEveryScenario(t *testing.T) {
-	res, err := repoProfile(t).Evaluate()
+	p := repoProfile(t)
+	res, err := p.Evaluate()
 	if err != nil {
 		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, r := range res {
+		seen[r.Name] = r.Pods > 0
+	}
+	for _, n := range []string{"steady-foundation", "steady-full", WorstScenario} {
+		if !seen[n] {
+			t.Errorf("scenario %s is missing or empty", n)
+		}
+	}
+	if err := p.Fits(); err != nil {
+		t.Error(err)
 	}
 	for _, r := range res {
 		t.Logf("%-20s cpu %5dm (%.1f%%) mem %5dMi (%.1f%%) memLimit %.1f%% pvc %dGiB containers %d",
@@ -48,6 +61,36 @@ func TestOvercapacityIsRefused(t *testing.T) {
 	p.Scenarios = map[string][]string{"x": {"main"}}
 	if r, _ := p.Evaluate(); len(r) == 1 && len(r[0].Violations) == 0 {
 		t.Fatal("zero allocatable memory admitted")
+	}
+}
+
+// The ledger admits by slot count, so the profile must refuse slots that
+// its worst case does not size.
+func TestSlotsMatchTheSizedWorstCase(t *testing.T) {
+	p := repoProfile(t)
+	for name, change := range map[string]func(*CapacityProfile){
+		"second preview":     func(p *CapacityProfile) { p.Policy.Slots["preview"] = 2 },
+		"second restore":     func(p *CapacityProfile) { p.Policy.Slots["restore"] = 2 },
+		"no main":            func(p *CapacityProfile) { p.Policy.Slots["main"] = 0 },
+		"unknown slot":       func(p *CapacityProfile) { p.Policy.Slots["extra"] = 1 },
+		"missing slot":       func(p *CapacityProfile) { delete(p.Policy.Slots, "staging") },
+		"worst case missing": func(p *CapacityProfile) { delete(p.Scenarios, WorstScenario) },
+		"worst case smaller": func(p *CapacityProfile) {
+			p.Scenarios[WorstScenario] = []string{"gke-system", "platform", "main", "ephemeral"}
+		},
+	} {
+		q := repoProfile(t)
+		change(&q)
+		if err := q.checkSlots(); err == nil {
+			t.Errorf("%s: profile accepted", name)
+		}
+	}
+	if err := p.checkSlots(); err != nil {
+		t.Fatal(err)
+	}
+	p.Node.Allocatable.CPU = 4000
+	if err := p.Fits(); err == nil {
+		t.Error("a node too small for the worst case fits")
 	}
 }
 
@@ -102,6 +145,21 @@ func TestReserveAndRelease(t *testing.T) {
 	if len(l.Reservations) != 1 || l.Reservations[0].EnvID != "main" {
 		t.Fatalf("main displaced: %+v", l.Reservations)
 	}
+	// A replayed or late request for a released incarnation is refused; the
+	// next incarnation of the same environment is admitted.
+	for _, inc := range []int{1, 0, -1} {
+		if _, _, err := Reserve(l, slots, Reservation{EnvID: "pr-a", Kind: "preview", Incarnation: inc}); err == nil {
+			t.Fatalf("released or invalid incarnation %d admitted again", inc)
+		}
+	}
+	if _, ch, err := Reserve(l, slots, Reservation{EnvID: "pr-a", Kind: "preview", Incarnation: 2}); err != nil || !ch {
+		t.Fatal("next incarnation refused", err)
+	}
+	for _, r := range []Reservation{{Kind: "preview", Incarnation: 1}, {EnvID: "Bad Id", Kind: "preview", Incarnation: 1}, {EnvID: "pr-c", Kind: "preview"}} {
+		if _, _, err := Reserve(l, slots, r); !errors.Is(err, ErrBadRequest) {
+			t.Fatalf("reservation %+v: %v", r, err)
+		}
+	}
 }
 
 type memStore struct {
@@ -110,7 +168,12 @@ type memStore struct {
 	conflict int
 }
 
-func (m *memStore) Read() (ReservationLedger, int64, error) { return m.l, m.gen, nil }
+func (m *memStore) Read() (ReservationLedger, int64, error) {
+	if m.gen == 0 {
+		return ReservationLedger{}, 0, ErrLedgerAbsent
+	}
+	return m.l, m.gen, nil
+}
 func (m *memStore) Write(l ReservationLedger, g int64) error {
 	if m.conflict > 0 {
 		m.conflict--
@@ -125,11 +188,15 @@ func (m *memStore) Write(l ReservationLedger, g int64) error {
 }
 
 func TestUpdateRetriesConflictsBounded(t *testing.T) {
-	s := &memStore{conflict: 2}
+	s := &memStore{}
+	if err := Init(s, slots, time.Unix(0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	s.conflict = 2
 	err := Update(s, func(l ReservationLedger) (ReservationLedger, bool, error) {
-		return Reserve(l, slots, Reservation{EnvID: "main", Kind: "main", Incarnation: 1})
+		return Reserve(l, slots, Reservation{EnvID: "pr-0", Kind: "staging", Incarnation: 1})
 	})
-	if err != nil || len(s.l.Reservations) != 1 {
+	if err != nil || len(s.l.Reservations) != 2 {
 		t.Fatal("update after conflicts", err)
 	}
 	s.conflict = 10

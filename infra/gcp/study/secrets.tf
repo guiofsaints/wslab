@@ -1,5 +1,5 @@
 # Secret containers only. Values are added out of band by
-# ops/gcp/secret-put.sh (stdin, never shell arguments, never OpenTofu state).
+# ops/gcp/secrets-init.sh (stdin, never shell arguments, never OpenTofu state).
 locals {
   platform_secrets = toset([
     "rdv2-platform-keycloak-bootstrap-admin",

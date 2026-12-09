@@ -85,7 +85,58 @@ func LoadCapacityProfile(path string) (CapacityProfile, error) {
 	if a.CPU <= 0 || a.Memory <= 0 || a.Pods <= 0 {
 		return CapacityProfile{}, errors.New("capacity profile: allocatable must be positive (unknown capacity is not free capacity)")
 	}
+	if err := p.checkSlots(); err != nil {
+		return CapacityProfile{}, err
+	}
 	return p, nil
+}
+
+// WorstScenario is the scenario the admission slots are sized by.
+const WorstScenario = "worst-simultaneous"
+
+// checkSlots ties admission to sizing. The ledger admits by slot count
+// only, so the worst-case scenario must hold exactly what those slots can
+// run at once: one main, one ephemeral group per preview and staging slot,
+// one restore group per restore slot. Raising a slot without sizing it
+// fails here, not on the node.
+func (p CapacityProfile) checkSlots() error {
+	s := p.Policy.Slots
+	for _, k := range []string{"main", "preview", "staging", "restore"} {
+		if n, ok := s[k]; !ok || n < 0 {
+			return fmt.Errorf("capacity profile: policy.slots.%s is required and not negative", k)
+		}
+	}
+	if len(s) != 4 || s["main"] != 1 {
+		return errors.New("capacity profile: slots are main (exactly 1), preview, staging and restore")
+	}
+	worst, ok := p.Scenarios[WorstScenario]
+	if !ok {
+		return fmt.Errorf("capacity profile: scenario %s is required", WorstScenario)
+	}
+	have := map[string]int{}
+	for _, g := range worst {
+		have[g]++
+	}
+	for g, want := range map[string]int{"main": s["main"], "ephemeral": s["preview"] + s["staging"], "transient-restore": s["restore"]} {
+		if have[g] != want {
+			return fmt.Errorf("capacity profile: %s sizes %d x %s, the slots admit %d", WorstScenario, have[g], g, want)
+		}
+	}
+	return nil
+}
+
+// Fits reports the first scenario that breaks the headroom policy.
+func (p CapacityProfile) Fits() error {
+	res, err := p.Evaluate()
+	if err != nil {
+		return err
+	}
+	for _, r := range res {
+		if len(r.Violations) > 0 {
+			return fmt.Errorf("capacity profile: scenario %s does not fit: %v", r.Name, r.Violations)
+		}
+	}
+	return nil
 }
 
 // Evaluate sums every scenario and applies the headroom policy.

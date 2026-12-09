@@ -7,7 +7,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: rdv2-observability
-  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+  # Never pruned or cascade-deleted by Argo CD (stateful platform namespace).
+  annotations: {argocd.argoproj.io/sync-wave: "-2", argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
   labels: {study: rdv2, rdv2.dev/edge-routes: "true"}
 ---
 apiVersion: v1
@@ -56,7 +57,10 @@ spec:
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: lgtm, namespace: rdv2-observability}
+metadata:
+  name: lgtm
+  namespace: rdv2-observability
+  annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: standard-rwo
@@ -89,6 +93,13 @@ spec:
             - {name: GF_SECURITY_DISABLE_GRAVATAR, value: "true"}
             - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
             - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            # Nothing is served before login except the login page and
+            # /api/health: no Prometheus endpoint on the public port, no
+            # public dashboards and no snapshot links.
+            - {name: GF_METRICS_ENABLED, value: "false"}
+            - {name: GF_PUBLIC_DASHBOARDS_ENABLED, value: "false"}
+            - {name: GF_SNAPSHOTS_ENABLED, value: "false"}
+            - {name: GF_SNAPSHOTS_EXTERNAL_ENABLED, value: "false"}
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: grafana, key: admin-password}}
             - {name: GF_AUTH_GENERIC_OAUTH_ENABLED, value: "true"}
@@ -162,7 +173,7 @@ spec:
   default:
     securityPolicy: rdv2-edge
     timeoutSec: 60
-    logging: {enabled: true, sampleRate: 100000}
+    logging: {enabled: true, sampleRate: 1000000}
   targetRef: {group: "", kind: Service, name: grafana}
 ---
 apiVersion: networking.k8s.io/v1

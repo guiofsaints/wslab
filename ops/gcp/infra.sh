@@ -4,7 +4,11 @@
 #   ops/gcp/infra.sh plan                 saved plan + policy check (no changes)
 #   ops/gcp/infra.sh apply PLAN=<file>    apply exactly one reviewed saved plan
 #   ops/gcp/infra.sh verify               second plan must show no changes
-# Plans, plan JSON and tfvars stay in artifacts/private/gcp (never committed).
+# The first apply only creates. A later change of an owned resource needs
+# RDV2_ALLOW_UPDATE=1 on both plan and apply; replacements, deletions and
+# imports are refused either way.
+# Plans, plan JSON and tfvars stay in artifacts/private/gcp (never committed);
+# a PLAN= path must be inside that directory.
 # Credentials: a short-lived access token of the guarded gcloud account,
 # held only in this process's environment.
 set -euo pipefail
@@ -43,9 +47,8 @@ check_plan() { # $1 = binary plan
   local json=${1%.tfplan}.json
   tofu_ show -json "$1" >"$json"
   chmod 600 "$json"
-  local inv=()
-  [[ -f $INVENTORY ]] && inv=(-inventory "$INVENTORY")
-  rdv2_infra check-plan -lock "$RDV2_LOCK" -plan "$json" "${inv[@]}" ${RDV2_ALLOW_UPDATE:+-allow-update}
+  [[ -f $INVENTORY ]] || rdv2_die "missing before-inventory $INVENTORY (preflight record); refusing to check a plan blind"
+  rdv2_infra check-plan -lock "$RDV2_LOCK" -plan "$json" -inventory "$INVENTORY" ${RDV2_ALLOW_UPDATE:+-allow-update}
 }
 
 case $cmd in
@@ -67,6 +70,7 @@ case $cmd in
     ;;
   apply)
     [[ -n ${plan_file:-} && -f $plan_file ]] || rdv2_die "apply needs PLAN=<saved plan file>"
+    [[ $plan_file == "$(realpath -m "$RDV2_PRIVATE")"/* ]] || rdv2_die "the plan must be a file under $RDV2_PRIVATE (its JSON is written beside it)"
     rdv2_guard_billing
     age=$(( $(date +%s) - $(stat -c %Y "$plan_file" 2>/dev/null || stat -f %m "$plan_file") ))
     (( age < 3600 )) || rdv2_die "plan is older than 60 minutes; plan again"

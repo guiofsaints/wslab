@@ -8,7 +8,11 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 )
+
+// ledgerHTTP bounds every ledger call; admission never hangs on the store.
+var ledgerHTTP = &http.Client{Timeout: 30 * time.Second}
 
 // GCSLedgerStore keeps the reservation ledger in one Cloud Storage object
 // and serializes writers with generation preconditions (ifGenerationMatch;
@@ -40,7 +44,7 @@ func (s GCSLedgerStore) do(method, u string, body []byte) (*http.Response, error
 	}
 	c := s.Client
 	if c == nil {
-		c = http.DefaultClient
+		c = ledgerHTTP
 	}
 	return c.Do(req)
 }
@@ -52,7 +56,8 @@ func (s GCSLedgerStore) base() string {
 	return "https://storage.googleapis.com"
 }
 
-// Read returns the stored ledger and its object generation (0 when absent).
+// Read returns the stored ledger and its object generation. A missing
+// object is ErrLedgerAbsent, never an empty ledger.
 func (s GCSLedgerStore) Read() (ReservationLedger, int64, error) {
 	u := fmt.Sprintf("%s/storage/v1/b/%s/o/%s?alt=media", s.base(), url.PathEscape(s.Bucket), url.PathEscape(s.Object))
 	resp, err := s.do(http.MethodGet, u, nil)
@@ -62,7 +67,7 @@ func (s GCSLedgerStore) Read() (ReservationLedger, int64, error) {
 	defer func() { _ = resp.Body.Close() }()
 	switch resp.StatusCode {
 	case http.StatusNotFound:
-		return ReservationLedger{Schema: LedgerSchema}, 0, nil
+		return ReservationLedger{}, 0, ErrLedgerAbsent
 	case http.StatusOK:
 	default:
 		return ReservationLedger{}, 0, fmt.Errorf("ledger read: HTTP %d", resp.StatusCode)

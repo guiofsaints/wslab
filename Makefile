@@ -154,7 +154,10 @@ test-local-acceptance: ## [MODE=fresh|retained] Consolidated P06 local acceptanc
 # --- Cloud study (RDV2-WS-P07, ADR-0015). Every target positively identifies
 # the locked account, project ID and number before acting.
 preflight: ## Cloud study: read-only before-inventory of the locked project (artifacts/private/gcp/before-inventory.json)
-	@mkdir -p artifacts/private/gcp && ./ops/gcp/inventory.sh > artifacts/private/gcp/before-inventory.json
+	@mkdir -p artifacts/private/gcp
+	@test ! -e artifacts/private/gcp/before-inventory.json || { echo "preflight: artifacts/private/gcp/before-inventory.json exists. It is the ownership baseline taken before the first apply and is never overwritten; ./ops/gcp/inventory.sh prints the current inventory." >&2; exit 1; }
+	@./ops/gcp/inventory.sh > artifacts/private/gcp/before-inventory.json.tmp
+	@mv artifacts/private/gcp/before-inventory.json.tmp artifacts/private/gcp/before-inventory.json
 
 infra-bootstrap: ## Cloud study: create or verify the guarded OpenTofu state bucket
 	@./infra/bootstrap/bootstrap.sh

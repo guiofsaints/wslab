@@ -57,6 +57,19 @@ rdv2_guard_target() {
   read -r id number < <(gcloud projects describe "$RDV2_PROJECT_ID" --format='value(projectId,projectNumber)') \
     || rdv2_die "cannot describe project $RDV2_PROJECT_ID"
   rdv2_infra guard -lock "$RDV2_LOCK" -account "$account" -project-id "$id" -project-number "$number"
+  # From here on every gcloud call, and the kubectl credential plugin, uses
+  # the identified account and project even if the operator's gcloud
+  # configuration changes while a long command runs.
+  export CLOUDSDK_CORE_ACCOUNT=$RDV2_OPERATOR CLOUDSDK_CORE_PROJECT=$RDV2_PROJECT_ID
+}
+
+# Git operations identify the repository by its immutable id and owner id,
+# with whichever GitHub account the operator's gh is signed in to.
+rdv2_guard_repository() {
+  local got
+  got=$(gh api "repos/$RDV2_REPOSITORY" --jq '"\(.id) \(.owner.id)"') || rdv2_die "cannot read repository $RDV2_REPOSITORY"
+  [[ $got == "$RDV2_REPOSITORY_ID $RDV2_REPOSITORY_OWNER_ID" ]] ||
+    rdv2_die "repository $RDV2_REPOSITORY is not the locked repository (id or owner differs)"
 }
 
 # Billing must be enabled on the project AND its billing account must be open.

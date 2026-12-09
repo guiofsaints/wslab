@@ -5,10 +5,13 @@
 #
 #   ops/gcp/identity-admin.sh
 #       Apply and read back: the master realm frontend URL (the admin host,
-#       so the console and its login stay together), and the lockout values,
+#       so the console and its login stay together), and the password policy,
+#       lockout values, registration and password-reset switches,
 #       required-action defaults and group roles of the operator realm as
 #       the Git realm file states them. The master realm gets the same
-#       lockout, because its login page is public on the admin host.
+#       lockout and switches, because its login page is public on the admin
+#       host. The realm-management roles of each group of the realm file are
+#       made exactly those of the file: a role that is not there is removed.
 #   ops/gcp/identity-admin.sh CHECK=1
 #       Read back only; fail on any difference.
 #   ops/gcp/identity-admin.sh USER=<name> GROUP=<group> [PASSWORD_FILE=<file>]
@@ -16,8 +19,10 @@
 #       password only: member of exactly that group, no pending required
 #       action, no second factor. PASSWORD_FILE (one line, 14+ characters of
 #       A-Z a-z 0-9 . _ ~ -) sets the password and is required to create the
-#       user; without it the password is left as it is. With CHECK=1 nothing
-#       changes and the user's state is only reported.
+#       user; without it the password is left as it is. Realm-management
+#       roles mapped to the user directly are removed: administration comes
+#       from the group only. With CHECK=1 nothing changes and the user's
+#       state is only reported.
 #
 # Idempotent. kcadm runs inside the Keycloak pod with the pod's own bootstrap
 # administrator; no credential is printed, and a user password reaches the
@@ -98,6 +103,23 @@ mode=$1
 shift
 login
 fail=0
+joined() { # lines on standard input -> sorted, comma-separated
+  local items=() line i j t out=""
+  while IFS= read -r line; do
+    if [[ -n $line ]]; then items+=("$line"); fi
+  done
+  for ((i = 0; i < ${#items[@]}; i++)); do
+    for ((j = i + 1; j < ${#items[@]}; j++)); do
+      if [[ ${items[j]} < ${items[i]} ]]; then
+        t=${items[i]}
+        items[i]=${items[j]}
+        items[j]=$t
+      fi
+    done
+  done
+  for line in "${items[@]}"; do out="$out${out:+,}$line"; done
+  printf "%s" "$out"
+}
 report() { # what, wanted, found
   echo "$1 want=$2 got=$3"
   if [[ $2 != "$3" ]]; then fail=1; fi
@@ -105,11 +127,30 @@ report() { # what, wanted, found
 
 case $mode in
   set | check)
-    realm=""
+    realm="" policy=""
     for a in "$@"; do
       if [[ $a == realm=* ]]; then realm=${a#realm=}; fi
+      if [[ $a == policy=* ]]; then policy=${a#policy=}; fi
     done
     [[ -n $realm ]] || die "no realm in the settings"
+    [[ -n $policy ]] || die "no password policy in the settings"
+    policy=${policy//,/ and }
+    # What each group of the realm file may hold of realm-management, the
+    # client whose roles administer the realm.
+    wanted_admin() { # group -> sorted, comma-separated role names
+      local g=$1 a kv role
+      for a in "${all[@]}"; do
+        if [[ $a == grant:$g=realm-management/* ]]; then
+          kv=${a#grant:}
+          role=${kv#*=}
+          printf "%s\n" "${role#*/}"
+        fi
+      done | joined
+    }
+    held_admin() { # group -> sorted, comma-separated role names
+      kc get-roles -r "$realm" --gname "$1" --cclientid realm-management --fields name --format csv --noquotes | joined
+    }
+    all=("$@")
     if [[ $mode == set ]]; then
       kc update realms/master -s "attributes.frontendUrl=$KC_HOSTNAME_ADMIN" >/dev/null
       # The update changes the master issuer, so the token above is no longer
@@ -120,7 +161,7 @@ case $mode in
         if [[ $a == set:* ]]; then sets+=(-s "${a#set:}"); fi
       done
       kc update realms/master "${sets[@]}" >/dev/null
-      kc update "realms/$realm" "${sets[@]}" >/dev/null
+      kc update "realms/$realm" "${sets[@]}" -s "passwordPolicy=$policy" >/dev/null
       for a in "$@"; do
         case $a in
           action:*)
@@ -134,12 +175,25 @@ case $mode in
             ;;
         esac
       done
+      for a in "$@"; do
+        if [[ $a != group:* ]]; then continue; fi
+        want=",$(wanted_admin "${a#group:}"),"
+        while IFS= read -r name; do
+          if [[ -n $name && $want != *",$name,"* ]]; then
+            kc remove-roles -r "$realm" --gname "${a#group:}" --cclientid realm-management --rolename "$name" >/dev/null
+          fi
+        done <<<"$(held_admin "${a#group:}" | tr , "\n")"
+      done
     fi
     got=$(kc get realms/master --fields "attributes(frontendUrl)" |
       sed -n "s/.*\"frontendUrl\" *: *\"\([^\"]*\)\".*/\1/p")
     report "master frontendUrl" "$KC_HOSTNAME_ADMIN" "$got"
+    report "$realm passwordPolicy" "$policy" "$(rows "realms/$realm" --fields passwordPolicy)"
     for a in "$@"; do
       case $a in
+        group:*)
+          report "$realm group ${a#group:} realm-management roles" "$(wanted_admin "${a#group:}")" "$(held_admin "${a#group:}")"
+          ;;
         set:*)
           kv=${a#set:}
           report "master ${kv%%=*}" "${kv#*=}" "$(rows realms/master --fields "${kv%%=*}")"
@@ -195,6 +249,11 @@ case $mode in
       kc update "users/$uid/groups/$gid" -r "$realm" -n \
         -s "realm=$realm" -s "userId=$uid" -s "groupId=$gid" >/dev/null
       kc update "users/$uid" -r "$realm" -s "requiredActions=[]" >/dev/null
+      while IFS= read -r name; do
+        if [[ -n $name ]]; then
+          kc remove-roles -r "$realm" --uusername "$user" --cclientid realm-management --rolename "$name" >/dev/null
+        fi
+      done <<<"$(kc get-roles -r "$realm" --uusername "$user" --cclientid realm-management --fields name --format csv --noquotes)"
       while IFS=, read -r id type; do
         if [[ $type == otp ]]; then
           kc delete "users/$uid/credentials/$id" -r "$realm" >/dev/null
@@ -222,7 +281,9 @@ case $mode in
     pending=$(kc get "users/$uid" -r "$realm" --fields requiredActions | tr -d " \n\r")
     pending=${pending#*:}
     pending=${pending%\}}
+    direct=$(kc get-roles -r "$realm" --uusername "$user" --cclientid realm-management --fields name --format csv --noquotes | joined)
     report "$realm user $user groups" "$group" "$groups"
+    report "$realm user $user direct realm-management roles" "" "$direct"
     report "$realm user $user requiredActions" "[]" "$pending"
     report "$realm user $user credentials" password "$types"
     if [[ $login_ok != unchanged ]]; then

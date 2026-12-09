@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Read-only inventory of the locked project, by OpenTofu resource type
-# (RDV2-WS-P07 T07.0/T07.7). Any failed listing (403, disabled API) aborts:
-# an error is never read as an empty inventory. Output: JSON on stdout.
-#   ops/gcp/inventory.sh > artifacts/private/gcp/before-inventory.json
+# (RDV2-WS-P07 T07.0/T07.7). Any failed listing aborts: an error is never
+# read as an empty inventory. A type whose API is disabled is recorded as
+# null (unknown), not as empty: objects of it can exist all the same, for
+# example the default compute service account while the IAM API is off.
+# Output: JSON on stdout. The first run is the ownership baseline; `make
+# preflight` writes it once and refuses to overwrite it.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -10,9 +13,9 @@ rdv2_load_lock
 rdv2_guard_target >&2
 
 P=$RDV2_PROJECT_ID
-api_enabled() {
-  gcloud services list --enabled --project="$P" --filter="config.name=$1" --format='value(config.name)' | grep -qx "$1"
-}
+enabled=$(gcloud services list --enabled --project="$P" --format='value(config.name)') ||
+  rdv2_die "cannot list the enabled APIs; inventory incomplete"
+api_enabled() { grep -qxF -- "$1" <<<"$enabled"; }
 
 # type|required API|list command (names, one per line)
 specs=(
@@ -20,6 +23,7 @@ specs=(
   "google_compute_subnetwork|compute.googleapis.com|gcloud compute networks subnets list --project=$P --format=value(name)"
   "google_compute_router|compute.googleapis.com|gcloud compute routers list --project=$P --format=value(name)"
   "google_compute_global_address|compute.googleapis.com|gcloud compute addresses list --global --project=$P --format=value(name)"
+  "google_compute_address|compute.googleapis.com|gcloud compute addresses list --regions=$RDV2_REGION --project=$P --format=value(name)"
   "google_compute_security_policy|compute.googleapis.com|gcloud compute security-policies list --project=$P --format=value(name)"
   "google_compute_ssl_policy|compute.googleapis.com|gcloud compute ssl-policies list --project=$P --format=value(name)"
   "google_service_account|iam.googleapis.com|gcloud iam service-accounts list --project=$P --format=value(email.split(@).slice(0))"
@@ -38,9 +42,8 @@ printf '{\n  "_meta": ["%s", "%s", "%s"]' "$P" "$RDV2_PROJECT_NUMBER" "$(date -u
 for s in "${specs[@]}"; do
   IFS='|' read -r type api cmd <<<"$s"
   if ! api_enabled "$api"; then
-    # A disabled API cannot hold resources of its type; recorded explicitly.
-    printf ',\n  "%s": []' "$type"
-    echo "inventory: $type: API $api disabled -> no resources possible" >&2
+    printf ',\n  "%s": null' "$type"
+    echo "inventory: $type: API $api disabled -> not listed, recorded as unknown" >&2
     continue
   fi
   # shellcheck disable=SC2086 # cmd is a fixed spec above

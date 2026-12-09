@@ -41,13 +41,26 @@ resource "google_compute_router" "nat" {
   network = google_compute_network.study.id
 }
 
+# The cluster's only egress address. It is reserved, not automatic, so that
+# the edge policy can tell the token exchanges of the in-cluster tools (which
+# reach the public issuer through this address) from internet clients.
+resource "google_compute_address" "nat" {
+  project      = data.google_project.target.project_id
+  name         = "rdv2-nat-ip"
+  region       = var.region
+  address_type = "EXTERNAL"
+  network_tier = "PREMIUM"
+  description  = "RDV2 study: egress address of the private node (Cloud NAT)"
+}
+
 # One bounded NAT for the private node: registry, Git and model endpoints.
 resource "google_compute_router_nat" "egress" {
   project                            = data.google_project.target.project_id
   name                               = "rdv2-nat"
   router                             = google_compute_router.nat.name
   region                             = var.region
-  nat_ip_allocate_option             = "AUTO_ONLY"
+  nat_ip_allocate_option             = "MANUAL_ONLY"
+  nat_ips                            = [google_compute_address.nat.self_link]
   source_subnetwork_ip_ranges_to_nat = "LIST_OF_SUBNETWORKS"
 
   subnetwork {

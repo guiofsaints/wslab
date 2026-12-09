@@ -2,11 +2,17 @@
 // calls a cloud API: ops/gcp/infra.sh passes the identity observed by the
 // operator's gcloud and the JSON of a saved OpenTofu plan.
 //
-//	rdv2infra env        -lock F        print the lock as shell-safe KEY=value lines
-//	rdv2infra guard      -lock F -account A -project-id P -project-number N
-//	rdv2infra tfvars     -lock F -iap-admin user:a@b[,user:c@d] -out FILE
-//	rdv2infra check-plan -lock F -plan PLAN.json [-inventory INV.json] [-allow-update]
-//	rdv2infra realm      -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
+//	rdv2infra env             -lock F        print the lock as shell-safe KEY=value lines
+//	rdv2infra guard           -lock F -account A -project-id P -project-number N
+//	rdv2infra tfvars          -lock F -iap-admin user:a@b[,user:c@d] -out FILE
+//	rdv2infra check-plan      -lock F -plan PLAN.json [-inventory INV.json] [-allow-update]
+//	rdv2infra check-destroy   -lock F -plan PLAN.json -inventory INV.json
+//	rdv2infra check-unprotect -lock F -plan PLAN.json
+//	rdv2infra ledger          -lock F -op show|init|reserve|releasing [-env ID -kind K -incarnation N]
+//	rdv2infra realm           -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
+//
+// Exit status: 0 done, 75 an admission request is queued (no free slot,
+// retry later), 1 anything else.
 package main
 
 import (
@@ -24,6 +30,9 @@ import (
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "rdv2infra:", err)
+		if errors.Is(err, cloud.ErrQueued) {
+			os.Exit(75)
+		}
 		os.Exit(1)
 	}
 }
@@ -44,7 +53,7 @@ func run(args []string) error {
 	planPath := fs.String("plan", "", "tofu show -json output")
 	invPath := fs.String("inventory", "", "before-inventory JSON")
 	allowUpdate := fs.Bool("allow-update", false, "permit reviewed in-place updates")
-	op := fs.String("op", "show", "ledger: show|reserve|releasing")
+	op := fs.String("op", "show", "ledger: show|init|reserve|releasing")
 	envID := fs.String("env", "", "ledger: environment id")
 	kind := fs.String("kind", "", "ledger: main|preview|staging|restore")
 	incarnation := fs.Int("incarnation", 0, "ledger: environment incarnation")
@@ -67,6 +76,7 @@ func run(args []string) error {
 			{"RDV2_OPERATOR", lock.OperatorAccount}, {"RDV2_REGION", lock.Region}, {"RDV2_ZONE", lock.Zone},
 			{"RDV2_OWNER_TOKEN", lock.StudyOwnerToken}, {"RDV2_STATE_BUCKET", lock.StateBucket},
 			{"RDV2_STATE_PREFIX", lock.StatePrefix}, {"RDV2_DNS_ZONE", lock.DNSZone}, {"RDV2_REPOSITORY", lock.Repository},
+			{"RDV2_REPOSITORY_ID", strings.TrimPrefix(lock.RepositoryKey, "github:")}, {"RDV2_REPOSITORY_OWNER_ID", lock.RepositoryOwnerID},
 		} {
 			fmt.Printf("%s=%s\n", kv[0], kv[1])
 		}
@@ -176,10 +186,18 @@ func ledger(lock cloud.TargetLock, op, profilePath string, r cloud.Reservation) 
 		raw, _ := json.MarshalIndent(l, "", "  ")
 		fmt.Printf("generation %d\n%s\n", gen, raw)
 		return nil
-	case "reserve":
+	case "init", "reserve":
+		// Slots come from a profile whose worst case is sized for exactly
+		// those slots and fits the node (LoadCapacityProfile, Fits).
 		p, err := cloud.LoadCapacityProfile(profilePath)
 		if err != nil {
 			return err
+		}
+		if err := p.Fits(); err != nil {
+			return err
+		}
+		if op == "init" {
+			return cloud.Init(store, p.Policy.Slots, time.Now().UTC())
 		}
 		r.Since = time.Now().UTC()
 		return cloud.Update(store, func(l cloud.ReservationLedger) (cloud.ReservationLedger, bool, error) {

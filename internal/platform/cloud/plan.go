@@ -20,9 +20,13 @@ type ResourceChange struct {
 	Mode    string `json:"mode"`
 	Type    string `json:"type"`
 	Change  struct {
-		Actions []string       `json:"actions"`
-		Before  map[string]any `json:"before"`
-		After   map[string]any `json:"after"`
+		Actions      []string       `json:"actions"`
+		Before       map[string]any `json:"before"`
+		After        map[string]any `json:"after"`
+		AfterUnknown map[string]any `json:"after_unknown"`
+		// Importing is set when the plan adopts an existing object into
+		// state (an `import` block), whatever the action is.
+		Importing json.RawMessage `json:"importing"`
 	} `json:"change"`
 }
 
@@ -39,6 +43,7 @@ var allowedTypes = map[string]bool{
 	"google_certificate_manager_certificate_map":       true,
 	"google_certificate_manager_certificate_map_entry": true,
 	"google_certificate_manager_dns_authorization":     true,
+	"google_compute_address":                           true,
 	"google_compute_global_address":                    true,
 	"google_compute_network":                           true,
 	"google_compute_router":                            true,
@@ -77,11 +82,44 @@ var allowedProjectRoles = map[string]bool{
 	"roles/iap.httpsResourceAccessor": true,
 }
 
+// allowedResourceRoles are the only roles the module may grant on its own
+// buckets, secrets and registry (additive members only).
+var allowedResourceRoles = map[string]bool{
+	"roles/secretmanager.secretAccessor": true, "roles/storage.objectUser": true,
+	"roles/artifactregistry.reader": true, "roles/artifactregistry.writer": true,
+}
+
+// PublishWorkflow is the one workflow whose GitHub identity the study
+// accepts (ADR-0015).
+const PublishWorkflow = ".github/workflows/publish-candidate.yml"
+
+// FederationCondition is the attribute condition of the GitHub workload
+// identity provider: the locked repository and owner by numeric id, main
+// only, the two publication events and the publication workflow at main.
+func FederationCondition(l TargetLock) string {
+	return strings.Join([]string{
+		"assertion.repository_id == '" + strings.TrimPrefix(l.RepositoryKey, "github:") + "'",
+		"assertion.repository_owner_id == '" + l.RepositoryOwnerID + "'",
+		"assertion.ref == 'refs/heads/main'",
+		"assertion.event_name in ['push', 'workflow_dispatch']",
+		"assertion.workflow_ref == '" + l.Repository + "/" + PublishWorkflow + "@refs/heads/main'",
+	}, " && ")
+}
+
+// fixedPoolAddress is the only node pool the envelope allows (ADR-0015).
+const fixedPoolAddress = "google_container_node_pool.fixed"
+
+// maxNodeDiskGiB is the boot disk of the fixed node.
+const maxNodeDiskGiB = 50
+
 // nameKeys are the attributes that carry a resource's own name, the
 // type-specific short ids first. In state (the `before` of an update or a
 // delete) `name` is the full resource path for several types, for example
 // projects/<number>/secrets/<id>, while a create plan does not know it yet.
-var nameKeys = []string{"account_id", "repository_id", "secret_id", "workload_identity_pool_id", "workload_identity_pool_provider_id", "name"}
+//
+// A workload identity provider carries its pool's id as well as its own, so
+// the provider id comes first.
+var nameKeys = []string{"account_id", "repository_id", "secret_id", "workload_identity_pool_provider_id", "workload_identity_pool_id", "name"}
 
 // ownName returns the attribute and the short name a resource is known by:
 // the first set name key, reduced to its last path segment, which is the
@@ -115,6 +153,10 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 			bad(rc, "resource type %s is not allowed in the study module", rc.Type)
 			continue
 		}
+		if imported(rc) {
+			bad(rc, "import refused: the study never adopts an existing resource")
+			continue
+		}
 		acts := strings.Join(rc.Change.Actions, ",")
 		switch acts {
 		case "no-op", "read":
@@ -129,8 +171,11 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 			continue
 		}
 		after := rc.Change.After
-		if proj, ok := after["project"].(string); ok && proj != l.ProjectID {
-			bad(rc, "project %q is not the locked project", proj)
+		if proj, present := after["project"]; present && proj != l.ProjectID {
+			bad(rc, "project %v is not the locked project", proj)
+		}
+		if _, unknown := rc.Change.AfterUnknown["project"]; unknown {
+			bad(rc, "project is not known at plan time")
 		}
 		if s := fmt.Sprint(after); strings.Contains(s, "allUsers") || strings.Contains(s, "allAuthenticatedUsers") {
 			bad(rc, "public principal (allUsers/allAuthenticatedUsers) refused")
@@ -158,6 +203,9 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 				bad(rc, "bucket force_destroy must be false")
 			}
 		case "google_container_node_pool":
+			if rc.Address != fixedPoolAddress {
+				bad(rc, "the only node pool of the envelope is %s", fixedPoolAddress)
+			}
 			if n, _ := after["node_count"].(float64); n != 1 {
 				bad(rc, "node_count must be exactly 1")
 			}
@@ -167,6 +215,13 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 			if mt := nested(after, "node_config", "machine_type"); mt != "e2-standard-8" {
 				bad(rc, "machine type %q is not the fixed e2-standard-8", mt)
 			}
+			if d, _ := nestedAny(after, "node_config", "disk_size_gb").(float64); d > maxNodeDiskGiB {
+				bad(rc, "node disk of %v GiB exceeds the fixed %d GiB", d, maxNodeDiskGiB)
+			}
+			if s, _ := nestedAny(after, "upgrade_settings", "max_surge").(float64); s != 0 {
+				bad(rc, "max_surge must be 0: an upgrade may not add a second node")
+			}
+			oneZone(rc, after, l.Zone, bad)
 		case "google_container_cluster":
 			if b, _ := after["remove_default_node_pool"].(bool); !b {
 				bad(rc, "remove_default_node_pool must be true")
@@ -174,21 +229,93 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 			if b, _ := after["deletion_protection"].(bool); !b {
 				bad(rc, "deletion_protection must be true outside destroy-study")
 			}
+			if b, _ := after["enable_autopilot"].(bool); b {
+				bad(rc, "Autopilot is not allowed: the envelope is one fixed node")
+			}
+			if b, _ := nestedAny(after, "cluster_autoscaling", "enabled").(bool); b {
+				bad(rc, "cluster autoscaling (node auto-provisioning) is not allowed")
+			}
+			if pools, _ := after["node_pool"].([]any); len(pools) > 1 {
+				bad(rc, "the cluster may hold one node pool, the plan shows %d", len(pools))
+			}
+			oneZone(rc, after, l.Zone, bad)
+		case "google_artifact_registry_repository":
+			if b, _ := nestedAny(after, "docker_config", "immutable_tags").(bool); !b {
+				bad(rc, "docker_config.immutable_tags must be true: a published tag is never moved")
+			}
+			// Deleting image versions starts only as a reviewed change of
+			// this rule, with the dry-run result of a published candidate.
+			if b, _ := after["cleanup_policy_dry_run"].(bool); !b {
+				bad(rc, "cleanup_policy_dry_run must be true")
+			}
+		case "google_iam_workload_identity_pool_provider":
+			if got := str(after, "attribute_condition"); got != FederationCondition(l) {
+				bad(rc, "attribute_condition %q is not the publication condition of the lock", got)
+			}
+		case "google_storage_bucket_iam_member":
+			if b := str(after, "bucket"); !strings.HasPrefix(b[strings.LastIndex(b, "/")+1:], "rdv2-"+l.ProjectNumber+"-") {
+				bad(rc, "grant on bucket %q, which is not a study bucket", b)
+			}
+		case "google_secret_manager_secret_iam_member", "google_artifact_registry_repository_iam_member":
+			key := map[string]string{"google_secret_manager_secret_iam_member": "secret_id", "google_artifact_registry_repository_iam_member": "repository"}[rc.Type]
+			// A grant on a resource created by the same plan does not know
+			// its id yet; that resource is name-checked on its own.
+			if _, unknown := rc.Change.AfterUnknown[key]; !unknown {
+				if n := str(after, key); !strings.HasPrefix(n[strings.LastIndex(n, "/")+1:], "rdv2") {
+					bad(rc, "grant on %s %q, which lacks the rdv2 prefix", key, n)
+				}
+			}
+		case "google_dns_record_set":
+			if n := strings.TrimSuffix(str(after, "name"), "."); n != l.DNSZone && !strings.HasSuffix(n, "."+l.DNSZone) {
+				bad(rc, "record %q is outside the delegated zone %s", n, l.DNSZone)
+			}
+			if _, unknown := rc.Change.AfterUnknown["managed_zone"]; !unknown && !strings.HasPrefix(str(after, "managed_zone"), "rdv2") {
+				bad(rc, "managed zone %q lacks the rdv2 prefix", str(after, "managed_zone"))
+			}
+		}
+		if strings.HasSuffix(rc.Type, "_iam_member") && rc.Type != "google_project_iam_member" && !allowedResourceRoles[str(after, "role")] {
+			bad(rc, "role %q is not in the resource role allowlist", str(after, "role"))
 		}
 		if rc.Type == "google_project_service" || strings.HasSuffix(rc.Type, "_iam_member") || rc.Type == "google_dns_record_set" || rc.Type == "google_certificate_manager_certificate_map_entry" {
 			continue
 		}
-		if k, n, ok := ownName(after); ok {
-			if !strings.HasPrefix(n, "rdv2") {
-				bad(rc, "%s %q lacks the rdv2 prefix", k, n)
-			}
-			if acts == "create" && slices.Contains(inv[rc.Type], n) {
-				bad(rc, "%s %q collides with a pre-existing resource", k, n)
-			}
+		k, n, ok := ownName(after)
+		if !ok {
+			bad(rc, "the resource has no name the ownership rules can check")
+			continue
+		}
+		if !strings.HasPrefix(n, "rdv2") {
+			bad(rc, "%s %q lacks the rdv2 prefix", k, n)
+		}
+		if acts == "create" && slices.Contains(inv[rc.Type], n) {
+			bad(rc, "%s %q collides with a pre-existing resource", k, n)
 		}
 	}
 	sort.Strings(v)
 	return v
+}
+
+// imported reports whether the plan adopts an existing object into state.
+func imported(rc ResourceChange) bool {
+	raw := strings.TrimSpace(string(rc.Change.Importing))
+	return raw != "" && raw != "null"
+}
+
+// oneZone refuses a cluster or node pool that is regional or spans zones:
+// node_count is per zone, so either would multiply the fixed node.
+func oneZone(rc ResourceChange, after map[string]any, zone string, bad func(ResourceChange, string, ...any)) {
+	if loc := str(after, "location"); loc != zone {
+		bad(rc, "location %q is not the locked zone %s", loc, zone)
+	}
+	locs, _ := after["node_locations"].([]any)
+	for _, z := range locs {
+		if z != zone {
+			bad(rc, "node location %v is outside the locked zone %s", z, zone)
+		}
+	}
+	if len(locs) > 1 {
+		bad(rc, "more than one node location")
+	}
 }
 
 // ParsePlan decodes `tofu show -json` output.
@@ -206,12 +333,18 @@ func str(m map[string]any, k string) string {
 }
 
 func nested(m map[string]any, block, key string) string {
+	s, _ := nestedAny(m, block, key).(string)
+	return s
+}
+
+// nestedAny reads one attribute of the first block of that name.
+func nestedAny(m map[string]any, block, key string) any {
 	if l, ok := m[block].([]any); ok && len(l) > 0 {
 		if b, ok := l[0].(map[string]any); ok {
-			return str(b, key)
+			return b[key]
 		}
 	}
-	return ""
+	return nil
 }
 
 // CheckUnprotectPlan accepts exactly one change: the study cluster's
@@ -276,26 +409,34 @@ func CheckDestroyPlan(l TargetLock, p Plan, inv Inventory) []string {
 		}
 		deletes++
 		before := rc.Change.Before
-		if proj, ok := before["project"].(string); ok && proj != l.ProjectID {
-			bad(rc, "project %q is not the locked project", proj)
+		if proj, present := before["project"]; present && proj != l.ProjectID {
+			bad(rc, "project %v is not the locked project", proj)
 		}
-		labels, _ := before["terraform_labels"].(map[string]any)
-		if len(labels) == 0 {
+		// Every type that can carry labels records terraform_labels in
+		// state, and the provider's default labels put the owner token
+		// there. Such a resource without the token was not made by this
+		// study, whatever its name is.
+		labels, labelled := before["terraform_labels"].(map[string]any)
+		if !labelled {
 			labels, _ = before["labels"].(map[string]any)
+			labelled = len(labels) > 0
 		}
-		if len(labels) > 0 && labels["owner-token"] != l.StudyOwnerToken {
+		if labelled && labels["owner-token"] != l.StudyOwnerToken {
 			bad(rc, "owner-token label %v is not this study's", labels["owner-token"])
 		}
 		if rc.Type == "google_project_service" || strings.HasSuffix(rc.Type, "_iam_member") || rc.Type == "google_dns_record_set" || rc.Type == "google_certificate_manager_certificate_map_entry" {
 			continue
 		}
-		if k, n, ok := ownName(before); ok {
-			if !strings.HasPrefix(n, "rdv2") {
-				bad(rc, "%s %q lacks the rdv2 prefix", k, n)
-			}
-			if slices.Contains(inv[rc.Type], n) {
-				bad(rc, "%s %q is a pre-existing resource", k, n)
-			}
+		k, n, ok := ownName(before)
+		if !ok {
+			bad(rc, "the resource has no name the ownership rules can check")
+			continue
+		}
+		if !strings.HasPrefix(n, "rdv2") {
+			bad(rc, "%s %q lacks the rdv2 prefix", k, n)
+		}
+		if slices.Contains(inv[rc.Type], n) {
+			bad(rc, "%s %q is a pre-existing resource", k, n)
 		}
 	}
 	if deletes == 0 {

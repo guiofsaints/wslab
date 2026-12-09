@@ -10,6 +10,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 rdv2_load_lock
 rdv2_guard_target
+rdv2_guard_repository
 
 revision=feat/rdv2-ws-p07-gcp-foundation-release
 for a in "$@"; do
@@ -41,18 +42,21 @@ if [[ ! -f $key ]]; then
   ssh-keygen -q -t ed25519 -N '' -C "$title" -f "$key"
 fi
 chmod 600 "$key"
-existing=$(gh api "repos/guiofsaints/rdv2-lab/keys" --jq ".[] | select(.title==\"$title\") | .id")
+existing=$(gh api "repos/$RDV2_REPOSITORY/keys" --jq ".[] | select(.title==\"$title\") | .id")
 if [[ -z $existing ]]; then
-  existing=$(gh api -X POST "repos/guiofsaints/rdv2-lab/keys" -f title="$title" -f key="$(cat "$key.pub")" -F read_only=true --jq .id)
+  existing=$(gh api -X POST "repos/$RDV2_REPOSITORY/keys" -f title="$title" -f key="$(cat "$key.pub")" -F read_only=true --jq .id)
   rdv2_log "deploy key $title created: id $existing"
 fi
-ro=$(gh api "repos/guiofsaints/rdv2-lab/keys/$existing" --jq .read_only)
+# The key registered under this title must be read-only and the very key
+# held here; a same-titled key made elsewhere is refused, not adopted.
+read -r ro registered < <(gh api "repos/$RDV2_REPOSITORY/keys/$existing" --jq '"\(.read_only) \(.key)"')
 [[ $ro == true ]] || rdv2_die "deploy key $existing is not read-only"
+[[ $registered == "$(cut -d' ' -f1,2 "$key.pub")" ]] || rdv2_die "deploy key $existing is not the key in $key.pub"
 fp=$(ssh-keygen -lf "$key.pub" | awk '{print $2}')
 printf 'deploy_key_id=%s\ndeploy_key_title=%s\ndeploy_key_fingerprint=%s\n' "$existing" "$title" "$fp" >"$RDV2_PRIVATE/deploy-key.record"
 
 kubectl -n argocd create secret generic rdv2-lab-repo \
-  --from-literal=type=git --from-literal=url=git@github.com:guiofsaints/rdv2-lab.git \
+  --from-literal=type=git --from-literal=url="git@github.com:$RDV2_REPOSITORY.git" \
   --from-file=sshPrivateKey="$key" --dry-run=client -o yaml |
   kubectl label --local -f - argocd.argoproj.io/secret-type=repository -o yaml |
   kubectl apply -f - >/dev/null
@@ -64,6 +68,7 @@ helm upgrade --install argocd argo-cd --repo https://argoproj.github.io/argo-hel
 
 # 4. Projects and the root application at the reviewed revision.
 kubectl apply -f "$RDV2_ROOT/platform/gcp-study/argocd/projects.yaml"
-sed "s#targetRevision: feat/rdv2-ws-p07-gcp-foundation-release#targetRevision: $revision#" \
+[[ $(grep -c 'targetRevision:' "$RDV2_ROOT/platform/gcp-study/argocd/root.yaml") == 1 ]] || rdv2_die "root.yaml must name one targetRevision"
+sed "s#^\\( *targetRevision:\\) .*#\\1 $revision#" \
   "$RDV2_ROOT/platform/gcp-study/argocd/root.yaml" | kubectl apply -f -
 rdv2_log "bootstrap done: argocd chart $ARGOCD_CHART_VERSION, root revision $revision, deploy key $existing ($fp)"

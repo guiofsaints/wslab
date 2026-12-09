@@ -5,7 +5,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: rdv2-platform
-  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+  # Never pruned or cascade-deleted by Argo CD (stateful platform namespace).
+  annotations: {argocd.argoproj.io/sync-wave: "-2", argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
   labels: {study: rdv2, rdv2.dev/edge-routes: "true"}
 ---
 apiVersion: v1
@@ -65,7 +66,10 @@ spec:
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: platform-postgres, namespace: rdv2-platform}
+metadata:
+  name: platform-postgres
+  namespace: rdv2-platform
+  annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: standard-rwo
@@ -148,8 +152,9 @@ spec:
             - {name: KC_HEALTH_ENABLED, value: "true"}
             - {name: KC_METRICS_ENABLED, value: "false"}
             - {name: KC_LOG_CONSOLE_OUTPUT, value: json}
-            # Temporary bootstrap administrator (master realm). The operator
-            # procedure creates a named permanent admin and deletes this one.
+            # Bootstrap administrator of the master realm. ops/gcp/identity-admin.sh
+            # signs in with it, so it stays until a named master administrator
+            # replaces it (recorded follow-up, ADR-0015 A1).
             - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: rdv2-bootstrap-admin}
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: platform-identity, key: bootstrap-admin-password}}

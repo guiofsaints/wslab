@@ -7,7 +7,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: rdv2-edge
-  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+  # Never pruned or cascade-deleted by Argo CD (it holds the public Gateway).
+  annotations: {argocd.argoproj.io/sync-wave: "-2", argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
   labels: {study: rdv2, rdv2.dev/edge-routes: "true"}
 ---
 apiVersion: gateway.networking.k8s.io/v1

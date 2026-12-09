@@ -69,17 +69,79 @@ func rc(typ, actions string, after map[string]any) ResourceChange {
 	return r
 }
 
+// pool is a node pool change at the one address the envelope allows; over
+// replaces attributes of the fixed pool.
+func pool(over map[string]any) ResourceChange {
+	after := map[string]any{"project": "tmp-site", "name": "rdv2-fixed", "location": "southamerica-east1-a", "node_count": 1.0,
+		"node_config":      []any{map[string]any{"machine_type": "e2-standard-8", "disk_size_gb": 50.0}},
+		"upgrade_settings": []any{map[string]any{"max_surge": 0.0, "max_unavailable": 1.0}}}
+	for k, v := range over {
+		after[k] = v
+	}
+	r := rc("google_container_node_pool", "create", after)
+	r.Address = fixedPoolAddress
+	return r
+}
+
+func gke(over map[string]any) ResourceChange {
+	after := map[string]any{"project": "tmp-site", "name": "rdv2-study", "location": "southamerica-east1-a",
+		"remove_default_node_pool": true, "deletion_protection": true,
+		"cluster_autoscaling": []any{map[string]any{"enabled": false}}}
+	for k, v := range over {
+		after[k] = v
+	}
+	return rc("google_container_cluster", "create", after)
+}
+
+func registry(over map[string]any) ResourceChange {
+	after := map[string]any{"project": "tmp-site", "repository_id": "rdv2", "location": "southamerica-east1",
+		"docker_config": []any{map[string]any{"immutable_tags": true}}, "cleanup_policy_dry_run": true}
+	for k, v := range over {
+		after[k] = v
+	}
+	return rc("google_artifact_registry_repository", "create", after)
+}
+
 func TestCheckPlan(t *testing.T) {
 	l := repoLock(t)
+	provider := func(cond string) ResourceChange {
+		return rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "rdv2-lab", "attribute_condition": cond})
+	}
 	good := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{
 		rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
 		rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "container.googleapis.com", "disable_on_destroy": false}),
-		rc("google_container_node_pool", "create", map[string]any{"project": "tmp-site", "name": "rdv2-fixed", "node_count": 1.0,
-			"node_config": []any{map[string]any{"machine_type": "e2-standard-8"}}}),
+		pool(nil),
+		gke(nil),
+		gke(map[string]any{"node_locations": []any{"southamerica-east1-a"}, "node_pool": []any{map[string]any{"name": "rdv2-fixed"}}}),
 		rc("google_storage_bucket", "create", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-backups", "public_access_prevention": "enforced", "force_destroy": false}),
+		rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "role": "roles/storage.objectUser", "member": "principal://x"}),
+		rc("google_secret_manager_secret_iam_member", "create", map[string]any{"project": "tmp-site", "secret_id": "projects/tmp-site/secrets/rdv2-main-workflow-runtime", "role": "roles/secretmanager.secretAccessor", "member": "principal://x"}),
+		rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "rdv2-tmp-site", "name": "*.rdv2.tmp.site.", "type": "A"}),
+		rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "rdv2-lab", "attribute_condition": FederationCondition(l)}),
+		registry(nil),
 	}}
 	if v := CheckPlan(l, good, nil, false); len(v) != 0 {
 		t.Fatalf("good plan refused: %v", v)
+	}
+	// A grant on a secret created by the same plan does not know its id yet.
+	fresh := rc("google_secret_manager_secret_iam_member", "create", map[string]any{"project": "tmp-site", "role": "roles/secretmanager.secretAccessor", "member": "principal://x"})
+	fresh.Change.AfterUnknown = map[string]any{"secret_id": true}
+	if v := CheckPlan(l, Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{fresh}}, nil, false); len(v) != 0 {
+		t.Fatalf("grant on a secret of the same plan refused: %v", v)
+	}
+	// An import adopts an existing object even when nothing else changes.
+	adopt := rc("google_compute_network", "no-op", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"})
+	adopt.Change.Importing = []byte(`{"id":"projects/tmp-site/global/networks/rdv2-vpc"}`)
+	adoptUpd := rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"})
+	adoptUpd.Change.Importing = adopt.Change.Importing
+	unknownProject := rc("google_compute_network", "create", map[string]any{"name": "rdv2-vpc"})
+	unknownProject.Change.AfterUnknown = map[string]any{"project": true}
+	secondPool := pool(nil)
+	secondPool.Address = "google_container_node_pool.extra"
+	for name, c := range map[string]ResourceChange{"import": adopt, "import with update": adoptUpd, "unknown project": unknownProject, "second pool": secondPool} {
+		if v := CheckPlan(l, Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{c}}, nil, true); len(v) == 0 {
+			t.Errorf("%s: plan accepted", name)
+		}
 	}
 	cases := map[string]ResourceChange{
 		"foreign project":   rc("google_compute_network", "create", map[string]any{"project": "other", "name": "rdv2-vpc"}),
@@ -88,16 +150,41 @@ func TestCheckPlan(t *testing.T) {
 		"unprefixed name":   rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "default"}),
 		"authoritative iam": rc("google_project_iam_binding", "create", map[string]any{"project": "tmp-site"}),
 		"broad role":        rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": "roles/editor", "member": "user:a@b"}),
-		"public member":     rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "member": "allUsers"}),
+		"public member":     rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "role": "roles/storage.objectUser", "member": "allUsers"}),
 		"api disable":       rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "container.googleapis.com", "disable_on_destroy": true}),
 		"unknown api":       rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "aiplatform.googleapis.com"}),
-		"two nodes":         rc("google_container_node_pool", "create", map[string]any{"project": "tmp-site", "name": "rdv2-fixed", "node_count": 2.0, "node_config": []any{map[string]any{"machine_type": "e2-standard-8"}}}),
-		"bigger node":       rc("google_container_node_pool", "create", map[string]any{"project": "tmp-site", "name": "rdv2-fixed", "node_count": 1.0, "node_config": []any{map[string]any{"machine_type": "e2-standard-16"}}}),
-		"autoscaling":       rc("google_container_node_pool", "create", map[string]any{"project": "tmp-site", "name": "rdv2-fixed", "node_count": 1.0, "autoscaling": []any{map[string]any{}}, "node_config": []any{map[string]any{"machine_type": "e2-standard-8"}}}),
+		"two nodes":         pool(map[string]any{"node_count": 2.0}),
+		"bigger node":       pool(map[string]any{"node_config": []any{map[string]any{"machine_type": "e2-standard-16", "disk_size_gb": 50.0}}}),
+		"bigger disk":       pool(map[string]any{"node_config": []any{map[string]any{"machine_type": "e2-standard-8", "disk_size_gb": 200.0}}}),
+		"autoscaling":       pool(map[string]any{"autoscaling": []any{map[string]any{}}}),
+		"surge node":        pool(map[string]any{"upgrade_settings": []any{map[string]any{"max_surge": 1.0}}}),
+		"regional pool":     pool(map[string]any{"location": "southamerica-east1"}),
+		"two zones":         pool(map[string]any{"node_locations": []any{"southamerica-east1-a", "southamerica-east1-b"}}),
+		"other zone":        pool(map[string]any{"node_locations": []any{"southamerica-east1-b"}}),
+		"regional cluster":  gke(map[string]any{"location": "southamerica-east1"}),
+		"autopilot":         gke(map[string]any{"enable_autopilot": true}),
+		"auto-provisioning": gke(map[string]any{"cluster_autoscaling": []any{map[string]any{"enabled": true}}}),
+		"inline pools":      gke(map[string]any{"node_pool": []any{map[string]any{"name": "rdv2-fixed"}, map[string]any{"name": "rdv2-more"}}}),
+		"foreign bucket":    rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "company-data", "role": "roles/storage.objectUser", "member": "principal://x"}),
+		"foreign secret":    rc("google_secret_manager_secret_iam_member", "create", map[string]any{"project": "tmp-site", "secret_id": "projects/tmp-site/secrets/billing-key", "role": "roles/secretmanager.secretAccessor", "member": "principal://x"}),
+		"broad grant":       rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "role": "roles/storage.admin", "member": "principal://x"}),
+		"foreign record":    rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "rdv2-tmp-site", "name": "www.tmp.site.", "type": "A"}),
+		"foreign zone":      rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "tmp-site", "name": "x.rdv2.tmp.site.", "type": "A"}),
+		"nameless":          rc("google_compute_network", "create", map[string]any{"project": "tmp-site"}),
+		"mutable tags":      registry(map[string]any{"docker_config": []any{map[string]any{"immutable_tags": false}}}),
+		"no tag setting":    registry(map[string]any{"docker_config": []any{}}),
+		"cleanup deletes":   registry(map[string]any{"cleanup_policy_dry_run": false}),
+		"no condition":      provider(""),
+		"any branch":        provider(strings.Replace(FederationCondition(l), "assertion.ref == 'refs/heads/main' && ", "", 1)),
+		"pull requests":     provider(strings.Replace(FederationCondition(l), "['push', 'workflow_dispatch']", "['push', 'workflow_dispatch', 'pull_request']", 1)),
+		"any workflow":      provider(FederationCondition(l)[:strings.Index(FederationCondition(l), " && assertion.workflow_ref")]),
+		"repository name":   provider(strings.Replace(FederationCondition(l), "assertion.repository_id == '1485075807'", "assertion.repository == 'guiofsaints/rdv2-lab'", 1)),
+		"null project":      rc("google_compute_network", "create", map[string]any{"project": nil, "name": "rdv2-vpc"}),
+		"provider by pool":  rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "other"}),
 		"public bucket":     rc("google_storage_bucket", "create", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-x", "public_access_prevention": "inherited"}),
 		"update unreviewed": rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
 		"collision":         rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-existing"}),
-		"unprotected gke":   rc("google_container_cluster", "create", map[string]any{"project": "tmp-site", "name": "rdv2-study", "remove_default_node_pool": true, "deletion_protection": false}),
+		"unprotected gke":   gke(map[string]any{"deletion_protection": false}),
 	}
 	inv := Inventory{"google_compute_network": {"rdv2-existing"}}
 	for name, c := range cases {
@@ -151,6 +238,8 @@ func TestCheckDestroyPlan(t *testing.T) {
 		"update":          rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
 		"foreign project": del("google_compute_network", map[string]any{"project": "other", "name": "rdv2-vpc"}),
 		"foreign token":   del("google_storage_bucket", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-backups", "terraform_labels": map[string]any{"owner-token": "x"}}),
+		"no token":        del("google_storage_bucket", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-backups", "terraform_labels": map[string]any{}}),
+		"nameless":        del("google_compute_network", map[string]any{"project": "tmp-site"}),
 		"unprefixed":      del("google_compute_network", map[string]any{"project": "tmp-site", "name": "default"}),
 		"pre-existing":    del("google_compute_network", map[string]any{"project": "tmp-site", "name": "rdv2-existing"}),
 		"unknown type":    del("google_project", map[string]any{"project_id": "tmp-site"}),

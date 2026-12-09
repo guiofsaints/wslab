@@ -32,7 +32,9 @@ done
 bucket="gs://$RDV2_STATE_BUCKET"
 if gcloud storage buckets describe "$bucket" --format='value(name)' >/dev/null 2>&1; then
   token=$(gcloud storage buckets describe "$bucket" --format='value(labels.owner-token)')
-  proj=$(gcloud storage buckets describe "$bucket" --format='value(project_number)')
+  # The project number is a field of the API resource only (--raw); the
+  # default output of this command does not carry it.
+  proj=$(gcloud storage buckets describe "$bucket" --raw --format='value(projectNumber)')
   [[ $token == "$RDV2_OWNER_TOKEN" && $proj == "$RDV2_PROJECT_NUMBER" ]] \
     || rdv2_die "$bucket exists without this study's owner token/project: collision, refusing"
   rdv2_log "state bucket $bucket: present and owned"

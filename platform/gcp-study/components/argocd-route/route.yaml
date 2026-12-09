@@ -35,5 +35,5 @@ spec:
   default:
     securityPolicy: rdv2-edge
     timeoutSec: 60
-    logging: {enabled: true, sampleRate: 100000}
+    logging: {enabled: true, sampleRate: 1000000}
   targetRef: {group: "", kind: Service, name: argocd-server}

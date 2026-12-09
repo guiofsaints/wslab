@@ -7,7 +7,9 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: rdv2-main
-  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+  # Never pruned or cascade-deleted by Argo CD: removing this manifest from
+  # Git must not delete the permanent environment (ADR-0015).
+  annotations: {argocd.argoproj.io/sync-wave: "-2", argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
   labels: {study: rdv2, rdv2.dev/environment: main, rdv2.dev/telemetry: "true", rdv2.dev/edge-routes: "true"}
 ---
 apiVersion: v1
@@ -27,11 +29,12 @@ apiVersion: v1
 kind: ResourceQuota
 metadata: {name: rdv2-main, namespace: rdv2-main}
 spec:
-  # Mirrors the main group of config/cloud/gcp-study-capacity.yaml plus the
-  # rollout/migration transients; the reservation ledger bounds the total.
+  # The main group of config/cloud/gcp-study-capacity.yaml plus the rollout
+  # and migration transients: 1750m and 4224Mi of requests, 7424Mi of memory
+  # limits, 8Gi of volumes. The reservation ledger bounds the cluster total.
   hard:
     requests.cpu: 1800m
-    requests.memory: 4Gi
+    requests.memory: 4224Mi
     limits.memory: 8Gi
     requests.storage: 10Gi
     persistentvolumeclaims: "3"
@@ -90,7 +93,10 @@ spec:
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: main-workflow-postgres, namespace: rdv2-main}
+metadata:
+  name: main-workflow-postgres
+  namespace: rdv2-main
+  annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: standard-rwo

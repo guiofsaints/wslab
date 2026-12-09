@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -19,6 +20,15 @@ func repoRoot(t *testing.T) string {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(file), "..", "..", "..")
+}
+
+func readFile(t *testing.T, rel string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(repoRoot(t), rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
 
 type obj map[string]any
@@ -99,6 +109,134 @@ func TestWorkflowScriptsMatchLocal(t *testing.T) {
 var allowedHosts = map[string]bool{
 	"argocd.rdv2.tmp.site": true, "grafana.rdv2.tmp.site": true, "temporal.rdv2.tmp.site": true,
 	"sso.rdv2.tmp.site": true, "keycloak-admin.rdv2.tmp.site": true,
+}
+
+// publicBackends is the whole published surface: each host reaches one
+// Service port, the HTTP port of a human-facing tool. A route to anything
+// else (a database, Temporal gRPC, OTLP, a management port) fails here.
+var publicBackends = map[string]string{
+	"argocd.rdv2.tmp.site":         "argocd/argocd-server:80",
+	"grafana.rdv2.tmp.site":        "rdv2-observability/grafana:3000",
+	"temporal.rdv2.tmp.site":       "rdv2-platform/temporal-ui:8080",
+	"sso.rdv2.tmp.site":            "rdv2-platform/platform-keycloak:8080",
+	"keycloak-admin.rdv2.tmp.site": "rdv2-platform/platform-keycloak-admin:8080",
+}
+
+// Every public backend carries the edge policy (rate limit, body size, the
+// closed webhook) and has every request logged: with a shared operator
+// account the load balancer log is the record of who did what from where.
+func TestPublicBackendsAreTheAccessMatrix(t *testing.T) {
+	guarded := map[string]bool{}
+	routed := map[string]bool{}
+	for _, docs := range platformObjects(t) {
+		for _, o := range docs {
+			switch o["kind"] {
+			case "GCPBackendPolicy":
+				d := get(o, "spec", "default")
+				if get(d, "securityPolicy") == "rdv2-edge" && get(d, "logging", "enabled") == true && get(d, "logging", "sampleRate") == 1000000 {
+					guarded[asString(get(o, "metadata", "namespace"))+"/"+asString(get(o, "spec", "targetRef", "name"))] = true
+				}
+				if get(d, "iap") != nil && get(d, "iap", "enabled") != false {
+					t.Errorf("%s: IAP is configured; ADR-0015 A1 turned it off and re-enabling it is an owner decision", fmtName(o))
+				}
+			case "HTTPRoute":
+				if isRedirectOnly(o) {
+					continue
+				}
+				hosts := stringsOf(get(o, "spec", "hostnames"))
+				if len(hosts) != 1 {
+					t.Errorf("%s: a route serves exactly one published host, not %v", fmtName(o), hosts)
+					continue
+				}
+				rules, _ := get(o, "spec", "rules").([]any)
+				for _, r := range rules {
+					refs, _ := get(r, "backendRefs").([]any)
+					if len(refs) != 1 {
+						t.Errorf("%s: a rule has %d backends", fmtName(o), len(refs))
+					}
+					for _, b := range refs {
+						if get(b, "namespace") != nil || get(b, "kind") != nil && get(b, "kind") != "Service" {
+							t.Errorf("%s: a backend must be a Service of the route's own namespace", fmtName(o))
+						}
+						port, _ := get(b, "port").(int)
+						key := asString(get(o, "metadata", "namespace")) + "/" + asString(get(b, "name"))
+						if got := key + ":" + strconv.Itoa(port); got != publicBackends[hosts[0]] {
+							t.Errorf("%s: host %s reaches %s, the access matrix says %s", fmtName(o), hosts[0], got, publicBackends[hosts[0]])
+						}
+						routed[key] = true
+					}
+				}
+			}
+		}
+	}
+	if len(routed) != len(publicBackends) {
+		t.Errorf("%d public backends are routed, the access matrix lists %d", len(routed), len(publicBackends))
+	}
+	for key := range routed {
+		if !guarded[key] {
+			t.Errorf("backend %s lacks a GCPBackendPolicy with the rdv2-edge policy and full request logging", key)
+		}
+	}
+}
+
+// What each tool refuses before login is configuration, not a default to
+// rely on: the settings the access matrix and ADR-0015 A1 name are pinned.
+func TestToolsRefuseAnonymousAccess(t *testing.T) {
+	var argo map[string]any
+	if err := yaml.Unmarshal([]byte(readFile(t, "platform/gcp-study/bootstrap/argocd-values.yaml")), &argo); err != nil {
+		t.Fatal(err)
+	}
+	for k, want := range map[string]string{"admin.enabled": "false", "users.anonymous.enabled": "false", "exec.enabled": "false"} {
+		if got := get(argo, "configs", "cm", k); got != want {
+			t.Errorf("argocd-cm %s = %v, want %q", k, got, want)
+		}
+	}
+	if got := get(argo, "configs", "rbac", "policy.default"); got != "" {
+		t.Errorf("Argo CD policy.default = %v: a signed-in user without a group must get nothing", got)
+	}
+	policy := asString(get(argo, "configs", "rbac", "policy.csv"))
+	if strings.TrimSpace(policy) != "g, rdv2-operators, role:admin\ng, rdv2-viewers, role:readonly" {
+		t.Errorf("Argo CD policy.csv is not the two group mappings:\n%s", policy)
+	}
+	if get(argo, "dex", "enabled") != false {
+		t.Error("the bundled Dex must stay disabled")
+	}
+
+	want := map[string]string{
+		"GF_AUTH_ANONYMOUS_ENABLED": "false", "GF_AUTH_DISABLE_LOGIN_FORM": "true", "GF_AUTH_BASIC_ENABLED": "false",
+		"GF_USERS_ALLOW_SIGN_UP": "false", "GF_SECURITY_COOKIE_SECURE": "true",
+		"GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT": "true", "GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN": "false",
+		"GF_AUTH_GENERIC_OAUTH_USE_PKCE": "true",
+		// Served before login unless switched off.
+		"GF_METRICS_ENABLED": "false", "GF_PUBLIC_DASHBOARDS_ENABLED": "false", "GF_SNAPSHOTS_ENABLED": "false",
+		"TEMPORAL_AUTH_ENABLED": "true", "TEMPORAL_DISABLE_WRITE_ACTIONS": "true",
+		"KC_METRICS_ENABLED": "false",
+	}
+	got := map[string]string{}
+	for _, docs := range platformObjects(t) {
+		for _, o := range docs {
+			if o["kind"] != "Deployment" && o["kind"] != "StatefulSet" {
+				continue
+			}
+			containers, _ := get(o, "spec", "template", "spec", "containers").([]any)
+			for _, c := range containers {
+				env, _ := get(c, "env").([]any)
+				for _, e := range env {
+					if v, ok := get(e, "value").(string); ok {
+						got[asString(get(e, "name"))] = v
+					}
+				}
+			}
+		}
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %q, want %q", k, got[k], v)
+		}
+	}
+	if m := got["GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH"]; !strings.Contains(m, "'rdv2-operators') && 'Admin'") || !strings.Contains(m, "'rdv2-viewers') && 'Viewer'") || strings.Contains(m, "GrafanaAdmin") {
+		t.Errorf("Grafana role mapping is not operators to Admin and viewers to Viewer: %s", m)
+	}
 }
 
 func TestPlatformManifestPolicy(t *testing.T) {
@@ -263,13 +401,66 @@ func TestOperatorRealmLogin(t *testing.T) {
 		if realm[k] != false {
 			t.Errorf("%s must be false", k)
 		}
+		if !strings.Contains(lines, "\nset:"+k+"=false\n") {
+			t.Errorf("identity-admin.sh would not read %s back", k)
+		}
 	}
-	if !strings.Contains(asString(realm["passwordPolicy"]), "length(14)") {
-		t.Error("the password policy must keep a minimum length of 14")
+	if !strings.Contains(lines, "\npolicy=length(14),notUsername,notEmail\n") {
+		t.Error("the password policy must keep a minimum length of 14 and be read back by identity-admin.sh")
 	}
 	if users, _ := realm["users"].([]any); len(users) != 0 {
 		t.Error("the realm file must not define users")
 	}
+	// The lockout is the one guard against guessing a password: a value
+	// that would make it meaningless must not pass as "lockout is on".
+	num := func(k string) float64 { f, _ := realm[k].(float64); return f }
+	if f := num("failureFactor"); f < 3 || f > 10 {
+		t.Errorf("failureFactor %v: want 3 to 10 failed attempts before a lockout", f)
+	}
+	if num("waitIncrementSeconds") < 60 || num("maxFailureWaitSeconds") < 300 || num("maxDeltaTimeSeconds") < 3600 {
+		t.Error("lockout waits are below one minute per step, five minutes at most, or the failure count resets within the hour")
+	}
+	// No way to a role or a group other than the two groups as written.
+	for _, k := range []string{"defaultGroups", "defaultRoles", "defaultRole", "roles", "scopeMappings", "clientScopeMappings", "identityProviders", "federatedUsers"} {
+		if realm[k] != nil {
+			t.Errorf("the realm file must not define %s", k)
+		}
+	}
+	groups, _ := realm["groups"].([]any)
+	for _, g := range groups {
+		for _, k := range []string{"realmRoles", "subGroups", "attributes"} {
+			if get(g, k) != nil {
+				t.Errorf("group %v must not define %s", get(g, "name"), k)
+			}
+		}
+	}
+	// Three confidential clients, one per tool: the secret comes from the
+	// pod environment, one exact redirect, no password or implicit grant.
+	clients, _ := realm["clients"].([]any)
+	seen := map[string]bool{}
+	for _, c := range clients {
+		id := asString(get(c, "clientId"))
+		seen[id] = true
+		if !regexp.MustCompile(`^\$\{[A-Z0-9_]+\}$`).MatchString(asString(get(c, "secret"))) {
+			t.Errorf("client %s: the secret must be an environment placeholder, never a value", id)
+		}
+		for k, want := range map[string]any{"publicClient": false, "directAccessGrantsEnabled": false, "implicitFlowEnabled": false, "serviceAccountsEnabled": false, "standardFlowEnabled": true} {
+			if get(c, k) != want {
+				t.Errorf("client %s: %s must be %v", id, k, want)
+			}
+		}
+		uris := stringsOf(get(c, "redirectUris"))
+		if len(uris) != 1 || strings.Contains(uris[0], "*") || !strings.HasPrefix(uris[0], "https://"+id2host(id)+"/") {
+			t.Errorf("client %s: want one exact https redirect on its own host, got %v", id, uris)
+		}
+	}
+	if len(seen) != 3 || !seen["argocd"] || !seen["grafana"] || !seen["temporal-ui"] {
+		t.Errorf("clients %v: want argocd, grafana and temporal-ui", seen)
+	}
+}
+
+func id2host(client string) string {
+	return map[string]string{"argocd": "argocd.rdv2.tmp.site", "grafana": "grafana.rdv2.tmp.site", "temporal-ui": "temporal.rdv2.tmp.site"}[client]
 }
 
 // Argo CD resolves `$<secret>:<key>` in its configuration only from Secrets
@@ -375,29 +566,45 @@ func asString(v any) string {
 	return s
 }
 
-// TestPublishWorkflowMatchesFederation: the workload identity condition
-// names the publication workflow by path; that workflow must exist, run
-// only on main, and be the only job holding id-token: write.
+// TestPublishWorkflowMatchesFederation: the provider condition in
+// identity.tf is the five-clause condition the plan policy demands, it names
+// the publication workflow by path, and that workflow runs only on main,
+// publishes only after its own check job passed and is the only job holding
+// id-token: write.
 func TestPublishWorkflowMatchesFederation(t *testing.T) {
 	root := repoRoot(t)
-	tf, err := os.ReadFile(filepath.Join(root, "infra/gcp/study/identity.tf"))
-	if err != nil {
-		t.Fatal(err)
+	l := repoLock(t)
+	tf := readFile(t, "infra/gcp/study/identity.tf")
+	block := regexp.MustCompile(`(?s)attribute_condition = join\(" && ", \[(.*?)\]\)`).FindStringSubmatch(tf)
+	if block == nil {
+		t.Fatal("identity.tf has no joined attribute_condition")
 	}
-	m := regexp.MustCompile(`/(\.github/workflows/[a-z-]+\.yml)@refs/heads/main`).FindSubmatch(tf)
-	if m == nil {
-		t.Fatal("identity.tf does not pin a workflow path")
+	var clauses []string
+	for _, c := range regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(block[1], -1) {
+		clauses = append(clauses, strings.NewReplacer(
+			"${var.repository_id}", strings.TrimPrefix(l.RepositoryKey, "github:"),
+			"${var.repository_owner_id}", l.RepositoryOwnerID,
+			"${var.repository}", l.Repository).Replace(c[1]))
 	}
-	b, err := os.ReadFile(filepath.Join(root, string(m[1])))
+	if got := strings.Join(clauses, " && "); got != FederationCondition(l) {
+		t.Errorf("identity.tf condition\n %s\nis not the plan policy's\n %s", got, FederationCondition(l))
+	}
+	b, err := os.ReadFile(filepath.Join(root, PublishWorkflow))
 	if err != nil {
-		t.Fatalf("pinned workflow %s: %v", m[1], err)
+		t.Fatalf("pinned workflow: %v", err)
 	}
 	var wf struct {
 		On          map[string]any `yaml:"on"`
 		Permissions map[string]string
 		Jobs        map[string]struct {
+			If          string
+			Needs       any
 			Permissions map[string]string
-			Steps       []struct{ Uses string }
+			Steps       []struct {
+				Uses, Run, If   string
+				ContinueOnError any `yaml:"continue-on-error"`
+				With            map[string]any
+			}
 		}
 	}
 	if err := yaml.Unmarshal(b, &wf); err != nil {
@@ -413,14 +620,56 @@ func TestPublishWorkflowMatchesFederation(t *testing.T) {
 		t.Error("id-token must not be granted at workflow level")
 	}
 	pinned := regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9-]+@[0-9a-f]{40}$`)
+	// A status function in a condition would let a job or step run after a
+	// failed check.
+	loose := regexp.MustCompile(`always\(|failure\(|cancelled\(|success\(`)
 	for name, j := range wf.Jobs {
 		if j.Permissions["id-token"] == "write" && name != "publish" {
 			t.Errorf("job %s holds id-token: write", name)
+		}
+		if loose.MatchString(j.If) {
+			t.Errorf("job %s: condition %q overrides the result of an earlier job", name, j.If)
 		}
 		for _, s := range j.Steps {
 			if s.Uses != "" && !pinned.MatchString(s.Uses) {
 				t.Errorf("job %s: action %s is not pinned to a commit", name, s.Uses)
 			}
+			if loose.MatchString(s.If) || s.ContinueOnError != nil {
+				t.Errorf("job %s: a step may not continue after a failure (%q)", name, s.If)
+			}
 		}
+	}
+	if len(wf.Jobs) != 2 {
+		t.Errorf("the workflow has jobs check and publish only, got %d", len(wf.Jobs))
+	}
+	check, publish := wf.Jobs["check"], wf.Jobs["publish"]
+	if want := "github.repository_id == " + strings.TrimPrefix(l.RepositoryKey, "github:") + " && github.ref == 'refs/heads/main'"; check.If != want {
+		t.Errorf("check job condition is %q, want %q", check.If, want)
+	}
+	runs := map[string]bool{}
+	for _, s := range check.Steps {
+		runs[s.Run] = true
+	}
+	if !runs["make check"] || !runs["make check-conventions"] {
+		t.Error("the check job must run make check and make check-conventions")
+	}
+	if publish.Needs != "check" || publish.If != "" {
+		t.Errorf("publish must need check and carry no condition of its own: needs %v, if %q", publish.Needs, publish.If)
+	}
+	var federated bool
+	for _, s := range publish.Steps {
+		if !strings.HasPrefix(s.Uses, "google-github-actions/auth@") {
+			continue
+		}
+		federated = true
+		if want := "projects/" + l.ProjectNumber + "/locations/global/workloadIdentityPools/rdv2-github/providers/rdv2-lab"; s.With["workload_identity_provider"] != want || s.With["project_id"] != l.ProjectID {
+			t.Errorf("the federation step names %v in %v, want %s in %s", s.With["workload_identity_provider"], s.With["project_id"], want, l.ProjectID)
+		}
+		if _, ok := s.With["credentials_json"]; ok || s.With["service_account"] != nil {
+			t.Error("the federation step may use neither a key nor an impersonated service account")
+		}
+	}
+	if !federated {
+		t.Error("the publish job has no federation step")
 	}
 }

@@ -55,12 +55,27 @@ func TestGCSLedgerStoreSerializesWriters(t *testing.T) {
 	store := GCSLedgerStore{Bucket: "rdv2-791811745515-backups", Object: "control/admission-ledger.json",
 		Token: func() (string, error) { return "t", nil }, BaseURL: srv.URL}
 
-	l, gen, err := store.Read()
-	if err != nil || gen != 0 || len(l.Reservations) != 0 {
-		t.Fatalf("absent ledger: %v %d %v", l, gen, err)
+	// A missing object is an error, never an empty ledger: nothing may be
+	// admitted against a ledger that lost the main reservation.
+	if _, _, err := store.Read(); !errors.Is(err, ErrLedgerAbsent) {
+		t.Fatalf("absent ledger read as %v", err)
 	}
-	if err := store.Write(l, 0); err != nil {
+	slots := map[string]int{"main": 1, "preview": 1, "staging": 1, "restore": 1}
+	reserve := func(cur ReservationLedger) (ReservationLedger, bool, error) {
+		return Reserve(cur, slots, Reservation{EnvID: "pv-0", Kind: "preview", Incarnation: 1})
+	}
+	if err := Update(store, reserve); !errors.Is(err, ErrLedgerAbsent) {
+		t.Fatalf("reservation on an absent ledger: %v", err)
+	}
+	if err := Init(store, slots, time.Unix(0, 0)); err != nil {
 		t.Fatal(err)
+	}
+	l, gen, err := store.Read()
+	if err != nil || gen != 1 || len(l.Reservations) != 1 || l.Reservations[0].EnvID != "main" {
+		t.Fatalf("initialized ledger: %+v %d %v", l, gen, err)
+	}
+	if err := Init(store, slots, time.Unix(0, 0)); err != nil || fake.gen != 1 {
+		t.Fatalf("second init must change nothing: %v generation %d", err, fake.gen)
 	}
 	if err := store.Write(l, 0); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale create accepted: %v", err)
@@ -68,10 +83,9 @@ func TestGCSLedgerStoreSerializesWriters(t *testing.T) {
 
 	// Two previews race for one preview slot through Update: exactly one
 	// wins, the other is queued; nothing is double-booked.
-	slots := map[string]int{"main": 1, "preview": 1, "staging": 1, "restore": 1}
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
-	for i, id := range []string{"pr-1", "pr-2"} {
+	for i, id := range []string{"pv-1", "pv-2"} {
 		wg.Add(1)
 		go func(i int, id string) {
 			defer wg.Done()
@@ -93,8 +107,8 @@ func TestGCSLedgerStoreSerializesWriters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if queued != 1 || len(got.Reservations) != 1 {
-		t.Fatalf("want one admitted and one queued, got queued=%d ledger=%v", queued, got.Reservations)
+	if queued != 1 || len(got.Reservations) != 2 {
+		t.Fatalf("want main plus one admitted and one queued, got queued=%d ledger=%v", queued, got.Reservations)
 	}
 
 	bad := store

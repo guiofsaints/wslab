@@ -1,7 +1,9 @@
 # Argo CD projects (RDV2-WS-P07 T07.2/T07.5). Platform tools and application
 # environments are separate projects; neither can deploy into the other's
 # namespaces, and application projects cannot create cluster-scoped objects
-# other than their own Namespace.
+# other than their own Namespace. Destination patterns bind namespaced
+# objects only, so every Namespace entry of a cluster allow list carries the
+# names that project may own (Argo CD matches `name` as a glob).
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -22,7 +24,11 @@ spec:
     - {server: https://kubernetes.default.svc, namespace: rdv2-observability}
     - {server: https://kubernetes.default.svc, namespace: rdv2-probe-a}
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace}
+    - {group: "", kind: Namespace, name: external-secrets}
+    - {group: "", kind: Namespace, name: rdv2-edge}
+    - {group: "", kind: Namespace, name: rdv2-platform}
+    - {group: "", kind: Namespace, name: rdv2-observability}
+    - {group: "", kind: Namespace, name: rdv2-probe-a}
     - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
     - {group: rbac.authorization.k8s.io, kind: ClusterRole}
     - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
@@ -42,9 +48,23 @@ spec:
       - {kind: Secret, name: "sh.helm.release.v1.argocd.*"}
       - {kind: Secret, name: rdv2-lab-repo}
       - {kind: Secret, name: argocd-redis}
-      # Created by cluster-bootstrap.sh (root) and by Argo CD itself.
+      # Created by cluster-bootstrap.sh.
       - {group: argoproj.io, kind: Application, name: rdv2-platform-root}
-      - {group: argoproj.io, kind: AppProject, name: default}
+---
+# Argo CD creates `default` allowing every source and destination. No RDV2
+# application uses it; it is kept, with nothing allowed, so that an
+# application created outside Git cannot deploy through it.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  description: Unused. Every RDV2 application names an rdv2-* project.
+  sourceRepos: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist: []
 ---
 # KEDA only: its metrics API server needs one RoleBinding in kube-system
 # (extension-apiserver-authentication-reader). A separate project keeps
@@ -66,7 +86,7 @@ spec:
     - {server: https://kubernetes.default.svc, namespace: keda}
     - {server: https://kubernetes.default.svc, namespace: kube-system}
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace}
+    - {group: "", kind: Namespace, name: keda}
     - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
     - {group: rbac.authorization.k8s.io, kind: ClusterRole}
     - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
@@ -87,11 +107,14 @@ metadata:
 spec:
   description: RDV2 preview and staging environments (P08); main is a separate project
   sourceRepos: [git@github.com:guiofsaints/rdv2-lab.git]
+  # Namespaces are rdv2-<environment id>: pv-<slug>-<hash> for a preview and
+  # stg-<revision> for staging (internal/platform/environment).
   destinations:
-    - {server: https://kubernetes.default.svc, namespace: "rdv2-pr-*"}
+    - {server: https://kubernetes.default.svc, namespace: "rdv2-pv-*"}
     - {server: https://kubernetes.default.svc, namespace: "rdv2-stg-*"}
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace}
+    - {group: "", kind: Namespace, name: "rdv2-pv-*"}
+    - {group: "", kind: Namespace, name: "rdv2-stg-*"}
   namespaceResourceWhitelist:
     - {group: "", kind: ConfigMap}
     - {group: "", kind: Service}
@@ -123,7 +146,7 @@ spec:
   destinations:
     - {server: https://kubernetes.default.svc, namespace: rdv2-main}
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace}
+    - {group: "", kind: Namespace, name: rdv2-main}
   namespaceResourceWhitelist:
     - {group: "", kind: ConfigMap}
     - {group: "", kind: Service}
@@ -144,7 +167,9 @@ spec:
     - {group: keda.sh, kind: TriggerAuthentication}
   # The main data tier (rdv2-main-data: PostgreSQL 16 + Temporal engine) is
   # reconciled from P07; the application (rdv2-main-app, P08) stays locked by
-  # this deny window until a reviewed promotion change removes it.
+  # this deny window until a reviewed promotion change removes it. The window
+  # names one application, so this project holds exactly those two names
+  # (pinned by TestArgoProjectsAndApplications).
   syncWindows:
     - kind: deny
       schedule: "* * * * *"

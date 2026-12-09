@@ -109,13 +109,46 @@ resource "google_compute_security_policy" "edge" {
   description = "RDV2 study edge: login rate limit, body size"
   type        = "CLOUD_ARMOR"
 
+  # Paths are matched lower-cased and percent-decoded, and by what they
+  # contain, not by an exact suffix: a trailing slash or an encoded letter
+  # must not step around a rule.
+
+  # The tools exchange authorization codes at the public issuer, so all of
+  # their token calls arrive from the cluster's one NAT address. Counted
+  # with everyone else, a few forged callbacks per minute would ban that
+  # address and stop every operator login. These calls carry a client
+  # secret and an authorization code, never a password guess.
+  rule {
+    action      = "allow"
+    priority    = 900
+    description = "Token exchanges of the in-cluster tools (cluster NAT address)"
+    match {
+      expr {
+        expression = "inIpRange(origin.ip, '${google_compute_address.nat.address}/32') && request.path.lower().urlDecode().matches('^/auth/realms/.*token')"
+      }
+    }
+  }
+
+  # Argo CD accepts Git webhooks without a secret; none is configured and
+  # none is used, so the endpoint is closed at the edge.
+  rule {
+    action      = "deny(403)"
+    priority    = 950
+    description = "Argo CD webhook endpoint is not used"
+    match {
+      expr {
+        expression = "request.headers['host'].lower() == 'argocd.${var.dns_zone}' && request.path.lower().urlDecode().startsWith('/api/webhook')"
+      }
+    }
+  }
+
   rule {
     action      = "rate_based_ban"
     priority    = 1000
     description = "Bound login/token attempts per client IP"
     match {
       expr {
-        expression = "request.path.startsWith('/auth/realms/') && (request.path.endsWith('/login-actions/authenticate') || request.path.endsWith('/protocol/openid-connect/token'))"
+        expression = "request.path.lower().urlDecode().matches('^/auth/realms/.*(login-actions|token)')"
       }
     }
     rate_limit_options {

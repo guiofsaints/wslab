@@ -2,10 +2,16 @@
 # Populate the first version of each RDV2 platform secret (RDV2-WS-P07 T07.2).
 # Values are generated locally and streamed to Secret Manager on stdin: never
 # in argv, shell history, logs, Git or OpenTofu state. Existing versions are
-# never overwritten; rotation is the explicit ROTATE=<secret-id> path.
+# never overwritten; a new version is the explicit ROTATE=<secret-id> path.
 #   ops/gcp/secrets-init.sh                 add a first version where none exists
 #   ops/gcp/secrets-init.sh ROTATE=<id>     add a new version of one secret
 #   ops/gcp/secrets-init.sh IAP_CLIENT=1    read the IAP OAuth client secret from stdin
+# ROTATE only stores the new value; External Secrets copies it into the
+# cluster within an hour. Every consumer still holds the old one until the
+# operator applies the new value there as well (docs/operations/runbooks.md
+# section 9, "Secret rotation"): the Keycloak clients keep the secret they
+# were imported with, and PostgreSQL and the Keycloak bootstrap administrator
+# keep the password of their first start.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -28,8 +34,13 @@ for a in "$@"; do
   esac
 done
 
+# A failed listing stops the run: read as "no version", it would add one and
+# change a password under a running consumer.
 has_version() {
-  [[ -n $(gcloud secrets versions list "$1" --project="$RDV2_PROJECT_ID" --filter=state=ENABLED --limit=1 --format='value(name)') ]]
+  local v
+  v=$(gcloud secrets versions list "$1" --project="$RDV2_PROJECT_ID" --filter=state=ENABLED --limit=1 --format='value(name)') ||
+    rdv2_die "cannot list the versions of $1"
+  [[ -n $v ]]
 }
 put_random() { # 32 random bytes, URL-safe base64, straight into Secret Manager
   openssl rand -base64 48 | tr -d '\n=+/' | head -c 40 |
@@ -46,8 +57,9 @@ if [[ -n $iap ]]; then
   exit 0
 fi
 if [[ -n $rotate ]]; then
-  printf '%s\n' "${generated[@]}" | grep -qx "$rotate" || rdv2_die "$rotate is not a generated RDV2 secret"
+  printf '%s\n' "${generated[@]}" | grep -qxF -- "$rotate" || rdv2_die "$rotate is not a generated RDV2 secret"
   put_random "$rotate"
+  rdv2_log "secret $rotate: its consumer still uses the old value; apply the new one there (runbook section 9, Secret rotation)"
   exit 0
 fi
 for s in "${generated[@]}"; do

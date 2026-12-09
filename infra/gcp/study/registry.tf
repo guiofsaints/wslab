@@ -32,7 +32,10 @@ resource "google_artifact_registry_repository" "images" {
     }
   }
 
-  # Delete: preview builds and untagged layers older than 14 days.
+  # Delete: preview builds and untagged versions older than 14 days. The
+  # policies stay a dry run (cleanup_policy_dry_run) until the dry-run result
+  # of the first published candidate shows that no manifest referenced by a
+  # kept `main-` index (image, provenance, SBOM) is listed for deletion.
   cleanup_policies {
     id     = "delete-old-previews"
     action = "DELETE"

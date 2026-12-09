@@ -19,21 +19,25 @@ import (
 // type is the single reading of the file for that script and for the tests.
 type RealmLogin struct {
 	Realm   string
+	Policy  []string    // password policy terms, in order
 	Lockout [][2]string // setting, value
 	Actions [][2]string // required action alias, defaultAction
 	Groups  []string
 	Grants  [][2]string // group, client/role
 }
 
-// lockoutKeys are the realm settings the script applies. All must be present.
+// lockoutKeys are the realm settings the script applies, to the operator
+// realm and to the master realm alike. All must be present.
 var lockoutKeys = []string{
 	"bruteForceProtected", "permanentLockout", "failureFactor",
 	"waitIncrementSeconds", "maxFailureWaitSeconds", "maxDeltaTimeSeconds",
+	"registrationAllowed", "resetPasswordAllowed",
 }
 
 var (
 	realmName  = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 	realmValue = regexp.MustCompile(`^(true|false|[0-9]+)$`)
+	policyTerm = regexp.MustCompile(`^[A-Za-z]+(\([0-9]+\))?$`)
 )
 
 // LoadRealmLogin reads the realm ConfigMap (one *.json key holding a Keycloak
@@ -88,6 +92,14 @@ func LoadRealmLogin(path string) (RealmLogin, error) {
 		return s
 	}
 	name("realm", realm.Realm)
+	policy, _ := scalars["passwordPolicy"].(string)
+	for _, term := range strings.Split(policy, " and ") {
+		if !policyTerm.MatchString(term) {
+			bad = append(bad, fmt.Sprintf("password policy term %q is not of the form name or name(number)", term))
+			continue
+		}
+		out.Policy = append(out.Policy, term)
+	}
 	for _, k := range lockoutKeys {
 		v, ok := scalars[k]
 		s := fmt.Sprint(v)
@@ -129,12 +141,13 @@ func LoadRealmLogin(path string) (RealmLogin, error) {
 // Lines renders the settings as one shell-safe token per line:
 //
 //	realm=<name>
+//	policy=<term>,<term>...   (the password policy, " and " written as ",")
 //	set:<setting>=<value>
 //	action:<alias>=<true|false>
 //	group:<name>
 //	grant:<group>=<client>/<role>
 func (r RealmLogin) Lines() []string {
-	out := []string{"realm=" + r.Realm}
+	out := []string{"realm=" + r.Realm, "policy=" + strings.Join(r.Policy, ",")}
 	for _, kv := range r.Lockout {
 		out = append(out, "set:"+kv[0]+"="+kv[1])
 	}
