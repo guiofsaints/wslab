@@ -165,7 +165,6 @@ data:
             "https://temporal.rdv2.tmp.site"
           ],
           "attributes": {
-            "pkce.code.challenge.method": "S256",
             "post.logout.redirect.uris": "https://temporal.rdv2.tmp.site/*"
           },
           "defaultClientScopes": [
