@@ -1,6 +1,6 @@
 # ADR-0015: Cloud study target, topology and authenticated public access
 
-Status: **Applied (RDV2-WS-P07, 2026-12-09)**, amended the same day by [A1](#amendment-a1--rdv2-ws-p07-2026-12-09-password-only-operator-login-and-a-public-keycloak-admin-host). Selected for the P07 cloud foundation in the [decision record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/preflight/decision-record.md); the owner authorized every step of the P07 prompt on 2026-12-09 and the foundation was provisioned that day ([cloud evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md)). The gate states are in the [acceptance table](../../delivery/acceptance.md#rdv2-ws-p07-cloud-foundation-gates-p07-a01a29); application rollout, promotion and remote restore remain P08.
+Status: **Applied (RDV2-WS-P07, 2026-12-09)**, amended the same day by [A1](#amendment-a1--rdv2-ws-p07-2026-12-09-password-only-operator-login-and-a-public-keycloak-admin-host) and [A2](#amendment-a2--rdv2-ws-p07-2026-12-09-corrections-after-the-independent-review). Selected for the P07 cloud foundation in the [decision record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/preflight/decision-record.md); the owner authorized every step of the P07 prompt on 2026-12-09 and the foundation was provisioned that day ([cloud evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md)). The gate states are in the [acceptance table](../../delivery/acceptance.md#rdv2-ws-p07-cloud-foundation-gates-p07-a01a29); application rollout, promotion and remote restore remain P08.
 
 ## Context
 
@@ -22,7 +22,7 @@ Preflight facts (2026-12-09, read-only, [preflight record](../../../artifacts/ev
 ### Target and ownership
 
 - Target lock: project ID `tmp-site` **and** number `791811745515`, operator `super@platform.rocks`, repository `github:1485075807`, region `southamerica-east1`, zone `southamerica-east1-a`. Every command and module checks both project identifiers; CLI defaults are never trusted.
-- Ownership: every RDV2 cloud resource is named `rdv2-*` (buckets `rdv2-791811745515-*`), labelled `study=rdv2`, `owner=rdv2-lab`, and recorded in OpenTofu state plus the ownership ledger. Labels are a check, not proof. Pre-existing resources are inventoried as `pre-existing` and are never adopted, changed or deleted. Project-wide API enablements and IAM grants are additive, recorded separately, and are not reverted automatically at disposal.
+- Ownership: every RDV2 cloud resource is named `rdv2-*` (buckets `rdv2-791811745515-*`), labelled `study=rdv2`, `owner=rdv2-lab`, and recorded in OpenTofu state plus the ownership ledger. Labels are a check, not proof. Pre-existing resources are inventoried as `pre-existing` and are never adopted, changed or deleted. Project-wide API enablements are additive and are never disabled at disposal, because other consumers of `tmp-site` may use them. The module's own project-level IAM members (the four logging and monitoring roles of the node service account and the Identity-Aware Proxy allowlist member, unused since Amendment A1) are additive, held in state and removed by `destroy-study`; no other project IAM binding is read into state or changed.
 
 ### Fixed envelope (unchanged from ADR-0003)
 
@@ -32,7 +32,7 @@ One zonal GKE Standard cluster `rdv2-study`, one node pool with one fixed `e2-st
 
 - One GKE Gateway (`gke-l7-global-external-managed`), one reserved global IPv4 address and one Certificate Manager certificate map with one Google-managed DNS-authorized certificate for `rdv2.tmp.site` and `*.rdv2.tmp.site` (one-label descendants only).
 - DNS: a delegated child zone `rdv2.tmp.site` in Cloud DNS. The only change in the parent zone is the set of `NS` records for `rdv2`, created at the authoritative provider (Vercel DNS) after the owner confirms it. The delegation cut overrides the parent wildcard only below `rdv2`. No nameserver, registrar, apex, mail or unrelated record changes.
-- Exact host routes only (HTTPRoute per host); no catch-all route to a privileged backend; unknown hosts get the Gateway's default 404. Port 80 redirects to HTTPS. One Cloud Armor policy (rate-based ban on authentication paths, request-size limit) attached through `GCPBackendPolicy`.
+- Exact host routes only (HTTPRoute per host); no catch-all route to a privileged backend; unknown hosts get the Gateway's default 404. Port 80 redirects to HTTPS. One Cloud Armor policy (rate-based ban on authentication paths, request-size limit; Amendment A2 lists its rules) attached through `GCPBackendPolicy`.
 - Backends are ClusterIP Services reached through container-native NEGs; no NodePort, LoadBalancer Service or public node address. PostgreSQL, Temporal gRPC, OTLP, Prometheus/Loki/Tempo APIs, webhooks, kubelet and the Kubernetes API are never routed.
 
 ### Identity for humans
@@ -107,10 +107,56 @@ P07 gates P07-A01..A29 ([acceptance](../../delivery/acceptance.md)); actual appl
 **Risk accepted by the owner.**
 
 - Whoever obtains the shared password is an operator: Argo CD `role:admin` can change what the cluster runs, which reaches the study's workload identities and in-cluster secrets; Grafana `Admin` can add data sources; the realm administrator can create users, change groups and read the OIDC client secrets of the three tools. It is a single factor sent by message, and every action is recorded as `demo`, not as a person.
+- The shared password is, in effect, control of the study cluster. No role of `rdv2-ops` grants `master`, but an Argo CD administrator can run a workload in a platform namespace, and the master administrator's password has an in-cluster copy there (the Secret that External Secrets writes for Keycloak). The same path reaches every other secret the study's workload identities may read. What it does not reach is the project outside the study: those identities hold read access to named `rdv2-*` secrets and object access under the `backups/main/` prefix of the backups bucket, and nothing else.
 - The `master` login page is on the internet behind one unshared random password, the rate limit and the lockout.
-- A holder of the shared password can lock the others out (change the `demo` password, remove users). The master administrator and the script restore it.
-- Limits that remain: nothing in `rdv2-ops` grants `master`; the study holds synthetic data only; the repository, registry, state and backups stay private. `tmp-site` also hosts non-RDV2 consumers, so this exposure is meant for the test period, not as a standing posture.
+- A holder of the shared password can lock the others out (change the `demo` password, remove users). The master administrator and the script restore it. Anyone on the internet who knows the user name can also keep `demo` locked for up to five minutes at a time by failing its login ten times; the edge rate limit slows that down and does not prevent it.
+- Changing the password or the group of `demo` does not end what already exists: open Keycloak, Argo CD and Grafana sessions last until they expire or are signed out, and anything an operator created while holding the role (users, clients, Argo CD tokens, Grafana service accounts) stays until it is removed.
+- Limits that remain: the study holds synthetic data only; the repository, registry, state and backups stay private. `tmp-site` also hosts non-RDV2 consumers, so this exposure is meant for the test period, not as a standing posture.
 
-**Reversal.** Each part is a Git change followed by `ops/gcp/identity-admin.sh`: `iap.enabled: true` in `platform/gcp-study/components/identity-admin/admin.yaml` (order in runbook step 10); `defaultAction: true` for the required actions and the removal of the `clientRoles` of `rdv2-operators` in the realm file (an existing grant is removed in the console); `USER=demo GROUP=rdv2-viewers` to make the shared account read-only, or deleting the user in the console.
+**Reversal.** Each part is a Git change followed by `ops/gcp/identity-admin.sh`: `iap.enabled: true` in `platform/gcp-study/components/identity-admin/admin.yaml` (order in runbook step 10); `defaultAction: true` for the required actions and the removal of the `clientRoles` of `rdv2-operators` in the realm file (an existing grant is removed in the console); `USER=demo GROUP=rdv2-viewers` to make the shared account read-only, or deleting the user in the console. After any of these, sign the user's sessions out in the realm console (Users, Sessions) and review what was created under the shared account, because neither is undone by the change itself; the end of the test period should also rotate the three OIDC client secrets and the master administrator's password (runbook, "Secret rotation").
 
 **Verification.** `TestOperatorRealmLogin` and `TestKeycloakAdminRoutesStayOnAdminHost` (`internal/platform/cloud`); the script's read-back (`CHECK=1`) and its password-only login as the created user, exercised against Keycloak 26.8.2 locally and on the study cluster ([evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md)).
+
+## Amendment A2 — RDV2-WS-P07 (2026-12-09): corrections after the independent review
+
+**Context.** The P07 prompt requires an independent review of target ownership and capacity, of internet exposure and access, and of release integrity and lifecycle safety. Three reviewers read the applied foundation on 2026-12-09. Two findings were checked live first: the Temporal UI API refuses requests without a valid operator token (the finding was disproved), and Grafana answered `/metrics` without a login (confirmed and fixed). The [review record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/review/README.md) lists every finding with its disposition. This amendment records the corrections that change what the decision above describes; it changes no choice the owner made.
+
+**Public edge.**
+
+- The Cloud Armor policy `rdv2-edge` has these rules, in priority order. Paths are matched lower-cased and percent-decoded, by what they contain.
+
+  | Priority | Action | Match |
+  | --- | --- | --- |
+  | 900 | allow | Token requests (`/auth/realms/…token`) from the cluster's own NAT address |
+  | 950 | deny 403 | `/api/webhook` on the Argo CD host |
+  | 1000 | rate-based ban: 30 per minute per client address, then 429 for 10 minutes | Login and token requests (`/auth/realms/…login-actions` or `…token`) |
+  | 2000 | deny 403 | A declared body above 1 MiB |
+  | default | allow | Everything else; routing and authorization are the Gateway's and the tools' |
+
+- The cluster leaves through one reserved regional address (`rdv2-nat-ip`, Cloud NAT with manual allocation). The three tools exchange authorization codes at the public issuer, so their token calls all arrive from that address; counted with everyone else, a few forged callbacks per minute would have banned it and stopped every operator login. Those calls carry a client secret and an authorization code, never a password guess, so rule 900 exempts them from the rate limit. Login pages and token requests from any other address stay limited.
+- Argo CD accepts Git webhooks without a secret unless one is configured. None is used (the root application polls), so the endpoint is closed at the edge.
+- Every backend logs every request (`sampleRate: 1000000`). The client address in those logs is the load balancer's view; an `X-Forwarded-For` value sent by a client is not trusted by any rule here.
+- Grafana serves no internal metrics, public dashboards or snapshots (`GF_METRICS_ENABLED`, `GF_PUBLIC_DASHBOARDS_ENABLED`, `GF_SNAPSHOTS_ENABLED`, `GF_SNAPSHOTS_EXTERNAL_ENABLED` = `false`): each of them is a route that Grafana answers before its login.
+- The cluster holds one NodePort Service, `kube-system/default-http-backend`, created by GKE's load balancing add-on. It is not an RDV2 backend, no route names it and the private node has no public address; "no NodePort" above is about RDV2 Services (pinned by `TestPublicBackendsAreTheAccessMatrix`).
+
+**Argo CD and stateful objects.**
+
+- Every project names the namespaces it may own: a destination pattern binds namespaced objects only, so an unnamed `Namespace` entry would let an application of one project create or delete any namespace. Previews are `rdv2-pv-*` and staging is `rdv2-stg-*`, the names `internal/platform/environment` renders.
+- The built-in `default` project allows no source and no destination. No RDV2 application uses it.
+- Namespaces and persistent volume claims carry `argocd.argoproj.io/sync-options: Prune=false,Delete=false`. Removing a manifest, an application or the root application never deletes data; disposal is an explicit step of `ops/gcp/destroy.sh`.
+- Applications follow one Git ref. It is the P07 work branch until the owner integrates P07, and `main` from the commit that follows that integration (`TestArgoProjectsAndApplications` accepts no mixture).
+
+**Guards.**
+
+- The plan review policy also refuses: an import, an unknown or foreign project, any node pool other than the fixed one, a larger disk, surge nodes, another zone, Autopilot, node auto-provisioning, a grant on an object outside the study, a record outside the delegated zone, mutable registry tags, an active registry cleanup, and any workload identity condition other than the locked one (repository id, owner id, `main`, the two events and the publication workflow).
+- `ops/gcp/destroy.sh study` first passes its gates (the reviewed plan, a fresh plan with the identical address set, an empty backups bucket or `EMPTY_BACKUPS=1`), then removes applications, routes, `rdv2-*` namespaces and volumes and waits for the load balancer objects GKE created, and only then runs OpenTofu. A failed listing is a failure, not an empty result; any `rdv2`-named leftover fails the run.
+- The admission ledger object is created once, explicitly (`rdv2infra ledger -op init`, which writes the `main` reservation). A missing ledger is an error, a released incarnation is never admitted again, and the slot counts must match the sized worst case of the capacity profile. A queued request exits 75.
+
+**Candidate publication.**
+
+- `publication-ready` means: status `candidate`, the locked repository key, release id `main-<first 12 characters of the revision>`, all five components implemented with images in the locked study registry, and the dispatcher on the worker image at the worker digest. The publish script applies it before it reports success, and `make check-release … PUBLICATION_READY=1` applies it to any descriptor.
+- The workflow validates the pushed increment (`make check-conventions`) before the publish job, and builds all four images before the first push. If a push still fails midway, that revision is abandoned: immutable tags cannot be reused, no descriptor names them, and the next `main` revision publishes a complete candidate.
+
+**Residual risks recorded for P08** (also in [risks and decisions](../../delivery/risks-and-decisions.md)): the Temporal UI admits any user of `rdv2-ops` without a group check (write actions are off for everyone); the `rdv2-edge` namespace label lets any labelled namespace attach a route for any host of the zone, so the P08 environment reconciler must own that label; `external-secrets` and `keda` have no NetworkPolicy; the tools' own logs take the client address from `X-Forwarded-For`, which a client can prefix, so the load balancer log is the reference; the BuildKit and SBOM scanner images of the publication workflow are the action's defaults; the registry cleanup stays a dry run until the first candidate shows that no child of a kept index is listed; `main` on GitHub is not a protected branch (plan limit), so fast-forward only is a convention checked in CI, not enforced by the host.
+
+**Verification.** `TestCheckPlan`, `TestCheckDestroyPlan`, `TestArgoProjectsAndApplications`, `TestStatefulObjectsAreNeverPruned`, `TestPublicBackendsAreTheAccessMatrix`, `TestToolsRefuseAnonymousAccess`, `TestOperatorRealmLogin`, `TestPublishWorkflowMatchesFederation`, `TestSlotsMatchTheSizedWorstCase` (`internal/platform/cloud`), `TestCheckPublication` (`internal/platform/release`); the live read-back after the apply is in the [cloud evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md).

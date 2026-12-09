@@ -84,6 +84,8 @@ Use private nodes and private application services, workload identity, scoped Se
 
 Keycloak administration, Grafana and Argo retain their own authentication with non-default credentials. For the study-only Temporal UI, authenticated owner-only Kubernetes forwarding may be the access boundary; record that exception explicitly rather than claiming application SSO exists. No admin console is exposed through a public service. Production access/SSO is a separate hardening task.
 
+> **Superseded for the cloud study (2026-12-09, owner instruction; [ADR-0015](adr/0015-cloud-study-target-topology-and-public-access.md) with amendments A1 and A2):** the paragraph above describes the earlier private-only plan and still holds for the local profile. In the cloud study Argo CD, Grafana, the Temporal UI and the Keycloak admin console are public HTTPS hosts under `rdv2.tmp.site`; the first three sign operators in through the platform realm `rdv2-ops` with user name and password, and the admin host uses Keycloak's own login. The ADR records what each role may do, the shared test account the owner chose, the risk accepted with it and the edge rules that remain.
+
 Do not run untrusted customer code. Do not enable privileged eBPF instrumentation merely to obtain traces. Explicit SDK instrumentation is sufficient.
 
 Local CLI bootstrap may use the owner's existing authenticated access. Runtime identities are narrower. Product approval, cloud apply authority and post-study project deletion remain separate permissions.

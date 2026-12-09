@@ -114,3 +114,35 @@ See [business context](../product/business-context.md) and [open decisions](../d
 | TECH-55 | [MCP Go tools](https://go.sdk.modelcontextprotocol.io/server/) | Schema inference/customization and tool contracts |
 
 Technical choices in this package are project judgments. References establish relevant tool capabilities and constraints, not a guarantee that this particular integration will pass. The implementation agent must retain observed evidence and update references if the selected release changes behavior.
+
+## Cloud study selections (RDV2-WS-P07, retrieved 2026-12-09)
+
+Versions selected for the cloud study, where each is pinned in the repository and where its release is published. Selection and retrieval date: 2026-12-09 (the tools were installed and the charts and images pulled that day; the running digests were read back from the cluster in `artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/final-state/`). "Release page" is the publisher's release listing; a per-tag page is linked where it was read from the engineering environment that day, and the listing is given where the per-tag page could not be read from there (the artifact itself was pulled by the device or the cluster from the publisher's repository).
+
+| ID | Component | Selected | Pinned in | Release page |
+| --- | --- | --- | --- | --- |
+| P07-V01 | OpenTofu | 1.13.11 (binary checksum verified at install) | `infra/gcp/study/versions.tf` | [v1.13.11](https://github.com/opentofu/opentofu/releases/tag/v1.13.11) |
+| P07-V02 | Provider `hashicorp/google` | 8.12.0 (signed, hashes locked) | `infra/gcp/study/versions.tf`, `.terraform.lock.hcl` | [releases](https://github.com/hashicorp/terraform-provider-google/releases) |
+| P07-V03 | Helm | 4.3.3 (binary checksum verified at install) | runbook section 9 (operator tool) | [releases](https://github.com/helm/helm/releases) |
+| P07-V04 | GKE | 1.36.4-gke.2377003, zonal Standard, REGULAR channel (the version the channel gave at creation) | observed; channel in `infra/gcp/study/gke.tf` | [GKE release notes](https://docs.cloud.google.com/kubernetes-engine/docs/release-notes) |
+| P07-V05 | Argo CD | 3.6.4, chart `argo-cd` 10.20.6 | `ops/gcp/cluster-bootstrap.sh`, `platform/gcp-study/argocd/apps/apps.yaml` | [argo-cd-10.20.6](https://github.com/argoproj/argo-helm/releases/tag/argo-cd-10.20.6), chart repository `https://argoproj.github.io/argo-helm` |
+| P07-V06 | External Secrets Operator | 2.15.0, chart `external-secrets` 2.15.0 | `apps.yaml` | [releases](https://github.com/external-secrets/external-secrets/releases), chart repository `https://charts.external-secrets.io` |
+| P07-V07 | KEDA | 2.21.1, chart `keda` 2.21.1 | `apps.yaml` | [releases](https://github.com/kedacore/keda/releases), chart repository `https://kedacore.github.io/charts` |
+| P07-V08 | Keycloak (platform realm) | 26.8.2, image digest `sha256:7e66a96e…38b3` | `platform/gcp-study/components/identity/base.yaml` | [releases](https://github.com/keycloak/keycloak/releases) |
+| P07-V09 | Temporal Web UI | 2.59.0, image digest `sha256:ab8e1e9a…db89` | `components/identity/temporal-ui.yaml` | [releases](https://github.com/temporalio/ui-server/releases); source read from the Go module `github.com/temporalio/ui-server/v2@v2.59.0` |
+| P07-V10 | Temporal server and admin tools | 1.32.2, digests `sha256:7bf69188…0670` and `sha256:4a95866e…a754` | `components/temporal-main/data.yaml` | [releases](https://github.com/temporalio/temporal/releases) |
+| P07-V11 | `grafana/otel-lgtm` (Grafana 13.3.2) | 0.42.0, digest `sha256:4985d774…81f1` | `components/observability/lgtm.yaml` | [releases](https://github.com/grafana/docker-otel-lgtm/releases) |
+| P07-V12 | PostgreSQL | 18.7 (`sha256:339a86bf…59d5`) and 16.16 (`sha256:9cd3f3bf…fa06`), Alpine 3.23 images | `components/identity/base.yaml`, `components/temporal-main/data.yaml` | [PostgreSQL release notes](https://www.postgresql.org/docs/release/) |
+| P07-V13 | Publication actions | `google-github-actions/auth` v3.0.0, `google-github-actions/setup-gcloud` v3.0.1, `docker/setup-buildx-action` v4.4.1, `actions/upload-artifact` v7.0.2, each by commit SHA | `.github/workflows/publish-candidate.yml`, `config/versions.lock.yaml` | each action's releases page on GitHub; first exercised by the first `publish-candidate` run on `main` |
+
+Documentation read for the P07 decisions, in addition to the sources of [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md#sources) (retrieved 2026-12-09):
+
+| ID | Source | Used for |
+| --- | --- | --- |
+| P07-D01 | [Cloud Armor rules language](https://docs.cloud.google.com/armor/docs/rules-language-reference) | Edge rules: `origin.ip`, `request.path`, `lower()`, `urlDecode()`, `matches()`, the limit of five subexpressions and the allowed deny status codes |
+| P07-D02 | [Cloud NAT addresses and ports](https://docs.cloud.google.com/nat/docs/ports-and-addresses) | Manual allocation with a reserved address; the switch from automatic allocation drops open NAT connections |
+| P07-D03 | [GKE Gateway resource configuration](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/configure-gateway-resources) | `GCPBackendPolicy`: security policy, IAP and `logging.sampleRate` in millionths |
+| P07-D04 | [Argo CD projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) and [sync options](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/) | Named cluster-resource entries, the `default` project, `Prune=false` and `Delete=false`; the name matching was confirmed in the v3.6.4 source |
+| P07-D05 | [Grafana configuration](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/) | `[metrics] enabled`, public dashboards and snapshot switches as `GF_*` variables |
+| P07-D06 | [Workload Identity Federation with GitHub Actions](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) | Attribute mapping and the attribute condition on repository id, owner id, ref, event and workflow |
+| P07-D07 | [Artifact Registry cleanup policies](https://docs.cloud.google.com/artifact-registry/docs/repositories/cleanup-policy) and [immutable tags](https://docs.cloud.google.com/artifact-registry/docs/docker/immutable-tags) | Keep and delete policies, the dry run, tags that cannot be moved |
