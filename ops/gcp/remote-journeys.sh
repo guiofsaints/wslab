@@ -11,6 +11,10 @@
 # realization gives the public entry, the kind and the exact build binding
 # the status page must show, and the identity fixtures the engine seeded are
 # the only passwords used (typed into Keycloak's login form, never printed).
+# main is promoted by a reviewed change, not created by the engine: its
+# record is config/environments/cloud/main.yaml, its binding the one this
+# ledger bound for that record's release, and its fixtures come from
+# `rdv2infra lifecycle -op seed -env main`.
 #
 # RDV2_FOREIGN_ENV=<id> names a second active environment of this ledger
 # whose genuine tokens the selected one must refuse (P02-A09, MCP token
@@ -47,10 +51,19 @@ shift 2
 
 ledger=${RDV2_LIFECYCLE_DIR:-$RDV2_PRIVATE/lifecycle}
 
-# env_facts <id>: kind, realization directory and public entry of an active
-# environment of this ledger.
+# env_facts <id>: kind, build binding, environment record and public entry
+# of an active environment of this ledger, or of main, whose record is
+# config/environments/cloud/main.yaml and whose binding is the one this
+# ledger bound for the release that record names.
 env_facts() {
-  local state=$ledger/envs/$1.json kind phase real dir entry
+  local state=$ledger/envs/$1.json kind phase real dir entry release
+  if [[ $1 == main ]]; then
+    dir=$RDV2_ROOT/config/environments/cloud
+    release=$(sed -n 's/^  releaseId: //p' "$dir/main.yaml")
+    [[ -f $ledger/builds/$release.env ]] || rdv2_die "main: release '$release' of its record is not bound in this ledger"
+    printf '%s %s %s %s\n' main "$ledger/builds/$release.env" "$dir/main.yaml" https://main.rdv2.tmp.site
+    return
+  fi
   [[ -f $state ]] || rdv2_die "$1 is not in the lifecycle ledger ($state)"
   read -r kind phase real < <(node -e '
     const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
@@ -60,17 +73,17 @@ env_facts() {
   [[ -f $dir/binding.env && -f $dir/environment.yaml ]] || rdv2_die "$1: realization $real is incomplete ($dir)"
   entry=$(sed -n 's/^  entry: //p' "$dir/environment.yaml")
   [[ $entry == "https://$1.rdv2.tmp.site" ]] || rdv2_die "$1: unexpected public entry '$entry'"
-  printf '%s %s %s\n' "$kind" "$dir" "$entry"
+  printf '%s %s %s %s\n' "$kind" "$dir/binding.env" "$dir/environment.yaml" "$entry"
 }
 
-read -r kind real entry < <(env_facts "$id")
+read -r kind binding record entry < <(env_facts "$id")
 fixtures=$RDV2_PRIVATE/environments/$id/identity-fixtures
 [[ -s $fixtures/tenant-a-operator ]] || rdv2_die "$id: no identity fixtures in $fixtures"
 
 foreign_args=()
 if [[ -n ${RDV2_FOREIGN_ENV:-} ]]; then
   [[ $RDV2_FOREIGN_ENV != "$id" ]] || rdv2_die "the foreign environment must differ from $id"
-  read -r _ _ fentry < <(env_facts "$RDV2_FOREIGN_ENV")
+  read -r _ _ _ fentry < <(env_facts "$RDV2_FOREIGN_ENV")
   ffixtures=$RDV2_PRIVATE/environments/$RDV2_FOREIGN_ENV/identity-fixtures
   [[ -s $ffixtures/tenant-a-operator ]] || rdv2_die "$RDV2_FOREIGN_ENV: no identity fixtures"
   foreign_args=(RDV2_FOREIGN_ENTRY_URL="$fentry" RDV2_FOREIGN_PERSONA=tenant-a-operator
@@ -81,7 +94,7 @@ out=$RDV2_PRIVATE/journeys/$id/$(date -u +%Y%m%dT%H%M%SZ)-$suite
 mkdir -p "$out"
 {
   echo "environment=$id kind=$kind entry=$entry"
-  echo "realization=${real##*/} foreign=${RDV2_FOREIGN_ENV:-none}"
+  echo "binding=$binding record=$record foreign=${RDV2_FOREIGN_ENV:-none}"
   echo "source=$(git -C "$RDV2_ROOT" rev-parse HEAD) tree=$(git -C "$RDV2_ROOT" status --porcelain | wc -l | tr -d ' ') changed paths"
   echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } >"$out/run.txt"
@@ -93,7 +106,7 @@ case $suite in
     specs=(status.spec.ts auth.spec.ts session-lifecycle.spec.ts followups.spec.ts)
     [[ -n ${RDV2_FOREIGN_ENV:-} ]] && specs+=(foreign-realm.spec.ts)
     (cd "$RDV2_ROOT/tests/e2e" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_KIND="$kind" \
-      RDV2_RUNTIME_TARGET=gke RDV2_BUILD_ENV="$(native "$real/binding.env")" \
+      RDV2_RUNTIME_TARGET=gke RDV2_BUILD_ENV="$(native "$binding")" \
       RDV2_FIXTURE_PASSWORD_DIR="$(native "$fixtures")" \
       RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
       RDV2_E2E_SCREENSHOT="$(native "$out/status-page.png")" \
@@ -110,7 +123,7 @@ case $suite in
       run=("$RDV2_MCP_TEST_BIN" -test.count=1 -test.run "^($tests)\$" -test.v)
       dir=$RDV2_ROOT/tests/mcp
     fi
-    (cd "$dir" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_FILE="$(native "$real/environment.yaml")" \
+    (cd "$dir" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_FILE="$(native "$record")" \
       RDV2_FIXTURE_PASSWORD_DIR="$(native "$fixtures")" RDV2_KUBE_NAMESPACE="rdv2-$id" RDV2_MCP_OUT="$(native "$out")" \
       RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
       "${run[@]}" "$@") >"$out/mcp.log" 2>&1 || status=$?

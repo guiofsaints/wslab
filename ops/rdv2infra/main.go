@@ -300,6 +300,13 @@ type lifecycleArgs struct {
 //	event    -type <type> -ref <ref> [-revision <sha> -release <id>] -event <id>
 //	         (an application environment event: open/push/reopen of a preview
 //	         with its bound preview release, candidate of a staging candidate)
+//	promote-check -release <main-…>
+//	         (main's gate for a reviewed promotion change: a bound candidate
+//	         with a passed, unrevoked staging acceptance of exactly its
+//	         descriptor and no schema downgrade from the release main runs)
+//	seed     -env main
+//	         (main's identity fixtures; main is promoted by a reviewed change,
+//	         never created by the engine, so its seed runs on its own)
 func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 	token := func() (string, error) {
 		t := os.Getenv("GOOGLE_OAUTH_ACCESS_TOKEN")
@@ -378,6 +385,9 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		fmt.Printf("accepted %s: %s in %s incarnation %d\n", acc.ReleaseID, acc.Result, acc.Staging, acc.Incarnation)
 		return nil
 	}
+	if a.op == "promote-check" {
+		return promoteCheck(rel, a.release, filepath.Join("config", "environments", "cloud", "main.yaml"))
+	}
 	if a.op == "bind" {
 		d, err := rel.Bind(a.descriptor)
 		if err != nil {
@@ -400,6 +410,15 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		return err
 	}
 	switch a.op {
+	case "seed":
+		if a.id != "main" {
+			return errors.New("seed: only main is seeded on its own; an ephemeral environment is seeded by its create")
+		}
+		record, err := filepath.Abs(filepath.Join("config", "environments", "cloud", "main.yaml"))
+		if err != nil {
+			return err
+		}
+		return fx.App.Seed(&lifecycle.State{ID: "main", Kind: environment.KindMain}, record)
 	case "admit":
 		return admit(l, fx, a)
 	case "adopt":
@@ -506,6 +525,33 @@ func materializer(lock cloud.TargetLock, a lifecycleArgs, en *lifecycle.Engine, 
 		ClusterDNS: c.ClusterDNS, Timeout: 20 * time.Minute,
 		Seed: op.seed, Query: op.query,
 	}, nil
+}
+
+// promoteCheck applies main's gate to a bound candidate: the staging
+// acceptance retained in the evidence bucket must pass exactly this
+// descriptor in its own staging, without revocation, and the schema must
+// not go back from the release that main's record names. It changes
+// nothing; the promotion itself is a reviewed change of main's render.
+func promoteCheck(rel *cloud.Releases, release, mainRecord string) error {
+	d, err := rel.Descriptor(release)
+	if err != nil {
+		return err
+	}
+	rec, err := environment.Load(mainRecord)
+	if err != nil {
+		return err
+	}
+	var current *lifecycle.State
+	if rec.Release.ReleaseID != "" {
+		current = &lifecycle.State{ID: "main", Kind: environment.KindMain, Release: rec.Release.ReleaseID}
+	}
+	e := &lifecycle.Event{Release: release, Revision: d.Source.Revision}
+	if err := rel.Check(e, environment.KindMain, current); err != nil {
+		return fmt.Errorf("promotion of %s to main refused: %w", release, err)
+	}
+	fmt.Printf("promotable %s: staging accepted this exact descriptor; schema %s (main's record names %s)\n",
+		release, d.Versions.Schema, orDash(rec.Release.ReleaseID))
+	return nil
 }
 
 func orDash(s string) string {

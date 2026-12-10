@@ -2,12 +2,16 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
 )
 
 // fakeKubectl puts a kubectl on PATH that behaves like the real one for a
@@ -61,5 +65,54 @@ func TestForwardReportsWhyKubectlEnded(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "port-forward to rdv2-postgres ended") ||
 		!strings.Contains(err.Error(), "does not have a named port") {
 		t.Fatalf("forward error = %v, want kubectl's own message", err)
+	}
+}
+
+// memObjects is a write-once in-memory evidence store.
+type memObjects map[string][]byte
+
+func (m memObjects) Create(name string, data []byte) error {
+	if _, ok := m[name]; ok {
+		return cloud.ErrExists
+	}
+	m[name] = data
+	return nil
+}
+
+func (m memObjects) Read(name string) ([]byte, error) {
+	if b, ok := m[name]; ok {
+		return b, nil
+	}
+	return nil, errors.New("HTTP 404")
+}
+
+// TestPromoteCheckNeedsThePassedStagingAcceptance: main's gate refuses a
+// bound candidate until its staging acceptance passed this descriptor, and
+// refuses it again once the owner revokes that acceptance.
+func TestPromoteCheckNeedsThePassedStagingAcceptance(t *testing.T) {
+	dir := t.TempDir()
+	acc := memObjects{}
+	rel := &cloud.Releases{Dir: filepath.Join(dir, "releases"), BuildDir: filepath.Join(dir, "builds"), RepositoryKey: "github:1485075807",
+		Registry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2/", PreviewRegistry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/",
+		Acceptance: acc}
+	if _, err := rel.Bind("../../internal/platform/cloud/testdata/releases/main-0123456789ab.yaml"); err != nil {
+		t.Fatal(err)
+	}
+	record := "../../config/environments/cloud/main.yaml"
+	if err := promoteCheck(rel, "main-0123456789ab", record); err == nil || !strings.Contains(err.Error(), "no retained staging acceptance") {
+		t.Fatalf("without an acceptance: %v", err)
+	}
+	if err := promoteCheck(rel, "main-ffffffffffff", record); err == nil {
+		t.Fatal("an unbound release was promotable")
+	}
+	if _, err := rel.Accept("main-0123456789ab", "passed", "gs://evidence/stg-0123456789ab/journeys", 1, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := promoteCheck(rel, "main-0123456789ab", record); err != nil {
+		t.Fatalf("with a passed acceptance: %v", err)
+	}
+	acc["acceptance/main-0123456789ab.revoked"] = []byte("revoked by the owner")
+	if err := promoteCheck(rel, "main-0123456789ab", record); err == nil || !strings.Contains(err.Error(), "revoked") {
+		t.Fatalf("after revocation: %v", err)
 	}
 }
