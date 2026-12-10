@@ -251,6 +251,8 @@ The following are new roadmap-level acceptance IDs. Map them to existing reposit
 
 Local acceptance requires the local portions of WS-A01–WS-A10, WS-A12, and WS-A13. Kubernetes rollout/KEDA and cloud/live portions remain explicitly pending until remote acceptance. All applicable portions must pass before v0.1.0 closes; no `deferred` entry may conceal a mandatory missing gate.
 
+Owner decision 2026-12-10 (RDV2-WS-P08, 17:08 and 17:12 -03:00): the remote MCP client journey on the cloud environments (the P08 portion of WS-A04; P08-A10 and the MCP parts of P08-A09/A29) is removed from the v0.1.0 scope. WS-A04 stands on its local evidence (P03–P06); in the cloud only the MCP endpoint's unauthenticated challenge and its protected-resource metadata are observed. v0.1.0 therefore claims no remote MCP client journey. Every other P08 gate, FinOps and OpenTelemetry included, stays mandatory.
+
 ## 9. Decisions and source gaps to resolve during refinement
 
 The latest owner instructions override conflicting earlier execution sequencing and environment assumptions. This roadmap identifies affected decisions; it does not silently rewrite the supplied ADR history.
