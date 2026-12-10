@@ -302,6 +302,13 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		}
 		return t, nil
 	}
+	// Every path derived from the ledger directory is absolute, so that the
+	// render inputs can relate it to the absolute repository root.
+	abs, err := filepath.Abs(a.dir)
+	if err != nil {
+		return err
+	}
+	a.dir = abs
 	l, err := lifecycle.OpenLedger(a.dir)
 	if err != nil {
 		return err

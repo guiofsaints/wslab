@@ -85,11 +85,23 @@ func (m *Materializer) desired(st *lifecycle.State, real *lifecycle.Realization)
 	for _, c := range d.Components {
 		images[c.Name] = c.Digest
 	}
-	work := filepath.Join(m.WorkDir, st.ID, real.Name)
+	// The render inputs name the record and the policy relative to their
+	// own directory; both sides are made absolute first, because the
+	// operator's ledger directory may be relative while RepoRoot is not.
+	work, err := filepath.Abs(filepath.Join(m.WorkDir, st.ID, real.Name))
+	if err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(work, 0o700); err != nil {
 		return nil, err
 	}
-	rel := func(p string) (string, error) { return filepath.Rel(work, p) }
+	rel := func(p string) (string, error) {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return "", err
+		}
+		return filepath.Rel(work, abs)
+	}
 	record, err := rel(filepath.Join(m.RealizationDir(st.ID, real.Name), "environment.yaml"))
 	if err != nil {
 		return nil, err

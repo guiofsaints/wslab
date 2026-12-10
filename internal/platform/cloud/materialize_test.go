@@ -265,6 +265,25 @@ func TestMaterializePreview(t *testing.T) {
 	}
 }
 
+// TestMaterializeWithRelativeLedgerDir: the operator's ledger directory is
+// relative by default (rdv2infra -ledger-dir) while the repository root is
+// absolute; the render inputs must still name the record and the policy.
+func TestMaterializeWithRelativeLedgerDir(t *testing.T) {
+	x, st, real, _, _, _ := materializeFixture(t)
+	abs := x.App.RealizationDir(st.ID, real.Name)
+	base := filepath.Dir(filepath.Dir(filepath.Dir(abs))) // the fixture's ledger directory
+	t.Chdir(x.App.RepoRoot) // rdv2infra runs from the repository root
+	dir, err := filepath.Rel(x.App.RepoRoot, base)
+	if err != nil || filepath.IsAbs(dir) {
+		t.Fatalf("relative ledger dir: %q %v", dir, err)
+	}
+	x.App.WorkDir = filepath.Join(dir, "render")
+	x.App.RealizationDir = func(id, name string) string { return filepath.Join(dir, "realizations", id, name) }
+	if err := x.Materialize(st, real, lifecycle.OpCreate); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMaterializeRefusesForeignOwnership(t *testing.T) {
 	t.Run("secret of another incarnation", func(t *testing.T) {
 		x, st, real, sm, _, _ := materializeFixture(t)
