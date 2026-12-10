@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"io"
 	"math/big"
 	"net/http"
@@ -98,11 +99,16 @@ func (f *fakeSM) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// fakeArgo serves one Application and the namespace's ExternalSecrets.
+// fakeArgo serves one Application and the namespace's ExternalSecrets,
+// Deployments and events. health is the Application's health ("" is
+// Healthy).
 type fakeArgo struct {
-	mu     sync.Mutex
-	app    map[string]any
-	posted int
+	mu          sync.Mutex
+	app         map[string]any
+	posted      int
+	health      string
+	deployments []any
+	events      []any
 }
 
 func (f *fakeArgo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -113,6 +119,14 @@ func (f *fakeArgo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(r.URL.Path, "/externalsecrets"):
 		_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{map[string]any{"metadata": map[string]any{"name": "rdv2-postgres"},
 			"status": map[string]any{"conditions": []any{map[string]any{"type": "Ready", "status": "True"}}}}}})
+	case strings.HasSuffix(r.URL.Path, "/deployments"):
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": f.deployments})
+	case strings.HasSuffix(r.URL.Path, "/events"):
+		if r.URL.Query().Get("fieldSelector") != "reason=Unhealthy" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": f.events})
 	case r.Method == http.MethodPost:
 		_ = json.Unmarshal(raw, &f.app)
 		f.posted++
@@ -124,8 +138,12 @@ func (f *fakeArgo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.app["spec"] = p["spec"]
 	default:
 		rev := f.app["spec"].(map[string]any)["sources"].([]any)[0].(map[string]any)["targetRevision"]
+		health := f.health
+		if health == "" {
+			health = "Healthy"
+		}
 		out := map[string]any{"metadata": f.app["metadata"], "status": map[string]any{
-			"sync": map[string]any{"status": "Synced", "revisions": []any{rev, "f00"}}, "health": map[string]any{"status": "Healthy"}}}
+			"sync": map[string]any{"status": "Synced", "revisions": []any{rev, "f00"}}, "health": map[string]any{"status": health}}}
 		_ = json.NewEncoder(w).Encode(out)
 	}
 }
@@ -331,4 +349,57 @@ func TestMaterializeRefusesForeignOwnership(t *testing.T) {
 			t.Fatalf("want a refusal, got %v", err)
 		}
 	})
+}
+
+// deploymentStatus is a Deployment status as the API server reports it.
+func deploymentStatus(name string, ready int, cond map[string]any) map[string]any {
+	return map[string]any{"metadata": map[string]any{"name": name}, "status": map[string]any{"replicas": 1, "updatedReplicas": 1,
+		"readyReplicas": ready, "availableReplicas": ready, "unavailableReplicas": 1 - ready, "conditions": []any{cond}}}
+}
+
+// TestMaterializeReportsStalledRollout: a synced generation whose
+// Deployment exceeded its progress deadline is a failed rollout with the
+// controller's diagnostics (the engine reverts it); a Degraded application
+// without a stalled Deployment is only waited on, and a Progressing one is
+// not a failure.
+func TestMaterializeReportsStalledRollout(t *testing.T) {
+	x, st, real, _, argo, _ := materializeFixture(t)
+	if err := x.Materialize(st, real, lifecycle.OpCreate); err != nil {
+		t.Fatal(err)
+	}
+	argo.health = "Degraded"
+	argo.deployments = []any{
+		deploymentStatus("rdv2-web", 1, map[string]any{"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable"}),
+		deploymentStatus("rdv2-api", 0, map[string]any{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded",
+			"message": `ReplicaSet "rdv2-api-7d9" has timed out progressing.`}),
+	}
+	argo.events = []any{
+		map[string]any{"involvedObject": map[string]any{"name": "rdv2-api-7d9-a"}, "message": "Readiness probe failed: HTTP probe failed with statuscode: 503",
+			"lastTimestamp": "2026-12-10T21:00:05Z"},
+		map[string]any{"involvedObject": map[string]any{"name": "rdv2-api-7d9-a"}, "message": "older", "lastTimestamp": "2026-12-10T20:59:00Z"},
+	}
+	err := x.Materialize(st, real, lifecycle.OpUpdate)
+	if !errors.Is(err, lifecycle.ErrRolloutFailed) {
+		t.Fatalf("a stalled rollout is not reported as failed: %v", err)
+	}
+	for _, want := range []string{"deployment rdv2-api: ProgressDeadlineExceeded", `ReplicaSet "rdv2-api-7d9" has timed out progressing.`,
+		"ready 0, available 0, unavailable 1", "last probe warning rdv2-api-7d9-a: Readiness probe failed: HTTP probe failed with statuscode: 503"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("diagnostics lack %q: %v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), "rdv2-web") {
+		t.Errorf("a progressing deployment was reported: %v", err)
+	}
+	// Degraded for another reason: waited on until the timeout, not a
+	// rollout failure.
+	argo.deployments = argo.deployments[:1]
+	if err := x.Materialize(st, real, lifecycle.OpUpdate); err == nil || errors.Is(err, lifecycle.ErrRolloutFailed) {
+		t.Fatalf("degraded without a stalled deployment: %v", err)
+	}
+	argo.health = "Progressing"
+	argo.deployments = []any{deploymentStatus("rdv2-api", 0, map[string]any{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"})}
+	if err := x.Materialize(st, real, lifecycle.OpUpdate); err == nil || errors.Is(err, lifecycle.ErrRolloutFailed) {
+		t.Fatalf("an application that is not Degraded was judged failed: %v", err)
+	}
 }

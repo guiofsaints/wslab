@@ -18,8 +18,10 @@ const (
 	refA    = "refs/heads/feat/rdv2-ws-p06-a"
 	revA1   = "1111111111111111111111111111111111111111"
 	revA2   = "2222222222222222222222222222222222222222"
+	revA3   = "3333333333333333333333333333333333333333"
 	relA1   = "local-aaaaaaaaaaa1"
 	relA2   = "local-aaaaaaaaaaa2"
+	relA3   = "local-aaaaaaaaaaa3"
 )
 
 // fake records effect calls; a fake resource set models the runtime.
@@ -33,6 +35,10 @@ type fake struct {
 	// materializeErr fails Materialize after its resources exist (a
 	// release that never becomes healthy).
 	materializeErr error
+	// stalled is a release whose rollout fails terminally (a Deployment
+	// past its progress deadline); stalledAlways fails every release.
+	stalled       string
+	stalledAlways bool
 }
 
 // Admit models the cloud reservation rule (internal/platform/cloud
@@ -48,7 +54,10 @@ func (f *fake) Admit(st *State) error {
 	return nil
 }
 func (f *fake) Materialize(st *State, r *Realization, k OpKind) error {
-	f.calls = append(f.calls, fmt.Sprintf("materialize %s %s %s", st.ID, r.Name, k))
+	f.calls = append(f.calls, fmt.Sprintf("materialize %s %s %s %s", st.ID, r.Name, k, r.Release))
+	if f.stalledAlways || r.Release == f.stalled && f.stalled != "" {
+		return fmt.Errorf("%w: deployment rdv2-api: ProgressDeadlineExceeded", ErrRolloutFailed)
+	}
 	if len(f.present) == 0 {
 		f.present = []Resource{{Type: "volume", Name: st.ComposeProject + "_pgdata", Created: "t1"},
 			{Type: "network", Name: st.ComposeProject + "_default", ID: "n1"}, {Type: "container", Name: st.ComposeProject + "-api-1", ID: "c1"}}
@@ -126,7 +135,7 @@ func newEngine(t *testing.T, f *fake, c *clock) *Engine {
 	if err := os.MkdirAll(builds, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for rel, rev := range map[string]string{relA1: revA1, relA2: revA2} {
+	for rel, rev := range map[string]string{relA1: revA1, relA2: revA2, relA3: revA3} {
 		img := "sha256:" + strings.Repeat("e", 64)
 		b := &Build{ReleaseID: rel, SourceRevision: rev, SourceRef: refA, SourceState: "clean", ContentDigest: "sha256:x", FileCount: "1",
 			APIImage: img, WebImage: img, EntryImage: img, WorkerImage: img, BuiltAt: "2026-12-08T00:00:00Z"}
@@ -555,5 +564,106 @@ func TestExpiryAbandonsAnUnfinishedCreate(t *testing.T) {
 	}
 	if st, _ = en.Ledger.Load(id); st.Phase != PhaseDeleted || len(f.present) != 0 {
 		t.Fatalf("after expiry: %+v present=%v", st, f.present)
+	}
+}
+
+// TestFailedRolloutIsRevertedAndNeverReapplied (RDV2-WS-P08 T08.6): an
+// update whose rollout fails terminally is recorded as a failed generation,
+// the desired state reverts to the last good release in a new generation,
+// the failed release is refused afterwards (also under a new event id or
+// after a reopen), and a new release updates normally.
+func TestFailedRolloutIsRevertedAndNeverReapplied(t *testing.T) {
+	f, c := &fake{stalled: relA2}, &clock{time.Date(2026, 12, 10, 21, 0, 0, 0, time.UTC)}
+	en := newEngine(t, f, c)
+	id := previewID(t)
+	if _, err := en.Apply(ev("e1", Open, revA1, relA1, 0)); err != nil {
+		t.Fatal(err)
+	}
+	d, err := en.Apply(ev("e2", Push, revA2, relA2, 1))
+	if d.Action != ActUpdate || !errors.Is(err, ErrRolloutFailed) || !strings.Contains(err.Error(), "reverted to "+relA1+" in generation 3") {
+		t.Fatalf("failed rollout: %v %v", d, err)
+	}
+	st, _ := en.Ledger.Load(id)
+	if st.Phase != PhaseActive || st.Operation != nil || st.Release != relA1 || st.Revision != revA1 || st.Generation != 3 || st.Realization != "i1-g3" {
+		t.Fatalf("after the revert: %+v", st)
+	}
+	if len(st.FailedRollouts) != 1 {
+		t.Fatalf("failed rollouts: %+v", st.FailedRollouts)
+	}
+	fr := st.FailedRollouts[0]
+	if fr.Release != relA2 || fr.Generation != 2 || fr.RevertedBy != 3 || fr.EventID != "ev-e2" || fr.Realization != "i1-g2" ||
+		!strings.Contains(fr.Diagnostics, "ProgressDeadlineExceeded") {
+		t.Fatalf("failed rollout record: %+v", fr)
+	}
+	if got := f.calls[len(f.calls)-2:]; got[0] != "materialize "+id+" i1-g2 update "+relA2 || got[1] != "materialize "+id+" i1-g3 update "+relA1 {
+		t.Fatalf("revert did not re-materialize the good release: %v", f.calls)
+	}
+	last := st.History[len(st.History)-1]
+	if last.Type != "rollout_revert" || last.Action != ActUpdate || last.Generation != 3 {
+		t.Fatalf("revert not in the history: %+v", last)
+	}
+	// The failed release is never applied again, whatever the event id.
+	for _, e := range []*Event{ev("e3", Push, revA2, relA2, 3), ev("e2b", Push, revA2, relA2, 3)} {
+		if d, err := en.Apply(e); d.Action != ActReject || !errors.Is(err, ErrRejected) || !strings.Contains(d.Reason, "failed its rollout") {
+			t.Fatalf("failed release re-applied: %v %v", d, err)
+		}
+	}
+	n := count(f.calls, "materialize")
+	// A new release (the fix) updates normally.
+	if _, err := en.Apply(ev("e4", Push, revA3, relA3, 3)); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = en.Ledger.Load(id)
+	if st.Release != relA3 || st.Generation != 4 || count(f.calls, "materialize") != n+1 {
+		t.Fatalf("fix after the failed rollout: %+v %v", st, f.calls)
+	}
+	// After close and reopen the failed release is still refused.
+	if _, err := en.Apply(ev("close", Close, "", "", 0)); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := en.Apply(ev("reopen", Reopen, revA2, relA2, 0)); d.Action != ActReject || !strings.Contains(d.Reason, "failed its rollout") {
+		t.Fatalf("reopen with the failed release: %v", d)
+	}
+}
+
+// TestFailedRevertStaysPendingAndTeardownSupersedesIt: when the last good
+// release does not become ready either, the revert stays a pending update
+// (never a second revert); a later update is deferred, but a close tears the
+// environment down instead of waiting for the stuck rollout.
+func TestFailedRevertStaysPendingAndTeardownSupersedesIt(t *testing.T) {
+	f, c := &fake{}, &clock{time.Date(2026, 12, 10, 21, 0, 0, 0, time.UTC)}
+	en := newEngine(t, f, c)
+	id := previewID(t)
+	if _, err := en.Apply(ev("e1", Open, revA1, relA1, 0)); err != nil {
+		t.Fatal(err)
+	}
+	f.stalledAlways = true
+	if _, err := en.Apply(ev("e2", Push, revA2, relA2, 1)); err == nil || !strings.Contains(err.Error(), "revert after the failed rollout") {
+		t.Fatalf("failed revert: %v", err)
+	}
+	st, _ := en.Ledger.Load(id)
+	if st.Operation == nil || st.Operation.Kind != OpUpdate || st.Operation.Release != relA1 || len(st.FailedRollouts) != 1 {
+		t.Fatalf("pending revert: %+v", st)
+	}
+	if d, err := en.Apply(ev("e3", Push, revA3, relA3, 3)); d.Action != ActReject || !strings.Contains(d.Reason, "deferred") || err == nil {
+		t.Fatalf("update during a stuck revert: %v %v", d, err)
+	}
+	if st, _ := en.Ledger.Load(id); len(st.FailedRollouts) != 1 {
+		t.Fatalf("a resumed revert was reverted again: %+v", st.FailedRollouts)
+	}
+	d, err := en.Apply(ev("close", Close, "", "", 0))
+	if err != nil || d.Action != ActTeardown {
+		t.Fatalf("close of a stuck environment: %v %v", d, err)
+	}
+	st, _ = en.Ledger.Load(id)
+	if st.Phase != PhaseDeleted || len(f.present) != 0 {
+		t.Fatalf("after close: %+v present=%v", st, f.present)
+	}
+	superseded := false
+	for _, r := range st.History {
+		superseded = superseded || r.Type == "update_superseded" && strings.Contains(r.Reason, "superseded by close ev-close")
+	}
+	if !superseded {
+		t.Fatalf("superseded update not recorded: %+v", st.History)
 	}
 }

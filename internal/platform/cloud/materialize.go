@@ -281,12 +281,87 @@ func (x *EnvEffects) waitReady(st *lifecycle.State, revision string, timeout tim
 			if s.Sync.Status == "Synced" && len(s.Sync.Revisions) > 0 && s.Sync.Revisions[0] == revision && s.Health.Status == "Healthy" {
 				return x.externalSecretsReady(st)
 			}
+			if s.Sync.Status == "Synced" && len(s.Sync.Revisions) > 0 && s.Sync.Revisions[0] == revision && s.Health.Status == "Degraded" {
+				failed, err := x.stalledRollouts(st)
+				if err != nil {
+					return err
+				}
+				if failed != "" {
+					return fmt.Errorf("%w: application rdv2-%s at %s: %s", lifecycle.ErrRolloutFailed, st.ID, revision[:12], failed)
+				}
+			}
 		}
 		if x.Now().After(deadline) {
 			return fmt.Errorf("application rdv2-%s not synced and healthy at %s within %s (%s)", st.ID, revision[:12], timeout, last)
 		}
 		time.Sleep(x.Poll)
 	}
+}
+
+// stalledRollouts returns the diagnostics of every Deployment of the
+// environment whose rollout failed terminally (condition Progressing=False,
+// reason ProgressDeadlineExceeded), with its replica counts and the latest
+// readiness probe warning of its namespace, or "" when none has. Kubernetes
+// reports a stalled Deployment and does not roll it back.
+func (x *EnvEffects) stalledRollouts(st *lifecycle.State) (string, error) {
+	var l klist
+	if err := x.Kube.do(http.MethodGet, nsList(st.ID, appsAPI, "deployments"), "", nil, &l); err != nil {
+		return "", err
+	}
+	var out []string
+	for _, raw := range l.Items {
+		var d struct {
+			Metadata struct{ Name string } `json:"metadata"`
+			Status   struct {
+				Replicas            int                                              `json:"replicas"`
+				UpdatedReplicas     int                                              `json:"updatedReplicas"`
+				ReadyReplicas       int                                              `json:"readyReplicas"`
+				AvailableReplicas   int                                              `json:"availableReplicas"`
+				UnavailableReplicas int                                              `json:"unavailableReplicas"`
+				Conditions          []struct{ Type, Status, Reason, Message string } `json:"conditions"`
+			} `json:"status"`
+		}
+		if err := json.Unmarshal(raw, &d); err != nil {
+			return "", err
+		}
+		for _, c := range d.Status.Conditions {
+			if c.Type == "Progressing" && c.Status == "False" && c.Reason == "ProgressDeadlineExceeded" {
+				out = append(out, fmt.Sprintf("deployment %s: %s (%s); replicas %d, updated %d, ready %d, available %d, unavailable %d",
+					d.Metadata.Name, c.Reason, bounded(c.Message, 160), d.Status.Replicas, d.Status.UpdatedReplicas,
+					d.Status.ReadyReplicas, d.Status.AvailableReplicas, d.Status.UnavailableReplicas))
+			}
+		}
+	}
+	if len(out) == 0 {
+		return "", nil
+	}
+	var ev klist
+	if err := x.Kube.do(http.MethodGet, nsList(st.ID, coreAPI, "events")+"?fieldSelector=reason%3DUnhealthy", "", nil, &ev); err == nil {
+		last, at := "", ""
+		for _, raw := range ev.Items {
+			var e struct {
+				InvolvedObject struct{ Name string } `json:"involvedObject"`
+				Message        string                `json:"message"`
+				LastTimestamp  string                `json:"lastTimestamp"`
+			}
+			if json.Unmarshal(raw, &e) == nil && e.LastTimestamp >= at {
+				last, at = e.InvolvedObject.Name+": "+bounded(e.Message, 160), e.LastTimestamp
+			}
+		}
+		if last != "" {
+			out = append(out, "last probe warning "+last)
+		}
+	}
+	return strings.Join(out, "; "), nil
+}
+
+// bounded keeps the first n bytes of a controller message on one line.
+func bounded(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) > n {
+		s = s[:n] + "..."
+	}
+	return s
 }
 
 func (x *EnvEffects) externalSecretsReady(st *lifecycle.State) error {

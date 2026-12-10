@@ -126,7 +126,11 @@ func (en *Engine) Apply(e *Event) (Decision, error) {
 	}
 	if st != nil && st.Operation != nil {
 		en.logf("resuming %s %s of %s before event %s", st.Operation.Kind, st.Operation.EventID, id, e.ID)
-		if err := en.run(st); err != nil {
+		if err := en.run(st); err != nil && st.Operation != nil && st.Operation.Kind == OpUpdate && e.Type.Teardown() {
+			if err := en.supersedeUpdate(st, e, err); err != nil {
+				return Decision{}, err
+			}
+		} else if err != nil && !(errors.Is(err, ErrRolloutFailed) && st.Operation == nil) {
 			d := Decision{ActReject, fmt.Sprintf("deferred: pending %s of %s could not complete (%v)", st.Operation.Kind, id, err)}
 			_ = en.Ledger.Journal(map[string]any{"at": en.Now().UTC(), "eventId": e.ID, "type": e.Type, "target": id, "action": d.Action, "reason": d.Reason})
 			return d, fmt.Errorf("%w: %s", ErrRejected, d.Reason)
@@ -370,6 +374,9 @@ func (en *Engine) runRealize(st *State) error {
 		}
 	}
 	if err := en.step(st, "materialize", func() error { return en.Effects.Materialize(st, real, op.Kind) }); err != nil {
+		if op.Kind == OpUpdate && errors.Is(err, ErrRolloutFailed) && st.Release != "" && op.Release != st.Release {
+			return en.revertRollout(st, err)
+		}
 		return err
 	}
 	if err := en.step(st, "inventory", func() error {
@@ -388,6 +395,53 @@ func (en *Engine) runRealize(st *State) error {
 	st.Phase, st.Realization, st.Revision, st.Release = PhaseActive, op.Realization, op.Revision, op.Release
 	st.Operation = nil
 	en.logf("%s %s: active at %s (release %s)", op.Kind, st.ID, st.Realization, st.Release)
+	return en.Ledger.Save(st)
+}
+
+// revertRollout handles an update whose rollout failed terminally: the
+// failed generation and the controller's diagnostics are recorded, and a new
+// generation reverts the desired state to the last good release (st.Release
+// and st.Revision change only when an operation completes). The revert goes
+// through the same realization, desired-state commit and readiness wait as
+// any update; the failed release is never applied again (Decide). The error
+// returned after a successful revert still reports the failed rollout.
+func (en *Engine) revertRollout(st *State, cause error) error {
+	op := st.Operation
+	now := en.Now().UTC()
+	st.Generation++
+	st.FailedRollouts = append(st.FailedRollouts, FailedRollout{Incarnation: op.Incarnation, Generation: op.Generation,
+		EventID: op.EventID, Revision: op.Revision, Release: op.Release, Realization: op.Realization,
+		Diagnostics: cause.Error(), At: now, RevertedBy: st.Generation})
+	evID := fmt.Sprintf("revert-%s-i%d-g%d", st.ID, op.Incarnation, op.Generation)
+	reason := fmt.Sprintf("rollout of %s (generation %d) failed; desired state reverted to %s", op.Release, op.Generation, st.Release)
+	st.History = append(st.History, Record{EventID: evID, Type: "rollout_revert", Action: ActUpdate, Reason: reason,
+		Incarnation: st.Incarnation, Generation: st.Generation, At: now})
+	_ = en.Ledger.Journal(map[string]any{"at": now, "eventId": evID, "type": "rollout_revert", "target": st.ID, "action": ActUpdate, "reason": reason})
+	en.logf("revert %s: %s (%v)", st.ID, reason, cause)
+	st.Operation = &Operation{Kind: OpUpdate, EventID: evID, Reason: reason, Incarnation: st.Incarnation, Generation: st.Generation,
+		Revision: st.Revision, Release: st.Release, AcceptedAt: now, Steps: []string{}}
+	if err := en.Ledger.Save(st); err != nil {
+		return err
+	}
+	if err := en.runRealize(st); err != nil {
+		return fmt.Errorf("revert after the failed rollout of %s: %w", op.Release, err)
+	}
+	return fmt.Errorf("%w: %s generation %d, reverted to %s in generation %d", ErrRolloutFailed, op.Release, op.Generation, st.Release, st.Generation)
+}
+
+// supersedeUpdate ends a pending update that cannot complete when a
+// teardown event arrives: the teardown removes every owned resource anyway,
+// so a stuck rollout must not hold the environment (callers hold the lock).
+func (en *Engine) supersedeUpdate(st *State, e *Event, cause error) error {
+	op := st.Operation
+	now := en.Now().UTC()
+	reason := fmt.Sprintf("pending update %s of %s superseded by %s %s (%v)", op.EventID, op.Release, e.Type, e.ID, cause)
+	st.History = append(st.History, Record{EventID: op.EventID, Type: "update_superseded", Action: ActReject, Reason: reason,
+		Incarnation: st.Incarnation, Generation: op.Generation, At: now})
+	_ = en.Ledger.Journal(map[string]any{"at": now, "eventId": op.EventID, "type": "update_superseded", "target": st.ID, "action": ActReject, "reason": reason})
+	en.logf("%s", reason)
+	st.Operation = nil
+	st.Phase = PhaseActive
 	return en.Ledger.Save(st)
 }
 

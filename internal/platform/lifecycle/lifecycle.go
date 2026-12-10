@@ -164,6 +164,18 @@ func (e *Event) Target() (id string, kind environment.Kind, err error) {
 	}
 }
 
+// ErrRolloutFailed is returned by Materialize when the desired generation
+// was applied but a workload's rollout failed terminally (Kubernetes reports
+// ProgressDeadlineExceeded). Kubernetes does not roll back by itself: the
+// engine records the failed generation and reverts the desired state to the
+// environment's last good release (RDV2-WS-P08 T08.6).
+var ErrRolloutFailed = errors.New("rollout failed")
+
+// Teardown reports whether the event type converges on teardown.
+func (t EventType) Teardown() bool {
+	return t == Close || t == Merge || t == BranchDelete || t == Dispose
+}
+
 // Phase is the lifecycle state of one environment incarnation.
 type Phase string
 
@@ -255,6 +267,9 @@ func Decide(st *State, e *Event) Decision {
 			return Decision{ActReject, fmt.Sprintf("stale update: expected generation %d, current %d", e.ExpectedGeneration, st.Generation)}
 		case st.Revision == e.Revision && st.Release == e.Release:
 			return Decision{ActNone, "same revision and release already applied: no effect, deadline unchanged"}
+		case st.FailedRelease(e.Release) != nil:
+			f := st.FailedRelease(e.Release)
+			return Decision{ActReject, fmt.Sprintf("release %s failed its rollout in generation %d of incarnation %d and is never applied again: push a new commit", e.Release, f.Generation, f.Incarnation)}
 		}
 		return Decision{ActUpdate, "accepted update"}
 	case Close, Merge, BranchDelete, Dispose:
@@ -277,6 +292,8 @@ func Decide(st *State, e *Event) Decision {
 			return Decision{ActReject, "reopen deferred: the previous incarnation has not completed verified teardown (phase " + string(st.Phase) + ")"}
 		case len(st.Residual) > 0:
 			return Decision{ActReject, "reopen deferred: residual resources remain"}
+		case st.FailedRelease(e.Release) != nil:
+			return Decision{ActReject, "release " + e.Release + " failed its rollout here and is never applied again: push a new commit"}
 		}
 		return Decision{ActCreate, "explicit reopen after verified teardown"}
 	}

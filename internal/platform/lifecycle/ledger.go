@@ -94,6 +94,23 @@ type Tombstone struct {
 	Removed     int       `json:"removedResources"`
 }
 
+// FailedRollout is one update whose workloads never became ready
+// (RDV2-WS-P08 T08.6): the generation, its release and the controller's
+// diagnostics, and the generation whose desired state reverted it. A
+// release that failed its rollout is never applied to the environment
+// again; a new commit is a new release.
+type FailedRollout struct {
+	Incarnation int       `json:"incarnation"`
+	Generation  int       `json:"generation"`
+	EventID     string    `json:"eventId"`
+	Revision    string    `json:"revision"`
+	Release     string    `json:"release"`
+	Realization string    `json:"realization,omitempty"`
+	Diagnostics string    `json:"diagnostics"`
+	At          time.Time `json:"at"`
+	RevertedBy  int       `json:"revertedByGeneration,omitempty"`
+}
+
 // State is the durable ledger record of one environment. It is the only
 // authority for ownership: names, prefixes and labels are checks, never
 // grants.
@@ -123,6 +140,17 @@ type State struct {
 	Retained       *Retained        `json:"retained,omitempty"`
 	History        []Record         `json:"history"`
 	Tombstones     []Tombstone      `json:"tombstones,omitempty"`
+	FailedRollouts []FailedRollout  `json:"failedRollouts,omitempty"`
+}
+
+// FailedRelease returns the recorded failed rollout of release, if any.
+func (s *State) FailedRelease(release string) *FailedRollout {
+	for i := range s.FailedRollouts {
+		if s.FailedRollouts[i].Release == release {
+			return &s.FailedRollouts[i]
+		}
+	}
+	return nil
 }
 
 // Accepted reports whether an event ID was ever accepted (any incarnation).
