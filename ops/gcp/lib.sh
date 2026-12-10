@@ -18,6 +18,16 @@ esac
 rdv2_die() { echo "rdv2-gcp: $*" >&2; exit 1; }
 rdv2_log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2; }
 
+# rdv2_tools_dir prints where this checkout builds the tools below: one
+# directory per checkout under the private directory. Two checkouts may share
+# a private directory (the scheduled poller's and an operator's second
+# checkout, RDV2-WS-P08); with one file name per tool, a build from one tree
+# replaced the binary while the other tree's process was loading it ("fatal
+# error: missing stackmap").
+rdv2_tools_dir() {
+  printf '%s/tools/%s\n' "$RDV2_PRIVATE" "$(printf '%s' "$RDV2_ROOT" | cksum | cut -d' ' -f1)"
+}
+
 # The policy tool. On a Windows operator device with Smart App Control, the
 # unsigned executable that `go run` builds is refused. RDV2_INFRA_WSL=<distro>
 # builds the tool for Linux instead and runs it in that WSL distribution; the
@@ -28,14 +38,15 @@ rdv2_log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2; }
 # platform and named by RDV2_SEED_BIN; GH_TOKEN (the operator's GitHub token,
 # for the state branch) is passed through when set.
 rdv2_infra() {
+  local tools
+  tools=$(rdv2_tools_dir)
+  mkdir -p "$tools"
   if [[ -z ${RDV2_INFRA_WSL:-} ]]; then
-    mkdir -p "$RDV2_PRIVATE"
-    (cd "$RDV2_ROOT" && go build -o "$RDV2_PRIVATE/rdv2seed" ./ops/rdv2seed) || return
-    (cd "$RDV2_ROOT" && RDV2_SEED_BIN=$RDV2_PRIVATE/rdv2seed go run ./ops/rdv2infra "$@")
+    (cd "$RDV2_ROOT" && go build -o "$tools/rdv2seed" ./ops/rdv2seed) || return
+    (cd "$RDV2_ROOT" && RDV2_SEED_BIN=$tools/rdv2seed go run ./ops/rdv2infra "$@")
     return
   fi
-  local bin=$RDV2_PRIVATE/rdv2infra-linux seed=$RDV2_PRIVATE/rdv2seed-linux args=() a
-  mkdir -p "$RDV2_PRIVATE"
+  local bin=$tools/rdv2infra-linux seed=$tools/rdv2seed-linux args=() a
   (cd "$RDV2_ROOT" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$bin" ./ops/rdv2infra) || return
   (cd "$RDV2_ROOT" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$seed" ./ops/rdv2seed) || return
   for a in "$@"; do
@@ -57,7 +68,9 @@ rdv2_ctl() {
     (cd "$RDV2_ROOT" && RDV2_LIFECYCLE_DIR=$dir go run ./ops/rdv2ctl "$@")
     return
   fi
-  local bin=$RDV2_PRIVATE/rdv2ctl-linux args=() a
+  local bin args=() a
+  bin=$(rdv2_tools_dir)/rdv2ctl-linux
+  mkdir -p "${bin%/*}"
   (cd "$RDV2_ROOT" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$bin" ./ops/rdv2ctl) || return
   for a in "$@"; do
     [[ $a == /[a-zA-Z]/* ]] && a=/mnt$a
