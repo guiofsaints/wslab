@@ -23,19 +23,27 @@ rdv2_log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2; }
 # builds the tool for Linux instead and runs it in that WSL distribution; the
 # Windows policy is left as it is. Git Bash paths (/c/...) in the arguments
 # become WSL paths (/mnt/c/...).
+# The lifecycle engine also runs the identity seed of an application
+# environment (RDV2-WS-P08): the seed tool is built next to it for the same
+# platform and named by RDV2_SEED_BIN; GH_TOKEN (the operator's GitHub token,
+# for the state branch) is passed through when set.
 rdv2_infra() {
   if [[ -z ${RDV2_INFRA_WSL:-} ]]; then
-    (cd "$RDV2_ROOT" && go run ./ops/rdv2infra "$@")
+    mkdir -p "$RDV2_PRIVATE"
+    (cd "$RDV2_ROOT" && go build -o "$RDV2_PRIVATE/rdv2seed" ./ops/rdv2seed) || return
+    (cd "$RDV2_ROOT" && RDV2_SEED_BIN=$RDV2_PRIVATE/rdv2seed go run ./ops/rdv2infra "$@")
     return
   fi
-  local bin=$RDV2_PRIVATE/rdv2infra-linux args=() a
+  local bin=$RDV2_PRIVATE/rdv2infra-linux seed=$RDV2_PRIVATE/rdv2seed-linux args=() a
   mkdir -p "$RDV2_PRIVATE"
   (cd "$RDV2_ROOT" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$bin" ./ops/rdv2infra) || return
+  (cd "$RDV2_ROOT" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$seed" ./ops/rdv2seed) || return
   for a in "$@"; do
     [[ $a == /[a-zA-Z]/* ]] && a=/mnt$a
     args+=("$a")
   done
-  (cd "$RDV2_ROOT" && MSYS_NO_PATHCONV=1 WSLENV=${WSLENV:+$WSLENV:}GOOGLE_OAUTH_ACCESS_TOKEN \
+  (cd "$RDV2_ROOT" && MSYS_NO_PATHCONV=1 RDV2_SEED_BIN=/mnt$seed \
+    WSLENV=${WSLENV:+$WSLENV:}GOOGLE_OAUTH_ACCESS_TOKEN:GH_TOKEN:RDV2_SEED_BIN \
     wsl.exe -d "$RDV2_INFRA_WSL" -- "/mnt$bin" "${args[@]}")
 }
 

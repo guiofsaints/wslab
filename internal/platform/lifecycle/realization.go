@@ -111,6 +111,18 @@ type RealizationInput struct {
 	ContractVersion string
 	SchemaVersion   string
 	CreatedByEvent  string
+	// Record renders the environment record for a non-local target (nil:
+	// the local Compose record below).
+	Record func(RecordFields) ([]byte, error)
+}
+
+// RecordFields are the values every environment record of a realization is
+// derived from.
+type RecordFields struct {
+	ID, Realization, RepositoryKey, Repository, Ref, Revision, Release string
+	ContractVersion, SchemaVersion, CreatedByEvent, TTL, Grace         string
+	Kind                                                               environment.Kind
+	Ephemeral                                                          bool
 }
 
 // Realization is the manifest of one accepted generation (realization.json).
@@ -232,13 +244,22 @@ func WriteRealization(root string, in RealizationInput) (*Realization, error) {
 		tier = "staging"
 	}
 	var rec bytes.Buffer
-	err := recordTemplate.Execute(&rec, map[string]any{
-		"ID": st.ID, "Kind": st.Kind, "Realization": name, "RepositoryKey": st.RepositoryKey, "Repository": in.Repository,
-		"Ref": st.Ref, "Revision": op.Revision, "Release": op.Release, "ContractVersion": in.ContractVersion,
-		"SchemaVersion": in.SchemaVersion, "ComposeProject": st.ComposeProject, "Ephemeral": ephemeral,
-		"Protection": protection, "CreatedByEvent": in.CreatedByEvent, "TTL": st.TTL, "Grace": st.Grace,
-		"RetainFor": RetainEvidenceFor.String(), "Tier": tier,
-	})
+	var err error
+	if in.Record != nil {
+		var b []byte
+		b, err = in.Record(RecordFields{ID: st.ID, Kind: st.Kind, Realization: name, RepositoryKey: st.RepositoryKey,
+			Repository: in.Repository, Ref: st.Ref, Revision: op.Revision, Release: op.Release, ContractVersion: in.ContractVersion,
+			SchemaVersion: in.SchemaVersion, CreatedByEvent: in.CreatedByEvent, TTL: st.TTL, Grace: st.Grace, Ephemeral: ephemeral})
+		rec.Write(b)
+	} else {
+		err = recordTemplate.Execute(&rec, map[string]any{
+			"ID": st.ID, "Kind": st.Kind, "Realization": name, "RepositoryKey": st.RepositoryKey, "Repository": in.Repository,
+			"Ref": st.Ref, "Revision": op.Revision, "Release": op.Release, "ContractVersion": in.ContractVersion,
+			"SchemaVersion": in.SchemaVersion, "ComposeProject": st.ComposeProject, "Ephemeral": ephemeral,
+			"Protection": protection, "CreatedByEvent": in.CreatedByEvent, "TTL": st.TTL, "Grace": st.Grace,
+			"RetainFor": RetainEvidenceFor.String(), "Tier": tier,
+		})
+	}
 	if err != nil {
 		return nil, err
 	}

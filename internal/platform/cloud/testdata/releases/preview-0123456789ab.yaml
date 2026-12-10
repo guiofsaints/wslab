@@ -1,0 +1,124 @@
+schemaVersion: rdv2.release/v1alpha1
+status: preview
+releaseId: preview-0123456789ab
+source:
+    repositoryKey: github:1485075807
+    ref: refs/heads/feat/rdv2-ws-p08-remote-acceptance
+    revision: 0123456789abcdef0123456789abcdef01234567
+    state: clean
+    contentDigest: sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+build:
+    workflow: .github/workflows/publish-preview.yml
+    run: https://github.com/guiofsaints/rdv2-lab/actions/runs/48340472439/attempts/1
+    publishedAt: "2026-12-10T12:00:00Z"
+scanner:
+    tool: github.com/anchore/grype@v0.122.1
+    databaseSchema: v6.1.3
+    databaseBuilt: "2026-12-10T04:00:00Z"
+    policy: block-fixable-critical-high-or-known-exploited
+components:
+    - name: api
+      implementation: implemented
+      image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/rdv2-api
+      digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      platform: linux/amd64
+      command:
+        - /usr/local/bin/api
+      provenance: sha256:1111111111111111111111111111111111111111111111111111111111111111
+      scan:
+        critical: 0
+        high: 0
+        medium: 2
+        low: 1
+        negligible: 0
+        unknown: 0
+        blocking: 0
+        report: sha256:5555555555555555555555555555555555555555555555555555555555555555
+    - name: web
+      implementation: implemented
+      image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/rdv2-web
+      digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      platform: linux/amd64
+      command:
+        - docker-entrypoint.sh
+        - node
+        - apps/web/server.js
+      provenance: sha256:2222222222222222222222222222222222222222222222222222222222222222
+      scan:
+        critical: 0
+        high: 0
+        medium: 2
+        low: 1
+        negligible: 0
+        unknown: 0
+        blocking: 0
+        report: sha256:6666666666666666666666666666666666666666666666666666666666666666
+    - name: entry
+      implementation: implemented
+      image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/rdv2-entry
+      digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+      platform: linux/amd64
+      command:
+        - /docker-entrypoint.sh
+        - nginx
+        - -g
+        - daemon off;
+      provenance: sha256:3333333333333333333333333333333333333333333333333333333333333333
+      scan:
+        critical: 0
+        high: 0
+        medium: 2
+        low: 1
+        negligible: 0
+        unknown: 0
+        blocking: 0
+        report: sha256:7777777777777777777777777777777777777777777777777777777777777777
+    - name: worker
+      implementation: implemented
+      image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/rdv2-worker
+      digest: sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+      platform: linux/amd64
+      command:
+        - /usr/local/bin/worker
+      provenance: sha256:4444444444444444444444444444444444444444444444444444444444444444
+      scan:
+        critical: 0
+        high: 0
+        medium: 2
+        low: 1
+        negligible: 0
+        unknown: 0
+        blocking: 0
+        report: sha256:8888888888888888888888888888888888888888888888888888888888888888
+    - name: dispatcher
+      implementation: implemented
+      image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/rdv2-worker
+      digest: sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+      platform: linux/amd64
+      command:
+        - /usr/local/bin/dispatcher
+      provenance: sha256:4444444444444444444444444444444444444444444444444444444444444444
+      scan:
+        critical: 0
+        high: 0
+        medium: 2
+        low: 1
+        negligible: 0
+        unknown: 0
+        blocking: 0
+        report: sha256:8888888888888888888888888888888888888888888888888888888888888888
+migration:
+    image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/rdv2-api
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    command:
+        - /usr/local/bin/migrate
+versions:
+    contract: 0.4.0
+    schema: "8"
+    workflow: followup-v1
+    agent: followup-assistant@1
+promotion:
+    path:
+        - branch-revision
+        - preview
+    evidence: artifacts/evidence/v0.1.0/

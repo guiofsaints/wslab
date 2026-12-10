@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
@@ -61,7 +62,10 @@ type Event struct {
 var (
 	eventIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$`)
 	shaPattern     = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	releasePattern = regexp.MustCompile(`^local-[0-9a-f]{12}$`)
+	// A release is a local build binding (local-), a published main
+	// candidate (main-) or a published branch preview (preview-), each named
+	// by the first 12 hex of its source revision.
+	releasePattern = regexp.MustCompile(`^(local|main|preview)-[0-9a-f]{12}$`)
 	repoKeyPattern = regexp.MustCompile(`^github:[0-9]{1,20}$`)
 )
 
@@ -129,7 +133,17 @@ func (e *Event) Validate() error {
 			add("%s requires the 40-hex revision it was built from", e.Type)
 		}
 		if !releasePattern.MatchString(e.Release) {
-			add("%s requires a retained build release id local-<12 hex>", e.Type)
+			add("%s requires a retained build release id local-|main-|preview-<12 hex>", e.Type)
+		} else if prefix, suffix, _ := strings.Cut(e.Release, "-"); prefix != "local" {
+			// A published release names its source revision; a preview
+			// publication never feeds staging or main, a main candidate never
+			// a preview.
+			if len(e.Revision) >= 12 && suffix != e.Revision[:12] {
+				add("release %s does not name revision %s", e.Release, e.Revision)
+			}
+			if (prefix == "preview") != (e.Type == Open || e.Type == Push || e.Type == Reopen) {
+				add("%s cannot carry the %s release %s", e.Type, prefix, e.Release)
+			}
 		}
 	} else if e.Release != "" && e.Type != Dispose {
 		add("%s carries no release", e.Type)

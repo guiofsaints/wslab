@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
 )
 
@@ -160,6 +161,9 @@ type EnvEffects struct {
 	Now      func() time.Time
 	Poll     time.Duration
 	Timeout  time.Duration
+	// App materializes application environments (RDV2-WS-P08); nil keeps
+	// the P07 page-only behavior (adopt, never materialize).
+	App *Materializer
 }
 
 var _ lifecycle.Effects = (*EnvEffects)(nil)
@@ -188,11 +192,11 @@ func (x *EnvEffects) Admit(st *lifecycle.State) error {
 	})
 }
 
-// Materialize is not realized for the cloud in P07: page environments are
-// created by ops/gcp/page-preview.sh and adopted; application environments
-// are materialized through Argo CD from P08.
-func (x *EnvEffects) Materialize(st *lifecycle.State, _ *lifecycle.Realization, _ lifecycle.OpKind) error {
-	return fmt.Errorf("cloud materialization of %s is realized in P08; adopt a page environment instead", st.ID)
+// Materialize creates or updates an application environment
+// (materialize.go). Page environments of P07 are adopted, never
+// materialized.
+func (x *EnvEffects) Materialize(st *lifecycle.State, real *lifecycle.Realization, kind lifecycle.OpKind) error {
+	return x.materialize(st, real, kind)
 }
 
 // Inventory lists the environment's Application and namespace. An object
@@ -215,6 +219,22 @@ func (x *EnvEffects) Inventory(st *lifecycle.State) ([]lifecycle.Resource, error
 			return nil, fmt.Errorf("%s %s is not labelled %s=%s: foreign object refused", r.typ, r.name, envLabel, st.ID)
 		}
 		out = append(out, lifecycle.Resource{Type: r.typ, Name: r.name, ID: o.Metadata.UID, Created: o.Metadata.CreationTimestamp})
+	}
+	if x.App == nil {
+		return out, nil
+	}
+	for _, id := range deployment.StackSecretIDs(st.ID, false) {
+		s, err := x.App.Secrets.Get(id)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if s.Labels[secretEnvLabel] != st.ID || s.Labels[secretOwnerLabel] != strings.ToLower(st.OwnerToken) {
+			return nil, fmt.Errorf("secret %s is not labelled for %s incarnation %d: foreign secret refused", id, st.ID, st.Incarnation)
+		}
+		out = append(out, lifecycle.Resource{Type: "secret", Name: id, ID: s.CreateTime, Created: s.CreateTime})
 	}
 	return out, nil
 }
@@ -259,20 +279,53 @@ func (x *EnvEffects) Fence(st *lifecycle.State) error {
 // DetachAccess has nothing to detach in the cloud (no local selector).
 func (x *EnvEffects) DetachAccess(*lifecycle.State) error { return nil }
 
-// Drain: a page environment has no dispatch work. An environment running
-// application workloads is refused here, because its outbox drain is
-// realized with the application in P08.
-func (x *EnvEffects) Drain(st *lifecycle.State, _ time.Time) (string, error) {
+// Drain: a page environment has no dispatch work. An application
+// environment waits for its queued dispatch work (outbox rows pending or
+// inflight) to settle, bounded by until and by two minutes of operator
+// time, then reports the executions left waiting; they are recorded, never
+// marked successful or refunded (the same rule as the local engine).
+func (x *EnvEffects) Drain(st *lifecycle.State, until time.Time) (string, error) {
 	deps, err := x.names(st.ID, appsAPI, "deployments")
 	if err != nil {
 		return "", err
 	}
+	app := false
 	for _, d := range deps {
-		if d != "rdv2-page" {
-			return "", fmt.Errorf("deployment %s is an application workload; its drain is realized in P08", d)
-		}
+		app = app || d != "rdv2-page"
 	}
-	return "page environment: no dispatch work in flight", nil
+	if !app {
+		return "page environment: no dispatch work in flight", nil
+	}
+	if x.App == nil || x.App.Query == nil {
+		return "", fmt.Errorf("%s runs application workloads and no database access is configured to drain them", st.ID)
+	}
+	if bound := x.Now().Add(2 * time.Minute); until.After(bound) {
+		until = bound
+	}
+	for {
+		n, err := x.App.Query(st, "select count(*) from integration.outbox where status in ('pending','inflight')")
+		if err != nil {
+			return "", err
+		}
+		if n == "0" || x.Now().After(until) {
+			waiting, err := x.App.Query(st, "select coalesce(string_agg(state || '=' || n, ','), 'none') from (select state, count(*) n from rdv2_customer_service.executions where state not in ('succeeded','rejected','expired','failed') group by state order by state) s")
+			if err != nil {
+				return "", err
+			}
+			return fmt.Sprintf("outbox open=%s; non-terminal executions left waiting at teardown: %s", n, waiting), nil
+		}
+		time.Sleep(x.Poll)
+	}
+}
+
+// appEvidence are the sanitized database exports of an application
+// environment: identities, states and counts, never payloads or secrets.
+var appEvidence = map[string]string{
+	"ownership.json":        "select coalesce(json_agg(o), '[]') from (select environment_id, environment_kind, repository_key, created_by_event, initialized_by_release, created_at from rdv2_foundation.environment_ownership) o",
+	"executions.json":       "select coalesce(json_agg(e order by e.created_at), '[]') from (select execution_id, tenant_id, state, error_code, workflow_id, workflow_run_id, created_at, updated_at, case when state in ('succeeded','rejected','expired','failed') then 'terminal' else 'left_waiting_at_teardown' end as disposition from rdv2_customer_service.executions) e",
+	"execution-events.json": "select coalesce(json_agg(x), '[]') from (select execution_id, sequence, actor_kind, action, from_state, to_state, outcome_code, occurred_at from rdv2_customer_service.execution_events order by execution_id, sequence) x",
+	"usage-events.json":     "select coalesce(json_agg(u), '[]') from (select execution_id, attempt_kind, attempt_ordinal, observation, origin, outcome, model_mode, provider from rdv2_customer_service.usage_events order by execution_id, attempt_kind, attempt_ordinal, observation) u",
+	"outbox.json":           "select coalesce(json_agg(o), '[]') from (select kind, status, count(*) as n from integration.outbox group by kind, status order by kind, status) o",
 }
 
 // StopWriters scales every deployment of the namespace to zero.
@@ -322,6 +375,20 @@ func (x *EnvEffects) Export(st *lifecycle.State, dest string) (*lifecycle.Retain
 		}
 		records[k.plural] = len(items)
 		files[k.plural+".json"], _ = json.MarshalIndent(items, "", "  ")
+	}
+	if x.App != nil && x.App.Query != nil {
+		if _, err := x.names(st.ID, appsAPI, "statefulsets"); err == nil {
+			for name, q := range appEvidence {
+				out, err := x.App.Query(st, q)
+				if err != nil {
+					return nil, fmt.Errorf("export %s: %w", name, err)
+				}
+				if !json.Valid([]byte(out)) {
+					return nil, fmt.Errorf("export %s: not JSON", name)
+				}
+				files[name] = []byte(out)
+			}
+		}
 	}
 	meta, _ := json.MarshalIndent(map[string]any{"environment": st.ID, "kind": st.Kind, "incarnation": st.Incarnation,
 		"generation": st.Generation, "release": st.Release, "revision": st.Revision, "resources": st.Resources,
@@ -417,11 +484,17 @@ func sanitize(plural string, o map[string]any) map[string]any {
 // stays blocked and the same event resumes it later; finalizers are never
 // removed here.
 func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]lifecycle.Resource, error) {
-	order := map[string]int{"argocd-application": 0, "namespace": 1}
+	order := map[string]int{"argocd-application": 0, "namespace": 1, "secret": 2}
 	sort.SliceStable(owned, func(i, j int) bool { return order[owned[i].Type] < order[owned[j].Type] })
 	var residual []lifecycle.Resource
 	var held []string
 	for _, r := range owned {
+		if r.Type == "secret" {
+			if !x.removeSecret(st, r) {
+				residual = append(residual, r)
+			}
+			continue
+		}
 		path := ""
 		switch {
 		case r.Type == "argocd-application" && r.Name == "argocd/rdv2-"+st.ID:
@@ -458,7 +531,33 @@ func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]
 	if len(held) > 0 {
 		return residual, fmt.Errorf("still being deleted, resume with the same event later: %s", strings.Join(held, "; "))
 	}
+	if len(residual) == 0 && x.App != nil && x.App.State != nil {
+		// The desired state is removed last: nothing follows it any more.
+		if _, err := x.App.State.Remove("environments/"+st.ID, "chore(env): remove "+st.ID+" after verified teardown"); err != nil {
+			return residual, fmt.Errorf("remove the desired state of %s: %w", st.ID, err)
+		}
+	}
 	return residual, nil
+}
+
+// removeSecret deletes one owned secret (its versions and grants go with
+// it) when it is still the recorded one; absence counts as removed.
+func (x *EnvEffects) removeSecret(st *lifecycle.State, r lifecycle.Resource) bool {
+	if x.App == nil || !strings.HasPrefix(r.Name, "rdv2-"+st.ID+"-") {
+		return false
+	}
+	s, err := x.App.Secrets.Get(r.Name)
+	if errors.Is(err, ErrNotFound) {
+		return true
+	}
+	if err != nil || s.CreateTime != r.ID || s.Labels[secretOwnerLabel] != strings.ToLower(st.OwnerToken) {
+		return false
+	}
+	if err := x.App.Secrets.Delete(r.Name, s.Etag); err != nil && !errors.Is(err, ErrNotFound) {
+		return false
+	}
+	_, err = x.App.Secrets.Get(r.Name)
+	return errors.Is(err, ErrNotFound)
 }
 
 // deleting reports whether the object at path is the recorded one and is

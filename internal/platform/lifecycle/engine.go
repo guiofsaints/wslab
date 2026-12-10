@@ -60,6 +60,18 @@ type Engine struct {
 	Wait            time.Duration
 	// Policy overrides (explicit, recorded in the state); zero uses Defaults.
 	TTL, Grace time.Duration
+	// Cloud target (RDV2-WS-P08): Record renders the environment record of a
+	// realization and Candidates gates staging and main on published
+	// candidates. Nil keeps the local Compose record and local inventories.
+	Record     func(RecordFields) ([]byte, error)
+	Candidates CandidateGate
+}
+
+// CandidateGate decides whether an event may realize its release in staging
+// (a verified candidate of the event's revision) or main (additionally a
+// retained passed staging acceptance, no revocation, no schema downgrade).
+type CandidateGate interface {
+	Check(e *Event, kind environment.Kind, current *State) error
 }
 
 // ErrRejected marks a recorded rejection.
@@ -203,6 +215,9 @@ func (en *Engine) checkCandidate(e *Event, kind environment.Kind, st *State) err
 	if kind != environment.KindStaging && kind != environment.KindMain {
 		return nil
 	}
+	if en.Candidates != nil {
+		return en.Candidates.Check(e, kind, st)
+	}
 	if en.CandidateDir == "" {
 		return errors.New("no candidate directory configured")
 	}
@@ -338,7 +353,8 @@ func (en *Engine) runRealize(st *State) error {
 	}
 	if err := en.step(st, "realization", func() error {
 		r, err := WriteRealization(en.realRoot(), RealizationInput{State: st, Build: build, Repository: en.Repository,
-			ContractVersion: en.ContractVersion, SchemaVersion: en.SchemaVersion, CreatedByEvent: fmt.Sprintf("lifecycle-%s-i%d", st.ID, op.Incarnation)})
+			ContractVersion: en.ContractVersion, SchemaVersion: en.SchemaVersion, CreatedByEvent: fmt.Sprintf("lifecycle-%s-i%d", st.ID, op.Incarnation),
+			Record: en.Record})
 		op.Realization = RealizationName(op.Incarnation, op.Generation)
 		real = r
 		return err

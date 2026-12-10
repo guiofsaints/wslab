@@ -37,6 +37,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -705,7 +706,16 @@ func (a *admin) ensureUser(ctx context.Context, realm string, u user, pwDir stri
 // ---- Application database ----
 
 func seedDatabase(ctx context.Context, env *environment.Record, fx fixtures, subjects map[string]string) error {
+	// The cloud seed (ops/gcp/env-seed.sh) reaches the environment's
+	// database through a loopback port-forward on another port.
 	port := 5432
+	if v := os.Getenv("RDV2_TEST_DB_PORT"); v != "" {
+		p, err := strconv.Atoi(v)
+		if err != nil || p < 1 || p > 65535 {
+			return fmt.Errorf("RDV2_TEST_DB_PORT %q is not a port", v)
+		}
+		port = p
+	}
 	conn := database.ConnConfig{
 		Host: mustEnv("RDV2_TEST_DB_HOST"), Port: port, Database: env.Isolation.Database.Name,
 		User: mustEnv("RDV2_TEST_MIGRATOR_USER"), PasswordFile: mustEnv("RDV2_TEST_MIGRATOR_PASSWORD_FILE"),

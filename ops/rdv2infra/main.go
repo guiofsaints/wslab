@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
 )
@@ -69,7 +70,10 @@ func run(args []string) error {
 	manifestPath := fs.String("manifest", "ops/evidence/p07/manifest.txt", "evidence: required checks")
 	ref := fs.String("ref", "", "preview-id, lifecycle: git ref, e.g. refs/heads/feature/x")
 	revision := fs.String("revision", "", "lifecycle: 40-hex source revision")
-	release := fs.String("release", "", "lifecycle adopt: page-<12 hex>")
+	release := fs.String("release", "", "lifecycle adopt: page-<12 hex>; event: the bound release (main-|preview-<12 hex>)")
+	descriptor := fs.String("descriptor", "", "lifecycle bind: published release descriptor")
+	generation := fs.Int("generation", 0, "lifecycle event push: the generation the update is based on")
+	eventType := fs.String("type", "", "lifecycle event: open|push|close|merge|branch_delete|reopen|candidate|dispose")
 	eventID := fs.String("event", "", "lifecycle close|dispose: event id")
 	kubeServer := fs.String("kube-server", "", "lifecycle: https URL of the cluster's control plane")
 	kubeCA := fs.String("kube-ca", "", "lifecycle: PEM file of the control plane's CA when it is not publicly trusted")
@@ -141,6 +145,7 @@ func run(args []string) error {
 		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
 	case "lifecycle":
 		return lifecycleCmd(lock, lifecycleArgs{op: *op, id: *envID, kind: *kind, ref: *ref, revision: *revision, release: *release,
+			descriptor: *descriptor, typ: *eventType, generation: *generation,
 			event: *eventID, server: *kubeServer, ca: *kubeCA, dir: *ledgerDir, profile: *profile})
 	case "check-plan", "check-destroy", "check-unprotect":
 		raw, err := os.ReadFile(*planPath)
@@ -270,6 +275,8 @@ func ledger(lock cloud.TargetLock, op, profilePath string, r cloud.Reservation) 
 
 type lifecycleArgs struct {
 	op, id, kind, ref, revision, release, event, server, ca, dir, profile string
+	descriptor, typ                                                       string
+	generation                                                            int
 }
 
 // lifecycleCmd runs the lifecycle engine for cloud page environments with
@@ -283,6 +290,10 @@ type lifecycleArgs struct {
 //	dispose  -revision <main sha> -event <id>    (staging teardown)
 //	teardown -env <id>                          (operator teardown)
 //	show     -env <id>
+//	bind     -descriptor <file>                 (verify and bind a published release)
+//	event    -type <type> -ref <ref> [-revision <sha> -release <id>] -event <id>
+//	         (an application environment event: open/push/reopen of a preview
+//	         with its bound preview release, candidate of a staging candidate)
 func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 	token := func() (string, error) {
 		t := os.Getenv("GOOGLE_OAUTH_ACCESS_TOKEN")
@@ -335,8 +346,23 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		Evidence: cloud.GCSObjects{Bucket: bucket, Token: token},
 		Bucket:   bucket, Now: time.Now, Poll: 5 * time.Second, Timeout: 10 * time.Minute,
 	}
+	rel := &cloud.Releases{Dir: filepath.Join(a.dir, "releases"), BuildDir: filepath.Join(a.dir, "builds"),
+		RepositoryKey: lock.RepositoryKey, Registry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/rdv2/",
+		PreviewRegistry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/rdv2-preview/", Acceptance: fx.Evidence}
+	if a.op == "bind" {
+		d, err := rel.Bind(a.descriptor)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("bound %s (%s of %s at %s)\n", d.ReleaseID, d.Status, d.Source.Ref, d.Source.Revision)
+		return nil
+	}
 	en := &lifecycle.Engine{Ledger: l, Effects: fx, Now: time.Now, Out: os.Stderr, RepositoryKey: lock.RepositoryKey,
-		Repository: "github.com/" + lock.Repository, Wait: 2 * time.Minute}
+		Repository: "github.com/" + lock.Repository, Wait: 2 * time.Minute, BuildDir: rel.BuildDir,
+		Record: cloud.Records{Bucket: bucket, Descriptors: rel.Descriptor}.Record, Candidates: rel}
+	if fx.App, err = materializer(lock, a, en, rel, token); err != nil {
+		return err
+	}
 	event := func(t lifecycle.EventType, ref string) error {
 		e := &lifecycle.Event{Schema: lifecycle.EventSchema, ID: a.event, Type: t, RepositoryKey: lock.RepositoryKey,
 			Ref: ref, Revision: a.revision, OccurredAt: time.Now().UTC()}
@@ -355,6 +381,26 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		return event(lifecycle.Dispose, lifecycle.MainRef)
 	case "teardown":
 		return en.Teardown(a.id, "operator teardown")
+	case "event":
+		e := &lifecycle.Event{Schema: lifecycle.EventSchema, ID: a.event, Type: lifecycle.EventType(a.typ), RepositoryKey: lock.RepositoryKey,
+			Ref: a.ref, Revision: a.revision, Release: a.release, ExpectedGeneration: a.generation, OccurredAt: time.Now().UTC()}
+		d, err := en.Apply(e)
+		fmt.Printf("event %s (%s): %s: %s\n", e.ID, e.Type, d.Action, d.Reason)
+		return err
+	case "resume":
+		return en.Resume(a.id)
+	case "expire":
+		return en.ExpireOnce()
+	case "owned":
+		// One line per owned environment: id kind phase generation ref revision release.
+		states, err := l.List()
+		if err != nil {
+			return err
+		}
+		for _, st := range states {
+			fmt.Printf("%s %s %s %d %s %s %s\n", st.ID, st.Kind, st.Phase, st.Generation, st.Ref, orDash(st.Revision), orDash(st.Release))
+		}
+		return nil
 	}
 	return fmt.Errorf("unknown lifecycle op %q", a.op)
 }
@@ -388,4 +434,49 @@ func admit(l *lifecycle.Ledger, fx *cloud.EnvEffects, a lifecycleArgs) error {
 	}
 	fmt.Println(next.Incarnation)
 	return nil
+}
+
+// materializer configures application materialization from the committed
+// cluster facts of the main render inputs and the operator device's
+// private files (the internal CA stays there).
+func materializer(lock cloud.TargetLock, a lifecycleArgs, en *lifecycle.Engine, rel *cloud.Releases, token func() (string, error)) (*cloud.Materializer, error) {
+	root, err := filepath.Abs(".")
+	if err != nil {
+		return nil, err
+	}
+	facts, err := deployment.LoadInputs(filepath.Join(root, "config", "deployment", "render-inputs", "cloud", "main.yaml"))
+	if err != nil {
+		return nil, fmt.Errorf("cluster facts: %w", err)
+	}
+	pub, err := os.ReadFile(filepath.Join(root, "config", "cloud", "internal-ca.pem"))
+	if err != nil {
+		return nil, err
+	}
+	private := filepath.Join(root, "artifacts", "private", "gcp")
+	ca := filepath.Join(private, "internal-ca")
+	c := facts.Inputs.Cloud
+	sm := &cloud.SecretManager{Project: lock.ProjectID, ProjectNumber: lock.ProjectNumber, Region: lock.Region, Token: token}
+	op := operator{server: a.server, caFile: a.ca, private: private, token: token, secrets: sm}
+	return &cloud.Materializer{
+		RepoRoot: root, WorkDir: filepath.Join(a.dir, "render"), RealizationDir: en.RealizationDir, Releases: rel,
+		Secrets: sm,
+		CA:      &cloud.InternalCA{CertFile: filepath.Join(ca, "ca.pem"), KeyFile: filepath.Join(ca, "ca-key.pem"), Public: pub},
+		State: cloud.GitHubState{Repository: lock.Repository, Branch: cloud.StateBranch, Token: func() (string, error) {
+			t := os.Getenv("GH_TOKEN")
+			if t == "" {
+				return "", errors.New("GH_TOKEN is not set (the operator's GitHub token, for the state branch)")
+			}
+			return t, nil
+		}, Author: struct{ Name, Email string }{"rdv2 lifecycle engine", "rdv2-lifecycle@users.noreply.github.com"}},
+		RepoURL: "git@github.com:" + lock.Repository + ".git", Region: lock.Region, Zone: c.Zone, Cluster: c.Cluster,
+		ClusterDNS: c.ClusterDNS, Timeout: 20 * time.Minute,
+		Seed: op.seed, Query: op.query,
+	}, nil
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
 }

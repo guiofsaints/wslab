@@ -9,6 +9,7 @@
 # published bytes and writes a `preview` descriptor, which is never
 # promotion-eligible.
 name: publish-preview
+run-name: publish-preview ${{ inputs.branch }} ${{ inputs.sha }}
 
 on:
   workflow_dispatch:
