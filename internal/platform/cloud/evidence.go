@@ -53,9 +53,18 @@ func (v EvidenceVerdict) String() string {
 // artifact, note`, with an optional header line starting with `check`).
 // Artifact paths are relative to root and may not leave it.
 func VerifyEvidence(manifest, results io.Reader, root string) (EvidenceVerdict, error) {
+	return verifyEvidence(manifest, results, root, nil)
+}
+
+// verifyEvidence is VerifyEvidence; with a run policy (RDV2-WS-P08) manifest
+// lines may carry bindings and every passed check is also held to the run
+// that observed it (see VerifyRunEvidence).
+func verifyEvidence(manifest, results io.Reader, root string, pol *RunPolicy) (EvidenceVerdict, error) {
 	var v EvidenceVerdict
 	bad := func(f string, a ...any) { v.Problems = append(v.Problems, fmt.Sprintf(f, a...)) }
 	scope := map[string]string{}
+	binds := map[string]binding{}
+	excluded := map[string]bool{}
 	var order []string
 	sc := bufio.NewScanner(manifest)
 	for sc.Scan() {
@@ -63,11 +72,25 @@ func VerifyEvidence(manifest, results io.Reader, root string) (EvidenceVerdict, 
 		if len(f) == 0 {
 			continue
 		}
-		if len(f) != 3 {
+		if len(f) < 3 || (pol == nil && len(f) != 3) {
 			return v, fmt.Errorf("manifest line %q: want <check> <scope> <gate>", sc.Text())
 		}
 		if _, dup := scope[f[0]]; dup {
 			return v, fmt.Errorf("manifest names %s twice", f[0])
+		}
+		if excluded[f[0]] {
+			return v, fmt.Errorf("manifest names %s twice", f[0])
+		}
+		if pol != nil {
+			b, err := parseBinding(f[3:])
+			if err != nil {
+				return v, fmt.Errorf("manifest line %q: %w", sc.Text(), err)
+			}
+			if pol.ExcludeGates[f[2]] {
+				excluded[f[0]] = true
+				continue
+			}
+			binds[f[0]] = b
 		}
 		scope[f[0]] = f[1]
 		order = append(order, f[0])
@@ -94,6 +117,8 @@ func VerifyEvidence(manifest, results io.Reader, root string) (EvidenceVerdict, 
 		id, status, artifact, note := f[0], f[2], f[3], strings.TrimSpace(f[4])
 		want, required := scope[id]
 		switch {
+		case excluded[id]:
+			continue
 		case !required:
 			bad("%s: not in the manifest", id)
 			continue
@@ -109,6 +134,10 @@ func VerifyEvidence(manifest, results io.Reader, root string) (EvidenceVerdict, 
 			v.Pass++
 			if err := evidenceArtifact(root, artifact); err != nil {
 				bad("%s: %v", id, err)
+			} else if pol != nil {
+				for _, p := range pol.check(root, id, want, artifact, binds[id]) {
+					bad("%s: %s", id, p)
+				}
 			}
 		case EvidenceNotApplicable, EvidenceBlocked, EvidenceFail:
 			switch status {

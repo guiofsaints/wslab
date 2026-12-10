@@ -11,6 +11,7 @@
 //	rdv2infra ledger          -lock F -op show|init|reserve|releasing [-env ID -kind K -incarnation N]
 //	rdv2infra realm           -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
 //	rdv2infra evidence        -lock F [-manifest FILE -checks FILE]   account the P07 evidence against its manifest
+//	                          [-releases FILE [-exclude-gate G]]      P08: hold every remote check to the run that observed it
 //
 // Exit status: 0 done, 75 an admission request is queued (no free slot,
 // retry later), 1 anything else.
@@ -23,6 +24,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -81,6 +83,8 @@ func run(args []string) error {
 	kubeCA := fs.String("kube-ca", "", "lifecycle: PEM file of the control plane's CA when it is not publicly trusted")
 	ledgerDir := fs.String("ledger-dir", "artifacts/private/gcp/lifecycle", "lifecycle: operator ledger directory")
 	checksPath := fs.String("checks", "artifacts/evidence/v0.1.0/RDV2-WS-P07/checks.tsv", "evidence: results, artifacts relative to its directory")
+	releasesPath := fs.String("releases", "", "evidence (P08): releases under acceptance; enables the run-bound accounting")
+	excludeGate := fs.String("exclude-gate", "", "evidence (P08): a gate left out, e.g. P08-A30 before the owner's approval")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -135,7 +139,7 @@ func run(args []string) error {
 		fmt.Println(strings.Join(login.Lines(), "\n"))
 		return nil
 	case "evidence":
-		return evidence(*manifestPath, *checksPath)
+		return evidence(*manifestPath, *checksPath, *releasesPath, *excludeGate)
 	case "preview-id":
 		id, err := environment.PreviewID(lock.RepositoryKey, *ref)
 		if err != nil {
@@ -198,8 +202,9 @@ func run(args []string) error {
 
 // evidence accounts a result file against the required-check manifest. Only
 // a run in which every required check passed, or is justified as not
-// applicable, succeeds; a partial run prints its verdict and fails.
-func evidence(manifestPath, checksPath string) error {
+// applicable, succeeds; a partial run prints its verdict and fails. With a
+// releases file (P08) every passed remote check is also held to its run.
+func evidence(manifestPath, checksPath, releasesPath, excludeGate string) error {
 	m, err := os.Open(manifestPath) //nolint:gosec // operator-selected path
 	if err != nil {
 		return err
@@ -210,7 +215,12 @@ func evidence(manifestPath, checksPath string) error {
 		return err
 	}
 	defer func() { _ = c.Close() }()
-	v, err := cloud.VerifyEvidence(m, c, filepath.Dir(checksPath))
+	var v cloud.EvidenceVerdict
+	if releasesPath == "" {
+		v, err = cloud.VerifyEvidence(m, c, filepath.Dir(checksPath))
+	} else {
+		v, err = runEvidence(m, c, filepath.Dir(checksPath), releasesPath, excludeGate)
+	}
 	if err != nil {
 		return err
 	}
@@ -222,6 +232,23 @@ func evidence(manifestPath, checksPath string) error {
 		return errors.New("the evidence does not close the gate")
 	}
 	return nil
+}
+
+func runEvidence(m, c io.Reader, root, releasesPath, excludeGate string) (cloud.EvidenceVerdict, error) {
+	r, err := os.Open(releasesPath) //nolint:gosec // operator-selected path
+	if err != nil {
+		return cloud.EvidenceVerdict{}, err
+	}
+	defer func() { _ = r.Close() }()
+	rel, err := cloud.ParseReleaseFacts(r)
+	if err != nil {
+		return cloud.EvidenceVerdict{}, err
+	}
+	pol := cloud.RunPolicy{Releases: rel, Remote: map[string]bool{"cloud": true, "public": true, "github": true}}
+	if excludeGate != "" {
+		pol.ExcludeGates = map[string]bool{excludeGate: true}
+	}
+	return cloud.VerifyRunEvidence(m, c, root, pol)
 }
 
 // ledger operates the durable admission ledger object

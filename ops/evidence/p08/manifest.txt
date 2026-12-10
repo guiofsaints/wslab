@@ -1,0 +1,89 @@
+# RDV2-WS-P08 required checks (prompt rev 1.0, sections 7 and 8).
+# One line per check: <check> <scope> <gate> [binding...]   # what it shows
+#
+# The results are in artifacts/evidence/v0.1.0/RDV2-WS-P08/checks.tsv
+# (check, scope, status, artifact, note), the releases under acceptance in
+# releases.tsv next to it (class, release, descriptor sha256, published,
+# promoted). Account them with
+#   go run ./ops/rdv2infra evidence -lock infra/gcp/study/target.lock.json \
+#     -manifest ops/evidence/p08/manifest.txt \
+#     -checks artifacts/evidence/v0.1.0/RDV2-WS-P08/checks.tsv \
+#     -releases artifacts/evidence/v0.1.0/RDV2-WS-P08/releases.tsv [-exclude-gate P08-A30]
+# The technical gate is P08-A01..A29 (-exclude-gate P08-A30); A30 is
+# accounted after the owner's approval. Rules (VerifyRunEvidence, tested by
+# TestVerifyRunEvidence and TestP08RunnerLabelsAndPropagates):
+#   - a passed cloud, public or github check points into a run directory of
+#     ops/evidence/p08/lib.sh: a real run (not fixture or dry run) of a clean
+#     frozen source that passed the check itself, labelled as its rows say,
+#     with every command's exit status recorded;
+#   - bindings: release=A|B (the run shows that release and descriptor
+#     digest, and started after its publication), env=main|stg|pv|rst (the
+#     run's environment; staging of a bound release is stg-<its 12 hex>; on
+#     main the run started after the release's promotion), model=mock|live;
+#   - no file of a run and no passed artifact matches a credential pattern,
+#     a listing (*.listing.tsv) holds no unknown or error result, and a step
+#     log (*.log) ends with its recorded exit status;
+#   - a negative check passes only when its expected refusal (exit code or
+#     state) is recorded and the resource is shown unchanged.
+#
+# Scopes:
+#   record   a committed decision, review or report
+#   offline  repository tests, as run by the hosted complete `make check`
+#   cloud    observed in tmp-site or on the study cluster (operator device)
+#   public   observed from outside, over the public hosts
+#   github   observed on the repository host or its workflow runs
+P08-C01 github  P08-A01                     # main head and the push run of every integrated change read back, complete checks green
+P08-C02 record  P08-A01                     # P01-P06 local gates and P07 accounting attributable; outstanding prerequisites resolved
+P08-C03 cloud   P08-A02                     # target guard, project id and number, operator, GKE context, owned inventory, admission ledger
+P08-C04 cloud   P08-A02                     # infrastructure plan without changes (no drift), no unrelated mutation
+P08-C05 cloud   P08-A03 release=A env=stg   # a fresh staging materialized by the engine: admitted, secrets, render, synced, seeded, ready
+P08-C06 cloud   P08-A03 release=A env=main  # main moved from the page to the application with its data and workflow engine kept
+P08-C07 public  P08-A04 env=stg             # public HTTPS host, issuer, protected-resource metadata, JWKS and route policy
+P08-C08 public  P08-A04                     # admin and private paths, foreign and unreleased hosts refused
+P08-C09 offline P08-A04                     # local TLS entry tests still pass
+P08-C10 cloud   P08-A05 env=stg             # the environment's own secrets only; cross-environment secret, data, workflow and network access denied
+P08-C11 cloud   P08-A05                     # federation without keys; no branch-to-platform or cross-environment authority
+P08-C12 public  P08-A06                     # operator and viewer tool access with wrong-role refusals; no public raw endpoint
+P08-C13 github  P08-A07 env=pv              # a trusted branch preview published at its exact head with provenance and scan
+P08-C14 cloud   P08-A07 env=pv              # the same preview identity serves the new commit after an update
+P08-C15 offline P08-A07                     # untrusted, malformed and stale lifecycle events refused
+P08-C16 cloud   P08-A08                     # the scheduled poller reconciles real pull request and main events
+P08-C17 offline P08-A08                     # one slot per kind, quota and headroom; excess requests refused or queued
+P08-C18 public  P08-A09 release=A env=stg   # browser journeys on staging: PKCE, login, logout, refresh, approval, negatives
+P08-C19 public  P08-A09 release=B env=main  # browser journeys on main, foreign realm refused
+P08-C20 public  P08-A10 release=A env=stg   # real MCP client journeys on staging: discovery, auth, tools, refusals
+P08-C21 public  P08-A10 release=B env=main  # real MCP client journeys on main, foreign tokens refused
+P08-C22 public  P08-A11 env=main            # approved, rejected, expired and timer workflows; restart keeps the execution
+P08-C23 public  P08-A12                     # duplicate, conflicting and late requests, stale revision, revocation: one durable effect
+P08-C24 github  P08-A13 release=A           # candidate A publication-ready: checks, digests, scan, SBOM, provenance
+P08-C25 github  P08-A13 release=B           # candidate B publication-ready: checks, digests, scan, SBOM, provenance
+P08-C26 cloud   P08-A14 release=B env=stg   # staging acceptance of B recorded for its exact descriptor and retained
+P08-C27 cloud   P08-A14                     # promotion of an unaccepted, mismatched or revoked candidate refused
+P08-C28 offline P08-A14                     # promotion gate negatives
+P08-C29 cloud   P08-A15 release=B env=main  # staging and main digests equal for every role, running image ids mapped
+P08-C30 cloud   P08-A15 release=A           # acceptance retained after staging disposal; rollback images readable
+P08-C31 cloud   P08-A16 env=stg             # KEDA 0 to 1 to 0 from a real outbox command, lease visible, no manual scaling
+P08-C32 cloud   P08-A16                     # dispatcher crash and lease recovery without a duplicate effect
+P08-C33 cloud   P08-A17 env=main model=live # one bounded live Vertex request by the worker identity, usage recorded
+P08-C34 cloud   P08-A17 env=main model=mock # main back on mock; preview and staging denied live access
+P08-C35 offline P08-A18                     # execution budget, deadline, unknown attempts and the single live permit
+P08-C36 cloud   P08-A18 env=main            # the live permit ledger after the run: one permit, released
+P08-C37 cloud   P08-A19                     # correlated logs, metrics and traces queried in the remote stack
+P08-C38 cloud   P08-A19                     # audit and usage rows independent of telemetry; redaction and cardinality
+P08-C39 cloud   P08-A20                     # RollingUpdate and Recreate observed from declared configuration
+P08-C40 offline P08-A20                     # rollout setting negatives; worker and scaler policy kept
+P08-C41 cloud   P08-A21                     # a non-ready rollout fails, diagnostics kept, promotion blocked, Git recovery
+P08-C42 cloud   P08-A22 env=main            # main A to B to A to B with authenticated smoke; in-flight workflow and data survive
+P08-C43 cloud   P08-A23 env=pv              # preview close and expiry dispose it with write-once evidence first
+P08-C44 cloud   P08-A23 env=stg             # staging disposed after its outcome with evidence retained
+P08-C45 cloud   P08-A24                     # interrupted teardown resumed; capacity released only after verified absence
+P08-C46 cloud   P08-A25 env=main            # coordinated backup of main to protected storage with checksums; controllers restored
+P08-C47 cloud   P08-A25 env=main            # a failed backup restores controllers, routes and services
+P08-C48 cloud   P08-A26 env=rst             # isolated PG18 and PG16 restore verified, target disposed, main unaffected
+P08-C49 cloud   P08-A27                     # resource and cost inventory: actual, estimate, unknown; no unowned resource
+P08-C50 cloud   P08-A28                     # guarded destroy plan, read only; nothing destroyed
+P08-C51 record  P08-A28                     # resource-only export and disposal runbook
+P08-C52 public  P08-A29 release=B env=main  # final main: accepted digests, smoke, access repeated from a fresh client
+P08-C53 record  P08-A29                     # independent review with a disposition for every finding
+P08-C54 offline P08-A29                     # complete hosted checks of the final source
+P08-C55 github  P08-A30                     # owner approval, prepared release policy, annotated tag and release read back
