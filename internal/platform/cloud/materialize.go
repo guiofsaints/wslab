@@ -281,7 +281,9 @@ func (x *EnvEffects) waitReady(st *lifecycle.State, revision string, timeout tim
 			if s.Sync.Status == "Synced" && len(s.Sync.Revisions) > 0 && s.Sync.Revisions[0] == revision && s.Health.Status == "Healthy" {
 				return x.externalSecretsReady(st)
 			}
-			if s.Sync.Status == "Synced" && len(s.Sync.Revisions) > 0 && s.Sync.Revisions[0] == revision && s.Health.Status == "Degraded" {
+			// A sync that stalls on an unhealthy wave may never report
+			// Synced: the revision compared and the health decide.
+			if len(s.Sync.Revisions) > 0 && s.Sync.Revisions[0] == revision && s.Health.Status == "Degraded" {
 				failed, err := x.stalledRollouts(st)
 				if err != nil {
 					return err
@@ -413,6 +415,14 @@ func (x *EnvEffects) materialize(st *lifecycle.State, real *lifecycle.Realizatio
 		fmt.Sprintf("chore(env): render %s %s (%s)\n\nRealization %s of release %s at %s.", st.Kind, st.ID, real.Name, real.Name, real.Release, real.Revision))
 	if err != nil {
 		return err
+	}
+	if kind == lifecycle.OpUpdate {
+		// A sync still running for an earlier generation (for example one
+		// waiting on a rollout that will never be ready) would hold the new
+		// revision back: end it first.
+		if err := x.settleSync(st); err != nil {
+			return err
+		}
 	}
 	if err := x.applyApplication(m, st, rev); err != nil {
 		return fmt.Errorf("application rdv2-%s: %w", st.ID, err)

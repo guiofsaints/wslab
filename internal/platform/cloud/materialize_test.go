@@ -107,6 +107,9 @@ type fakeArgo struct {
 	app         map[string]any
 	posted      int
 	health      string
+	sync        string // "" is Synced
+	opPhase     string // the operation's phase; Running until terminated
+	terminated  int
 	deployments []any
 	events      []any
 }
@@ -132,6 +135,9 @@ func (f *fakeArgo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.posted++
 	case f.app == nil:
 		w.WriteHeader(http.StatusNotFound)
+	case r.Method == http.MethodPatch && r.Header.Get("Content-Type") == "application/json-patch+json":
+		f.terminated++
+		f.opPhase = "Failed"
 	case r.Method == http.MethodPatch:
 		var p map[string]any
 		_ = json.Unmarshal(raw, &p)
@@ -142,8 +148,18 @@ func (f *fakeArgo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if health == "" {
 			health = "Healthy"
 		}
-		out := map[string]any{"metadata": f.app["metadata"], "status": map[string]any{
-			"sync": map[string]any{"status": "Synced", "revisions": []any{rev, "f00"}}, "health": map[string]any{"status": health}}}
+		sync := f.sync
+		if sync == "" {
+			sync = "Synced"
+		}
+		status := map[string]any{"sync": map[string]any{"status": sync, "revisions": []any{rev, "f00"}}, "health": map[string]any{"status": health}}
+		out := map[string]any{"metadata": f.app["metadata"], "status": status}
+		if f.opPhase != "" {
+			status["operationState"] = map[string]any{"phase": f.opPhase}
+			if f.opPhase == "Running" {
+				out["operation"] = map[string]any{"sync": map[string]any{}}
+			}
+		}
 		_ = json.NewEncoder(w).Encode(out)
 	}
 }
@@ -367,6 +383,12 @@ func TestMaterializeReportsStalledRollout(t *testing.T) {
 	if err := x.Materialize(st, real, lifecycle.OpCreate); err != nil {
 		t.Fatal(err)
 	}
+	// The earlier generation's sync still runs (it waits on a rollout):
+	// the update ends it before it points the Application at the new
+	// revision. That revision's sync stalls on the unhealthy wave and is
+	// never Synced.
+	argo.opPhase = "Running"
+	argo.sync = "OutOfSync"
 	argo.health = "Degraded"
 	argo.deployments = []any{
 		deploymentStatus("rdv2-web", 1, map[string]any{"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable"}),
@@ -390,6 +412,9 @@ func TestMaterializeReportsStalledRollout(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "rdv2-web") {
 		t.Errorf("a progressing deployment was reported: %v", err)
+	}
+	if argo.terminated != 1 {
+		t.Errorf("the running operation was terminated %d times before the update, want 1", argo.terminated)
 	}
 	// Degraded for another reason: waited on until the timeout, not a
 	// rollout failure.
