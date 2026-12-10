@@ -42,3 +42,11 @@ output "security_policy" {
 output "ssl_policy" {
   value = google_compute_ssl_policy.edge.name
 }
+
+output "preview_workload_identity_provider" {
+  value = google_iam_workload_identity_pool_provider.github_preview.name
+}
+
+output "preview_registry" {
+  value = "${google_artifact_registry_repository.previews.location}-docker.pkg.dev/${google_artifact_registry_repository.previews.project}/${google_artifact_registry_repository.previews.repository_id}"
+}

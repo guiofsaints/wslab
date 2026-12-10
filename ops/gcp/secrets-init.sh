@@ -6,6 +6,8 @@
 #   ops/gcp/secrets-init.sh                 add a first version where none exists
 #   ops/gcp/secrets-init.sh ROTATE=<id>     add a new version of one secret
 #   ops/gcp/secrets-init.sh IAP_CLIENT=1    read the IAP OAuth client secret from stdin
+# The private entry's TLS leaf of main (rdv2-main-entry-tls-crt/-key) is not
+# random: ops/gcp/entry-tls.sh issues it from the operator-held internal CA.
 # ROTATE only stores the new value; External Secrets copies it into the
 # cluster within an hour. Every consumer still holds the old one until the
 # operator applies the new value there as well (docs/operations/runbooks.md
@@ -22,6 +24,8 @@ generated=(
   rdv2-platform-keycloak-bootstrap-admin rdv2-platform-keycloak-db rdv2-platform-argocd-oidc
   rdv2-platform-grafana-oauth rdv2-platform-grafana-admin rdv2-platform-temporal-ui-oidc
   rdv2-main-workflow-superuser rdv2-main-workflow-schema rdv2-main-workflow-runtime
+  rdv2-main-postgres-superuser-password rdv2-main-app-runtime-password rdv2-main-migrator-password
+  rdv2-main-keda-scaler-password rdv2-main-identity-db-password rdv2-main-keycloak-bootstrap-secret
   rdv2-probe-a-synthetic rdv2-probe-b-synthetic
 )
 rotate=""

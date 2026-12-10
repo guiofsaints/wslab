@@ -65,3 +65,40 @@ resource "google_artifact_registry_repository_iam_member" "node_reader" {
   role       = "roles/artifactregistry.reader"
   member     = google_service_account.node.member
 }
+
+# Branch preview images (RDV2-WS-P08, ADR-0015 A5): a separate repository, so
+# the preview publisher can never write a main candidate and a preview image
+# is never promotion-eligible. Only the node pulls from it. Cleanup stays a
+# dry run like the main repository.
+resource "google_artifact_registry_repository" "previews" {
+  project       = data.google_project.target.project_id
+  location      = var.region
+  repository_id = "rdv2-preview"
+  description   = "RDV2 study branch preview images (private, never promoted)"
+  format        = "DOCKER"
+
+  docker_config {
+    immutable_tags = true
+  }
+
+  cleanup_policy_dry_run = true
+
+  cleanup_policies {
+    id     = "delete-old-previews"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "604800s"
+    }
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_artifact_registry_repository_iam_member" "preview_node_reader" {
+  project    = google_artifact_registry_repository.previews.project
+  location   = google_artifact_registry_repository.previews.location
+  repository = google_artifact_registry_repository.previews.name
+  role       = "roles/artifactregistry.reader"
+  member     = google_service_account.node.member
+}

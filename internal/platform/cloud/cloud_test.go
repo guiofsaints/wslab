@@ -124,6 +124,8 @@ func TestCheckPlan(t *testing.T) {
 		rc("google_secret_manager_secret_iam_member", "create", map[string]any{"project": "tmp-site", "secret_id": "projects/tmp-site/secrets/rdv2-main-workflow-runtime", "role": "roles/secretmanager.secretAccessor", "member": "principal://x"}),
 		rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "rdv2-tmp-site", "name": "*.rdv2.tmp.site.", "type": "A"}),
 		rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "rdv2-lab", "attribute_condition": FederationCondition(l)}),
+		rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github-preview", "workload_identity_pool_provider_id": "rdv2-lab-preview", "attribute_condition": PreviewFederationCondition(l)}),
+		rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": VertexRole, "member": "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog" + MainWorkerSubject}),
 		registry(nil),
 	}}
 	if v := CheckPlan(l, good, nil, false); len(v) != 0 {
@@ -192,6 +194,11 @@ func TestCheckPlan(t *testing.T) {
 		"update unreviewed": rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
 		"collision":         rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-existing"}),
 		"unprotected gke":   gke(map[string]any{"deletion_protection": false}),
+		"vertex to staging": rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": VertexRole, "member": "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog/subject/ns/rdv2-stg-x/sa/rdv2-worker"}),
+		"vertex to user":    rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": VertexRole, "member": "user:a@b"}),
+		"preview on push":   rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github-preview", "workload_identity_pool_provider_id": "rdv2-lab-preview", "attribute_condition": strings.Replace(PreviewFederationCondition(l), "== 'workflow_dispatch'", "in ['push', 'workflow_dispatch']", 1)}),
+		"preview as main":   rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github-preview", "workload_identity_pool_provider_id": "rdv2-lab-preview", "attribute_condition": FederationCondition(l)}),
+		"main as preview":   provider(PreviewFederationCondition(l)),
 	}
 	inv := Inventory{"google_compute_network": {"rdv2-existing"}}
 	for name, c := range cases {

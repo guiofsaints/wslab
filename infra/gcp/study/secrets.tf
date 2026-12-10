@@ -12,6 +12,18 @@ locals {
     "rdv2-main-workflow-superuser",
     "rdv2-main-workflow-schema",
     "rdv2-main-workflow-runtime",
+    # Main application environment (RDV2-WS-P08): its PostgreSQL 18, the
+    # application and identity principals, the KEDA scaler principal,
+    # Keycloak's bootstrap client and the private entry's TLS leaf (issued
+    # by the operator-held internal CA; the CA key never reaches GCP).
+    "rdv2-main-postgres-superuser-password",
+    "rdv2-main-app-runtime-password",
+    "rdv2-main-migrator-password",
+    "rdv2-main-keda-scaler-password",
+    "rdv2-main-identity-db-password",
+    "rdv2-main-keycloak-bootstrap-secret",
+    "rdv2-main-entry-tls-crt",
+    "rdv2-main-entry-tls-key",
   ])
   # Synthetic secrets for the ESO positive/negative probe (P07-A10).
   probe_secrets = toset(["rdv2-probe-a-synthetic", "rdv2-probe-b-synthetic"])
@@ -46,6 +58,14 @@ locals {
     "rdv2-main-workflow-superuser"           = ["rdv2-main"]
     "rdv2-main-workflow-schema"              = ["rdv2-main"]
     "rdv2-main-workflow-runtime"             = ["rdv2-main"]
+    "rdv2-main-postgres-superuser-password"  = ["rdv2-main"]
+    "rdv2-main-app-runtime-password"         = ["rdv2-main"]
+    "rdv2-main-migrator-password"            = ["rdv2-main"]
+    "rdv2-main-keda-scaler-password"         = ["rdv2-main"]
+    "rdv2-main-identity-db-password"         = ["rdv2-main"]
+    "rdv2-main-keycloak-bootstrap-secret"    = ["rdv2-main"]
+    "rdv2-main-entry-tls-crt"                = ["rdv2-main"]
+    "rdv2-main-entry-tls-key"                = ["rdv2-main"]
   }
   secret_grants = merge([
     for secret, namespaces in local.secret_readers : {

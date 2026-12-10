@@ -91,9 +91,22 @@ var allowedResourceRoles = map[string]bool{
 	"roles/artifactregistry.reader": true, "roles/artifactregistry.writer": true,
 }
 
-// PublishWorkflow is the one workflow whose GitHub identity the study
-// accepts (ADR-0015).
-const PublishWorkflow = ".github/workflows/publish-candidate.yml"
+// PublishWorkflow is the workflow whose GitHub identity publishes main
+// candidates (ADR-0015); PreviewWorkflow publishes branch previews into the
+// separate preview repository through its own pool (ADR-0015 A5).
+const (
+	PublishWorkflow = ".github/workflows/publish-candidate.yml"
+	PreviewWorkflow = ".github/workflows/publish-preview.yml"
+	// previewProviderID is the only provider that may carry the preview condition.
+	previewProviderID = "rdv2-lab-preview"
+)
+
+// VertexRole is the one model-invocation role; MainWorkerSubject is the only
+// principal the plan may grant it to (live inference runs in main only).
+const (
+	VertexRole        = "roles/aiplatform.user"
+	MainWorkerSubject = "/subject/ns/rdv2-main/sa/rdv2-worker"
+)
 
 // FederationCondition is the attribute condition of the GitHub workload
 // identity provider: the locked repository and owner by numeric id, main
@@ -105,6 +118,19 @@ func FederationCondition(l TargetLock) string {
 		"assertion.ref == 'refs/heads/main'",
 		"assertion.event_name in ['push', 'workflow_dispatch']",
 		"assertion.workflow_ref == '" + l.Repository + "/" + PublishWorkflow + "@refs/heads/main'",
+	}, " && ")
+}
+
+// PreviewFederationCondition is the condition of the preview provider: the
+// same repository and owner, the preview workflow as defined on main, and
+// only an explicit workflow_dispatch (never a push of a branch).
+func PreviewFederationCondition(l TargetLock) string {
+	return strings.Join([]string{
+		"assertion.repository_id == '" + strings.TrimPrefix(l.RepositoryKey, "github:") + "'",
+		"assertion.repository_owner_id == '" + l.RepositoryOwnerID + "'",
+		"assertion.ref == 'refs/heads/main'",
+		"assertion.event_name == 'workflow_dispatch'",
+		"assertion.workflow_ref == '" + l.Repository + "/" + PreviewWorkflow + "@refs/heads/main'",
 	}, " && ")
 }
 
@@ -191,7 +217,12 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 				bad(rc, "disable_on_destroy must be false on a pre-existing project")
 			}
 		case "google_project_iam_member":
-			if !allowedProjectRoles[str(after, "role")] {
+			if r := str(after, "role"); r == VertexRole {
+				m := str(after, "member")
+				if !strings.HasPrefix(m, "principal://iam.googleapis.com/projects/"+l.ProjectNumber+"/") || !strings.HasSuffix(m, MainWorkerSubject) {
+					bad(rc, "%s may be granted only to main's worker identity, not %q", VertexRole, m)
+				}
+			} else if !allowedProjectRoles[r] {
 				bad(rc, "project role %q is not in the allowlist", str(after, "role"))
 			}
 		case "google_storage_bucket":
@@ -264,7 +295,11 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 				}
 			}
 		case "google_iam_workload_identity_pool_provider":
-			if got := str(after, "attribute_condition"); got != FederationCondition(l) {
+			want := FederationCondition(l)
+			if str(after, "workload_identity_pool_provider_id") == previewProviderID {
+				want = PreviewFederationCondition(l)
+			}
+			if got := str(after, "attribute_condition"); got != want {
 				bad(rc, "attribute_condition %q is not the publication condition of the lock", got)
 			}
 		case "google_storage_bucket_iam_member":
