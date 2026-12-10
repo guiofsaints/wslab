@@ -173,8 +173,9 @@ func (s SecretManager) AccessLatest(id string) ([]byte, error) {
 	return base64.StdEncoding.DecodeString(out.Payload.Data)
 }
 
-// GrantAccessor makes member the secret's only secretAccessor (read,
-// modify, write with the policy etag).
+// GrantAccessor makes member the secret's only secretAccessor (read with
+// GET :getIamPolicy, modify, write with POST :setIamPolicy and the policy
+// etag).
 func (s SecretManager) GrantAccessor(id, member string) error {
 	type binding struct {
 		Role    string   `json:"role"`
@@ -185,7 +186,7 @@ func (s SecretManager) GrantAccessor(id, member string) error {
 		Etag     string    `json:"etag,omitempty"`
 		Version  int       `json:"version,omitempty"`
 	}
-	if err := s.do(http.MethodPost, s.url("/"+url.PathEscape(id)+":getIamPolicy"), map[string]any{}, &pol); err != nil {
+	if err := s.do(http.MethodGet, s.url("/"+url.PathEscape(id)+":getIamPolicy"), nil, &pol); err != nil {
 		return fmt.Errorf("read the policy of %s: %w", id, err)
 	}
 	for _, b := range pol.Bindings {

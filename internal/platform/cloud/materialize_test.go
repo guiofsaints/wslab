@@ -49,6 +49,13 @@ func (f *fakeSM) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	id, sub, _ := strings.Cut(id, "/")
 	var body map[string]any
 	_ = json.NewDecoder(r.Body).Decode(&body)
+	// Custom methods answer only their HTTP method, as Secret Manager v1
+	// does (a POST to :getIamPolicy is a 404 there).
+	if want, ok := map[string]string{"addVersion": http.MethodPost, "getIamPolicy": http.MethodGet,
+		"setIamPolicy": http.MethodPost, "access": http.MethodGet}[verb]; ok && r.Method != want {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
 	switch {
 	case r.Method == http.MethodPost && id == "":
 		sid := r.URL.Query().Get("secretId")
@@ -69,7 +76,7 @@ func (f *fakeSM) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			vs = append(vs, map[string]string{"state": "ENABLED"})
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"versions": vs})
-	case r.Method == http.MethodGet:
+	case r.Method == http.MethodGet && verb == "":
 		_ = json.NewEncoder(w).Encode(f.secrets[id])
 	case verb == "addVersion":
 		raw, _ := base64.StdEncoding.DecodeString(body["payload"].(map[string]any)["data"].(string))
