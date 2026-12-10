@@ -21,7 +21,10 @@
 #      publication, bind it, then open / push / reopen its preview;
 #   3. per owned preview whose pull request is gone: merge, close or
 #      branch_delete;
-#   4. the head of main: bind its candidate and create its staging;
+#   4. the head of main: bind its candidate and create its staging, unless
+#      the head changes only main's desired state or retained evidence
+#      since the newest bound candidate it descends from (a promotion,
+#      rollback or model switch is not a new source to accept);
 #   5. per owned staging: dispose after a recorded rejection, or after main
 #      runs its exact api digest (promotion).
 set -euo pipefail
@@ -141,9 +144,29 @@ if [[ ! -f $ledger/releases/$release.yaml ]]; then
     rdv2_log "main ${main:0:12}: no published candidate yet"
   fi
 fi
+# desired_only <head>: the head differs from the newest bound candidate it
+# descends from only in main's desired state (render inputs, record,
+# committed render), retained evidence or the changelog.
+desired_only() {
+  local base="" rev r
+  for r in "$ledger"/releases/main-*.yaml; do
+    [[ -f $r ]] || continue
+    rev=$(awk '/revision:/ {print $2; exit}' "$r" | tr -d '\r')
+    [[ $rev == "$1" ]] && continue
+    git -C "$RDV2_ROOT" merge-base --is-ancestor "$rev" "$1" 2>/dev/null || continue
+    if [[ -z $base ]] || git -C "$RDV2_ROOT" merge-base --is-ancestor "$base" "$rev"; then base=$rev; fi
+  done
+  [[ -n $base ]] || return 1
+  ! git -C "$RDV2_ROOT" diff --name-only "$base" "$1" |
+    grep -qvE '^(config/deployment/render-inputs/cloud/main\.yaml|config/environments/cloud/main\.yaml|platform/gcp-study/main-app/|artifacts/evidence/|CHANGELOG\.md$)'
+}
 if [[ -f $ledger/releases/$release.yaml ]] && ! owned | awk -v id="stg-${main:0:12}" '$1 == id {f = 1} END {exit !f}'; then
-  lc event -type candidate -ref refs/heads/main -revision "$main" -release "$release" -event "candidate-${main:0:12}" ||
-    rdv2_log "staging of ${main:0:12} not created (see above)"
+  if desired_only "$main"; then
+    rdv2_log "main ${main:0:12}: only desired state or evidence since the candidate it follows; not staged"
+  else
+    lc event -type candidate -ref refs/heads/main -revision "$main" -release "$release" -event "candidate-${main:0:12}" ||
+      rdv2_log "staging of ${main:0:12} not created (see above)"
+  fi
 fi
 
 # 5. staging disposal after rejection or promotion
