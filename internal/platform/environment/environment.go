@@ -290,7 +290,7 @@ var (
 	composeProjectPattern = regexp.MustCompile(`^rdv2-(?:([a-z0-9]{2,16})--)?([a-z][a-z0-9-]{1,61}[a-z0-9])$`)
 	stagingPattern        = regexp.MustCompile(`^stg-[0-9a-f]{12}$`)
 	vertexProject         = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
-	vertexLocation        = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
+	vertexLocation        = regexp.MustCompile(`^(?:[a-z]+-[a-z]+[0-9]|us|eu)$`)
 	vertexModel           = regexp.MustCompile(`^[a-z0-9][a-z0-9.@_-]{0,63}$`)
 	shaPattern            = regexp.MustCompile(`^[0-9a-f]{40}$`)
 	repoKeyPattern        = regexp.MustCompile(`^github:[0-9]{1,20}$`)
@@ -357,7 +357,7 @@ func (r *Record) Validate() error {
 		case r.Model.Status != "configured" || r.Model.Provider != "vertex-followup@1":
 			add("model mode vertex needs status configured and provider vertex-followup@1")
 		case v == nil || !vertexProject.MatchString(v.Project) || !vertexLocation.MatchString(v.Location) || !vertexModel.MatchString(v.Model):
-			add("model mode vertex needs an explicit project, regional location and model")
+			add("model mode vertex needs an explicit project, regional or multi-region location (never global) and model")
 		}
 	case r.Isolation.Workflow.Status == Implemented:
 		if r.Model.Mode != "mock" || r.Model.Status != "deterministic" || r.Model.Provider != "mock-followup@1" || r.Model.Vertex != nil {

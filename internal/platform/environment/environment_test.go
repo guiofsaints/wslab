@@ -126,4 +126,20 @@ func TestVertexModelOnlyOnMain(t *testing.T) {
 	if _, err := Parse(noProject); err == nil {
 		t.Fatal("vertex without an explicit project accepted")
 	}
+	// A multi-region keeps ML processing inside one jurisdiction; the global
+	// endpoint has no such bound and is refused.
+	at := func(loc string) []byte {
+		b := swap(t, "../../../config/environments/examples/main.yaml", "main", false)
+		return []byte(strings.Replace(string(b), "    location: us-central1\n", "    location: "+loc+"\n", 1))
+	}
+	for _, loc := range []string{"us", "eu"} {
+		if _, err := Parse(at(loc)); err != nil {
+			t.Fatalf("vertex at multi-region %s: %v", loc, err)
+		}
+	}
+	for _, loc := range []string{"global", "asia", "US", "us-"} {
+		if _, err := Parse(at(loc)); err == nil || !strings.Contains(err.Error(), "never global") {
+			t.Fatalf("vertex at %q accepted: %v", loc, err)
+		}
+	}
 }
