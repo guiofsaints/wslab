@@ -162,16 +162,16 @@ cand_describe() {
     printf '%s\n' "$header"
     cat <<EOF2
 schemaVersion: rdv2.release/v1alpha1
-status: candidate
+status: ${CAND_STATUS:-candidate}
 releaseId: $release
 source:
   repositoryKey: $repo_key
-  ref: refs/heads/main
+  ref: ${CAND_REF:-refs/heads/main}
   revision: $SOURCE_REVISION
   state: $SOURCE_STATE
   contentDigest: $SOURCE_CONTENT_DIGEST
 build:
-  workflow: .github/workflows/publish-candidate.yml
+  workflow: ${CAND_WORKFLOW:-.github/workflows/publish-candidate.yml}
   run: $run
   publishedAt: "$published"
 scanner:
@@ -197,13 +197,13 @@ versions:
   workflow: $workflow
   agent: $agent
 promotion:
-  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]
-  evidence: artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/
+  path: ${CAND_PATH:-[main-revision, immutable-candidate, ephemeral-staging, main-production]}
+  evidence: ${CAND_EVIDENCE:-artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/}
 EOF2
   } >"$out"
   go run ./ops/rdv2ctl validate-release "$out" >&2 || die "descriptor failed validation"
   # The same binding that `make check-release ... PUBLICATION_READY=1`
   # applies, including the observed facts and the scan policy.
-  go run ./ops/rdv2ctl publication-ready -repository-key "$repo_key" -registry "$registry/" "$out" >&2 ||
-    die "descriptor is not a published candidate of $repo_key in $registry"
+  go run ./ops/rdv2ctl "${CAND_READY:-publication-ready}" -repository-key "$repo_key" -registry "$registry/" "$out" >&2 ||
+    die "descriptor is not a published ${CAND_STATUS:-candidate} of $repo_key in $registry"
 }

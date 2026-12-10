@@ -28,7 +28,11 @@ const SchemaVersion = "rdv2.release/v1alpha1"
 const (
 	StatusTemplate  = "template"
 	StatusCandidate = "candidate"
-	pending         = "pending"
+	// StatusPreview is a branch build in the separate preview repository
+	// (RDV2-WS-P08, ADR-0015 A5). It is never promotable: CheckPublication
+	// refuses it, and its promotion path ends at the preview environment.
+	StatusPreview = "preview"
+	pending       = "pending"
 )
 
 // Descriptor links source, immutable component digests and versions. The
@@ -125,6 +129,8 @@ type Promotion struct {
 const (
 	// PublishWorkflow is the only workflow that publishes candidates.
 	PublishWorkflow = ".github/workflows/publish-candidate.yml"
+	// PreviewWorkflow is the only workflow that publishes branch previews.
+	PreviewWorkflow = ".github/workflows/publish-preview.yml"
 	// NodePlatform is the platform of the study node (one e2-standard-8).
 	NodePlatform = "linux/amd64"
 	// ScanPolicy names the publication policy of ScanBlocks.
@@ -155,6 +161,8 @@ var (
 	scannerTool = regexp.MustCompile(`^github\.com/anchore/grype@v[0-9]+\.[0-9]+\.[0-9]+$`)
 	dbSchema    = regexp.MustCompile(`^v[0-9]+(\.[0-9]+)*$`)
 	wantPath    = []string{"main-revision", "immutable-candidate", "ephemeral-staging", "main-production"}
+	previewPath = []string{"branch-revision", "preview"}
+	branchRef   = regexp.MustCompile(`^refs/heads/[A-Za-z0-9._/-]+$`)
 	components  = []string{"api", "web", "entry", "worker", "dispatcher"}
 )
 
@@ -186,13 +194,19 @@ func (d *Descriptor) Validate() error {
 	if d.SchemaVersion != SchemaVersion {
 		add("schemaVersion must be %q", SchemaVersion)
 	}
-	if d.Status != StatusTemplate && d.Status != StatusCandidate {
-		add("status must be template or candidate")
+	preview := d.Status == StatusPreview
+	if d.Status != StatusTemplate && d.Status != StatusCandidate && !preview {
+		add("status must be template, candidate or preview")
 	}
 	if d.ReleaseID == "" || (!tmpl && d.ReleaseID == pending) {
 		add("releaseId is required")
 	}
-	if !repoKey.MatchString(d.Source.RepositoryKey) || d.Source.Ref != "refs/heads/main" {
+	switch {
+	case preview:
+		if !repoKey.MatchString(d.Source.RepositoryKey) || !branchRef.MatchString(d.Source.Ref) || d.Source.Ref == "refs/heads/main" {
+			add("previews are built from a branch other than main of an immutable repository key")
+		}
+	case !repoKey.MatchString(d.Source.RepositoryKey) || d.Source.Ref != "refs/heads/main":
 		add("candidates are built from refs/heads/main of an immutable repository key")
 	}
 	if !matchOrPending(sha, d.Source.Revision, tmpl) {
@@ -234,15 +248,12 @@ func (d *Descriptor) Validate() error {
 	if d.Versions.Contract == "" || d.Versions.Schema == "" || d.Versions.Workflow == "" || d.Versions.Agent == "" {
 		add("versions.contract/schema/workflow/agent are required (use not_applicable where unimplemented)")
 	}
-	if len(d.Promotion.Path) != len(wantPath) {
-		add("promotion.path must be %v", wantPath)
-	} else {
-		for i := range wantPath {
-			if d.Promotion.Path[i] != wantPath[i] {
-				add("promotion.path must be %v", wantPath)
-				break
-			}
-		}
+	path := wantPath
+	if preview {
+		path = previewPath
+	}
+	if !slices.Equal(d.Promotion.Path, path) {
+		add("promotion.path must be %v", path)
 	}
 	if d.Promotion.Evidence == "" {
 		add("promotion.evidence location is required")
@@ -294,7 +305,48 @@ func (d *Descriptor) CheckPublication(repositoryKey, registry string) error {
 	if byName["dispatcher"].Digest != byName["worker"].Digest {
 		add("the dispatcher must be the worker image at the same digest")
 	}
-	errs = append(errs, d.checkObserved(byName)...)
+	errs = append(errs, d.checkObserved(byName, PublishWorkflow)...)
+	return errors.Join(errs...)
+}
+
+// CheckPreview tells whether a valid descriptor names a published branch
+// preview of this repository in the preview registry: status preview,
+// releaseId preview-<sha12>, every image under the registry prefix, and the
+// same observed facts and scan policy as a candidate, published by the
+// preview workflow. A preview never satisfies CheckPublication.
+func (d *Descriptor) CheckPreview(repositoryKey, registry string) error {
+	if err := d.Validate(); err != nil {
+		return err
+	}
+	var errs []error
+	add := func(f string, a ...any) { errs = append(errs, fmt.Errorf(f, a...)) }
+	if d.Status != StatusPreview {
+		add("status is %s, not preview", d.Status)
+	}
+	if !repoKey.MatchString(repositoryKey) || d.Source.RepositoryKey != repositoryKey {
+		add("source.repositoryKey %s is not the publishing repository %s", d.Source.RepositoryKey, repositoryKey)
+	}
+	if !sha.MatchString(d.Source.Revision) || d.ReleaseID != "preview-"+d.Source.Revision[:12] {
+		add("releaseId %s is not preview-<first 12 characters of source.revision>", d.ReleaseID)
+	}
+	if registry == "" || registry[len(registry)-1] != '/' {
+		add("the registry prefix must end in /")
+	}
+	byName := map[string]Component{}
+	for _, c := range d.Components {
+		byName[c.Name] = c
+		repo := "rdv2-" + c.Name
+		if c.Name == "dispatcher" {
+			repo = "rdv2-worker"
+		}
+		if c.Implementation != "implemented" || c.Image != registry+repo {
+			add("component %s: image %s is not %s%s", c.Name, c.Image, registry, repo)
+		}
+	}
+	if byName["dispatcher"].Digest != byName["worker"].Digest {
+		add("the dispatcher must be the worker image at the same digest")
+	}
+	errs = append(errs, d.checkObserved(byName, PreviewWorkflow)...)
 	return errors.Join(errs...)
 }
 
@@ -302,15 +354,15 @@ func (d *Descriptor) CheckPublication(repositoryKey, registry string) error {
 // registry and the scan result: one build run, the node platform and the
 // expected command of every image, an attestation manifest, a scan with no
 // blocking finding under ScanPolicy, and the migration on the api image.
-func (d *Descriptor) checkObserved(byName map[string]Component) []error {
+func (d *Descriptor) checkObserved(byName map[string]Component, workflow string) []error {
 	var errs []error
 	add := func(f string, a ...any) { errs = append(errs, fmt.Errorf(f, a...)) }
 	var published time.Time
 	if b := d.Build; b == nil {
 		add("build is missing: a published candidate names its publishing run")
 	} else {
-		if b.Workflow != PublishWorkflow {
-			add("build.workflow %q is not %s", b.Workflow, PublishWorkflow)
+		if b.Workflow != workflow {
+			add("build.workflow %q is not %s", b.Workflow, workflow)
 		}
 		if !runURL.MatchString(b.Run) {
 			add("build.run %q is not a GitHub Actions run attempt URL", b.Run)

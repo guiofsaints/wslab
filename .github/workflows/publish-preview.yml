@@ -1,0 +1,136 @@
+# Branch preview publication (RDV2-WS-P08, ADR-0015 A5). Started only by
+# workflow_dispatch of this definition on main (the operator's lifecycle
+# poller asks for one exact head of a same-repository branch). The `build`
+# job checks and builds the branch commit with no cloud or registry
+# credential, from main's build script; the `publish` job never runs branch
+# code: from main's checkout it federates the preview identity (its own
+# pool, which may write only the rdv2-preview repository), pushes the
+# archives with digests preserved, reads every fact back, scans the
+# published bytes and writes a `preview` descriptor, which is never
+# promotion-eligible.
+name: publish-preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: same-repository branch (not main)
+        required: true
+        type: string
+      sha:
+        description: exact 40-hex head commit of that branch
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-preview-${{ inputs.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build
+    if: github.repository_id == 1485075807 && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check the request against the branch head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          [[ $BRANCH =~ ^[A-Za-z0-9._/-]+$ && $BRANCH != main && $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "invalid branch or sha" >&2; exit 1; }
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)
+          [[ $head == "$SHA" ]] || { echo "refs/heads/$BRANCH is $head, not $SHA" >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+          package-manager-cache: false
+      - name: Install locked JS dependencies
+        working-directory: src
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.9
+          pnpm install --frozen-lockfile
+      - name: make check
+        working-directory: src
+        env:
+          GOTOOLCHAIN: local
+        run: make check
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the four images into OCI archives (no credentials)
+        working-directory: src
+        env:
+          GOTOOLCHAIN: local
+        run: bash ../trusted/ops/gcp/build-preview.sh "$RUNNER_TEMP/preview" "${{ inputs.branch }}" "${{ inputs.sha }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-archives-${{ inputs.sha }}
+          path: ${{ runner.temp }}/preview/
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # main's definition only; the auth action writes its credential
+          # configuration to the workspace root, outside src/.
+          path: src
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-archives-${{ inputs.sha }}
+          path: ${{ runner.temp }}/preview
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+      - name: Federate the preview identity (no key)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: tmp-site
+          workload_identity_provider: projects/791811745515/locations/global/workloadIdentityPools/rdv2-github-preview/providers/rdv2-lab-preview
+          create_credentials_file: true
+          export_environment_variables: true
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Registry login for the study region only
+        run: gcloud auth configure-docker southamerica-east1-docker.pkg.dev --quiet
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Push, read back, scan and describe the preview
+        working-directory: src
+        env:
+          GOTOOLCHAIN: local
+          RDV2_PREVIEW_BRANCH: ${{ inputs.branch }}
+          RDV2_PREVIEW_SHA: ${{ inputs.sha }}
+          RDV2_SCAN_REPORTS: ${{ runner.temp }}/descriptor/scan
+        run: bash ops/gcp/publish-preview.sh "$RUNNER_TEMP/preview" "$RUNNER_TEMP/descriptor/preview.yaml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-${{ inputs.sha }}
+          path: ${{ runner.temp }}/descriptor/
+          retention-days: 30
+          if-no-files-found: error

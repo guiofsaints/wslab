@@ -154,3 +154,48 @@ func TestFirstCandidateLacksObservedFacts(t *testing.T) {
 		}
 	}
 }
+
+// A branch preview lives in its own registry, is named after its own source
+// revision, carries the same observed facts and is never promotable
+// (RDV2-WS-P08, ADR-0015 A5).
+func TestCheckPreview(t *testing.T) {
+	const previewRegistry = "southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/"
+	preview := func() *Descriptor {
+		d := published()
+		d.Status, d.ReleaseID = StatusPreview, "preview-0123456789ab"
+		d.Source.Ref = "refs/heads/feat/rdv2-ws-p08-remote-acceptance"
+		d.Build.Workflow = PreviewWorkflow
+		d.Promotion.Path = previewPath
+		for i := range d.Components {
+			d.Components[i].Image = strings.Replace(d.Components[i].Image, testRegistry, previewRegistry, 1)
+		}
+		d.Migration.Image = previewRegistry + "rdv2-api"
+		return d
+	}
+	if err := preview().CheckPreview(testKey, previewRegistry); err != nil {
+		t.Fatalf("published preview refused: %v", err)
+	}
+	if err := preview().CheckPublication(testKey, previewRegistry); err == nil {
+		t.Error("a preview passes the candidate publication check")
+	}
+	if err := published().CheckPreview(testKey, testRegistry); err == nil {
+		t.Error("a main candidate passes as a preview")
+	}
+	for name, change := range map[string]func(*Descriptor){
+		"from main":           func(d *Descriptor) { d.Source.Ref = "refs/heads/main" },
+		"tag ref":             func(d *Descriptor) { d.Source.Ref = "refs/tags/v0.1.0" },
+		"candidate path":      func(d *Descriptor) { d.Promotion.Path = wantPath },
+		"main release id":     func(d *Descriptor) { d.ReleaseID = "main-0123456789ab" },
+		"other revision":      func(d *Descriptor) { d.ReleaseID = "preview-ffffffffffff" },
+		"main registry image": func(d *Descriptor) { d.Components[0].Image = testRegistry + "rdv2-api" },
+		"candidate workflow":  func(d *Descriptor) { d.Build.Workflow = PublishWorkflow },
+		"blocking finding":    func(d *Descriptor) { d.Components[1].Scan.Blocking, d.Components[1].Scan.High = 1, 1 },
+		"dirty source":        func(d *Descriptor) { d.Source.State = "dirty" },
+	} {
+		d := preview()
+		change(d)
+		if err := d.CheckPreview(testKey, previewRegistry); err == nil {
+			t.Errorf("%s: preview accepted", name)
+		}
+	}
+}
