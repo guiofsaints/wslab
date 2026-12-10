@@ -255,10 +255,41 @@ func TestGenerateRefusesOversizedInputBeforeSending(t *testing.T) {
 	}
 }
 
+// A multi-region goes to its regional endpoint host, never the global host or
+// a region-prefixed host, whatever the ambient configuration says.
+func TestGenerateMultiRegionEndpoint(t *testing.T) {
+	for loc, host := range map[string]string{"us": "aiplatform.us.rep.googleapis.com", "eu": "aiplatform.eu.rep.googleapis.com"} {
+		w := &wire{reply: func(r *http.Request, _ int) (*http.Response, error) {
+			return jsonResp(r, 200, okBody("A follow-up.", true, nil)), nil
+		}}
+		t.Setenv("GOOGLE_VERTEX_BASE_URL", "https://attacker.invalid/")
+		t.Setenv("GOOGLE_CLOUD_LOCATION", "global")
+		c := cfg
+		c.Location = loc
+		p, err := vertex.New(context.Background(), c, vertex.Deps{
+			Credentials: auth.NewCredentials(&auth.CredentialsOptions{TokenProvider: staticToken{}}),
+			Transport:   w,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Generate(context.Background(), input()); err != nil {
+			t.Fatal(err)
+		}
+		want := "https://" + host + "/v1/projects/rdv2-study-fixture/locations/" + loc +
+			"/publishers/google/models/fixture-model-001:generateContent"
+		if w.sends() != 1 || w.requests[0].url != want {
+			t.Fatalf("%s: sends=%d url=%s, want %s", loc, w.sends(), w.requests[0].url, want)
+		}
+	}
+}
+
 func TestConfigMustBeExplicit(t *testing.T) {
 	for _, c := range []vertex.Config{
 		{Location: "us-central1", Model: "m", ProviderID: "p"},
 		{Project: "rdv2-study-fixture", Location: "global", Model: "m", ProviderID: "p"},
+		{Project: "rdv2-study-fixture", Location: "asia", Model: "m", ProviderID: "p"},
+		{Project: "rdv2-study-fixture", Location: "US", Model: "m", ProviderID: "p"},
 		{Project: "rdv2-study-fixture", Location: "us-central1", ProviderID: "p"},
 		{Project: "rdv2-study-fixture", Location: "us-central1", Model: "m"},
 	} {

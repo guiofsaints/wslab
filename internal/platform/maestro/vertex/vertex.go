@@ -37,15 +37,18 @@ const APIVersion = "v1"
 // from a request or from model output.
 type Config struct {
 	Project  string // explicit GCP project ID of the study
-	Location string // explicit region, e.g. us-central1
+	Location string // explicit region (us-central1) or jurisdiction (us, eu)
 	Model    string // explicit model ID
 	// ProviderID is the versioned provider identity recorded with results.
 	ProviderID string
 }
 
+// locationPattern accepts a region or a multi-region that keeps ML
+// processing inside one jurisdiction; the global endpoint has no such bound
+// and is refused.
 var (
 	projectPattern  = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
-	locationPattern = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
+	locationPattern = regexp.MustCompile(`^(?:[a-z]+-[a-z]+[0-9]|us|eu)$`)
 	modelPattern    = regexp.MustCompile(`^[a-z0-9][a-z0-9.@_-]{0,63}$`)
 )
 
@@ -53,9 +56,20 @@ var (
 func (c Config) Validate() error {
 	if !projectPattern.MatchString(c.Project) || !locationPattern.MatchString(c.Location) || !modelPattern.MatchString(c.Model) ||
 		c.ProviderID == "" {
-		return errors.New("vertex: explicit project, regional location, model and provider identity are required")
+		return errors.New("vertex: explicit project, regional or multi-region location, model and provider identity are required")
 	}
 	return nil
+}
+
+// Endpoint is the base URL that serves a validated location: a region at
+// https://<region>-aiplatform.googleapis.com/, a multi-region at its regional
+// endpoint https://aiplatform.<us|eu>.rep.googleapis.com/. Gemini 3 models
+// may be served only at a multi-region or the global endpoint.
+func Endpoint(location string) string {
+	if location == "us" || location == "eu" {
+		return "https://aiplatform." + location + ".rep.googleapis.com/"
+	}
+	return "https://" + location + "-aiplatform.googleapis.com/"
 }
 
 // Deps are injection points for tests only. In production both are nil:
@@ -104,7 +118,7 @@ func New(ctx context.Context, cfg Config, deps Deps) (*Provider, error) {
 		Location:   cfg.Location,
 		HTTPClient: hc,
 		HTTPOptions: genai.HTTPOptions{
-			BaseURL:      "https://" + cfg.Location + "-aiplatform.googleapis.com/",
+			BaseURL:      Endpoint(cfg.Location),
 			APIVersion:   APIVersion,
 			RetryOptions: &genai.HTTPRetryOptions{Attempts: genai.Ptr[int32](1)},
 		},
