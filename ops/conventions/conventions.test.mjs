@@ -67,6 +67,10 @@ function fixtureRepo({ exceptions = [] } = {}) {
   });
   const cfg = structuredClone(REAL);
   cfg.adoption.baseline = baseline;
+  // Fixtures start with nothing prepared, whatever this checkout declares
+  // (a release-preparation commit sets release.prepared in the real file);
+  // the prepared-release tests declare their own version (withPrepared).
+  cfg.release.prepared = null;
   cfg.historicalExceptions = exceptions.map((e) => ({
     ...e,
     sha: e.sha ?? baseline,
