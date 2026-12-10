@@ -18,6 +18,11 @@ import (
 	"time"
 )
 
+// stateReadme is the state branch's fixed root file.
+const stateReadme = "# rdv2-env-state\n\nDesired state of disposable RDV2 environments, written only by `rdv2infra lifecycle` " +
+	"(ADR-0015 A5): one `environments/<id>/manifest.yaml` per admitted environment, removed after its verified teardown. " +
+	"Do not edit by hand.\n"
+
 // GitHubState is a StateRepo on one branch of one repository.
 type GitHubState struct {
 	Repository string // owner/name
@@ -165,6 +170,17 @@ func (g GitHubState) write(path string, data []byte, message string) (string, er
 			return parent, nil
 		}
 	}
+	// The branch keeps a fixed root file, so removing the last environment
+	// still leaves a tree: GitHub refuses to build an empty one (404 with a
+	// base tree, 422 without), which blocked the teardown of the only
+	// staging after its namespace was gone.
+	var keep struct {
+		SHA string `json:"sha"`
+	}
+	if _, err := g.do(http.MethodPost, "/git/blobs", map[string]string{"content": stateReadme, "encoding": "utf-8"}, &keep); err != nil {
+		return "", err
+	}
+	entries = append(entries, map[string]any{"path": "README.md", "mode": "100644", "type": "blob", "sha": keep.SHA})
 	treeReq := map[string]any{"tree": entries}
 	if tree != "" {
 		treeReq["base_tree"] = tree

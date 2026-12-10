@@ -65,6 +65,14 @@ func (f *fakeGit) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				nt[e["path"].(string)] = e["sha"].(string)
 			}
 		}
+		if len(nt) == 0 { // GitHub builds no empty tree
+			if _, ok := body["base_tree"]; ok {
+				w.WriteHeader(http.StatusNotFound)
+			} else {
+				w.WriteHeader(http.StatusUnprocessableEntity)
+			}
+			return
+		}
 		id := f.id("t")
 		f.trees[id] = nt
 		out(map[string]string{"sha": id})
@@ -95,12 +103,21 @@ func TestGitHubStatePublishesForwardOnly(t *testing.T) {
 		t.Fatalf("unchanged content made a commit: %v %s", err, c)
 	}
 	c2, err := g.Publish("environments/stg-0123456789ab/manifest.yaml", []byte("b: 2\n"), "m")
-	if err != nil || c2 == c1 || len(f.trees[f.commits[c2]]) != 2 {
+	if err != nil || c2 == c1 || len(f.trees[f.commits[c2]]) != 3 {
 		t.Fatalf("second environment: %v %v", err, f.trees[f.commits[c2]])
 	}
 	c3, err := g.Remove("environments/pv-a-0123456789", "m")
-	if err != nil || len(f.trees[f.commits[c3]]) != 1 {
+	if err != nil || len(f.trees[f.commits[c3]]) != 2 {
 		t.Fatalf("remove: %v %v", err, f.trees[f.commits[c3]])
+	}
+	// The last environment goes too (P08: GitHub refuses an empty tree and
+	// the only staging's teardown stopped there); the fixed README stays.
+	c4, err := g.Remove("environments/stg-0123456789ab", "m")
+	if err != nil || f.head != c4 || len(f.trees[f.commits[c4]]) != 1 || f.blobs[f.trees[f.commits[c4]]["README.md"]] != stateReadme {
+		t.Fatalf("remove the last environment: %v %v", err, f.trees[f.commits[c4]])
+	}
+	if c, err := g.Remove("environments/stg-0123456789ab", "m"); err != nil || c != c4 {
+		t.Fatalf("a second removal made a commit: %v %s", err, c)
 	}
 	if f.forced {
 		t.Error("a ref update was forced")
