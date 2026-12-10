@@ -130,7 +130,7 @@ func (en *Engine) Apply(e *Event) (Decision, error) {
 			if err := en.supersedeUpdate(st, e, err); err != nil {
 				return Decision{}, err
 			}
-		} else if err != nil && !(errors.Is(err, ErrRolloutFailed) && st.Operation == nil) {
+		} else if err != nil && (!errors.Is(err, ErrRolloutFailed) || st.Operation != nil) {
 			d := Decision{ActReject, fmt.Sprintf("deferred: pending %s of %s could not complete (%v)", st.Operation.Kind, id, err)}
 			_ = en.Ledger.Journal(map[string]any{"at": en.Now().UTC(), "eventId": e.ID, "type": e.Type, "target": id, "action": d.Action, "reason": d.Reason})
 			return d, fmt.Errorf("%w: %s", ErrRejected, d.Reason)
