@@ -24,7 +24,13 @@
 #     a listing (*.listing.tsv) holds no unknown or error result, and a step
 #     log (*.log) ends with its recorded exit status;
 #   - a negative check passes only when its expected refusal (exit code or
-#     state) is recorded and the resource is shown unchanged.
+#     state) is recorded and the resource is shown unchanged;
+#   - status `deferred` is only for a check the owner removed from the scope;
+#     its reason names that decision and the verdict counts it.
+#
+# Owner decision 2026-12-10 (ROADMAP section 8): the remote MCP client
+# journey is out of the v0.1.0 scope, so P08-C20 and P08-C21 are accounted
+# as `deferred`; the MCP endpoint's challenge and metadata stay in P08-C07.
 #
 # Scopes:
 #   record   a committed decision, review or report

@@ -40,6 +40,10 @@ func TestVerifyEvidence(t *testing.T) {
 	if v := run(c1 + c2 + row("C-3", "github", "n/a", "", "no such resource in this study")); !v.Complete() {
 		t.Fatalf("justified n/a refused: %s %v", v, v.Problems)
 	}
+	// An owner-deferred check is accounted and reported, never silently.
+	if v := run(c1 + c2 + row("C-3", "github", "deferred", "", "owner decision 2026-12-10")); !v.Complete() || v.Deferred != 1 || !strings.Contains(v.String(), "1 owner-deferred") {
+		t.Fatalf("owner-deferred check: %s %v", v, v.Problems)
+	}
 	// A blocked check is accounted, but the run is partial and closes nothing.
 	if v := run(c1 + c2 + row("C-3", "github", "blocked", "", "waits for the integration")); v.Complete() || len(v.Problems) != 0 || !strings.HasPrefix(v.String(), "PARTIAL") {
 		t.Fatalf("blocked run: %s %v", v, v.Problems)
@@ -60,6 +64,7 @@ func TestVerifyEvidence(t *testing.T) {
 		"artifact outside":      row("C-1", "cloud", "pass", "../"+filepath.Base(root)+"/a.txt", "") + c2 + c3,
 		"absolute artifact":     row("C-1", "cloud", "pass", filepath.Join(root, "a.txt"), "") + c2 + c3,
 		"n/a without a reason":  c1 + c2 + row("C-3", "github", "n/a", "", " "),
+		"deferred, no owner":    c1 + c2 + row("C-3", "github", "deferred", "", "later"),
 		"blocked, no reason":    c1 + c2 + row("C-3", "github", "blocked", "", ""),
 		"unknown status":        c1 + c2 + row("C-3", "github", "skipped", "", "later"),
 		"short line":            c1 + c2 + "C-3\tgithub\tpass\n",

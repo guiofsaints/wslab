@@ -321,7 +321,7 @@ func loadRun(dir string) *evidenceRun {
 			blocked++
 		case EvidenceFail:
 			fail++
-		case EvidenceNotApplicable:
+		case EvidenceNotApplicable, EvidenceDeferred:
 		default:
 			bad("checks.tsv %s: unknown status %q", f[0], f[2])
 		}

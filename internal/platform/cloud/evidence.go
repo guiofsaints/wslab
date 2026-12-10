@@ -20,11 +20,16 @@ const (
 	EvidenceFail          = "fail"
 	EvidenceBlocked       = "blocked"
 	EvidenceNotApplicable = "n/a"
+	// EvidenceDeferred is a check the owner removed from the gate's scope
+	// (RDV2-WS-P08: the remote MCP journey, ROADMAP section 8). It closes
+	// nothing by itself: the reason must name the decision, and the verdict
+	// reports the count so the claim can say what was left out.
+	EvidenceDeferred = "deferred"
 )
 
 // EvidenceVerdict is the accounting of one result file against its manifest.
 type EvidenceVerdict struct {
-	Pass, NotApplicable, Blocked, Fail int
+	Pass, NotApplicable, Deferred, Blocked, Fail int
 	// Problems are accounting errors: a required check without a result, a
 	// result nobody required, a missing or empty artifact, a missing reason.
 	Problems []string
@@ -44,8 +49,8 @@ func (v EvidenceVerdict) String() string {
 	case v.Blocked > 0:
 		state = "PARTIAL"
 	}
-	return fmt.Sprintf("%s: %d pass, %d not applicable, %d blocked, %d fail, %d accounting problem(s)",
-		state, v.Pass, v.NotApplicable, v.Blocked, v.Fail, len(v.Problems))
+	return fmt.Sprintf("%s: %d pass, %d not applicable, %d owner-deferred, %d blocked, %d fail, %d accounting problem(s)",
+		state, v.Pass, v.NotApplicable, v.Deferred, v.Blocked, v.Fail, len(v.Problems))
 }
 
 // VerifyEvidence reads a manifest (`<check> <scope> <gate>` per line, `#`
@@ -139,10 +144,15 @@ func verifyEvidence(manifest, results io.Reader, root string, pol *RunPolicy) (E
 					bad("%s: %s", id, p)
 				}
 			}
-		case EvidenceNotApplicable, EvidenceBlocked, EvidenceFail:
+		case EvidenceNotApplicable, EvidenceDeferred, EvidenceBlocked, EvidenceFail:
 			switch status {
 			case EvidenceNotApplicable:
 				v.NotApplicable++
+			case EvidenceDeferred:
+				v.Deferred++
+				if !strings.Contains(strings.ToLower(note), "owner") {
+					bad("%s: deferred needs the owner's decision in its reason", id)
+				}
 			case EvidenceBlocked:
 				v.Blocked++
 			default:
