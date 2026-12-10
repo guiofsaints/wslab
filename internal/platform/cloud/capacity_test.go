@@ -3,7 +3,9 @@ package cloud
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"testing"
@@ -240,5 +242,58 @@ func TestPreviewQuotaIsTheEphemeralEnvelope(t *testing.T) {
 	}
 	if n, _ := strconv.Atoi(asString(get(hard, "persistentvolumeclaims"))); n < pvc {
 		t.Errorf("preview quota allows %d claims, the envelope has %d", n, pvc)
+	}
+}
+
+// The isolated restore target of ops/gcp/cloud-recovery.sh has its own
+// quota: it must be the transient-restore group, and every pod the script
+// creates must be a row of that group, or a pod is refused at admission
+// (the Temporal CLI pod once was).
+func TestRestoreQuotaIsTheRestoreEnvelope(t *testing.T) {
+	p := repoProfile(t)
+	raw, err := os.ReadFile(filepath.Join(repoRoot(t), "ops", "gcp", "cloud-recovery.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(raw)
+	type res struct{ cpu, mem, cpuLimit, memLimit int }
+	rows := map[res]bool{}
+	cpu, mem, memLimit := 0, 0, 0
+	for _, c := range p.Groups["transient-restore"] {
+		rows[res{c.CPU, c.Memory, c.CPULimit, c.MemoryLimit}] = true
+		cpu, mem, memLimit = cpu+c.CPU, mem+c.Memory, memLimit+c.MemoryLimit
+	}
+	pods := regexp.MustCompile(`resources: \{requests: \{cpu: (\d+)m, memory: (\d+)Mi\}, limits: \{cpu: (\d+)m, memory: (\d+)Mi\}\}`).FindAllStringSubmatch(script, -1)
+	if len(pods) < 3 {
+		t.Fatalf("found %d pod resource lines in cloud-recovery.sh, want the servers', Temporal's and the CLI's", len(pods))
+	}
+	for _, m := range pods {
+		var r res
+		for i, f := range []*int{&r.cpu, &r.mem, &r.cpuLimit, &r.memLimit} {
+			*f, _ = strconv.Atoi(m[i+1])
+		}
+		if !rows[r] {
+			t.Errorf("restore pod resources %s are not a row of the transient-restore group", m[0])
+		}
+	}
+	q := regexp.MustCompile(`hard: \{requests\.cpu: (\d+)m, requests\.memory: (\d+)(Mi|Gi), limits\.memory: (\d+)(Mi|Gi)`).FindStringSubmatch(script)
+	if q == nil {
+		t.Fatal("no restore quota in cloud-recovery.sh")
+	}
+	mib := func(n, unit string) int {
+		v, _ := strconv.Atoi(n)
+		if unit == "Gi" {
+			return v * 1024
+		}
+		return v
+	}
+	if got, _ := strconv.Atoi(q[1]); got != cpu {
+		t.Errorf("restore quota requests.cpu = %dm, the group sums to %dm", got, cpu)
+	}
+	if got := mib(q[2], q[3]); got != mem {
+		t.Errorf("restore quota requests.memory = %dMi, the group sums to %dMi", got, mem)
+	}
+	if got := mib(q[4], q[5]); got < memLimit {
+		t.Errorf("restore quota limits.memory = %dMi, below the group's %dMi", got, memLimit)
 	}
 }

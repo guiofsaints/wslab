@@ -65,10 +65,11 @@ groups:
     - {name: entry-surge, cpu: 50, memory: 64, cpuLimit: 200, memoryLimit: 128}
   transient-migration:
     - {name: migrate-job, cpu: 100, memory: 128, cpuLimit: 500, memoryLimit: 256}
-  transient-restore: # isolated restore target, serialized
+  transient-restore: # isolated restore target, serialized; its sums are the target's quota (ops/gcp/cloud-recovery.sh)
     - {name: restore-postgres18, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512, pvcGiB: 5}
     - {name: restore-postgres16, cpu: 100, memory: 256, cpuLimit: 500, memoryLimit: 512, pvcGiB: 5}
-    - {name: restore-temporal, cpu: 150, memory: 512, cpuLimit: 500, memoryLimit: 768}
+    - {name: restore-temporal, cpu: 140, memory: 448, cpuLimit: 500, memoryLimit: 768}
+    - {name: restore-cli, cpu: 10, memory: 64, cpuLimit: 200, memoryLimit: 128}
 scenarios:
   steady-foundation: [gke-system, platform, main]
   steady-full: [gke-system, platform, main, ephemeral, ephemeral]

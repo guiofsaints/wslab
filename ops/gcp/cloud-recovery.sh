@@ -340,6 +340,14 @@ verify_archive() { # <dir>
 RS_ID="" RS_NS="" RS_DIR=""
 register() { printf '%s %s\n' "$1" "$2" >>"$RS_DIR/resources.txt"; }
 
+# slot <op> [kind]: the restore slot in the admission ledger, with a fresh
+# short-lived operator token for each call (the check can outlast one).
+slot() {
+  GOOGLE_OAUTH_ACCESS_TOKEN=$(gcloud auth print-access-token --account="$RDV2_OPERATOR") || return
+  export GOOGLE_OAUTH_ACCESS_TOKEN
+  rdv2_infra ledger -lock "$RDV2_LOCK" -op "$1" -env "$RS_ID" ${2:+-kind "$2"} -incarnation 1 >/dev/null
+}
+
 dispose() {
   [[ -s $RS_DIR/resources.txt ]] || return 0
   local pvs disks n deadline
@@ -382,10 +390,10 @@ dispose() {
 # and free the slot only when the listings show nothing left; otherwise the
 # slot stays releasing and the disposal record says what remains.
 release_slot() {
-  rdv2_infra ledger -lock "$RDV2_LOCK" -op releasing -env "$RS_ID" -incarnation 1 >/dev/null ||
+  slot releasing ||
     { rdv2_log "cannot mark the restore slot $RS_ID releasing"; return 1; }
   dispose || { rdv2_log "disposal of $RS_NS is not verified; the slot stays releasing"; return 1; }
-  rdv2_infra ledger -lock "$RDV2_LOCK" -op release -env "$RS_ID" -incarnation 1 >/dev/null ||
+  slot release ||
     { rdv2_log "cannot release the restore slot $RS_ID"; return 1; }
   echo "slot $RS_ID released $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$RS_DIR/disposal.txt"
 }
@@ -403,6 +411,8 @@ metadata: {name: $RS_NS, labels: {$l, app.kubernetes.io/part-of: rdv2}}
 ---
 apiVersion: v1
 kind: ResourceQuota
+# The sums of the transient-restore group of config/cloud/gcp-study-capacity.yaml:
+# the two servers, restore-temporal and restore-cli fill it exactly.
 metadata: {name: restore, namespace: $RS_NS, labels: {$l}}
 spec:
   hard: {requests.cpu: 350m, requests.memory: 1Gi, limits.memory: 2Gi, requests.storage: 10Gi, persistentvolumeclaims: "2", services.loadbalancers: "0", services.nodeports: "0"}
@@ -451,7 +461,9 @@ spec:
       env:
         - {name: POSTGRES_PASSWORD_FILE, value: /run/restore/pw}
 $([[ -n $pgdata ]] && echo "        - {name: PGDATA, value: $pgdata}")
-      readinessProbe: {exec: {command: [pg_isready, -U, postgres]}, periodSeconds: 5}
+      # Over TCP: the image's first-start server listens on the socket only,
+      # so a socket probe would report ready before initialization ends.
+      readinessProbe: {exec: {command: [pg_isready, -U, postgres, -h, 127.0.0.1]}, periodSeconds: 5}
       resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: 500m, memory: 512Mi}}
       securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       volumeMounts:
@@ -494,7 +506,7 @@ spec:
         - {name: NUM_HISTORY_SHARDS, value: "4"}
         - {name: LOG_LEVEL, value: warn}
       readinessProbe: {tcpSocket: {port: 7233}, periodSeconds: 5}
-      resources: {requests: {cpu: 150m, memory: 512Mi}, limits: {cpu: 500m, memory: 768Mi}}
+      resources: {requests: {cpu: 140m, memory: 448Mi}, limits: {cpu: 500m, memory: 768Mi}}
       securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
       volumeMounts:
         - {name: pw, mountPath: /run/restore, readOnly: true}
@@ -540,7 +552,7 @@ cmd_restore_check() {
   m=$b/MANIFEST.json
   [[ $(jq -r '.backupId + " " + .environmentId' "$m") == "$bid main" ]] || rdv2_die "refused: the manifest names $(jq -r '.backupId + " " + .environmentId' "$m")"
   k get namespace "$RS_NS" >/dev/null 2>&1 && rdv2_die "refused: namespace $RS_NS already exists (never adopted)"
-  rdv2_infra ledger -lock "$RDV2_LOCK" -op reserve -env "$RS_ID" -kind restore -incarnation 1 ||
+  slot reserve restore ||
     rdv2_die "no restore slot: the admission ledger refused $RS_ID (queued or busy); nothing was created"
   echo "slot $RS_ID 1" >>"$RS_DIR/resources.txt"
   trap 'rc=$?; release_slot || rc=1; exit $rc' EXIT

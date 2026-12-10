@@ -110,14 +110,14 @@ ops/gcp/cloud-recovery.sh restore-check <bk-id>  # isolated restore of the uploa
 - **Restore check.** The check takes the archive back from Cloud Storage and verifies it against its manifest. It reserves the restore slot of the admission ledger and creates `rdv2-<rst-id>`, a namespace with:
   - a default-deny policy that allows only in-namespace traffic and DNS;
   - no workload identity binding, so no Vertex AI or Secret Manager access, and no route;
-  - the capacity profile's restore envelope as its quota (two 5 GiB claims).
+  - the capacity profile's `transient-restore` group as its quota (two 5 GiB claims): the two servers, the restored Temporal server and the Temporal CLI pod fill it exactly, which `TestRestoreQuotaIsTheRestoreEnvelope` holds to the script.
 
   The check then:
-  1. Restores the roles and each database with `pg_restore --exit-on-error --create` into PostgreSQL 18 and 16 pods of main's own images.
+  1. Restores the roles and each database with `pg_restore --exit-on-error --create` into PostgreSQL 18 and 16 pods of main's own images, once each server reports ready over TCP (the image's first-start server listens on its socket only).
   2. Requires the ownership row to name the archive's environment, and compares the records with `expected.txt`.
   3. Starts main's Temporal server image on the restored persistence (the target gets its own runtime password) and reads the known closed execution with the Temporal CLI.
 
-  Disposal deletes the namespace and waits until its claims, volumes and disks are gone. Only then is the slot released (`rdv2infra ledger -op releasing`, then `-op release`, which frees restore slots only); otherwise the slot stays `releasing` and `disposal.txt` names what remains. Incomplete, corrupt, foreign or mismatched archives, and an existing target namespace, are refused before anything is created.
+  Disposal deletes the namespace and waits until its claims, volumes and disks are gone. Only then is the slot released (`rdv2infra ledger -op releasing`, then `-op release`, which frees restore slots only; each ledger call takes a fresh operator token); otherwise the slot stays `releasing` and `disposal.txt` names what remains. Incomplete, corrupt, foreign or mismatched archives, and an existing target namespace, are refused before anything is created.
 
 ### Local candidate and promotion eligibility (RDV2-WS-P06)
 
