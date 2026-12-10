@@ -249,7 +249,8 @@ cmd_backup() {
     rdv2_die "recovered main from an interrupted backup; run the backup again for a new one"
   fi
   local sync health
-  read -r sync health < <(k get application -n argocd rdv2-main-app -o jsonpath='{.status.sync.status} {.status.health.status}')
+  # The template ends the line: without a newline `read` returns 1 under set -e.
+  read -r sync health < <(k get application -n argocd rdv2-main-app -o jsonpath='{.status.sync.status} {.status.health.status}{"\n"}')
   [[ $sync == Synced && $health == Healthy ]] || rdv2_die "rdv2-main-app is $sync/$health: back up a synced, healthy main only"
   for p in "$PG_POD" "$TPG_POD"; do
     [[ $(k get pod -n "$NS" "$p" -o jsonpath='{.status.phase}') == Running ]] || rdv2_die "$p is not running"
