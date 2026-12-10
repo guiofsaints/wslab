@@ -4,6 +4,8 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 
 - The evidence accounting knows an owner-deferred check (`deferred`, RDV2-WS-P08): it needs a reason that names the owner's decision, keeps the gate closable and is counted in the verdict, so a check removed from the scope is reported rather than hidden (used for the remote MCP journey the owner removed on 2026-12-10).
