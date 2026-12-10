@@ -6,6 +6,7 @@
 #
 #   ops/gcp/remote-journeys.sh <environment id> e2e [playwright args...]
 #   ops/gcp/remote-journeys.sh <environment id> mcp [go test args...]
+#   ops/gcp/remote-journeys.sh <environment id> workflows [go test args...]
 #
 # The environment must be active in this operator's lifecycle ledger; its
 # realization gives the public entry, the kind and the exact build binding
@@ -26,6 +27,11 @@
 # RDV2_KUBECTL names another kubectl binary, e.g. kubectl.exe from WSL).
 # Suites that stop local containers or read the local collector's file
 # (outage, telemetry leak scan) are local only and are not selected here.
+# The workflow suite (P08-A11, build tags mcp,workflows; RDV2_WORKFLOWS_TEST_BIN
+# for a prebuilt one) runs the expiry, approval-wait restart, scheduled
+# engine restart and redelivery cases: it deletes the environment's worker pod
+# and restarts its engine Deployment, so it is meant for an ephemeral
+# environment, not main.
 #
 # Both suites log in from this one operator IP, and the study edge bans an IP
 # that sends more than 30 login or token requests a minute (10 minutes, rule
@@ -47,12 +53,13 @@ source "$(dirname "$0")/lib.sh"
 # they can open; elsewhere it is the path itself.
 native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 
-usage() { rdv2_die "usage: remote-journeys.sh <environment id> e2e|mcp [args...]"; }
+usage() { rdv2_die "usage: remote-journeys.sh <environment id> e2e|mcp|workflows [args...]"; }
 [[ $# -ge 2 ]] || usage
 id=$1 suite=$2
 shift 2
 [[ $id =~ ^(main|stg-[0-9a-f]{12}|pv-[a-z0-9-]+)$ ]] || rdv2_die "invalid environment id $id"
-[[ $suite == e2e || $suite == mcp ]] || usage
+[[ $suite == e2e || $suite == mcp || $suite == workflows ]] || usage
+[[ $suite != workflows || $id != main ]] || rdv2_die "the workflow suite restarts the engine: run it on an ephemeral environment"
 
 ledger=${RDV2_LIFECYCLE_DIR:-$RDV2_PRIVATE/lifecycle}
 
@@ -134,6 +141,19 @@ case $suite in
       RDV2_FIXTURE_PASSWORD_DIR="$(native "$fixtures")" RDV2_KUBE_NAMESPACE="rdv2-$id" RDV2_MCP_OUT="$(native "$out")" \
       RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
       "${run[@]}" "$@") >"$out/mcp.log" 2>&1 || status=$?
+    ;;
+  workflows)
+    tests='TestWorkflowAExpiryStart|TestWorkflowApprovalWaitRestart|TestWorkflowScheduledEngineRestart'
+    tests+='|TestWorkflowRedeliveryAfterCompletion|TestWorkflowZRealExpiry'
+    run=(go test -count=1 -tags mcp,workflows -timeout 30m -run "^($tests)\$" ./tests/mcp/ -v)
+    dir=$RDV2_ROOT
+    if [[ -n ${RDV2_WORKFLOWS_TEST_BIN:-} ]]; then
+      run=("$RDV2_WORKFLOWS_TEST_BIN" -test.count=1 -test.timeout 30m -test.run "^($tests)\$" -test.v)
+      dir=$RDV2_ROOT/tests/mcp
+    fi
+    (cd "$dir" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_FILE="$(native "$record")" \
+      RDV2_FIXTURE_PASSWORD_DIR="$(native "$fixtures")" RDV2_KUBE_NAMESPACE="rdv2-$id" RDV2_MCP_OUT="$(native "$out")" \
+      "${run[@]}" "$@") >"$out/workflows.log" 2>&1 || status=$?
     ;;
 esac
 [[ -n ${RDV2_FOREIGN_ENV:-} ]] || echo "not run: foreign-environment checks (set RDV2_FOREIGN_ENV)" >>"$out/run.txt"

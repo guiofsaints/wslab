@@ -85,15 +85,67 @@ func containerID(t *testing.T, service string) string {
 	return strings.TrimSpace(compose(t, "ps", "-q", service))
 }
 
-// replaceWorker kills the worker and starts a new container in its place.
+// replaceWorker kills the worker and starts a new container in its place;
+// in a cloud environment it deletes the worker pod and waits for the
+// Deployment's replacement.
 func replaceWorker(t *testing.T) {
 	t.Helper()
+	if os.Getenv("RDV2_KUBE_NAMESPACE") != "" {
+		sel := "app.kubernetes.io/name=rdv2-worker"
+		before := kube(t, "get", "pods", "-l", sel, "-o", "jsonpath={.items[*].metadata.name}")
+		kube(t, append([]string{"delete", "pod", "--wait=true"}, strings.Fields(before)...)...)
+		kube(t, "rollout", "status", "deployment/rdv2-worker", "--timeout=180s")
+		if after := kube(t, "get", "pods", "-l", sel, "--field-selector=status.phase=Running", "-o", "jsonpath={.items[*].metadata.name}"); after == "" || after == before {
+			t.Fatal("worker pod was not replaced")
+		}
+		return
+	}
 	before := containerID(t, "worker")
 	compose(t, "kill", "worker")
 	compose(t, "up", "-d", "--wait", "--wait-timeout", "120", "--force-recreate", "--no-deps", "worker")
 	if after := containerID(t, "worker"); after == before || after == "" {
 		t.Fatal("worker container was not replaced")
 	}
+}
+
+// restartEngine restarts the workflow engine with its persistence kept and
+// waits until the engine and the worker serve again: a Compose restart, or a
+// rollout of the cloud environment's engine Deployment.
+func restartEngine(t *testing.T) {
+	t.Helper()
+	if os.Getenv("RDV2_KUBE_NAMESPACE") != "" {
+		deploy, _ := cloudWorkflowTier()
+		kube(t, "rollout", "restart", "deployment/"+deploy)
+		kube(t, "rollout", "status", "deployment/"+deploy, "--timeout=300s")
+		kube(t, "rollout", "status", "deployment/rdv2-worker", "--timeout=180s")
+		return
+	}
+	compose(t, "restart", "temporal")
+	compose(t, "up", "-d", "--wait", "--wait-timeout", "180", "--no-deps", "temporal")
+	compose(t, "up", "-d", "--wait", "--wait-timeout", "120", "--no-deps", "worker", "dispatcher")
+}
+
+// cloudWorkflowTier names the engine Deployment and its PostgreSQL pod: main
+// keeps the platform's tier (components/temporal-main), an ephemeral
+// environment runs its own (deployment.Stack).
+func cloudWorkflowTier() (deploy, pgPod string) {
+	if os.Getenv("RDV2_ENV_ID") == "main" {
+		return "main-workflow", "main-workflow-postgres-0"
+	}
+	return "workflow", "workflow-postgres-0"
+}
+
+// kube runs kubectl in the cloud environment's namespace.
+func kube(t *testing.T, args ...string) string {
+	t.Helper()
+	cmd := exec.Command(envOr("RDV2_KUBECTL", "kubectl"), append([]string{"-n", os.Getenv("RDV2_KUBE_NAMESPACE")}, args...)...) //nolint:gosec // fixed commands of this suite
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("kubectl %s: %v (%s)", args[0], err, strings.TrimSpace(stderr.String()))
+	}
+	return strings.TrimSpace(string(out))
 }
 
 // temporalCLI runs the pinned CLI on this environment's workflow network.
@@ -122,6 +174,16 @@ func engineStatus(t *testing.T, wid, run string) string {
 }
 
 func runsOf(t *testing.T, wid string) int {
+	if os.Getenv("RDV2_KUBE_NAMESPACE") != "" {
+		// No CLI container runs in a cloud environment: count the runs in
+		// the engine's visibility store (the workflow id is the one the
+		// application recorded for the execution).
+		_, pod := cloudWorkflowTier()
+		var n int
+		_, _ = fmt.Sscanf(kube(t, "exec", pod, "-c", "postgres", "--", "psql", "-U", "postgres", "-d", "temporal_visibility", "-qXAtc",
+			"SELECT count(*) FROM executions_visibility WHERE workflow_id = '"+wid+"'"), "%d", &n)
+		return n
+	}
 	out := temporalCLI(t, "workflow", "count", "--query", "WorkflowId='"+wid+"'")
 	var n int
 	_, _ = fmt.Sscanf(strings.TrimPrefix(strings.TrimSpace(string(out)), "Total: "), "%d", &n)
@@ -183,9 +245,7 @@ func TestWorkflowScheduledEngineRestart(t *testing.T) {
 	s.awaitState(t, tok, id, 30*time.Second, "scheduled")
 	before := durable(t, id)
 	replaceWorker(t)
-	compose(t, "restart", "temporal")
-	compose(t, "up", "-d", "--wait", "--wait-timeout", "180", "--no-deps", "temporal")
-	compose(t, "up", "-d", "--wait", "--wait-timeout", "120", "--no-deps", "worker", "dispatcher")
+	restartEngine(t)
 	dueAt, _ := time.Parse(time.RFC3339, due)
 	if time.Now().After(dueAt) {
 		t.Fatal("restart took longer than the due time; cannot observe the early-effect window")

@@ -53,7 +53,7 @@ P08-C18 public  P08-A09 release=A env=stg   # browser journeys on staging: PKCE,
 P08-C19 public  P08-A09 release=B env=main  # browser journeys on main, foreign realm refused
 P08-C20 public  P08-A10 release=A env=stg   # real MCP client journeys on staging: discovery, auth, tools, refusals
 P08-C21 public  P08-A10 release=B env=main  # real MCP client journeys on main, foreign tokens refused
-P08-C22 public  P08-A11 env=main            # approved, rejected, expired and timer workflows; restart keeps the execution
+P08-C22 public  P08-A11 env=stg             # approved, rejected, expired and timer workflows; worker and engine restart keep the execution
 P08-C23 public  P08-A12                     # duplicate, conflicting and late requests, stale revision, revocation: one durable effect
 P08-C24 github  P08-A13 release=A           # candidate A publication-ready: checks, digests, scan, SBOM, provenance
 P08-C25 github  P08-A13 release=B           # candidate B publication-ready: checks, digests, scan, SBOM, provenance
