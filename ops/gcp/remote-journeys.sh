@@ -7,6 +7,7 @@
 #   ops/gcp/remote-journeys.sh <environment id> e2e [playwright args...]
 #   ops/gcp/remote-journeys.sh <environment id> mcp [go test args...]
 #   ops/gcp/remote-journeys.sh <environment id> workflows [go test args...]
+#   ops/gcp/remote-journeys.sh main live
 #
 # The environment must be active in this operator's lifecycle ledger; its
 # realization gives the public entry, the kind and the exact build binding
@@ -33,6 +34,13 @@
 # and restarts its engine Deployment, so it is meant for an ephemeral
 # environment, not main.
 #
+# live is the one bounded live model execution on main (owner decision D3,
+# P08-C33): only tests/e2e/live-followup.spec.ts, with
+# RDV2_E2E_MODEL_MODE=vertex, while main's record selects mode vertex. It
+# refuses any other environment, extra arguments and a second run (an
+# earlier live run directory exists) unless RDV2_LIVE_AGAIN=1 records the
+# owner's approval of another paid run.
+#
 # Both suites log in from this one operator IP, and the study edge bans an IP
 # that sends more than 30 login or token requests a minute (10 minutes, rule
 # priority 1000 in infra/gcp/study/edge.tf). The suites keep at least
@@ -53,13 +61,21 @@ source "$(dirname "$0")/lib.sh"
 # they can open; elsewhere it is the path itself.
 native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 
-usage() { rdv2_die "usage: remote-journeys.sh <environment id> e2e|mcp|workflows [args...]"; }
+usage() { rdv2_die "usage: remote-journeys.sh <environment id> e2e|mcp|workflows [args...] | main live"; }
 [[ $# -ge 2 ]] || usage
 id=$1 suite=$2
 shift 2
 [[ $id =~ ^(main|stg-[0-9a-f]{12}|pv-[a-z0-9-]+)$ ]] || rdv2_die "invalid environment id $id"
-[[ $suite == e2e || $suite == mcp || $suite == workflows ]] || usage
+[[ $suite == e2e || $suite == mcp || $suite == workflows || $suite == live ]] || usage
 [[ $suite != workflows || $id != main ]] || rdv2_die "the workflow suite restarts the engine: run it on an ephemeral environment"
+if [[ $suite == live ]]; then
+  [[ $id == main && $# -eq 0 ]] || rdv2_die "the live model run is 'remote-journeys.sh main live', without arguments"
+  [[ $(sed -n 's/^  mode: //p' "$RDV2_ROOT/config/environments/cloud/main.yaml") == vertex ]] ||
+    rdv2_die "main's record does not select model mode vertex: no live run"
+  if compgen -G "$RDV2_PRIVATE/journeys/main/*-live" >/dev/null && [[ ${RDV2_LIVE_AGAIN:-} != 1 ]]; then
+    rdv2_die "a live run of main already exists ($RDV2_PRIVATE/journeys/main/*-live): another paid run needs the owner's approval (RDV2_LIVE_AGAIN=1)"
+  fi
+fi
 
 ledger=${RDV2_LIFECYCLE_DIR:-$RDV2_PRIVATE/lifecycle}
 
@@ -125,6 +141,12 @@ case $suite in
       RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
       RDV2_E2E_SCREENSHOT="$(native "$out/status-page.png")" \
       node node_modules/@playwright/test/cli.js test "${specs[@]}" "$@") >"$out/e2e.log" 2>&1 || status=$?
+    ;;
+  live)
+    (cd "$RDV2_ROOT/tests/e2e" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_KIND="$kind" \
+      RDV2_RUNTIME_TARGET=gke RDV2_BUILD_ENV="$(native "$binding")" \
+      RDV2_FIXTURE_PASSWORD_DIR="$(native "$fixtures")" RDV2_E2E_MODEL_MODE=vertex \
+      node node_modules/@playwright/test/cli.js test live-followup.spec.ts --retries=0 --workers=1) >"$out/live.log" 2>&1 || status=$?
     ;;
   mcp)
     tests='TestRealClientJourney|TestRealClientFollowupJourney|TestMCPRequestApprovedInBrowser|TestPolicyParityAndConcealment'
