@@ -6,6 +6,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Added
 
+- `.gitattributes` keeps PEM files LF on every checkout, so `ops/gcp/entry-tls.sh issue` can compare the committed internal CA certificate byte for byte on Windows (RDV2-WS-P08).
 - Cloud application environments are materialized by the lifecycle engine (ADR-0015 A5, RDV2-WS-P08).
   - Published releases are bound through `rdv2infra lifecycle -op bind`, which checks the descriptor and records its build binding.
   - The engine writes an immutable `gke` record for each generation, then renders and checks the environment.

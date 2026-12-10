@@ -1,0 +1,3 @@
+# The internal CA certificate is compared byte for byte by ops/gcp/entry-tls.sh:
+# keep LF on every checkout (Git for Windows defaults to CRLF).
+*.pem text eol=lf
