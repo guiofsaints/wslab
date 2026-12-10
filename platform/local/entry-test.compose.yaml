@@ -4,7 +4,7 @@
 # ports. The project is task-owned and removed after the test (no volumes).
 name: rdv2-entrytest
 x-go: &go
-  image: golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
+  image: golang:1.26.12-alpine3.24@sha256:f473c015711368d851c672cbbffac9492ca04923772cac4ca142e41a1c18f183
   working_dir: /src
   user: "${RDV2_HOST_UID}:${RDV2_HOST_GID}"
   environment:

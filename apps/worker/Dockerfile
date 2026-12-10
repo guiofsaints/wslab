@@ -2,7 +2,7 @@
 # Runtime image of the trusted workflow processes (RDV2-WS-P04): the Temporal
 # worker and the outbox dispatcher, built from the same source identity and
 # release as the API. Build context: repository root.
-FROM golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a AS build
+FROM golang:1.26.12-alpine3.24@sha256:f473c015711368d851c672cbbffac9492ca04923772cac4ca142e41a1c18f183 AS build
 ENV GOTOOLCHAIN=local CGO_ENABLED=0 GOFLAGS=-trimpath
 WORKDIR /src
 COPY go.mod go.sum ./

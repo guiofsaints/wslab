@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-PINNED_GO="go1.26.11"
+PINNED_GO="go1.26.12"
 PINNED_NODE="v24.23.0"
 PINNED_PNPM="10.34.9"
 MKCERT_MODULE="filippo.io/mkcert@v1.4.4"
