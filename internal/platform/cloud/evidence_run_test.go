@@ -27,11 +27,11 @@ func TestVerifyRunEvidence(t *testing.T) {
 	row := func(f ...string) string { return strings.Join(f, "\t") + "\n" }
 
 	type run struct {
-		facts             map[string]string
-		checks, verdict   string
-		commands          string
-		files             map[string]string
-		noRunTxt, noFacts bool
+		facts           map[string]string
+		checks, verdict string
+		commands        string
+		files           map[string]string
+		noRunTxt        bool
 	}
 	good := func(env string, started time.Time) run {
 		return run{
