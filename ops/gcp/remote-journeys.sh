@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Remote journeys of a running cloud application environment (RDV2-WS-P08,
+# P08-A09/A10): the existing browser suite (tests/e2e) and the real MCP client
+# suite (tests/mcp) against the environment's public HTTPS host, with the
+# study's publicly trusted certificate and no certificate override.
+#
+#   ops/gcp/remote-journeys.sh <environment id> e2e [playwright args...]
+#   ops/gcp/remote-journeys.sh <environment id> mcp [go test args...]
+#
+# The environment must be active in this operator's lifecycle ledger; its
+# realization gives the public entry, the kind and the exact build binding
+# the status page must show, and the identity fixtures the engine seeded are
+# the only passwords used (typed into Keycloak's login form, never printed).
+#
+# RDV2_FOREIGN_ENV=<id> names a second active environment of this ledger
+# whose genuine tokens the selected one must refuse (P02-A09, MCP token
+# boundaries); its tenant-a-operator signs in on its own host. Without it the
+# suites that need a foreign realm are not run, and the run says so.
+#
+# The MCP suite reads and changes fixture rows of the environment's own
+# database through `kubectl exec` (KUBECONFIG of the study cluster;
+# RDV2_KUBECTL names another kubectl binary, e.g. kubectl.exe from WSL).
+# Suites that stop local containers or read the local collector's file
+# (outage, telemetry leak scan) are local only and are not selected here.
+#
+# Tools: bash, node and the tests/e2e workspace (pnpm install), a Playwright
+# browser (RDV2_E2E_CHANNEL, default chrome), and go for the MCP suite. The
+# results go to artifacts/private/gcp/journeys/<id>/<UTC time>/ (sanitized
+# milestones and logs; no tokens, codes or passwords).
+set -euo pipefail
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
+
+usage() { rdv2_die "usage: remote-journeys.sh <environment id> e2e|mcp [args...]"; }
+[[ $# -ge 2 ]] || usage
+id=$1 suite=$2
+shift 2
+[[ $id =~ ^(main|stg-[0-9a-f]{12}|pv-[a-z0-9-]+)$ ]] || rdv2_die "invalid environment id $id"
+[[ $suite == e2e || $suite == mcp ]] || usage
+
+ledger=${RDV2_LIFECYCLE_DIR:-$RDV2_PRIVATE/lifecycle}
+
+# env_facts <id>: kind, realization directory and public entry of an active
+# environment of this ledger.
+env_facts() {
+  local state=$ledger/envs/$1.json kind phase real dir entry
+  [[ -f $state ]] || rdv2_die "$1 is not in the lifecycle ledger ($state)"
+  read -r kind phase real < <(node -e '
+    const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+    console.log(s.kind, s.phase, s.realization || "-");' "$state")
+  [[ $phase == active ]] || rdv2_die "$1 is $phase, not active"
+  dir=$ledger/realizations/$1/$real
+  [[ -f $dir/binding.env && -f $dir/environment.yaml ]] || rdv2_die "$1: realization $real is incomplete ($dir)"
+  entry=$(sed -n 's/^  entry: //p' "$dir/environment.yaml")
+  [[ $entry == "https://$1.rdv2.tmp.site" ]] || rdv2_die "$1: unexpected public entry '$entry'"
+  printf '%s %s %s\n' "$kind" "$dir" "$entry"
+}
+
+read -r kind real entry < <(env_facts "$id")
+fixtures=$RDV2_PRIVATE/environments/$id/identity-fixtures
+[[ -s $fixtures/tenant-a-operator ]] || rdv2_die "$id: no identity fixtures in $fixtures"
+
+foreign_args=()
+if [[ -n ${RDV2_FOREIGN_ENV:-} ]]; then
+  [[ $RDV2_FOREIGN_ENV != "$id" ]] || rdv2_die "the foreign environment must differ from $id"
+  read -r _ _ fentry < <(env_facts "$RDV2_FOREIGN_ENV")
+  ffixtures=$RDV2_PRIVATE/environments/$RDV2_FOREIGN_ENV/identity-fixtures
+  [[ -s $ffixtures/tenant-a-operator ]] || rdv2_die "$RDV2_FOREIGN_ENV: no identity fixtures"
+  foreign_args=(RDV2_FOREIGN_ENTRY_URL="$fentry" RDV2_FOREIGN_PERSONA=tenant-a-operator
+    RDV2_FOREIGN_PASSWORD_DIR="$ffixtures")
+fi
+
+out=$RDV2_PRIVATE/journeys/$id/$(date -u +%Y%m%dT%H%M%SZ)-$suite
+mkdir -p "$out"
+{
+  echo "environment=$id kind=$kind entry=$entry"
+  echo "realization=${real##*/} foreign=${RDV2_FOREIGN_ENV:-none}"
+  echo "source=$(git -C "$RDV2_ROOT" rev-parse HEAD) tree=$(git -C "$RDV2_ROOT" status --porcelain | wc -l | tr -d ' ') changed paths"
+  echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+} >"$out/run.txt"
+rdv2_log "$suite journeys of $id ($kind) at $entry; results in $out"
+
+status=0
+case $suite in
+  e2e)
+    specs=(status.spec.ts auth.spec.ts session-lifecycle.spec.ts followups.spec.ts)
+    [[ -n ${RDV2_FOREIGN_ENV:-} ]] && specs+=(foreign-realm.spec.ts)
+    (cd "$RDV2_ROOT/tests/e2e" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_KIND="$kind" \
+      RDV2_RUNTIME_TARGET=gke RDV2_BUILD_ENV="$real/binding.env" RDV2_FIXTURE_PASSWORD_DIR="$fixtures" \
+      RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
+      RDV2_E2E_SCREENSHOT="$out/status-page.png" \
+      node node_modules/@playwright/test/cli.js test "${specs[@]}" "$@") >"$out/e2e.log" 2>&1 || status=$?
+    ;;
+  mcp)
+    tests='TestRealClientJourney|TestRealClientFollowupJourney|TestMCPRequestApprovedInBrowser|TestPolicyParityAndConcealment'
+    tests+='|TestRevocationAndMissingAction|TestForgedAuthorityAndApproval|TestConcurrentPrincipals|TestProtocolAndEdge|TestOAuthNegatives'
+    [[ -n ${RDV2_FOREIGN_ENV:-} ]] && tests+='|TestTokenBoundaries'
+    (cd "$RDV2_ROOT" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_FILE="$real/environment.yaml" \
+      RDV2_FIXTURE_PASSWORD_DIR="$fixtures" RDV2_KUBE_NAMESPACE="rdv2-$id" RDV2_MCP_OUT="$out" \
+      RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
+      go test -count=1 -tags mcp -run "^($tests)\$" ./tests/mcp/ -v "$@") >"$out/mcp.log" 2>&1 || status=$?
+    ;;
+esac
+[[ -n ${RDV2_FOREIGN_ENV:-} ]] || echo "not run: foreign-environment checks (set RDV2_FOREIGN_ENV)" >>"$out/run.txt"
+echo "finished=$(date -u +%Y-%m-%dT%H:%M:%SZ) exit=$status" >>"$out/run.txt"
+rdv2_log "$suite journeys of $id exited $status (log $out/$suite.log)"
+exit "$status"

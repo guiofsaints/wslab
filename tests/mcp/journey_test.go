@@ -144,7 +144,7 @@ func (s stack) connectWith(t *testing.T, persona, tenant string, scopes []string
 		sess.authURL.Set("endpoint", u.Scheme+"://"+u.Host+u.Path)
 		cb := s.listenCallback(t)
 		defer cb.close()
-		s.browser(t, a.URL, persona, s.id.MCPRedirectURI, false)
+		s.browser(t, a.URL, persona, s.pwDir, s.id.MCPRedirectURI, false)
 		got := cb.wait(t)
 		remember(got.Get("code"), got.Get("state"))
 		sess.cbIss = got.Get("iss") != ""

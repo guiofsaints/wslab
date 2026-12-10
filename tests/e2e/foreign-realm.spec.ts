@@ -1,22 +1,30 @@
 import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { CALLBACK, CONTACT_A_VIEWER, envId, submitLogin } from "./fixtures";
+import { CALLBACK, CONTACT_A_VIEWER, ORIGIN, envId, submitLogin, type Persona } from "./fixtures";
 
 // P02-A09: an unmodified access token actually issued by a second
-// environment's realm (identity-only realm `rdv2-local-foreign`, provisioned
-// by `make seed ENV=<id> SEED_FOREIGN=1`) is valid for its own environment
-// and rejected by the selected environment's API. The token is obtained with
-// a real Authorization Code + PKCE S256 flow, kept in memory only, and never
+// environment's realm is valid for its own environment and rejected by the
+// selected environment's API. The token is obtained with a real
+// Authorization Code + PKCE S256 flow, kept in memory only, and never
 // printed. No test key or extra issuer is added to the application verifier.
+//
+// Locally the second environment is the identity-only realm
+// `rdv2-local-foreign` on the same entry (`make seed ENV=<id>
+// SEED_FOREIGN=1`). In the cloud (RDV2-WS-P08) it is another running
+// environment on its own host: RDV2_FOREIGN_ENV, RDV2_FOREIGN_ENTRY_URL,
+// RDV2_FOREIGN_PERSONA and RDV2_FOREIGN_PASSWORD_DIR name it, its user and
+// that user's fixture directory.
 
-const FOREIGN = "local-foreign";
+const FOREIGN = process.env.RDV2_FOREIGN_ENV ?? "local-foreign";
+const FOREIGN_ORIGIN = new URL(process.env.RDV2_FOREIGN_ENTRY_URL ?? ORIGIN).origin;
+const FOREIGN_PERSONA = (process.env.RDV2_FOREIGN_PERSONA ?? "foreign-operator") as Persona;
 const b64url = (b: Buffer) => b.toString("base64url");
 
 test("token from a foreign environment realm is valid there and rejected here", async ({
   page,
 }) => {
   expect(envId()).not.toBe(FOREIGN);
-  const origin = "https://localhost:8443";
+  const origin = FOREIGN_ORIGIN;
   const realmUrl = `${origin}/auth/realms/rdv2-${FOREIGN}`;
   const clientId = `rdv2-web-${FOREIGN}`;
   const redirectUri = origin + CALLBACK;
@@ -54,29 +62,23 @@ test("token from a foreign environment realm is valid there and rejected here", 
       code = u.searchParams.get("code") ?? "";
   });
   await page.goto(auth.toString());
-  await submitLogin(page, "foreign-operator");
+  await submitLogin(page, FOREIGN_PERSONA, process.env.RDV2_FOREIGN_PASSWORD_DIR);
   await expect.poll(() => code).not.toBe("");
 
-  // Exchange in the page (same origin), keeping the token in this test only.
-  await page.goto("/");
-  const tokens = await page.evaluate(
-    async ({ url, body }) => {
-      const r = await fetch(url, { method: "POST", body: new URLSearchParams(body) });
-      return { status: r.status, json: (await r.json()) as { access_token?: string } };
+  // Redeem the code at the foreign token endpoint, keeping the token in this
+  // test only. The request leaves from the test runner, not a page, so it
+  // works whether the foreign realm shares this origin or has its own host.
+  const exchanged = await page.request.post(`${realmUrl}/protocol/openid-connect/token`, {
+    form: {
+      grant_type: "authorization_code",
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      code,
+      code_verifier: verifier,
     },
-    {
-      url: `${realmUrl}/protocol/openid-connect/token`,
-      body: {
-        grant_type: "authorization_code",
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        code,
-        code_verifier: verifier,
-      },
-    },
-  );
-  expect(tokens.status).toBe(200);
-  const token = tokens.json.access_token ?? "";
+  });
+  expect(exchanged.status()).toBe(200);
+  const token = ((await exchanged.json()) as { access_token?: string }).access_token ?? "";
   expect(token.split(".")).toHaveLength(3);
 
   // Test verifier for the foreign environment: its own JWKS, issuer and audience.

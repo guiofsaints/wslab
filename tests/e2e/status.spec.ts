@@ -20,6 +20,8 @@ function buildRecord(): (key: string) => string {
 }
 
 const expectReason = process.env.RDV2_E2E_EXPECT_REASON; // e.g. database_unavailable
+// `local` for Compose stacks; `gke` for a cloud environment (RDV2-WS-P08).
+const runtimeTarget = process.env.RDV2_RUNTIME_TARGET ?? "local";
 const screenshotPath = process.env.RDV2_E2E_SCREENSHOT;
 
 test("status page shows environment and release identity over trusted HTTPS", async ({
@@ -61,9 +63,11 @@ test("status page shows environment and release identity over trusted HTTPS", as
   expect(response?.status()).toBe(200);
   // A trusted page load: the browser established TLS without any override.
   const security = await response?.securityDetails();
-  // mkcert leaves the subject CN empty and puts names in SANs; the issuer is
-  // the project-local CA.
-  expect(security?.issuer ?? "").toContain("mkcert");
+  // Locally the issuer is the project-local CA (mkcert leaves the subject CN
+  // empty and puts names in SANs). A cloud environment (RDV2-WS-P08) serves
+  // the study's publicly trusted certificate, never the local CA.
+  if (runtimeTarget === "local") expect(security?.issuer ?? "").toContain("mkcert");
+  else expect(security?.issuer ?? "").not.toMatch(/^$|mkcert/);
   expect(security?.protocol ?? "").toMatch(/^TLS 1\.[23]$/);
 
   const readiness = page.getByTestId("readiness");
@@ -76,7 +80,7 @@ test("status page shows environment and release identity over trusted HTTPS", as
   // The lifecycle kind (RDV2-WS-P06: local, preview, staging or main).
   const envKind = process.env.RDV2_ENV_KIND ?? "local";
   await expect(page.getByTestId("environment")).toHaveText(`${envId} (${envKind})`);
-  await expect(page.getByTestId("runtime-target")).toHaveText("local");
+  await expect(page.getByTestId("runtime-target")).toHaveText(runtimeTarget);
   await expect(page.getByTestId("release")).toHaveText(build("RDV2_RELEASE_ID"));
   await expect(page.getByTestId("source-digest")).toHaveText(build("RDV2_SOURCE_CONTENT_DIGEST"));
   await expect(page.getByTestId("source")).toContainText(build("RDV2_SOURCE_STATE"));
@@ -108,10 +112,13 @@ test("status page shows environment and release identity over trusted HTTPS", as
 });
 
 test("browser enforces certificate validation (negative control)", async ({ page, baseURL }) => {
-  // *.localhost resolves to loopback in Chrome, but this name is not in the
-  // leaf certificate's SANs. With ignoreHTTPSErrors=false the navigation must
-  // fail; this shows the passing test above relied on real trust.
+  // A name one label below the entry's host still reaches the same entry
+  // (*.localhost resolves to loopback in Chrome; the study zone has a
+  // wildcard record), but no certificate names it: the local leaf names
+  // localhost and the study's wildcard covers one label only. With
+  // ignoreHTTPSErrors=false the navigation must fail; this shows the passing
+  // test above relied on real trust.
   const url = new URL(baseURL ?? "");
-  url.hostname = "rdv2-not-in-san.localhost";
+  url.hostname = `rdv2-not-in-san.${url.hostname}`;
   await expect(page.goto(url.toString())).rejects.toThrow(/ERR_CERT_COMMON_NAME_INVALID/);
 });

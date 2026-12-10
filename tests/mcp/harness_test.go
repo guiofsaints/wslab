@@ -50,16 +50,37 @@ const (
 	contactAOther   = "c0a00002-0000-4000-8000-000000000002"
 	contactB        = "c0b00001-0000-4000-8000-000000000001"
 	contactAbsent   = "c0a0ffff-0000-4000-8000-00000000ffff"
-	foreignEnv      = "local-foreign"
 	scopeRead       = "contacts:read"
 	scopeSensitive  = "contacts:read-sensitive"
 )
+
+// foreignEnv is the second environment whose genuine tokens the selected
+// one must refuse. Locally it is the identity-only realm `local-foreign` on
+// the same entry (`make seed SEED_FOREIGN=1`); against a cloud environment
+// (RDV2-WS-P08, ops/gcp/remote-journeys.sh) it is another running
+// environment on its own host, named by RDV2_FOREIGN_ENV.
+var foreignEnv = envOr("RDV2_FOREIGN_ENV", "local-foreign")
+
+// cloudPostgres is the application database pod of a cloud environment
+// (the rdv2-postgres StatefulSet of the rendered stack).
+const cloudPostgres = "rdv2-postgres-0"
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
 
 type stack struct {
 	entry, envID, pwDir, otelFile, project, out string
 	ca                                          *x509.CertPool
 	caFile                                      string
 	id                                          environment.Identity
+	// The foreign environment's public entry, the fixture user signed in
+	// there and that user's password directory (defaults: this entry,
+	// foreign-operator, this environment's fixtures).
+	foreignEntry, foreignPersona, foreignPwDir string
 }
 
 var (
@@ -83,15 +104,29 @@ func load(t *testing.T) stack {
 			out:      os.Getenv("RDV2_MCP_OUT"),
 			caFile:   os.Getenv("RDV2_CA_FILE"),
 		}
-		pem, err := os.ReadFile(s.caFile)
-		if err != nil {
-			loadErr = err
-			return
-		}
-		s.ca = x509.NewCertPool()
-		if !s.ca.AppendCertsFromPEM(pem) {
-			loadErr = errors.New("CA file has no certificates")
-			return
+		s.foreignEntry = strings.TrimRight(envOr("RDV2_FOREIGN_ENTRY_URL", s.entry), "/")
+		s.foreignPersona = envOr("RDV2_FOREIGN_PERSONA", "foreign-operator")
+		s.foreignPwDir = envOr("RDV2_FOREIGN_PASSWORD_DIR", s.pwDir)
+		// A cloud entry serves a publicly trusted certificate: without
+		// RDV2_CA_FILE the system roots are the only trust (never none).
+		if s.caFile == "" {
+			pool, err := x509.SystemCertPool()
+			if err != nil {
+				loadErr = err
+				return
+			}
+			s.ca = pool
+		} else {
+			pem, err := os.ReadFile(s.caFile)
+			if err != nil {
+				loadErr = err
+				return
+			}
+			s.ca = x509.NewCertPool()
+			if !s.ca.AppendCertsFromPEM(pem) {
+				loadErr = errors.New("CA file has no certificates")
+				return
+			}
 		}
 		rec, err := environment.Load(os.Getenv("RDV2_ENV_FILE"))
 		if err != nil {
@@ -129,7 +164,29 @@ func (s stack) client(wrap func(http.RoundTripper) http.RoundTripper) *http.Clie
 	}
 }
 
-func (s stack) issuer(env string) string { return s.entry + "/auth/realms/rdv2-" + env }
+func (s stack) issuer(env string) string {
+	if env == foreignEnv {
+		return s.foreignEntry + "/auth/realms/rdv2-" + env
+	}
+	return s.entry + "/auth/realms/rdv2-" + env
+}
+
+// resource is the MCP resource a grant's tokens are requested for: the
+// MCP endpoint of the environment that issues them.
+func (s stack) resource(env string) string {
+	if env == foreignEnv {
+		return s.foreignEntry + "/mcp"
+	}
+	return s.id.MCPResource
+}
+
+// passwords is the fixture password directory of a grant's user.
+func (s stack) passwords(env string) string {
+	if env == foreignEnv {
+		return s.foreignPwDir
+	}
+	return s.pwDir
+}
 
 // ---------------------------------------------------------------- milestones
 
@@ -193,7 +250,7 @@ func TestMain(m *testing.M) {
 // browser drives the real Keycloak login page through tests/e2e/mcp-browser-login.mjs.
 // With intercept, the redirect to `until` is answered inside the browser and
 // its URL comes back through a private pipe (fd 3), never stdout.
-func (s stack) browser(t *testing.T, authURL, persona, until string, intercept bool) string {
+func (s stack) browser(t *testing.T, authURL, persona, pwDir, until string, intercept bool) string {
 	t.Helper()
 	pr, pw, err := os.Pipe()
 	if err != nil {
@@ -202,7 +259,7 @@ func (s stack) browser(t *testing.T, authURL, persona, until string, intercept b
 	req, _ := json.Marshal(map[string]any{"url": authURL, "persona": persona, "until": until, "intercept": intercept})
 	cmd := exec.Command("node", "mcp-browser-login.mjs")
 	cmd.Dir = filepath.Join("..", "e2e")
-	cmd.Env = append(os.Environ(), "RDV2_FIXTURE_PASSWORD_DIR="+s.pwDir)
+	cmd.Env = append(os.Environ(), "RDV2_FIXTURE_PASSWORD_DIR="+pwDir)
 	cmd.Stdin = bytes.NewReader(req)
 	var outBuf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &outBuf, &outBuf
@@ -320,7 +377,7 @@ func (s stack) authURL(g grant, state, challenge string, resource bool) string {
 		q.Set("code_challenge_method", "S256")
 	}
 	if resource {
-		q.Set("resource", s.id.MCPResource)
+		q.Set("resource", s.resource(g.env))
 	}
 	if g.fragment {
 		q.Set("response_mode", "fragment")
@@ -336,10 +393,10 @@ func (s stack) code(t *testing.T, g grant, state, challenge string, resource boo
 	if strings.HasPrefix(g.redirect, "http://127.0.0.1") {
 		cb := s.listenCallback(t)
 		defer cb.close()
-		s.browser(t, au, g.persona, g.redirect, false)
+		s.browser(t, au, g.persona, s.passwords(g.env), g.redirect, false)
 		return cb.wait(t)
 	}
-	got := s.browser(t, au, g.persona, g.redirect, true)
+	got := s.browser(t, au, g.persona, s.passwords(g.env), g.redirect, true)
 	u, err := url.Parse(got)
 	if err != nil || got == "" {
 		t.Fatal("no intercepted redirect")
@@ -363,7 +420,7 @@ func (s stack) exchange(env string, g grant, code, verifier string, resource boo
 		form.Set("code_verifier", verifier)
 	}
 	if resource {
-		form.Set("resource", s.id.MCPResource)
+		form.Set("resource", s.resource(env))
 	}
 	resp, err := s.client(nil).PostForm(s.issuer(env)+"/protocol/openid-connect/token", form)
 	if err != nil {
@@ -615,10 +672,24 @@ func compose(t *testing.T, args ...string) string {
 }
 
 // sql runs a fixed statement on the application database as the superuser
-// (test fixture control only).
+// (test fixture control only): through Compose locally, and in a cloud
+// environment (RDV2_KUBE_NAMESPACE) in its PostgreSQL pod with kubectl,
+// whose credentials and target the operator selected (KUBECONFIG).
 func sql(t *testing.T, stmt string) string {
 	t.Helper()
-	return strings.TrimSpace(compose(t, "exec", "-T", "postgres", "psql", "-U", "postgres", "-d", "rdv2_app", "-v", "ON_ERROR_STOP=1", "-qXAtc", stmt))
+	psql := []string{"psql", "-U", "postgres", "-d", "rdv2_app", "-v", "ON_ERROR_STOP=1", "-qXAtc", stmt}
+	ns := os.Getenv("RDV2_KUBE_NAMESPACE")
+	if ns == "" {
+		return strings.TrimSpace(compose(t, append([]string{"exec", "-T", "postgres"}, psql...)...))
+	}
+	cmd := exec.Command(envOr("RDV2_KUBECTL", "kubectl"), append([]string{"exec", "-n", ns, cloudPostgres, "-c", "postgres", "--"}, psql...)...) //nolint:gosec // fixed statements of this suite
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("kubectl exec psql in %s: %v (%s)", ns, err, strings.TrimSpace(stderr.String()))
+	}
+	return strings.TrimSpace(string(out))
 }
 
 func ctx(t *testing.T) context.Context {

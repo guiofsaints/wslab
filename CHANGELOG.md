@@ -6,6 +6,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Added
 
+- `ops/gcp/remote-journeys.sh <id> e2e|mcp` runs the existing browser and real MCP client suites against an active cloud environment over its public host; the suites take the selected origin, the runtime target, a foreign environment on its own host and cloud fixture SQL through `kubectl exec` from the runner instead of assuming `https://localhost:8443` (RDV2-WS-P08).
 - `Engine.Abandon` (`rdv2infra lifecycle -op abandon`) ends a pending create that cannot complete by tearing down what it made, and expiry abandons a create still unfinished at its incarnation's deadline; before, such an environment could be neither completed nor torn down (RDV2-WS-P08).
 - `rdv2infra lifecycle -op accept` records the write-once staging result of a candidate (`passed`, which the main gate requires, or `failed`, after which the poller disposes the staging) for the incarnation this ledger staged (RDV2-WS-P08).
 - `.gitattributes` keeps PEM files LF on every checkout, so `ops/gcp/entry-tls.sh issue` can compare the committed internal CA certificate byte for byte on Windows (RDV2-WS-P08).

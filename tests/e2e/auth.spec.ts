@@ -4,6 +4,7 @@ import {
   CONTACT_A_OTHER,
   CONTACT_A_VIEWER,
   CONTACT_B,
+  ORIGIN,
   TENANT_A,
   TENANT_B,
   applicationStorage,
@@ -36,7 +37,7 @@ test("operator: Code+PKCE S256 login, /me and sensitive contact read; tokens onl
   // Exact protocol parameters sent by the adapter.
   const q = authorize?.searchParams;
   expect(q?.get("client_id")).toBe(`rdv2-web-${envId()}`);
-  expect(q?.get("redirect_uri")).toBe(`https://localhost:8443${CALLBACK}`);
+  expect(q?.get("redirect_uri")).toBe(`${ORIGIN}${CALLBACK}`);
   expect(q?.get("response_type")).toBe("code");
   expect(q?.get("response_mode")).toBe("fragment");
   expect(q?.get("code_challenge_method")).toBe("S256");
@@ -46,7 +47,7 @@ test("operator: Code+PKCE S256 login, /me and sensitive contact read; tokens onl
   // The authorization response is in the fragment (never sent to a server)
   // and was removed from the address bar after processing.
   expect(callback?.search).toBe("");
-  expect(page.url()).toBe("https://localhost:8443/");
+  expect(page.url()).toBe(`${ORIGIN}/`);
 
   await expect(page.getByTestId("tenant")).toHaveText(TENANT_A);
   await expect(page.getByTestId("actions")).toContainText("contacts:read-sensitive");
@@ -66,7 +67,7 @@ test("operator: Code+PKCE S256 login, /me and sensitive contact read; tokens onl
   expect(JSON.stringify(storage)).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}/);
   expect(storage.local.filter((k) => k.startsWith("kc-callback-"))).toEqual([]);
   // Cookies outside Keycloak's own realm path would be application cookies.
-  const cookies = await page.context().cookies("https://localhost:8443/");
+  const cookies = await page.context().cookies(`${ORIGIN}/`);
   expect(cookies.filter((c) => !c.path.startsWith("/auth/realms/"))).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -216,6 +217,6 @@ test("callback errors and forged state show a safe message and clean the URL", a
     await expect(page.getByTestId("callback-error")).toBeVisible();
     await expect(page.getByTestId("callback-error")).not.toContainText("forged");
     expect(new URL(page.url()).hash).toBe("");
-    expect(page.url()).toBe(`https://localhost:8443${CALLBACK}`);
+    expect(page.url()).toBe(`${ORIGIN}${CALLBACK}`);
   }
 });

@@ -19,8 +19,14 @@ export const CONTACT_A_OTHER = "c0a00002-0000-4000-8000-000000000002";
 export const CONTACT_B = "c0b00001-0000-4000-8000-000000000001";
 export const CALLBACK = "/login/callback";
 
-export function password(p: Persona): string {
-  const dir = process.env.RDV2_FIXTURE_PASSWORD_DIR;
+/**
+ * The selected environment's public origin: `RDV2_ENTRY_URL`, which
+ * `make test-e2e` sets to the local entry and `ops/gcp/remote-journeys.sh`
+ * to the cloud environment's host.
+ */
+export const ORIGIN = new URL(process.env.RDV2_ENTRY_URL ?? "https://localhost:8443").origin;
+
+export function password(p: Persona, dir = process.env.RDV2_FIXTURE_PASSWORD_DIR): string {
   if (!dir)
     throw new Error("RDV2_FIXTURE_PASSWORD_DIR not set: run through `make test-e2e ENV=<id>`");
   return readFileSync(join(dir, p), "utf8").trim();
@@ -33,10 +39,10 @@ export function envId(): string {
 }
 
 /** Submits Keycloak's real login form. */
-export async function submitLogin(page: Page, persona: Persona) {
+export async function submitLogin(page: Page, persona: Persona, passwordDir?: string) {
   await expect(page.locator("#kc-form-login")).toBeVisible();
   await page.locator("#username").fill(persona);
-  await page.locator("#password").fill(password(persona));
+  await page.locator("#password").fill(password(persona, passwordDir));
   await page.locator("#kc-login").click();
 }
 

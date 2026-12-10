@@ -48,7 +48,7 @@ func (s stack) fixtures(t *testing.T) *fixtures {
 		fx.apiViewer = s.token(t, s.webGrant("tenant-a-viewer"), false).Access
 		fx.apiMulti = s.token(t, s.webGrant("multi-tenant-operator"), false).Access
 		fx.foreign = s.token(t, grant{env: foreignEnv, clientID: "rdv2-mcp-cli-" + foreignEnv, redirect: s.id.MCPRedirectURI,
-			persona: "foreign-operator", scopes: []string{scopeRead, scopeSensitive}}, true).Access
+			persona: s.foreignPersona, scopes: []string{scopeRead, scopeSensitive}}, true).Access
 		fx.viewerSub, _ = claims(t, fx.viewer)["sub"].(string)
 	})
 	if fx.opFull == "" || fx.foreign == "" {
@@ -92,7 +92,7 @@ func TestTokenBoundaries(t *testing.T) {
 	// The foreign realm's token is genuine: it verifies under that realm's
 	// explicit issuer/JWKS/client policy before the selected env refuses it.
 	fv, err := identity.NewVerifier(identity.VerifierConfig{
-		Issuer: s.issuer(foreignEnv), Audience: s.id.MCPResource, ClientIDs: []string{"rdv2-mcp-cli-" + foreignEnv},
+		Issuer: s.issuer(foreignEnv), Audience: s.resource(foreignEnv), ClientIDs: []string{"rdv2-mcp-cli-" + foreignEnv},
 		JWKSURL: s.issuer(foreignEnv) + "/protocol/openid-connect/certs", CAFile: s.caFile,
 		Leeway: identity.DefaultLeeway, HTTPTimeout: 5 * time.Second,
 	})

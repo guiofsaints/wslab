@@ -3,6 +3,7 @@ import {
   CONTACT_A_OTHER,
   CONTACT_A_VIEWER,
   CONTACT_B,
+  ORIGIN,
   TENANT_A,
   TENANT_B,
   captureTokens,
@@ -85,7 +86,7 @@ test("F01 logout posts the hint in the body only and ends the SSO session", asyn
     "post_logout_redirect_uri",
   ]);
   expect(body.get("client_id")).toBe(`rdv2-web-${envId()}`);
-  expect(body.get("post_logout_redirect_uri")).toBe("https://localhost:8443/");
+  expect(body.get("post_logout_redirect_uri")).toBe(`${ORIGIN}/`);
   expect(/^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+$/.test(body.get("id_token_hint") ?? ""), "hint shape").toBe(
     true,
   );
@@ -115,7 +116,7 @@ for (const mode of ["204", "abort"] as const) {
       if (r.headers()["authorization"]) authorizedAfterLogout += 1;
     });
     await page.waitForTimeout(500); // let a 204 or a failed navigation settle
-    expect(page.url()).toBe("https://localhost:8443/");
+    expect(page.url()).toBe(`${ORIGIN}/`);
     await expectSignedOutWithoutTokens(page, await tokens.all());
     expect(authorizedAfterLogout).toBe(0);
   });
