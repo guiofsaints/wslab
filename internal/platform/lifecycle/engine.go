@@ -273,10 +273,13 @@ func (en *Engine) prepareCreate(stp **State, e *Event, id string, kind environme
 		}
 		st.TTL, st.Grace = pol.TTL.String(), pol.Grace.String()
 	}
+	// Admission reserves the incarnation being created (1 for a fresh
+	// environment, the next one after a deletion), never the previous one.
+	st.Incarnation++
 	if err := en.Effects.Admit(st); err != nil {
+		st.Incarnation--
 		return fmt.Errorf("%w: %v", ErrAdmission, err)
 	}
-	st.Incarnation++
 	st.OwnerToken = randomHex(8)
 	st.Generation = 1
 	st.Phase = PhaseCreating

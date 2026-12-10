@@ -29,9 +29,21 @@ type fake struct {
 	failExport bool
 	stuck      map[string]bool // resources Remove cannot delete
 	admitErr   error
+	admitted   []int // incarnations reserved by Admit
 }
 
-func (f *fake) Admit(*State) error { return f.admitErr }
+// Admit models the cloud reservation rule (internal/platform/cloud
+// admission.go): only an incarnation of 1 or more can be reserved.
+func (f *fake) Admit(st *State) error {
+	if f.admitErr != nil {
+		return f.admitErr
+	}
+	if st.Incarnation < 1 {
+		return fmt.Errorf("a reservation needs an incarnation of 1 or more, got %d", st.Incarnation)
+	}
+	f.admitted = append(f.admitted, st.Incarnation)
+	return nil
+}
 func (f *fake) Materialize(st *State, r *Realization, k OpKind) error {
 	f.calls = append(f.calls, fmt.Sprintf("materialize %s %s %s", st.ID, r.Name, k))
 	if len(f.present) == 0 {
@@ -243,6 +255,10 @@ func TestCloseTombstoneLatePushReopen(t *testing.T) {
 	st, _ = en.Ledger.Load(id)
 	if st.Incarnation != 2 || st.Generation != 1 || st.OwnerToken == tok || st.Realization != "i2-g1" || st.Phase != PhaseActive {
 		t.Fatalf("after reopen: %+v", st)
+	}
+	// Admission reserved the incarnation being created each time.
+	if fmt.Sprint(f.admitted) != "[1 2]" {
+		t.Fatalf("admitted incarnations %v, want [1 2]", f.admitted)
 	}
 	// An old close bound to incarnation 1 cannot affect incarnation 2; the
 	// original close id stays a duplicate.

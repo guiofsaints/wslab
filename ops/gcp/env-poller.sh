@@ -46,7 +46,10 @@ if ! mkdir "$lockdir" 2>/dev/null; then
     exit 0
   fi
 fi
-tmp=$(mktemp -d)
+# Scratch under the private directory, not /tmp: with RDV2_INFRA_WSL the
+# engine runs in WSL, which sees /c/... as /mnt/c/... but not Git Bash's /tmp.
+mkdir -p "$RDV2_PRIVATE"
+tmp=$(mktemp -d "$RDV2_PRIVATE/poll.XXXXXX")
 trap 'rm -rf "$tmp"; rmdir "$lockdir" 2>/dev/null || true' EXIT
 
 # Trusted source: this checkout must be exactly origin/main, clean.
