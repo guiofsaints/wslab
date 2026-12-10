@@ -5,17 +5,25 @@
 # in the engine checkout, a clean checkout of main that the poller keeps at
 # origin/main.
 #
-#   powershell -File ops\gcp\env-poller-install.ps1 -Checkout C:\Workspace\RDV2\p08\engine [-Bash "C:\Program Files\Git\bin\bash.exe"] [-EnvFile C:\Workspace\RDV2\p08\tools\p08env.sh]
+#   powershell -File ops\gcp\env-poller-install.ps1 -Checkout C:\Workspace\RDV2\p08\engine [-Bash <bash.exe>] [-EnvFile C:\Workspace\RDV2\p08\tools\p08env.sh]
 #   Unregister-ScheduledTask -TaskName rdv2-env-poller      (uninstall)
+#
+# Without -Bash it takes Git for Windows' bash.exe from Git\bin or, where
+# only that one is installed, Git\usr\bin under Program Files.
 #
 # The log is artifacts\private\gcp\env-poller.log in the checkout.
 param(
   [Parameter(Mandatory = $true)][string]$Checkout,
-  [string]$Bash = "C:\Program Files\Git\bin\bash.exe",
+  [string]$Bash = "",
   [string]$EnvFile = ""
 )
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path (Join-Path $Checkout "ops\gcp\env-poller.sh"))) { throw "$Checkout is not an rdv2-lab checkout" }
+if (-not $Bash) {
+  $Bash = @("Git\bin\bash.exe", "Git\usr\bin\bash.exe") | ForEach-Object { Join-Path $env:ProgramFiles $_ } |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+  if (-not $Bash) { throw "Git Bash not found under $env:ProgramFiles\Git; pass -Bash <bash.exe>" }
+}
 if (-not (Test-Path $Bash)) { throw "Git Bash not found at $Bash" }
 New-Item -ItemType Directory -Force (Join-Path $Checkout "artifacts\private\gcp") | Out-Null
 $source = if ($EnvFile) { "source '$($EnvFile -replace '\\', '/')' && " } else { "" }

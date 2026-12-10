@@ -93,6 +93,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Fixed
 
+- `ops/gcp/env-poller-install.ps1` finds Git for Windows' `bash.exe` in `Git\bin` or `Git\usr\bin` when `-Bash` is not given; its fixed default `C:\Program Files\Git\bin\bash.exe` does not exist on every installation (RDV2-WS-P08).
 - The identity seed of a cloud environment can reach Keycloak and PostgreSQL: the engine started `kubectl port-forward svc/<name> 127.0.0.1:<local>:<remote>`, which kubectl reads as a named port and refuses, so materialization stopped with only "port-forward to rdv2-keycloak ended" once an environment first synced healthy (`stg-315a7efd0bb1`). The loopback binding is now `--address 127.0.0.1` with a `<local>:<remote>` port pair, and kubectl's own message is part of the error (RDV2-WS-P08).
 - A cloud environment's Argo CD sync can finish: the KEDA scaler principal's password was set by a PostSync hook, but the ScaledObject in the Sync phase needed it to become healthy, so every sync failed before the routes (wave 1) were applied. `rdv2-scaler-provision` is now a Sync hook in wave 0 (after the migration) and the ScaledObject moved to wave 1; `deployment.Check` and `CheckStack` refuse the old order (RDV2-WS-P08).
 - Removing the last environment from the desired-state branch `rdv2-env-state` no longer fails: GitHub refuses to build an empty tree (`POST /git/trees` 404), which stopped the teardown of the only staging before its slot was released. The branch now keeps a fixed root `README.md` (RDV2-WS-P08).
