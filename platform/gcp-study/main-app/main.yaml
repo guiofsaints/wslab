@@ -251,6 +251,8 @@ spec:
     type: RollingUpdate
   template:
     metadata:
+      annotations:
+        dev.rdv2.environment/record-sha256: d58bca98e4a43da18cf51cc10065cac405e59794593b1fe290b90bc81ac37394
       labels:
         app.kubernetes.io/component: api
         app.kubernetes.io/instance: main
@@ -500,6 +502,7 @@ spec:
   template:
     metadata:
       annotations:
+        dev.rdv2.environment/record-sha256: d58bca98e4a43da18cf51cc10065cac405e59794593b1fe290b90bc81ac37394
         dev.rdv2.worker/max-concurrent-activities: "1"
       labels:
         app.kubernetes.io/component: worker
@@ -593,6 +596,8 @@ spec:
       app.kubernetes.io/name: rdv2-dispatcher
   template:
     metadata:
+      annotations:
+        dev.rdv2.environment/record-sha256: d58bca98e4a43da18cf51cc10065cac405e59794593b1fe290b90bc81ac37394
       labels:
         app.kubernetes.io/component: dispatcher
         app.kubernetes.io/instance: main

@@ -391,3 +391,47 @@ func TestRenderIgnoresCheckoutLineEndings(t *testing.T) {
 		t.Fatal("a CRLF checkout renders different bytes than an LF checkout")
 	}
 }
+
+// The runtimes read the environment record once at start, so their pod
+// templates carry its digest: a record change (main's model mode, for one)
+// rolls them out from Git instead of waiting for a restart.
+func TestRecordChangeRollsTheRuntimes(t *testing.T) {
+	p, err := LoadInputs(inputsPath("cloud/main"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	digests := func(p *Plan) map[string]string {
+		out := map[string]string{}
+		for _, o := range Render(p) {
+			if o["kind"] != "Deployment" {
+				continue
+			}
+			meta := o["spec"].(map[string]any)["template"].(map[string]any)["metadata"].(map[string]any)
+			a, _ := meta["annotations"].(map[string]any)
+			v, _ := a[recordDigest].(string)
+			out[o["metadata"].(map[string]any)["name"].(string)] = v
+		}
+		return out
+	}
+	sum := sha256.Sum256(p.RecordRaw)
+	before := digests(p)
+	for _, d := range []string{"rdv2-api", "rdv2-worker", "rdv2-dispatcher"} {
+		if before[d] != hex.EncodeToString(sum[:]) {
+			t.Errorf("%s pod template digest = %q, want the record's sha256", d, before[d])
+		}
+	}
+	if before["rdv2-web"] != "" {
+		t.Errorf("rdv2-web does not mount the record but carries its digest %q", before["rdv2-web"])
+	}
+	changed := *p
+	changed.RecordRaw = bytes.Replace(p.RecordRaw, []byte("  mode: mock"), []byte("  mode: vertex"), 1)
+	if bytes.Equal(changed.RecordRaw, p.RecordRaw) {
+		t.Fatal("main's record has no model mode line to change")
+	}
+	after := digests(&changed)
+	for _, d := range []string{"rdv2-api", "rdv2-worker", "rdv2-dispatcher"} {
+		if after[d] == before[d] {
+			t.Errorf("%s pod template unchanged after a record change", d)
+		}
+	}
+}

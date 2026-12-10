@@ -156,6 +156,12 @@ worker has no environment knob for it, so the render records it as the pod
 annotation `dev.rdv2.worker/max-concurrent-activities: "1"` (checked against
 the policy) rather than inventing an environment variable the binary ignores.
 
+The API, worker and dispatcher read the environment record once at start, so
+their pod templates carry its SHA-256 as `dev.rdv2.environment/record-sha256`
+(RDV2-WS-P08): a record change, such as main's model mode, rolls them out from
+Git like an image change instead of waiting for an unrelated restart
+(`TestRecordChangeRollsTheRuntimes`).
+
 ## Checks (`check`)
 
 1. **Pinned schemas** ([schemas/README.md](../../internal/platform/deployment/schemas/README.md)):

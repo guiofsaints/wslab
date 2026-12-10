@@ -2,6 +2,8 @@ package deployment
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -30,6 +32,7 @@ const (
 	envFile            = "/etc/rdv2/environment.yaml"
 	secretDir          = "/run/secrets/rdv2"
 	workerMaxActivity  = "dev.rdv2.worker/max-concurrent-activities"
+	recordDigest       = "dev.rdv2.environment/record-sha256"
 	migrationSerialize = "dev.rdv2.migration/serialization"
 	syncWave           = "argocd.argoproj.io/sync-wave"
 	argoHook           = "argocd.argoproj.io/hook"
@@ -135,6 +138,19 @@ func Render(p *Plan) []Object {
 	workerDep["spec"].(map[string]any)["template"].(map[string]any)["metadata"].(map[string]any)["annotations"] =
 		map[string]any{workerMaxActivity: strconv.Itoa(pol["worker"].MaxConcurrentActivities)}
 	dispDep := p.deployment("dispatcher", pol["dispatcher"], []any{disp}, runtimeVolumes)
+	// The runtimes read the record once at start: a changed record (for
+	// example main's model mode) changes their pod templates, so the change
+	// rolls out from Git like any other instead of waiting for a restart.
+	sum := sha256.Sum256(p.RecordRaw)
+	for _, d := range []Object{apiDep, workerDep, dispDep} {
+		meta := d["spec"].(map[string]any)["template"].(map[string]any)["metadata"].(map[string]any)
+		a, _ := meta["annotations"].(map[string]any)
+		if a == nil {
+			a = map[string]any{}
+		}
+		a[recordDigest] = hex.EncodeToString(sum[:])
+		meta["annotations"] = a
+	}
 	if p.Stacked() {
 		// Own identities, no API token in any pod (ADR-0015 A5).
 		for _, d := range []struct {
