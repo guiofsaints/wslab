@@ -271,8 +271,10 @@ func TestMaterializePreview(t *testing.T) {
 func TestMaterializeWithRelativeLedgerDir(t *testing.T) {
 	x, st, real, _, _, _ := materializeFixture(t)
 	abs := x.App.RealizationDir(st.ID, real.Name)
-	base := filepath.Dir(filepath.Dir(filepath.Dir(abs))) // the fixture's ledger directory
-	t.Chdir(x.App.RepoRoot) // rdv2infra runs from the repository root
+	// The fixture's ledger directory, named relative to the repository
+	// root that rdv2infra runs from.
+	base := filepath.Dir(filepath.Dir(filepath.Dir(abs)))
+	t.Chdir(x.App.RepoRoot)
 	dir, err := filepath.Rel(x.App.RepoRoot, base)
 	if err != nil || filepath.IsAbs(dir) {
 		t.Fatalf("relative ledger dir: %q %v", dir, err)
