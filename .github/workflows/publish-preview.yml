@@ -73,6 +73,10 @@ jobs:
         working-directory: src
         env:
           GOTOOLCHAIN: local
+          # The checkout of one exact commit is a detached HEAD: the
+          # convention check validates the requested branch at that commit.
+          BRANCH_NAME: ${{ inputs.branch }}
+          HEAD_REF: ${{ inputs.sha }}
         run: make check
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the four images into OCI archives (no credentials)
