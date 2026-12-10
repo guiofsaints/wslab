@@ -132,7 +132,7 @@ func (p *Provider) Generate(ctx context.Context, in maestro.ModelInput) (maestro
 		SystemInstruction:     genai.NewContentFromText(in.Prompt, genai.RoleUser),
 		MaxOutputTokens:       int32(in.MaxOutputTokens),
 		CandidateCount:        1,
-		ThinkingConfig:        &genai.ThinkingConfig{IncludeThoughts: false, ThinkingBudget: genai.Ptr[int32](0)},
+		ThinkingConfig:        thinking(p.cfg.Model),
 		AutomaticContinuation: genai.Ptr(false),
 		HTTPOptions:           &genai.HTTPOptions{RetryOptions: &genai.HTTPRetryOptions{Attempts: genai.Ptr[int32](1)}},
 	}
@@ -146,6 +146,19 @@ func (p *Provider) Generate(ctx context.Context, in maestro.ModelInput) (maestro
 		return maestro.ModelResult{}, &maestro.CallError{Outcome: maestro.OutcomeFailed, Code: code, RequestID: safeID(resp.ResponseID), Usage: usage}
 	}
 	return maestro.ModelResult{Text: text, Provider: p.cfg.ProviderID, RequestID: safeID(resp.ResponseID), Usage: usage}, nil
+}
+
+// thinking keeps model reasoning to the least the model allows, inside the
+// same output bound, and never returns thoughts. Gemini 2.x takes a zero
+// budget; later models take a thinking level, where the provider recommends
+// the level over the legacy budget and MINIMAL is the smallest one (it does
+// not promise that no thinking happens, so its tokens stay within
+// maxOutputTokens and are recorded as reasoning units).
+func thinking(model string) *genai.ThinkingConfig {
+	if strings.HasPrefix(model, "gemini-2.") {
+		return &genai.ThinkingConfig{IncludeThoughts: false, ThinkingBudget: genai.Ptr[int32](0)}
+	}
+	return &genai.ThinkingConfig{IncludeThoughts: false, ThinkingLevel: genai.ThinkingLevelMinimal}
 }
 
 // userText assembles the user turn: the instruction and the authorized,

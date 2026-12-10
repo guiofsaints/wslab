@@ -267,3 +267,37 @@ func TestConfigMustBeExplicit(t *testing.T) {
 		}
 	}
 }
+
+// Gemini 3 and later models take the recommended thinking level, Gemini 2.x
+// the zero budget; never both (the API refuses a request with both).
+func TestGenerateThinkingPerModelGeneration(t *testing.T) {
+	for _, c := range []struct {
+		model, level string
+		budget       any
+	}{
+		{"gemini-3.5-flash-lite", "MINIMAL", nil},
+		{"gemini-2.5-flash-lite", "", float64(0)},
+	} {
+		w := &wire{reply: func(r *http.Request, _ int) (*http.Response, error) {
+			return jsonResp(r, 200, okBody("A follow-up.", true, nil)), nil
+		}}
+		mc := cfg
+		mc.Model = c.model
+		p, err := vertex.New(context.Background(), mc, vertex.Deps{
+			Credentials: auth.NewCredentials(&auth.CredentialsOptions{TokenProvider: staticToken{}}),
+			Transport:   w,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Generate(context.Background(), input()); err != nil {
+			t.Fatal(err)
+		}
+		gc, _ := w.requests[0].body["generationConfig"].(map[string]any)
+		tc, _ := gc["thinkingConfig"].(map[string]any)
+		level, _ := tc["thinkingLevel"].(string)
+		if level != c.level || tc["thinkingBudget"] != c.budget || tc["includeThoughts"] == true {
+			t.Errorf("%s: thinking config %v, want level %q and budget %v", c.model, tc, c.level, c.budget)
+		}
+	}
+}
