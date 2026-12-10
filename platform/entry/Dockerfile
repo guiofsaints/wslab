@@ -11,5 +11,6 @@
 FROM nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 RUN apk upgrade --no-cache && rm -f /etc/nginx/conf.d/default.conf
 COPY platform/entry/nginx.conf /etc/nginx/nginx.conf
+COPY platform/entry/rdv2-upstreams.conf /etc/nginx/rdv2-upstreams.conf
 USER 101:101
 EXPOSE 8443

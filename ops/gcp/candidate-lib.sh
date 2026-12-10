@@ -19,7 +19,7 @@ GRYPE_TOOL="github.com/anchore/grype@v0.122.1"
 declare -A cand_paths=(
   [api]="usr/local/bin/api usr/local/bin/migrate"
   [web]="usr/local/bin/docker-entrypoint.sh app/apps/web/server.js"
-  [entry]="docker-entrypoint.sh usr/sbin/nginx etc/nginx/nginx.conf"
+  [entry]="docker-entrypoint.sh usr/sbin/nginx etc/nginx/nginx.conf etc/nginx/rdv2-upstreams.conf"
   [worker]="usr/local/bin/worker usr/local/bin/dispatcher"
 )
 declare -A digest provenance command scan
