@@ -10,6 +10,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -73,10 +74,20 @@ func (o operator) query(st *lifecycle.State, sql string) (string, error) {
 	return strings.TrimSpace(out.String()), nil
 }
 
-// forward starts a loopback port-forward and waits until it listens.
+// forwardArgs is the kubectl command line of a port-forward bound to the
+// loopback address only. kubectl takes the address as --address; a port
+// spec of the form address:local:remote is read as a named port.
+func forwardArgs(cfg, ns, svc string, local, remote int) []string {
+	return []string{"--kubeconfig", cfg, "-n", ns, "port-forward", "--address", "127.0.0.1", "svc/" + svc,
+		fmt.Sprintf("%d:%d", local, remote)}
+}
+
+// forward starts a loopback port-forward and waits until it listens. When
+// kubectl ends before that, its own error is part of the returned one.
 func forward(ctx context.Context, cfg, ns, svc string, local, remote int) error {
-	cmd := exec.CommandContext(ctx, "kubectl", "--kubeconfig", cfg, "-n", ns, "port-forward", "svc/"+svc, //nolint:gosec // fixed service names
-		fmt.Sprintf("127.0.0.1:%d:%d", local, remote))
+	cmd := exec.CommandContext(ctx, "kubectl", forwardArgs(cfg, ns, svc, local, remote)...) //nolint:gosec // fixed service names
+	var errb bytes.Buffer
+	cmd.Stderr = &errb
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
@@ -97,7 +108,10 @@ func forward(ctx context.Context, cfg, ns, svc string, local, remote int) error 
 	select {
 	case ok := <-ready:
 		if !ok {
-			return fmt.Errorf("port-forward to %s ended", svc)
+			// Stdout reached EOF: kubectl is exiting, and Wait collects
+			// the rest of its stderr.
+			_ = cmd.Wait()
+			return fmt.Errorf("port-forward to %s ended: %s", svc, strings.TrimSpace(errb.String()))
 		}
 		return nil
 	case <-time.After(30 * time.Second):
