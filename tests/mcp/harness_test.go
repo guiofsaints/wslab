@@ -34,6 +34,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -252,6 +253,7 @@ func TestMain(m *testing.M) {
 // its URL comes back through a private pipe (fd 3), never stdout.
 func (s stack) browser(t *testing.T, authURL, persona, pwDir, until string, intercept bool) string {
 	t.Helper()
+	paceLogin()
 	pr, pw, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
@@ -276,6 +278,25 @@ func (s stack) browser(t *testing.T, authURL, persona, pwDir, until string, inte
 		t.Fatalf("browser login for %s did not reach the redirect: %v", persona, err)
 	}
 	return strings.TrimSpace(string(captured))
+}
+
+// lastLogin paces browser logins: the study edge bans a client IP that sends
+// more than 30 login or token requests a minute (infra/gcp/study/edge.tf,
+// priority 1000), so a remote run from one operator IP keeps at least
+// RDV2_LOGIN_INTERVAL_MS between logins (ops/gcp/remote-journeys.sh sets it).
+var (
+	loginMu   sync.Mutex
+	lastLogin time.Time
+)
+
+func paceLogin() {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	ms, _ := strconv.Atoi(os.Getenv("RDV2_LOGIN_INTERVAL_MS"))
+	if wait := time.Until(lastLogin.Add(time.Duration(ms) * time.Millisecond)); wait > 0 {
+		time.Sleep(wait)
+	}
+	lastLogin = time.Now()
 }
 
 // ---------------------------------------------------------------- callback

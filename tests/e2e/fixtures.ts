@@ -38,9 +38,23 @@ export function envId(): string {
   return id;
 }
 
+/**
+ * The study edge bans a client IP that sends more than 30 login or token
+ * requests a minute (infra/gcp/study/edge.tf, priority 1000). A remote run
+ * from one operator IP keeps at least RDV2_LOGIN_INTERVAL_MS between its
+ * logins (ops/gcp/remote-journeys.sh sets it) instead of weakening that rule.
+ */
+let lastLogin = 0;
+async function paceLogin() {
+  const wait = lastLogin + Number(process.env.RDV2_LOGIN_INTERVAL_MS ?? 0) - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastLogin = Date.now();
+}
+
 /** Submits Keycloak's real login form. */
 export async function submitLogin(page: Page, persona: Persona, passwordDir?: string) {
   await expect(page.locator("#kc-form-login")).toBeVisible();
+  await paceLogin();
   await page.locator("#username").fill(persona);
   await page.locator("#password").fill(password(persona, passwordDir));
   await page.locator("#kc-login").click();

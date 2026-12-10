@@ -27,6 +27,11 @@
 # Suites that stop local containers or read the local collector's file
 # (outage, telemetry leak scan) are local only and are not selected here.
 #
+# Both suites log in from this one operator IP, and the study edge bans an IP
+# that sends more than 30 login or token requests a minute (10 minutes, rule
+# priority 1000 in infra/gcp/study/edge.tf). The suites keep at least
+# RDV2_LOGIN_INTERVAL_MS (default 10000) between their logins instead.
+#
 # Tools: bash, node and the tests/e2e workspace (pnpm install), a Playwright
 # browser (RDV2_E2E_CHANNEL, default chrome), and go for the MCP suite, or
 # RDV2_MCP_TEST_BIN, the suite built beforehand with
@@ -90,11 +95,13 @@ if [[ -n ${RDV2_FOREIGN_ENV:-} ]]; then
     RDV2_FOREIGN_PASSWORD_DIR="$(native "$ffixtures")")
 fi
 
+export RDV2_LOGIN_INTERVAL_MS=${RDV2_LOGIN_INTERVAL_MS:-10000}
+
 out=$RDV2_PRIVATE/journeys/$id/$(date -u +%Y%m%dT%H%M%SZ)-$suite
 mkdir -p "$out"
 {
   echo "environment=$id kind=$kind entry=$entry"
-  echo "binding=$binding record=$record foreign=${RDV2_FOREIGN_ENV:-none}"
+  echo "binding=$binding record=$record foreign=${RDV2_FOREIGN_ENV:-none} login_interval_ms=$RDV2_LOGIN_INTERVAL_MS"
   echo "source=$(git -C "$RDV2_ROOT" rev-parse HEAD) tree=$(git -C "$RDV2_ROOT" status --porcelain | wc -l | tr -d ' ') changed paths"
   echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } >"$out/run.txt"
