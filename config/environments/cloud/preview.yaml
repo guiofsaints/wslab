@@ -78,7 +78,7 @@ lifecycle:
 observability:
   serviceNamespace: rdv2.pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
   deploymentTier: development
-  otlpEndpointRef: http://otel-collector.rdv2-observability.svc.cluster.local:4318
+  otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
 model:
   # Deterministic mock provider; live inference only on main.
   mode: mock

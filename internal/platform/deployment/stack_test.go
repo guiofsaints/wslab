@@ -1,0 +1,102 @@
+package deployment
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// stackInputs are the committed cloud inputs that render an environment stack.
+var stackInputs = []string{"cloud/main", "cloud/staging", "cloud/preview"}
+
+func stackObj(objs []Object, kind, name string) Object {
+	for _, o := range objs {
+		if str(o, "kind") == kind && str(o, "metadata", "name") == name &&
+			str(o, "metadata", "labels", "app.kubernetes.io/managed-by") == stackManager {
+			return o
+		}
+	}
+	return nil
+}
+
+func TestStackRendersForCloudInputs(t *testing.T) {
+	for _, in := range stackInputs {
+		p, objs, _ := rendered(t, in)
+		if !p.Stacked() {
+			t.Fatalf("%s: cloud inputs must render the environment stack", in)
+		}
+		main := p.Record.Kind == "main"
+		for _, want := range [][2]string{{"StatefulSet", "rdv2-postgres"}, {"Deployment", "rdv2-keycloak"},
+			{"ExternalSecret", entryTLSSecret}, {"HTTPRoute", "rdv2-entry"}, {"NetworkPolicy", "rdv2-postgres"}} {
+			if stackObj(objs, want[0], want[1]) == nil {
+				t.Errorf("%s: stack %s/%s is missing", in, want[0], want[1])
+			}
+		}
+		if got := stackObj(objs, "Deployment", "workflow") != nil; got == main {
+			t.Errorf("%s: an own workflow engine must exist exactly for ephemeral environments (got %t)", in, got)
+		}
+		if got := stackObj(objs, "SecretStore", "gcp-secret-manager") != nil; got == main {
+			t.Errorf("%s: main adopts the platform secret store; ephemerals render their own (got %t)", in, got)
+		}
+		ids := StackSecretIDs(p.Inputs.Environment.ID, main)
+		for _, o := range objs {
+			if str(o, "kind") != "ExternalSecret" {
+				continue
+			}
+			for _, d := range list(o, "spec", "data") {
+				if k := str(d, "remoteRef", "key"); !slices.Contains(ids, k) {
+					t.Errorf("%s: ExternalSecret %s reads %s, which the lifecycle does not create", in, str(o, "metadata", "name"), k)
+				}
+			}
+		}
+	}
+}
+
+func TestStackMutationsFail(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func([]Object) []Object
+		want   string
+	}{
+		{"rendered Secret", func(o []Object) []Object {
+			s := stackObj(o, "ServiceAccount", "rdv2-app")
+			return append(o, Object{"apiVersion": "v1", "kind": "Secret", "metadata": mp(s, "metadata")})
+		}, "not allowed in the environment stack"},
+		{"foreign secret", func(o []Object) []Object {
+			d := list(stackObj(o, "ExternalSecret", entryTLSSecret), "spec", "data")
+			d[0].(map[string]any)["remoteRef"].(map[string]any)["key"] = "rdv2-main-entry-tls-key"
+			return o
+		}, "is not this environment's"},
+		{"tag-only image", func(o []Object) []Object {
+			c := list(stackObj(o, "Deployment", "rdv2-keycloak"), "spec", "template", "spec", "containers")[0]
+			c.(map[string]any)["image"] = "keycloak/keycloak:26.8.2"
+			return o
+		}, "must be pinned by digest"},
+		{"foreign hostname", func(o []Object) []Object {
+			mp(stackObj(o, "HTTPRoute", "rdv2-entry"), "spec")["hostnames"] = []any{"main.rdv2.tmp.site"}
+			return o
+		}, "hostname"},
+		{"foreign namespace", func(o []Object) []Object {
+			mp(stackObj(o, "Deployment", "rdv2-keycloak"), "metadata")["namespace"] = "rdv2-main"
+			return o
+		}, "must live in namespace"},
+		{"orphan Service", func(o []Object) []Object {
+			mp(stackObj(o, "Service", "rdv2-keycloak"), "spec", "selector")["app.kubernetes.io/name"] = "nothing"
+			return o
+		}, "selector matches no stack workload"},
+		{"missing stack", func(o []Object) []Object {
+			return slices.DeleteFunc(o, func(x Object) bool {
+				return str(x, "metadata", "labels", "app.kubernetes.io/managed-by") == stackManager
+			})
+		}, "environment stack is missing"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p, objs, _ := rendered(t, "cloud/staging")
+			err := Check(p, c.mutate(objs))
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("want error containing %q, got %v", c.want, err)
+			}
+		})
+	}
+}

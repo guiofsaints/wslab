@@ -27,3 +27,8 @@ cloud:
   # Read-only KEDA principal: SELECT on integration.outbox (environment_id,
   # status) only (database/provisioning/keda-scaler.sql).
   scalerPrincipal: rdv2_keda_scaler
+  # Cluster facts the environment stack needs (kube-dns resolver for the
+  # entry, the Workload Identity cluster of the secret store).
+  clusterDNS: 10.88.0.10
+  zone: southamerica-east1-a
+  cluster: rdv2-study

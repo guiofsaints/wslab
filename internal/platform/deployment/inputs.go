@@ -62,6 +62,12 @@ type Cloud struct {
 	Registry        string `yaml:"registry"`
 	PostgresHost    string `yaml:"postgresHost"`
 	ScalerPrincipal string `yaml:"scalerPrincipal"`
+	// Environment stack inputs (RDV2-WS-P08): the cluster's DNS resolver
+	// address for the entry, and the cluster that the secret store's
+	// workload identity names. A render without clusterDNS has no stack.
+	ClusterDNS string `yaml:"clusterDNS,omitempty"`
+	Zone       string `yaml:"zone,omitempty"`
+	Cluster    string `yaml:"cluster,omitempty"`
 }
 
 // Plan is validated inputs joined with their policy and environment record.
@@ -74,6 +80,8 @@ type Plan struct {
 	Images map[string]string
 	// Pending lists every unresolved input; a non-empty list is never deployable.
 	Pending []string
+	// stackFiles holds the repository files of the environment stack.
+	stackFiles map[string]string
 }
 
 // Deployable reports whether nothing is pending.
@@ -93,6 +101,8 @@ var (
 	regionRe   = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
 	hostRe     = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
 	sqlIdentRe = regexp.MustCompile(`^[a-z][a-z0-9_]{2,62}$`)
+	ipv4Re     = regexp.MustCompile(`^(\d{1,3}\.){3}\d{1,3}$`)
+	zoneRe     = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]-[a-z]$`)
 )
 
 // LoadInputs strictly decodes an inputs file, loads the referenced policy and
@@ -123,7 +133,15 @@ func LoadInputs(path string) (*Plan, error) {
 	if p.Policy, err = Load(filepath.Join(dir, in.Policy)); err != nil {
 		return nil, fmt.Errorf("render inputs: policy: %w", err)
 	}
-	return p, p.resolve()
+	if err := p.resolve(); err != nil {
+		return p, err
+	}
+	if p.Stacked() {
+		if err := p.loadStack(dir); err != nil {
+			return p, err
+		}
+	}
+	return p, nil
 }
 
 func (p *Plan) resolve() error {
@@ -174,6 +192,11 @@ func (p *Plan) resolve() error {
 	} {
 		if !pending(name, v.v) && !v.re.MatchString(v.v) {
 			add("%s %q is invalid", name, v.v)
+		}
+	}
+	if c.ClusterDNS != "" {
+		if !ipv4Re.MatchString(c.ClusterDNS) || !zoneRe.MatchString(c.Zone) || !labelRe.MatchString(c.Cluster) {
+			add("cloud.clusterDNS, cloud.zone and cloud.cluster must be an IPv4 address, a zone and a cluster name")
 		}
 	}
 	registry := pendingRegistry

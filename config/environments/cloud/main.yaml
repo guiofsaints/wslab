@@ -74,7 +74,7 @@ lifecycle:
 observability:
   serviceNamespace: rdv2.main
   deploymentTier: production
-  otlpEndpointRef: http://otel-collector.rdv2-observability.svc.cluster.local:4318
+  otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
 model:
   # Vertex AI selected 2026-12-09 (RDV2-WS-P07-A27): GA publisher model read
   # back in us-central1 (metadata only); gemini-2.5-flash-lite also answers

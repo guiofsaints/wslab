@@ -51,8 +51,13 @@ func Render(p *Plan) []Object {
 		"render.deployable":  strconv.FormatBool(p.Deployable()),
 		"render.pending":     pending,
 	}
-	ns := p.object("v1", "Namespace", p.Namespace(), "environment", "-3")
+	ns := p.object("v1", "Namespace", p.Namespace(), "environment", "-10")
 	delete(ns["metadata"].(map[string]any), "namespace")
+	if p.Stacked() {
+		// Ownership, telemetry opt-in and edge attachment (ADR-0015 A5).
+		l := ns["metadata"].(map[string]any)["labels"].(map[string]any)
+		l["study"], l["rdv2.dev/environment"], l["rdv2.dev/telemetry"], l["rdv2.dev/edge-routes"] = "rdv2", p.Inputs.Environment.ID, "true", "true"
+	}
 
 	auth := p.object("keda.sh/v1alpha1", "TriggerAuthentication", scalerAuth, "dispatcher", "-2")
 	auth["spec"] = map[string]any{"secretTargetRef": []any{
@@ -74,12 +79,18 @@ func Render(p *Plan) []Object {
 			"volumes": []any{envVolume(), secretVolume(migratorSecret, "password", "password")}},
 	}}
 
-	api := container("api", p.Images["api"], "100m", "128Mi", "500m", "256Mi",
-		append(p.dbEnv("RDV2_DB_RUNTIME_PASSWORD_FILE"), env("RDV2_HTTP_ADDR", ":8080")))
+	apiEnv := append(p.dbEnv("RDV2_DB_RUNTIME_PASSWORD_FILE"), env("RDV2_HTTP_ADDR", ":8080"))
+	if p.Stacked() {
+		apiEnv = append(apiEnv, env("RDV2_IDENTITY_CA_FILE", caFile))
+	}
+	api := container("api", p.Images["api"], "100m", "128Mi", "500m", "256Mi", apiEnv)
 	api["ports"] = []any{port("http", 8080)}
 	api["readinessProbe"] = probe(map[string]any{"httpGet": map[string]any{"path": pol["api"].ReadinessPath, "port": "http"}})
 	api["livenessProbe"] = probe(map[string]any{"httpGet": map[string]any{"path": "/health/live", "port": "http"}})
 	api["volumeMounts"] = []any{envMount(), secretMount()}
+	if p.Stacked() {
+		api["volumeMounts"] = append(api["volumeMounts"].([]any), stackMount("ca.pem", caFile))
+	}
 
 	web := container("web", p.Images["web"], "100m", "192Mi", "500m", "384Mi", []any{
 		env("RDV2_ENV_ID", id), env("RDV2_RUNTIME_TARGET", p.Record.Runtime.Target),
@@ -95,6 +106,9 @@ func Render(p *Plan) []Object {
 	entry["readinessProbe"] = probe(entryCheck)
 	entry["livenessProbe"] = probe(entryCheck)
 	entry["volumeMounts"] = []any{map[string]any{"name": "entry-tls", "mountPath": "/etc/nginx/tls", "readOnly": true}}
+	if p.Stacked() {
+		entry["volumeMounts"] = append(entry["volumeMounts"].([]any), stackMount("rdv2-upstreams.conf", "/etc/nginx/rdv2-upstreams.conf"))
+	}
 	entryTLS := map[string]any{"name": "entry-tls", "secret": map[string]any{"secretName": entryTLSSecret, "items": []any{
 		map[string]any{"key": "tls.crt", "path": "entry.pem"}, map[string]any{"key": "tls.key", "path": "entry-key.pem"}}}}
 
@@ -110,12 +124,27 @@ func Render(p *Plan) []Object {
 	disp["volumeMounts"] = []any{envMount(), secretMount()}
 
 	runtimeVolumes := []any{envVolume(), secretVolume(runtimeSecret, "password", "password")}
-	apiDep := p.deployment("api", pol["api"], []any{api}, runtimeVolumes)
-	webDep := p.deployment("web", pol["web"], []any{web, entry}, []any{entryTLS})
+	apiVolumes, webVolumes := runtimeVolumes, []any{entryTLS}
+	if p.Stacked() {
+		apiVolumes = append(append([]any{}, runtimeVolumes...), stackVolume())
+		webVolumes = append(webVolumes, stackVolume())
+	}
+	apiDep := p.deployment("api", pol["api"], []any{api}, apiVolumes)
+	webDep := p.deployment("web", pol["web"], []any{web, entry}, webVolumes)
 	workerDep := p.deployment("worker", pol["worker"], []any{worker}, runtimeVolumes)
 	workerDep["spec"].(map[string]any)["template"].(map[string]any)["metadata"].(map[string]any)["annotations"] =
 		map[string]any{workerMaxActivity: strconv.Itoa(pol["worker"].MaxConcurrentActivities)}
 	dispDep := p.deployment("dispatcher", pol["dispatcher"], []any{disp}, runtimeVolumes)
+	if p.Stacked() {
+		// Own identities, no API token in any pod (ADR-0015 A5).
+		for _, d := range []struct {
+			o  Object
+			sa string
+		}{{apiDep, "rdv2-app"}, {webDep, "rdv2-app"}, {workerDep, "rdv2-worker"}, {dispDep, "rdv2-app"}, {job, "rdv2-app"}} {
+			ps := d.o["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+			ps["serviceAccountName"], ps["automountServiceAccountToken"] = d.sa, false
+		}
+	}
 
 	so := p.object("keda.sh/v1alpha1", "ScaledObject", "rdv2-dispatcher", "dispatcher", "0")
 	sc := pol["dispatcher"].Scaling
@@ -137,8 +166,30 @@ func Render(p *Plan) []Object {
 		}},
 	}
 
-	return []Object{ns, cm, auth, job, apiDep, webDep, workerDep, dispDep,
-		p.service("api", "rdv2-api", "http", 8080), p.service("web", "rdv2-entry", "https", 8443), so}
+	entrySvc := p.service("web", "rdv2-entry", "https", 8443)
+	if p.Stacked() {
+		// The load balancer speaks TLS to the entry (GKE Gateway backend).
+		entrySvc["spec"].(map[string]any)["ports"].([]any)[0].(map[string]any)["appProtocol"] = "HTTPS"
+	}
+	objs := []Object{ns, cm, auth, job, apiDep, webDep, workerDep, dispDep,
+		p.service("api", "rdv2-api", "http", 8080), entrySvc, so}
+	// Main's namespace belongs to its data tier (components/temporal-main):
+	// the application never owns it, so no second Application can prune it.
+	if p.Stacked() && p.Record.Kind == environment.KindMain {
+		objs = objs[1:]
+	}
+	return objs
+}
+
+// caFile is where workloads find the internal CA's public certificate.
+const caFile = "/etc/rdv2-ca/ca.pem"
+
+func stackVolume() map[string]any {
+	return map[string]any{"name": "stack", "configMap": map[string]any{"name": "rdv2-stack"}}
+}
+
+func stackMount(key, path string) map[string]any {
+	return map[string]any{"name": "stack", "mountPath": path, "subPath": key, "readOnly": true}
 }
 
 func outboxQuery(id string) string {

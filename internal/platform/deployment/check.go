@@ -63,12 +63,30 @@ var (
 // Check validates rendered objects offline against the pinned schemas and the
 // rdv2 policy rules for the plan's environment. It proves structure and
 // policy only: not server admission, controller behavior or a rollout.
-func Check(p *Plan, objs []Object) error {
+func Check(p *Plan, all []Object) error {
 	schemas, err := compiledSchemas()
 	if err != nil {
 		return err
 	}
+	var objs, stack []Object
+	for _, o := range all {
+		if str(o, "metadata", "labels", "app.kubernetes.io/managed-by") == stackManager {
+			stack = append(stack, o)
+		} else {
+			objs = append(objs, o)
+		}
+	}
 	var errs []error
+	switch {
+	case p.Stacked() && len(stack) == 0:
+		errs = append(errs, errors.New("the environment stack is missing"))
+	case !p.Stacked() && len(stack) > 0:
+		errs = append(errs, errors.New("an environment stack needs clusterDNS in the render inputs"))
+	case len(stack) > 0:
+		if err := CheckStack(p, stack); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
 	id, ns := p.Inputs.Environment.ID, p.Namespace()
 	wantLabels := p.labels("")
@@ -105,7 +123,11 @@ func Check(p *Plan, objs []Object) error {
 			add("%s: secrets are referenced, never rendered", ref)
 		}
 	}
-	for kind, n := range map[string]int{"Namespace": 1, "ConfigMap": 1, "Deployment": 4, "Service": 2, "Job": 1, "ScaledObject": 1, "TriggerAuthentication": 1} {
+	namespaces := 1
+	if p.Stacked() && p.Record.Kind == environment.KindMain {
+		namespaces = 0 // main's namespace is owned by the platform (components/temporal-main)
+	}
+	for kind, n := range map[string]int{"Namespace": namespaces, "ConfigMap": 1, "Deployment": 4, "Service": 2, "Job": 1, "ScaledObject": 1, "TriggerAuthentication": 1} {
 		if count[kind] != n {
 			add("expected %d %s object(s), found %d", n, kind, count[kind])
 		}

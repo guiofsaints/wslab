@@ -43,7 +43,10 @@ unknown fields fail) name:
 - `cloud`: `gcpProject`, `region`, `registry`
   (`<region>-docker.pkg.dev/<gcpProject>/<repository>`), `postgresHost` and
   `scalerPrincipal` (the read-only KEDA scaler role,
-  `database/provisioning/keda-scaler.sql`).
+  `database/provisioning/keda-scaler.sql`); for the cloud inputs also
+  `clusterDNS` (the kube-dns ClusterIP the entry resolves with), `zone` and
+  `cluster` (the Workload Identity cluster of an ephemeral SecretStore). Their
+  presence makes the render **stacked** (see below).
 
 The inputs directly under `render-inputs/` are **non-deployable templates**: synthetic fixture
 digests (`a1a1…`, `b2b2…`, `c3c3…`, `d4d4…`), `releaseId: pending`, every cloud
@@ -97,11 +100,35 @@ HTTPRoute and the application NetworkPolicies. The records and the render fix
 their names (Secrets by name and key only); the environment reconciler that
 creates them and the application rollout are RDV2-WS-P08.
 
+## Environment stack (RDV2-WS-P08, ADR-0015 A5)
+
+A stacked render appends the environment stack from
+`internal/platform/deployment/stack.yaml.tmpl` to the workloads, so one file
+holds everything the environment owns:
+
+| Object | Ephemeral (`pv-*`, `stg-*`) | `main` |
+|---|---|---|
+| ServiceAccounts `rdv2-data`, `rdv2-app`, `rdv2-worker` (no token automount) | yes | yes |
+| ServiceAccount `rdv2-secrets` + SecretStore `gcp-secret-manager` | own | the platform's (adopted) |
+| ExternalSecrets from `rdv2-<id>-<name>` in Secret Manager | yes | yes |
+| ConfigMap `rdv2-stack` (internal CA, entry upstreams, provisioning scripts) | yes | yes |
+| PostgreSQL 18 StatefulSet + PVC + Service `rdv2-postgres`, Jobs `rdv2-data-provision` (Sync hook) and `rdv2-scaler-provision` (PostSync) | 2Gi | 5Gi, `Prune=false,Delete=false` |
+| Keycloak Deployment + Service `rdv2-keycloak` (`https://<host>/auth`) | yes | yes |
+| Temporal tier (PostgreSQL 16, schema/namespace Jobs, frontend `workflow`) | own | `components/temporal-main` (adopted) |
+| NetworkPolicies (data, entry, app, clients, telemetry; default-deny and DNS for ephemerals) | yes | yes; `rdv2-worker-vertex` egress |
+| HTTPRoute `rdv2-entry` for `<id>.rdv2.tmp.site`, HealthCheckPolicy, GCPBackendPolicy (`rdv2-edge`) | yes | yes |
+
+The secret IDs the stack reads are listed by `deployment.StackSecretIDs`; the
+lifecycle engine creates them for an ephemeral environment, the study module
+for `main`. The internal CA certificate is `config/cloud/internal-ca.pem`
+(public; its key stays on the operator device, `ops/gcp/entry-tls.sh`).
+Stack objects carry `app.kubernetes.io/managed-by: rdv2deploy-stack`.
+
 ## Output (per environment, namespace `rdv2-<id>`)
 
 | Object | Notes |
 |---|---|
-| Namespace `rdv2-<id>` | sync-wave -3 |
+| Namespace `rdv2-<id>` | sync-wave -10; not rendered for a stacked `main` |
 | ConfigMap `rdv2-environment` | the environment record (`environment.yaml`, mounted at `/etc/rdv2`), derived scope names (`identity.realm` = `rdv2-<id>`, `workflow.namespace` = `rdv2-<id>`, `workflow.taskQueue` = `rdv2-<id>-followups-v1`, `database.name`), render status |
 | TriggerAuthentication `rdv2-dispatcher-scaler` | `secretTargetRef` to Secret `rdv2-keda-scaler-password` |
 | Job `rdv2-migrate` | api image, goose with the PostgreSQL session lock (`RDV2_MIGRATION_LOCK_WAIT=60s`), `backoffLimit: 0`, `restartPolicy: Never`; Argo CD `Sync` hook, sync-wave -1, `BeforeHookCreation` |
@@ -155,8 +182,17 @@ the policy) rather than inventing an environment variable the binary ignores.
    / max 1; exactly one migration Job, `backoffLimit: 0`, before the wave-0
    rollout.
 
-Negative mutation tests (`internal/platform/deployment/render_test.go`) cover
-each rule above; the three committed inputs must render and pass.
+3. **Stack** (`CheckStack`, stacked renders only): allowed stack kinds;
+   pinned schemas where vendored; ownership labels and namespace; no rendered
+   Secret; every image pinned by digest; ExternalSecrets read only
+   `rdv2-<id>-*`; Service selectors select a stack workload; the HTTPRoute
+   names only the environment's own host. A stacked render without its stack,
+   or a stack without cluster facts, fails. For a stacked `main` the
+   Namespace is the platform's and is not rendered.
+
+Negative mutation tests (`internal/platform/deployment/render_test.go`,
+`stack_test.go`) cover each rule above; the committed inputs must render and
+pass.
 
 ## Limits (what this does not prove)
 

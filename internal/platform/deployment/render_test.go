@@ -24,7 +24,11 @@ func rendered(t *testing.T, kind string) (*Plan, []Object, []byte) {
 	if err != nil {
 		t.Fatalf("%s: %v", kind, err)
 	}
-	data, err := Marshal(p, Render(p))
+	stack, err := RenderStack(p)
+	if err != nil {
+		t.Fatalf("%s: %v", kind, err)
+	}
+	data, err := Marshal(p, append(Render(p), stack...))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -375,7 +379,11 @@ func TestRenderIgnoresCheckoutLineEndings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Marshal(p, Render(p))
+	stack, err := RenderStack(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Marshal(p, append(Render(p), stack...))
 	if err != nil {
 		t.Fatal(err)
 	}

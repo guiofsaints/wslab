@@ -42,7 +42,11 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	data, err := deployment.Marshal(plan, deployment.Render(plan))
+	stack, err := deployment.RenderStack(plan)
+	if err != nil {
+		return err
+	}
+	data, err := deployment.Marshal(plan, append(deployment.Render(plan), stack...))
 	if err != nil {
 		return err
 	}

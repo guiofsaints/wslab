@@ -76,7 +76,7 @@ lifecycle:
 observability:
   serviceNamespace: rdv2.stg-b825505bf6f3
   deploymentTier: staging
-  otlpEndpointRef: http://otel-collector.rdv2-observability.svc.cluster.local:4318
+  otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
 model:
   # Deterministic mock provider; live inference only on main.
   mode: mock
