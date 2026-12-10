@@ -116,3 +116,29 @@ func TestPromoteCheckNeedsThePassedStagingAcceptance(t *testing.T) {
 		t.Fatalf("after revocation: %v", err)
 	}
 }
+
+func TestReleaseRestoreFreesOnlyAReleasingRestoreSlot(t *testing.T) {
+	now := time.Date(2026, 12, 10, 20, 0, 0, 0, time.UTC)
+	l := cloud.ReservationLedger{Schema: cloud.LedgerSchema, Reservations: []cloud.Reservation{
+		{EnvID: "main", Kind: "main", Incarnation: 1, State: "active", Since: now},
+		{EnvID: "stg-0123456789ab", Kind: "staging", Incarnation: 1, State: "releasing", Since: now},
+		{EnvID: "rst-20261210-200000-abcdef", Kind: "restore", Incarnation: 1, State: "active", Since: now},
+	}}
+	if _, err := releaseRestore(l, "stg-0123456789ab", 1); err == nil {
+		t.Error("a staging slot was released outside the engine")
+	}
+	if _, err := releaseRestore(l, "rst-20261210-200000-abcdef", 1); err == nil {
+		t.Error("an active restore slot was released before it was marked releasing")
+	}
+	l.Reservations[2].State = "releasing"
+	next, err := releaseRestore(l, "rst-20261210-200000-abcdef", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(next.Reservations) != 2 || next.Released["rst-20261210-200000-abcdef"] != 1 {
+		t.Errorf("restore slot not released: %+v", next)
+	}
+	if _, err := releaseRestore(next, "rst-20261210-200000-abcdef", 1); err == nil {
+		t.Error("a released restore slot was released twice")
+	}
+}

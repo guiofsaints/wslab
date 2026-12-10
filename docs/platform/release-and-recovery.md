@@ -49,7 +49,7 @@ With auto-sync enabled, do not rely on an imperative rollback that conflicts wit
 
 > **Scope note (2026-12-05):** the four-database list in this procedure is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement); the backup must cover the inventory recorded for the environment. The recovery procedure itself is still planned (P06/P08) and is kept as written.
 >
-> **Correction (2026-12-08, RDV2-WS-P06):** the names `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` used here earlier never existed as databases (`rdv2_keycloak` is the identity role). The actual inventory is below ([ADR-0010 A2](../architecture/adr/0010-data-and-recovery.md#amendment-a2--rdv2-ws-p04-2026-12-06-actual-per-environment-database-inventory)). The local subset of this procedure is implemented in [Local backup and restore check](#local-backup-and-restore-check-rdv2-ws-p06); the controller-aware cloud procedure below remains planned (P07/P08).
+> **Correction (2026-12-08, RDV2-WS-P06):** the names `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` used here earlier never existed as databases (`rdv2_keycloak` is the identity role). The actual inventory is below ([ADR-0010 A2](../architecture/adr/0010-data-and-recovery.md#amendment-a2--rdv2-ws-p04-2026-12-06-actual-per-environment-database-inventory)). The local subset of this procedure is implemented in [Local backup and restore check](#local-backup-and-restore-check-rdv2-ws-p06); its controller-aware form for the cloud `main` is [Cloud backup and restore check of main](#cloud-backup-and-restore-check-of-main-rdv2-ws-p08).
 
 Each environment's databases are `rdv2_app` and `rdv2_identity` on its application server (PostgreSQL 18.7) and `temporal` and `temporal_visibility` on its engine server (PostgreSQL 16.16); dump and restore each with tools of the matching major version. Independent live dumps are not an atomic multi-database snapshot. Temporal Server itself writes internal state even when application workers have stopped.
 
@@ -84,6 +84,40 @@ make restore-check BACKUP=artifacts/private/backups/<id>/<bk-id>      # the comp
 
 - `make backup` takes a durable maintenance record (it fences lifecycle update/teardown/expiry and `make up` of that environment), records the prior service states, stops the entry, drains the outbox, stops web, API, dispatcher, worker, Keycloak and the Temporal server, verifies that `pg_stat_activity` shows no other client session on either server, dumps the four databases above with `pg_dump -Fc` and the roles with `pg_dumpall --roles-only --no-role-passwords`, and writes `expected.txt`, `MANIFEST.json` and `COMPLETE` only after every dump succeeded. The prior service state is restored on success, failure or interruption; after a process death the next `make backup ENV=<id>` recovers first and keeps the incomplete directory as `.failed`.
 - `make restore-check` verifies the manifest and checksums, restores into tmpfs-only PostgreSQL 18 and 16 containers on an `--internal` network (`pg_restore --exit-on-error --create`), compares ownership, schemas, grants and representative records with `expected.txt`, then starts a restored Temporal server (target-only engine writes) and reads the known closed execution with the Temporal CLI. Incomplete, corrupt, missing or foreign backups and existing target names are refused. Disposal removes only the registered restore resources; the record stays in `artifacts/private/restores/<rst-id>/`.
+
+### Cloud backup and restore check of main (RDV2-WS-P08)
+
+Implemented in `ops/gcp/cloud-recovery.sh`; not yet run against the study cluster (the result is recorded in the P08 evidence when it is). It is the procedure above for `main` on GKE, with the local mechanics of `ops/rdv2-recovery.sh`:
+
+```bash
+ops/gcp/cloud-recovery.sh backup main          # coordinated backup; upload to gs://rdv2-<number>-backups/backups/main/<bk-id>/
+ops/gcp/cloud-recovery.sh recover main         # finish the recovery of an interrupted backup
+ops/gcp/cloud-recovery.sh restore-check <bk-id>  # isolated restore of the uploaded archive, verification, disposal
+```
+
+- **Backup.** The durable maintenance record of the engine's ledger (`rdv2ctl lifecycle maintenance -id main`) holds the prior state of everything the backup changes:
+  - the automated sync of `rdv2-platform-root`, `rdv2-main-app` and `rdv2-main-data` (the root is held too, or it would restore its children's sync);
+  - KEDA's `autoscaling.keda.sh/paused-replicas` on `rdv2-dispatcher`;
+  - the replicas of `rdv2-web` (which carries the entry), `rdv2-api`, `rdv2-worker`, `rdv2-keycloak` and the Temporal server `main-workflow`.
+
+  The steps are:
+  1. The entry stops, then the outbox drains (bounded at 3 minutes).
+  2. KEDA holds the dispatcher at zero, and the other writers stop.
+  3. `pg_stat_activity` must show no other client session on `rdv2-postgres-0` or `main-workflow-postgres-0`.
+  4. Each database (`rdv2_app` and `rdv2_identity` on PostgreSQL 18, `temporal` and `temporal_visibility` on 16) is dumped by its own server's `pg_dump -Fc`, and the roles without passwords. The representative records go into `expected.txt`.
+
+  Every exit restores the recorded state in dependency order and waits for `https://main.rdv2.tmp.site/health/ready` before it ends the record. Only after that is the archive uploaded without overwriting, under the 90-day `backups/` lifecycle rule of the versioned backups bucket, and read back byte for byte.
+- **Restore check.** The check takes the archive back from Cloud Storage and verifies it against its manifest. It reserves the restore slot of the admission ledger and creates `rdv2-<rst-id>`, a namespace with:
+  - a default-deny policy that allows only in-namespace traffic and DNS;
+  - no workload identity binding, so no Vertex AI or Secret Manager access, and no route;
+  - the capacity profile's restore envelope as its quota (two 5 GiB claims).
+
+  The check then:
+  1. Restores the roles and each database with `pg_restore --exit-on-error --create` into PostgreSQL 18 and 16 pods of main's own images.
+  2. Requires the ownership row to name the archive's environment, and compares the records with `expected.txt`.
+  3. Starts main's Temporal server image on the restored persistence (the target gets its own runtime password) and reads the known closed execution with the Temporal CLI.
+
+  Disposal deletes the namespace and waits until its claims, volumes and disks are gone. Only then is the slot released (`rdv2infra ledger -op releasing`, then `-op release`, which frees restore slots only); otherwise the slot stays `releasing` and `disposal.txt` names what remains. Incomplete, corrupt, foreign or mismatched archives, and an existing target namespace, are refused before anything is created.
 
 ### Local candidate and promotion eligibility (RDV2-WS-P06)
 

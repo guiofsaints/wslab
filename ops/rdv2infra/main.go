@@ -61,7 +61,7 @@ func run(args []string) error {
 	planPath := fs.String("plan", "", "tofu show -json output")
 	invPath := fs.String("inventory", "", "before-inventory JSON")
 	allowUpdate := fs.Bool("allow-update", false, "permit reviewed in-place updates")
-	op := fs.String("op", "show", "ledger: show|init|reserve|releasing")
+	op := fs.String("op", "show", "ledger: show|init|reserve|releasing|release (restore slots)")
 	envID := fs.String("env", "", "ledger: environment id")
 	kind := fs.String("kind", "", "ledger: main|preview|staging|restore")
 	incarnation := fs.Int("incarnation", 0, "ledger: environment incarnation")
@@ -271,8 +271,30 @@ func ledger(lock cloud.TargetLock, op, profilePath string, r cloud.Reservation) 
 			next, err := cloud.MarkReleasing(l, r.EnvID, r.Incarnation)
 			return next, err == nil, err
 		})
+	case "release":
+		return cloud.Update(store, func(l cloud.ReservationLedger) (cloud.ReservationLedger, bool, error) {
+			next, err := releaseRestore(l, r.EnvID, r.Incarnation)
+			return next, err == nil, err
+		})
 	}
 	return fmt.Errorf("unknown ledger op %q", op)
+}
+
+// releaseRestore frees a restore slot that its restore check marked
+// releasing after its listings showed the target namespace, claims and
+// volumes gone (ops/gcp/cloud-recovery.sh). The engine releases preview and
+// staging slots itself after its own verified teardown, so this op refuses
+// every other kind.
+func releaseRestore(l cloud.ReservationLedger, id string, incarnation int) (cloud.ReservationLedger, error) {
+	for _, x := range l.Reservations {
+		if x.EnvID == id && x.Incarnation == incarnation {
+			if x.Kind != "restore" {
+				return l, fmt.Errorf("%s is a %s reservation: only the lifecycle engine releases it", id, x.Kind)
+			}
+			return cloud.Release(l, id, incarnation, true)
+		}
+	}
+	return l, fmt.Errorf("no reservation of %s incarnation %d", id, incarnation)
 }
 
 type lifecycleArgs struct {

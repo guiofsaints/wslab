@@ -47,6 +47,26 @@ rdv2_infra() {
     wsl.exe -d "$RDV2_INFRA_WSL" -- "/mnt$bin" "${args[@]}")
 }
 
+# The local operator tool (ops/rdv2ctl) on the cloud engine's ledger: the
+# durable maintenance record of a cloud backup (RDV2-WS-P08) is the same
+# record as a local one. Built and run like rdv2_infra; RDV2_LIFECYCLE_DIR
+# reaches WSL as a translated path.
+rdv2_ctl() {
+  local dir=${RDV2_LIFECYCLE_DIR:-$RDV2_PRIVATE/lifecycle}
+  if [[ -z ${RDV2_INFRA_WSL:-} ]]; then
+    (cd "$RDV2_ROOT" && RDV2_LIFECYCLE_DIR=$dir go run ./ops/rdv2ctl "$@")
+    return
+  fi
+  local bin=$RDV2_PRIVATE/rdv2ctl-linux args=() a
+  (cd "$RDV2_ROOT" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$bin" ./ops/rdv2ctl) || return
+  for a in "$@"; do
+    [[ $a == /[a-zA-Z]/* ]] && a=/mnt$a
+    args+=("$a")
+  done
+  (cd "$RDV2_ROOT" && MSYS_NO_PATHCONV=1 RDV2_LIFECYCLE_DIR=/mnt$dir WSLENV=${WSLENV:+$WSLENV:}RDV2_LIFECYCLE_DIR \
+    wsl.exe -d "$RDV2_INFRA_WSL" -- "/mnt$bin" "${args[@]}")
+}
+
 rdv2_load_lock() {
   local env_lines
   env_lines=$(rdv2_infra env -lock "$RDV2_LOCK") || rdv2_die "invalid target lock $RDV2_LOCK"
