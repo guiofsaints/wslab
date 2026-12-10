@@ -27,7 +27,7 @@ All services share one Compose project `rdv2-<env-id>` (`platform/local/compose.
 | `migrate` | `rdv2-api:<release>` (`migrate` binary) | Profile `migrate`; run by `make up`/`make migrate` before the API starts |
 | `postgres` | `postgres:18.7-alpine3.23` | Volume `rdv2-<env-id>_pgdata`; init script creates roles, database and environment marker |
 | `otel-collector` | `grafana/otel-lgtm:0.42.0` (pinned digest) | Collector, Tempo, Loki, Prometheus and Grafana in one container (P05); data in `artifacts/private/environments/<id>/observability/`, trace file export kept at `.../otel/traces.jsonl` (appended across collector restarts; it grows until the private directory is cleaned); see [observability](../platform/observability-and-finops.md#implemented-locally-in-rdv2-ws-p05-2026-12-07) |
-| `tester` | `golang:1.26.11-alpine3.23` | Profile `tools`; runs integration tests on the private network with the host module cache read-only |
+| `tester` | `golang:1.26.12-alpine3.24` | Profile `tools`; runs integration tests on the private network with the host module cache read-only |
 
 ## Routes at the entry
 

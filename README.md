@@ -52,7 +52,7 @@ Implemented, not verified: the final fresh and retained acceptance runs are pend
 
 ## Prerequisites
 
-Linux, macOS or WSL 2 with: Docker Engine with the Docker Compose plugin (`docker compose`; verified with Engine 29.9.3 and Compose 5.7.1), Go 1.26.11, Node 24.23.0 (Corepack enables pnpm 10.34.9), GNU Make, `curl`, `jq`, `openssl`. Linux browsers additionally need `certutil` (`libnss3-tools`) for `make trust`. No cloud account or credential is required.
+Linux, macOS or WSL 2 with: Docker Engine with the Docker Compose plugin (`docker compose`; verified with Engine 29.9.3 and Compose 5.7.1), Go 1.26.12, Node 24.23.0 (Corepack enables pnpm 10.34.9), GNU Make, `curl`, `jq`, `openssl`. Linux browsers additionally need `certutil` (`libnss3-tools`) for `make trust`. No cloud account or credential is required.
 
 ## Onboarding sequence
 
