@@ -593,7 +593,15 @@ func (en *Engine) ExpireOnce() error {
 			continue // deferred while a backup holds the environment
 		}
 		if st.Operation != nil {
-			if err := en.run(st); err != nil {
+			// A create still unfinished at its incarnation's deadline will
+			// not be completed any more: its partial resources are torn down.
+			if op := st.Operation; op.Kind == OpCreate && st.ExpiresAt != nil && en.Now().UTC().After(*st.ExpiresAt) {
+				err = en.abandon(st, fmt.Sprintf("expired: deadline %s passed before create %s completed (%s)",
+					st.ExpiresAt.Format(time.RFC3339), op.EventID, op.LastError))
+			} else {
+				err = en.run(st)
+			}
+			if err != nil {
 				errs = append(errs, fmt.Errorf("%s: %w", st.ID, err))
 			}
 			continue
@@ -616,6 +624,60 @@ func (en *Engine) ExpireOnce() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// Abandon ends a pending create of an owned ephemeral environment that
+// cannot complete (its release does not become healthy, or its deadline
+// passed): what the create already made is inventoried, recorded as this
+// incarnation's resources and torn down like any teardown (fence, drain,
+// export, verified removal, release of the slot). Only a create can be
+// abandoned; an update or teardown must be reconciled.
+func (en *Engine) Abandon(id, reason string) error {
+	unlock, err := en.Ledger.Lock("ledger.lock", en.Wait)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := en.inMaintenance(id); err != nil {
+		return err
+	}
+	st, err := en.Ledger.Load(id)
+	if err != nil {
+		return err
+	}
+	switch {
+	case st == nil:
+		return fmt.Errorf("%w: %s is not owned by this ledger (workspace %s); nothing changed", ErrRejected, id, en.Ledger.Workspace)
+	case st.Workspace != en.Ledger.Workspace:
+		return fmt.Errorf("%w: %s belongs to workspace %s", ErrRejected, id, st.Workspace)
+	case st.Kind != environment.KindPreview && st.Kind != environment.KindStaging:
+		return fmt.Errorf("%w: %s is %s and protected; nothing changed", ErrRejected, id, st.Kind)
+	case st.Operation == nil || st.Operation.Kind != OpCreate:
+		return fmt.Errorf("%w: %s has no pending create to abandon; nothing changed", ErrRejected, id)
+	}
+	return en.abandon(st, "abandoned: "+reason)
+}
+
+// abandon turns st's pending create into a teardown of what it made
+// (callers hold the ledger lock).
+func (en *Engine) abandon(st *State, reason string) error {
+	op := st.Operation
+	present, err := en.Effects.Inventory(st)
+	if err != nil {
+		return fmt.Errorf("inventory of the abandoned create: %w", err)
+	}
+	now := en.Now().UTC()
+	evID := fmt.Sprintf("abandon-%s-i%d-g%d", st.ID, op.Incarnation, op.Generation)
+	st.Resources = present
+	st.History = append(st.History, Record{EventID: evID, Type: "operator_abandon", Action: ActTeardown,
+		Reason: reason + " (create " + op.EventID + ")", Incarnation: st.Incarnation, Generation: st.Generation, At: now})
+	_ = en.Ledger.Journal(map[string]any{"at": now, "eventId": evID, "type": "operator_abandon", "target": st.ID, "action": ActTeardown, "reason": reason})
+	en.logf("abandon %s: create %s ends; tearing down %d resources: %s", st.ID, op.EventID, len(present), reason)
+	en.beginTeardown(st, evID, reason, now)
+	if err := en.Ledger.Save(st); err != nil {
+		return err
+	}
+	return en.run(st)
 }
 
 // Teardown is an explicit operator teardown of an owned ephemeral

@@ -291,6 +291,7 @@ type lifecycleArgs struct {
 //	close    -ref <preview ref> -event <id>      (preview teardown)
 //	dispose  -revision <main sha> -event <id>    (staging teardown)
 //	teardown -env <id>                          (operator teardown)
+//	abandon  -env <id> -evidence <reason>       (end a pending create that cannot complete; tears down what it made)
 //	show     -env <id>
 //	bind     -descriptor <file>                 (verify and bind a published release)
 //	accept   -release <main-…> -result passed|failed -evidence <ref>
@@ -409,6 +410,11 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		return event(lifecycle.Dispose, lifecycle.MainRef)
 	case "teardown":
 		return en.Teardown(a.id, "operator teardown")
+	case "abandon":
+		if strings.TrimSpace(a.evidence) == "" {
+			return errors.New("abandon needs -evidence <why the create cannot complete>")
+		}
+		return en.Abandon(a.id, a.evidence)
 	case "event":
 		e := &lifecycle.Event{Schema: lifecycle.EventSchema, ID: a.event, Type: lifecycle.EventType(a.typ), RepositoryKey: lock.RepositoryKey,
 			Ref: a.ref, Revision: a.revision, Release: a.release, ExpectedGeneration: a.generation, OccurredAt: time.Now().UTC()}

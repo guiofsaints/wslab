@@ -6,6 +6,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Added
 
+- `Engine.Abandon` (`rdv2infra lifecycle -op abandon`) ends a pending create that cannot complete by tearing down what it made, and expiry abandons a create still unfinished at its incarnation's deadline; before, such an environment could be neither completed nor torn down (RDV2-WS-P08).
 - `rdv2infra lifecycle -op accept` records the write-once staging result of a candidate (`passed`, which the main gate requires, or `failed`, after which the poller disposes the staging) for the incarnation this ledger staged (RDV2-WS-P08).
 - `.gitattributes` keeps PEM files LF on every checkout, so `ops/gcp/entry-tls.sh issue` can compare the committed internal CA certificate byte for byte on Windows (RDV2-WS-P08).
 - Cloud application environments are materialized by the lifecycle engine (ADR-0015 A5, RDV2-WS-P08).

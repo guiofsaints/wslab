@@ -30,6 +30,9 @@ type fake struct {
 	stuck      map[string]bool // resources Remove cannot delete
 	admitErr   error
 	admitted   []int // incarnations reserved by Admit
+	// materializeErr fails Materialize after its resources exist (a
+	// release that never becomes healthy).
+	materializeErr error
 }
 
 // Admit models the cloud reservation rule (internal/platform/cloud
@@ -50,7 +53,7 @@ func (f *fake) Materialize(st *State, r *Realization, k OpKind) error {
 		f.present = []Resource{{Type: "volume", Name: st.ComposeProject + "_pgdata", Created: "t1"},
 			{Type: "network", Name: st.ComposeProject + "_default", ID: "n1"}, {Type: "container", Name: st.ComposeProject + "-api-1", ID: "c1"}}
 	}
-	return nil
+	return f.materializeErr
 }
 func (f *fake) Inventory(*State) ([]Resource, error) {
 	return append([]Resource(nil), f.present...), nil
@@ -500,5 +503,57 @@ func TestDisposeFixtureOnlyInFixtureScope(t *testing.T) {
 	if st.Phase != PhaseDeleted || len(st.Tombstones) != 1 || count(f.calls, "export ") != 0 || count(f.calls, "release ") != 1 ||
 		count(f.calls, "detach ") != 2 || count(f.calls, "fence ") != 0 {
 		t.Fatalf("after disposal: %+v %v", st, f.calls)
+	}
+}
+
+// TestAbandonFailedCreate: a create whose release never becomes healthy
+// stays pending (each resume retries it) and an operator teardown refuses
+// it; Abandon tears down exactly what the create made and frees the id.
+func TestAbandonFailedCreate(t *testing.T) {
+	f, c := &fake{materializeErr: errors.New("application not healthy within 20m")}, &clock{time.Now()}
+	en := newEngine(t, f, c)
+	id := previewID(t)
+	if _, err := en.Apply(ev("e1", Open, revA1, relA1, 0)); err == nil {
+		t.Fatal("a failed materialization was reported as success")
+	}
+	st, _ := en.Ledger.Load(id)
+	if st.Phase != PhaseCreating || st.Operation == nil || len(f.present) != 3 {
+		t.Fatalf("after the failed create: %+v present=%v", st, f.present)
+	}
+	if err := en.Teardown(id, "operator"); err == nil || !strings.Contains(err.Error(), "reconcile it first") {
+		t.Fatalf("operator teardown of a pending create: %v", err)
+	}
+	if err := en.Abandon(id, "release main-x crash-loops"); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = en.Ledger.Load(id)
+	if st.Phase != PhaseDeleted || st.Operation != nil || len(f.present) != 0 || len(st.Tombstones) != 1 || st.Tombstones[0].Removed != 3 {
+		t.Fatalf("after abandon: %+v present=%v", st, f.present)
+	}
+	if err := en.Abandon(id, "again"); err == nil {
+		t.Fatal("abandon without a pending create was accepted")
+	}
+}
+
+// TestExpiryAbandonsAnUnfinishedCreate: past its deadline, a create that
+// still has not completed is abandoned by expiry instead of retried.
+func TestExpiryAbandonsAnUnfinishedCreate(t *testing.T) {
+	f, c := &fake{materializeErr: errors.New("not healthy")}, &clock{time.Now()}
+	en := newEngine(t, f, c)
+	id := previewID(t)
+	_, _ = en.Apply(ev("e1", Open, revA1, relA1, 0))
+	if err := en.ExpireOnce(); err == nil {
+		t.Fatal("before the deadline the create is retried and still fails")
+	}
+	if st, _ := en.Ledger.Load(id); st.Phase != PhaseCreating {
+		t.Fatalf("retried create: %+v", st)
+	}
+	st, _ := en.Ledger.Load(id)
+	c.t = st.ExpiresAt.Add(time.Minute)
+	if err := en.ExpireOnce(); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ = en.Ledger.Load(id); st.Phase != PhaseDeleted || len(f.present) != 0 {
+		t.Fatalf("after expiry: %+v present=%v", st, f.present)
 	}
 }
