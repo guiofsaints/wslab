@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -89,6 +90,7 @@ type kobj struct {
 		CreationTimestamp string            `json:"creationTimestamp"`
 		DeletionTimestamp string            `json:"deletionTimestamp,omitempty"`
 		Labels            map[string]string `json:"labels"`
+		Finalizers        []string          `json:"finalizers,omitempty"`
 	} `json:"metadata"`
 	Spec   json.RawMessage `json:"spec,omitempty"`
 	Status json.RawMessage `json:"status,omitempty"`
@@ -180,6 +182,7 @@ func nsList(id, api, plural string) string {
 
 const (
 	appsAPI    = "/apis/apps/v1"
+	batchAPI   = "/apis/batch/v1"
 	coreAPI    = "/api/v1"
 	gatewayAPI = "/apis/gateway.networking.k8s.io/v1"
 )
@@ -240,8 +243,10 @@ func (x *EnvEffects) Inventory(st *lifecycle.State) ([]lifecycle.Resource, error
 }
 
 // Fence marks the admission slot releasing, stops Argo CD from restoring
-// the environment, then removes its public routes: the host answers 404
-// from here on.
+// the environment (automated sync off, and a sync operation in progress,
+// a pending automated retry included, terminated and finished), then
+// removes its public routes: the host answers 404 from here on. Routes
+// are removed only once no operation can apply them again.
 func (x *EnvEffects) Fence(st *lifecycle.State) error {
 	// The slot is marked releasing first: held until verified cleanup, but
 	// no longer an active environment.
@@ -253,6 +258,9 @@ func (x *EnvEffects) Fence(st *lifecycle.State) error {
 	}
 	if err := x.Kube.do(http.MethodPatch, appPath(st.ID), "application/merge-patch+json", []byte(`{"spec":{"syncPolicy":null}}`), nil); err != nil && !errors.Is(err, ErrNotFound) {
 		return fmt.Errorf("disable sync: %w", err)
+	}
+	if err := x.settleSync(st); err != nil {
+		return err
 	}
 	// The routes are evidence too: they are written once, before they are
 	// deleted, where the export finds them (a resumed fence keeps the
@@ -274,6 +282,127 @@ func (x *EnvEffects) Fence(st *lifecycle.State) error {
 		return fmt.Errorf("routes still present after fencing: %v %v", left, err)
 	}
 	return nil
+}
+
+// hookFinalizer is the finalizer Argo CD puts on every resource hook
+// (gitops-engine pkg/sync/hook). Only the Argo CD controller removes it,
+// and only while it still runs or terminates an operation of the hook's
+// Application.
+const hookFinalizer = "argocd.argoproj.io/hook-finalizer"
+
+// argoApp is the part of an Argo CD Application the teardown reads.
+type argoApp struct {
+	Operation json.RawMessage `json:"operation,omitempty"`
+	Status    struct {
+		OperationState *struct {
+			Phase   string `json:"phase"`
+			Message string `json:"message"`
+		} `json:"operationState,omitempty"`
+	} `json:"status"`
+}
+
+func (a argoApp) phase() string {
+	if a.Status.OperationState == nil {
+		return ""
+	}
+	return a.Status.OperationState.Phase
+}
+
+// requested reports an operation the controller has not finished: it is
+// cleared in the same patch that records the operation's final phase.
+func (a argoApp) requested() bool {
+	return len(a.Operation) > 0 && string(a.Operation) != "null"
+}
+
+// terminateOp is what Argo CD's own terminate does (server
+// TerminateOperation): the phase of the running operation becomes
+// Terminating, which the controller acts on. It clears the hook finalizers
+// of completed hooks, removes the finalizer of and deletes running hooks,
+// and records the operation as finished. The test keeps a phase the
+// controller has just changed.
+const terminateOp = `[{"op":"test","path":"/status/operationState/phase","value":"Running"},` +
+	`{"op":"replace","path":"/status/operationState/phase","value":"Terminating"}]`
+
+// settleSync ends the environment's Argo CD sync operation and waits,
+// bounded by Timeout, until the controller has recorded it as finished.
+// An operation still requested but not yet started is waited for and then
+// terminated. A missing Application has nothing to settle.
+func (x *EnvEffects) settleSync(st *lifecycle.State) error {
+	deadline := x.Now().Add(x.Timeout)
+	var lastErr error
+	for {
+		var a argoApp
+		err := x.Kube.do(http.MethodGet, appPath(st.ID), "", nil, &a)
+		if errors.Is(err, ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("read the Application of %s: %w", st.ID, err)
+		}
+		phase := a.phase()
+		if !a.requested() && phase != "Running" && phase != "Terminating" {
+			return nil
+		}
+		if phase == "Running" {
+			lastErr = x.Kube.do(http.MethodPatch, appPath(st.ID), "application/json-patch+json", []byte(terminateOp), nil)
+		}
+		if x.Now().After(deadline) {
+			msg := fmt.Sprintf("the Argo CD operation of rdv2-%s is still %q after %s: resume with the same event later", st.ID, phase, x.Timeout)
+			if lastErr != nil {
+				msg += fmt.Sprintf(" (last terminate request: %v)", lastErr)
+			}
+			return errors.New(msg)
+		}
+		time.Sleep(x.Poll)
+	}
+}
+
+// hookHolds lists the objects of the namespace that still carry the hook
+// finalizer. The render's hooks are Jobs; Pods are listed too.
+func (x *EnvEffects) hookHolds(id string) ([]string, error) {
+	var out []string
+	for _, k := range []struct{ api, plural string }{{batchAPI, "jobs"}, {coreAPI, "pods"}} {
+		var l klist
+		if err := x.Kube.do(http.MethodGet, nsList(id, k.api, k.plural), "", nil, &l); err != nil && !errors.Is(err, ErrNotFound) {
+			return nil, err
+		}
+		for _, raw := range l.Items {
+			var o kobj
+			if err := json.Unmarshal(raw, &o); err != nil {
+				return nil, err
+			}
+			if slices.Contains(o.Metadata.Finalizers, hookFinalizer) {
+				out = append(out, k.plural+"/"+o.Metadata.Name)
+			}
+		}
+	}
+	return out, nil
+}
+
+// releaseHooks is the gate before the Application is deleted: its sync
+// operation is finished and no hook of the namespace still carries the
+// hook finalizer, waited for up to Timeout. Deleting the Application
+// before that leaves the finalizer with no controller to remove it, and
+// the namespace Terminating for good.
+func (x *EnvEffects) releaseHooks(st *lifecycle.State) error {
+	if err := x.settleSync(st); err != nil {
+		return err
+	}
+	deadline := x.Now().Add(x.Timeout)
+	for {
+		holds, err := x.hookHolds(st.ID)
+		if err != nil {
+			return err
+		}
+		if len(holds) == 0 {
+			return nil
+		}
+		if x.Now().After(deadline) {
+			return fmt.Errorf("%s still carry %s with no operation in progress; the Application is kept so Argo CD can still clear it, and finalizers are never removed here: %s",
+				strings.Join(holds, ", "), hookFinalizer, "resume with the same event later or decide on the finalizer with the owner")
+		}
+		time.Sleep(x.Poll)
+	}
 }
 
 // DetachAccess has nothing to detach in the cloud (no local selector).
@@ -475,7 +604,10 @@ func sanitize(plural string, o map[string]any) map[string]any {
 }
 
 // Remove deletes the owned Application first (so nothing recreates the
-// namespace), then the namespace, and waits until both are gone. An object
+// namespace), then the namespace, and waits until both are gone. The
+// Application is deleted only once its sync operation is finished and no
+// hook carries Argo CD's hook finalizer (releaseHooks); until then nothing
+// is deleted and the teardown stays blocked. An object
 // already being deleted (a resumed teardown finds its namespace
 // Terminating, and the API server answers a second delete with 409) is
 // waited for, not reported at once. What is still there at the deadline is
@@ -486,6 +618,11 @@ func sanitize(plural string, o map[string]any) map[string]any {
 func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]lifecycle.Resource, error) {
 	order := map[string]int{"argocd-application": 0, "namespace": 1, "secret": 2}
 	sort.SliceStable(owned, func(i, j int) bool { return order[owned[i].Type] < order[owned[j].Type] })
+	if len(owned) > 0 && owned[0].Type == "argocd-application" {
+		if err := x.releaseHooks(st); err != nil {
+			return owned, fmt.Errorf("nothing deleted: %w", err)
+		}
+	}
 	var residual []lifecycle.Resource
 	var held []string
 	for _, r := range owned {

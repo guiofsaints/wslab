@@ -24,6 +24,9 @@ type fakeAPI struct {
 	// hold keeps a deleted namespace Terminating (as the GKE NEG finalizer
 	// does) until the test removes it; a second delete answers 409.
 	hold map[string]bool
+	// controller, when set, runs before every request (a cluster
+	// controller acting between the client's calls).
+	controller func(f *fakeAPI)
 }
 
 func (f *fakeAPI) put(path, name, uid string, labels map[string]string) {
@@ -38,6 +41,10 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f.calls = append(f.calls, r.Method+" "+r.URL.Path)
+	if f.controller != nil {
+		f.controller(f)
+	}
+	f.finishNamespaces()
 	switch r.Method {
 	case http.MethodGet:
 		if o, ok := f.objects[r.URL.Path]; ok {
@@ -56,8 +63,43 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusNotFound)
 	case http.MethodPatch:
-		if _, ok := f.objects[r.URL.Path]; !ok {
+		o, ok := f.objects[r.URL.Path]
+		if !ok {
 			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		f.calls[len(f.calls)-1] += " " + r.Header.Get("Content-Type")
+		if r.Header.Get("Content-Type") == "application/json-patch+json" {
+			var ops []struct {
+				Op, Path string
+				Value    any
+			}
+			body, _ := io.ReadAll(r.Body)
+			if json.Unmarshal(body, &ops) != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			for _, op := range ops {
+				keys := strings.Split(strings.TrimPrefix(op.Path, "/"), "/")
+				parent := o
+				for _, k := range keys[:len(keys)-1] {
+					parent, _ = parent[k].(map[string]any)
+					if parent == nil {
+						w.WriteHeader(http.StatusUnprocessableEntity)
+						return
+					}
+				}
+				last := keys[len(keys)-1]
+				switch op.Op {
+				case "test":
+					if parent[last] != op.Value {
+						w.WriteHeader(http.StatusUnprocessableEntity)
+						return
+					}
+				case "replace":
+					parent[last] = op.Value
+				}
+			}
 		}
 	case http.MethodDelete:
 		o, ok := f.objects[r.URL.Path]
@@ -91,13 +133,45 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		delete(f.objects, r.URL.Path)
 		if strings.HasPrefix(r.URL.Path, "/api/v1/namespaces/") && strings.Count(r.URL.Path, "/") == 4 {
-			for p := range f.objects { // namespace deletion removes its objects
+			if _, terminating := md["deletionTimestamp"]; terminating {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+			// Namespace deletion removes its objects; one with a finalizer
+			// stays, and the namespace with it, Terminating.
+			md["deletionTimestamp"] = "2026-12-10T14:51:04Z"
+			for p, c := range f.objects {
 				if strings.Contains(p, "/namespaces/"+strings.TrimPrefix(r.URL.Path, "/api/v1/namespaces/")+"/") {
+					if fin, _ := c["metadata"].(map[string]any)["finalizers"].([]any); len(fin) > 0 {
+						o["status"] = map[string]any{"phase": "Terminating", "conditions": []any{
+							map[string]any{"type": "NamespaceFinalizersRemaining", "status": "True", "message": "Some content in the namespace has finalizers remaining: " + fin[0].(string) + " in 1 resource instances"}}}
+						continue
+					}
 					delete(f.objects, p)
 				}
 			}
+			f.finishNamespaces()
+			return
+		}
+		delete(f.objects, r.URL.Path)
+	}
+}
+
+// finishNamespaces removes a Terminating namespace that no longer holds
+// any object (unless the test holds it).
+func (f *fakeAPI) finishNamespaces() {
+	for p, o := range f.objects {
+		md := o["metadata"].(map[string]any)
+		if _, terminating := md["deletionTimestamp"]; !terminating || f.hold[p] || !strings.HasPrefix(p, "/api/v1/namespaces/") || strings.Count(p, "/") != 4 {
+			continue
+		}
+		empty := true
+		for q := range f.objects {
+			empty = empty && !strings.Contains(q, "/namespaces/"+strings.TrimPrefix(p, "/api/v1/namespaces/")+"/")
+		}
+		if empty {
+			delete(f.objects, p)
 		}
 	}
 }
@@ -316,5 +390,188 @@ func TestCloudTeardownResumesAHeldNamespace(t *testing.T) {
 	led, _, _ := store.Read()
 	if led.Released[id] != 1 || len(led.Reservations) != 1 {
 		t.Errorf("slot not released: %+v", led)
+	}
+}
+
+// hookEnv is an adopted staging environment whose Application ran a sync
+// with a hook Job that carries Argo CD's hook finalizer.
+type hookEnv struct {
+	id, ns, app, job, route string
+	api                     *fakeAPI
+	en                      *lifecycle.Engine
+	l                       *lifecycle.Ledger
+	store                   *memStore
+}
+
+func newHookEnv(t *testing.T, opPhase string, controller func(f *fakeAPI)) *hookEnv {
+	t.Helper()
+	const rev = "1dae51e8ba8c2a4a3b0e7e7c5d1f0a9b8c7d6e5f"
+	h := &hookEnv{id: "stg-" + rev[:12]}
+	h.ns = "/api/v1/namespaces/rdv2-" + h.id
+	h.app = "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/rdv2-" + h.id
+	h.job = "/apis/batch/v1/namespaces/rdv2-" + h.id + "/jobs/rdv2-migrate"
+	h.route = "/apis/gateway.networking.k8s.io/v1/namespaces/rdv2-" + h.id + "/httproutes/rdv2-page"
+	h.api = &fakeAPI{objects: map[string]map[string]any{}, controller: controller}
+	srv := httptest.NewServer(h.api)
+	t.Cleanup(srv.Close)
+	h.api.put(h.ns, "rdv2-"+h.id, "ns-uid", map[string]string{"rdv2.dev/environment": h.id})
+	h.api.put(h.app, "rdv2-"+h.id, "app-uid", map[string]string{"rdv2.dev/environment": h.id})
+	h.api.objects[h.app]["status"] = map[string]any{"operationState": map[string]any{"phase": opPhase}}
+	if opPhase == "Running" {
+		h.api.objects[h.app]["operation"] = map[string]any{"sync": map[string]any{"revision": rev}, "retry": map[string]any{"limit": 5}}
+	}
+	h.api.put("/apis/apps/v1/namespaces/rdv2-"+h.id+"/deployments/rdv2-page", "rdv2-page", "d1", nil)
+	h.api.put(h.route, "rdv2-page", "r1", nil)
+	h.api.put(h.job, "rdv2-migrate", "j1", nil)
+	h.api.objects[h.job]["metadata"].(map[string]any)["finalizers"] = []any{hookFinalizer}
+	h.api.objects[h.job]["status"] = map[string]any{"succeeded": 1}
+
+	h.store = &memStore{}
+	now := time.Date(2026, 12, 10, 14, 50, 0, 0, time.UTC)
+	slots := map[string]int{"main": 1, "preview": 1, "staging": 1, "restore": 1}
+	if err := Init(h.store, slots, now); err != nil {
+		t.Fatal(err)
+	}
+	fx := &EnvEffects{Kube: Kube{Server: srv.URL, Token: func() (string, error) { return "tok", nil }},
+		Ledger: h.store, Slots: slots, Evidence: &memObjects{m: map[string][]byte{}}, Bucket: "rdv2-791811745515-backups",
+		Now: time.Now, Poll: 2 * time.Millisecond, Timeout: 40 * time.Millisecond}
+	var err error
+	if h.l, err = lifecycle.OpenLedger(filepath.Join(t.TempDir(), "lifecycle")); err != nil {
+		t.Fatal(err)
+	}
+	h.en = &lifecycle.Engine{Ledger: h.l, Effects: fx, Now: func() time.Time { return now }, RepositoryKey: "github:1485075807",
+		Repository: "github.com/guiofsaints/rdv2-lab", Wait: time.Second}
+	if err := h.en.Adopt(h.id, environment.KindStaging, lifecycle.MainRef, rev, "page-"+rev[:12]); err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+func (h *hookEnv) dispose() (lifecycle.Decision, error) {
+	return h.en.Apply(&lifecycle.Event{Schema: lifecycle.EventSchema, ID: "probe-dispose-1", Type: lifecycle.Dispose,
+		RepositoryKey: "github:1485075807", Ref: lifecycle.MainRef, Revision: "1dae51e8ba8c2a4a3b0e7e7c5d1f0a9b8c7d6e5f", OccurredAt: h.en.Now()})
+}
+
+// blocked asserts a teardown that deleted nothing and kept the slot.
+func (h *hookEnv) blocked(t *testing.T, want string) {
+	t.Helper()
+	st, _ := h.l.Load(h.id)
+	if st.Phase != lifecycle.PhaseBlocked || !strings.Contains(st.Operation.LastError, want) {
+		t.Fatalf("teardown not blocked with %q: %+v", want, st.Operation)
+	}
+	for _, p := range []string{h.app, h.ns, h.job} {
+		if _, ok := h.api.objects[p]; !ok {
+			t.Errorf("%s was deleted", p)
+		}
+	}
+	if fin := h.api.objects[h.job]["metadata"].(map[string]any)["finalizers"]; len(fin.([]any)) != 1 {
+		t.Errorf("the hook finalizer was changed: %v", fin)
+	}
+	if strings.Contains(strings.Join(h.api.calls, "|"), "DELETE "+h.ns) {
+		t.Error("the namespace delete was requested")
+	}
+	led, _, _ := h.store.Read()
+	if led.Released[h.id] != 0 || led.Reservations[1].State != "releasing" {
+		t.Errorf("the slot was released: %+v", led)
+	}
+}
+
+// argoTerminates acts as the Argo CD controller: a running operation
+// keeps applying the environment (it restores the route), and a
+// Terminating one clears the hook finalizer of its completed hook and is
+// recorded as finished, which clears the operation.
+func argoTerminates(job, route string) func(f *fakeAPI) {
+	return func(f *fakeAPI) {
+		for p, o := range f.objects {
+			if !strings.Contains(p, "/applications/") {
+				continue
+			}
+			op := o["status"].(map[string]any)["operationState"].(map[string]any)
+			switch op["phase"] {
+			case "Running":
+				if _, ok := f.objects[route]; !ok {
+					f.put(route, "rdv2-page", "r2", nil)
+				}
+			case "Terminating":
+				if j, ok := f.objects[job]; ok {
+					j["metadata"].(map[string]any)["finalizers"] = []any{}
+				}
+				op["phase"], op["message"] = "Failed", "Operation terminated"
+				delete(o, "operation")
+			}
+		}
+	}
+}
+
+// Regression (P08, stg-1dae51e8ba8c): an automated retry re-created the
+// Sync hook Job (Argo CD puts its hook finalizer on every hook) and the
+// teardown deleted the Application while that operation still ran: nothing
+// was left to clear the finalizer and the namespace stayed Terminating.
+// Fence now terminates the operation the way Argo CD's own terminate does
+// and waits until it is finished before removing the routes, which a
+// running operation would apply again; the Application is deleted once no
+// hook carries the finalizer. The finalizer is cleared by the controller,
+// never by the teardown.
+func TestCloudTeardownEndsTheSyncOperationFirst(t *testing.T) {
+	h := newHookEnv(t, "Running", nil)
+	h.api.controller = argoTerminates(h.job, h.route)
+	if d, err := h.dispose(); err != nil || d.Action != lifecycle.ActTeardown {
+		t.Fatalf("dispose: %+v %v", d, err)
+	}
+	if len(h.api.objects) != 0 {
+		t.Errorf("objects left after teardown: %v", h.api.objects)
+	}
+	st, _ := h.l.Load(h.id)
+	led, _, _ := h.store.Read()
+	if st.Phase != lifecycle.PhaseDeleted || led.Released[h.id] != 1 {
+		t.Fatalf("not deleted and released: %+v %+v", st, led)
+	}
+	order := strings.Join(h.api.calls, "|")
+	for _, pair := range [][2]string{
+		{"PATCH " + h.app + " application/merge-patch+json", "PATCH " + h.app + " application/json-patch+json"},
+		{"PATCH " + h.app + " application/json-patch+json", "DELETE " + h.route},
+		{"DELETE " + h.route, "DELETE " + h.app},
+		{"DELETE " + h.app, "DELETE " + h.ns},
+	} {
+		if i, j := strings.Index(order, pair[0]), strings.Index(order, pair[1]); i < 0 || j < 0 || i > j {
+			t.Errorf("%s must precede %s", pair[0], pair[1])
+		}
+	}
+	if strings.Contains(order, "PATCH "+h.job) || strings.Contains(order, "DELETE "+h.job) {
+		t.Error("the teardown changed the hook Job itself")
+	}
+}
+
+// A hook that still carries the finalizer with no operation in progress
+// keeps the Application (Argo CD can still clear it) and the namespace:
+// nothing is deleted, the slot stays held, and the same event completes
+// the teardown once the finalizer is gone. An operation the controller
+// never finishes blocks the fence before the routes are removed.
+func TestCloudTeardownKeepsTheApplicationWhileAHookHoldsIt(t *testing.T) {
+	h := newHookEnv(t, "Succeeded", nil)
+	if _, err := h.dispose(); err == nil || !strings.Contains(err.Error(), "teardown incomplete") {
+		t.Fatalf("dispose: %v", err)
+	}
+	h.blocked(t, "jobs/rdv2-migrate still carry "+hookFinalizer)
+	if strings.Contains(strings.Join(h.api.calls, "|"), "DELETE "+h.app) {
+		t.Error("the Application delete was requested")
+	}
+	h.api.mu.Lock()
+	h.api.objects[h.job]["metadata"].(map[string]any)["finalizers"] = []any{} // cleared by Argo CD
+	h.api.mu.Unlock()
+	if d, err := h.dispose(); err != nil || d.Action != lifecycle.ActNone {
+		t.Fatalf("resumed dispose: %+v %v", d, err)
+	}
+	if st, _ := h.l.Load(h.id); st.Phase != lifecycle.PhaseDeleted || len(h.api.objects) != 0 {
+		t.Fatalf("not deleted after the finalizer was cleared: %+v %v", st, h.api.objects)
+	}
+
+	stuck := newHookEnv(t, "Running", nil) // the controller never acts
+	if _, err := stuck.dispose(); err == nil {
+		t.Fatal("a running operation was left running")
+	}
+	stuck.blocked(t, `operation of rdv2-`+stuck.id+` is still "Terminating"`)
+	if _, ok := stuck.api.objects[stuck.route]; !ok {
+		t.Error("the routes were removed while the operation could apply them again")
 	}
 }

@@ -91,6 +91,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Fixed
 
+- A cloud teardown no longer leaves its namespace `Terminating` on an Argo CD hook finalizer: the fence terminates a sync operation still in progress (an automated retry kept running after automated sync was removed and re-created the `rdv2-migrate` hook) and waits for it to finish before deleting the routes, and the Application is deleted only once no hook carries `argocd.argoproj.io/hook-finalizer`, which only Argo CD removes while the Application exists (ADR-0015 A5, RDV2-WS-P08).
 - The API starts in cloud environments: it compared its MCP resource with the profile's local literal `https://localhost:8443/mcp` and exited, so the first cloud staging crash-looped (RDV2-WS-P08).
 - The Secret Manager client reads a secret's IAM policy with `GET :getIamPolicy`, as Secret Manager v1 serves it; the `POST` it sent was answered 404, so no accessor grant could be made. The test server now answers each custom method only on its own HTTP method (RDV2-WS-P08).
 - Cloud materialization works with the operator's default relative ledger directory: `rdv2infra lifecycle` makes it absolute and the render inputs relate absolute paths, where `filepath.Rel` refused to mix a relative work directory with the absolute repository root (RDV2-WS-P08).
