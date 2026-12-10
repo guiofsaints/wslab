@@ -38,6 +38,17 @@ func TestStackRendersForCloudInputs(t *testing.T) {
 		if got := stackObj(objs, "SecretStore", "gcp-secret-manager") != nil; got == main {
 			t.Errorf("%s: main adopts the platform secret store; ephemerals render their own (got %t)", in, got)
 		}
+		// The scaler principal exists before KEDA logs in: migration (-1),
+		// then its Sync hook (0), then the ScaledObject (1).
+		job := stackObj(objs, "Job", "rdv2-scaler-provision")
+		for _, w := range []struct {
+			o          Object
+			hook, wave string
+		}{{find(objs, "Job", migrationJob), "Sync", "-1"}, {job, "Sync", "0"}, {find(objs, "ScaledObject", "rdv2-dispatcher"), "", "1"}} {
+			if w.o == nil || str(w.o, "metadata", "annotations", argoHook) != w.hook || str(w.o, "metadata", "annotations", syncWave) != w.wave {
+				t.Errorf("%s: %s/%s must be hook %q in wave %s", in, str(w.o, "kind"), str(w.o, "metadata", "name"), w.hook, w.wave)
+			}
+		}
 		ids := StackSecretIDs(p.Inputs.Environment.ID, main)
 		for _, o := range objs {
 			if str(o, "kind") != "ExternalSecret" {
@@ -84,6 +95,16 @@ func TestStackMutationsFail(t *testing.T) {
 			mp(stackObj(o, "Service", "rdv2-keycloak"), "spec", "selector")["app.kubernetes.io/name"] = "nothing"
 			return o
 		}, "selector matches no stack workload"},
+		{"scaler principal after the sync", func(o []Object) []Object {
+			// P08 stg-3f83da52d17c: the ScaledObject waited for the
+			// password a PostSync hook would set, and the sync failed.
+			mp(stackObj(o, "Job", "rdv2-scaler-provision"), "metadata", "annotations")[argoHook] = "PostSync"
+			return o
+		}, "must be an Argo CD Sync hook"},
+		{"scaler before its principal", func(o []Object) []Object {
+			mp(find(o, "ScaledObject", "rdv2-dispatcher"), "metadata", "annotations")[syncWave] = "0"
+			return o
+		}, "sync-wave must be 1"},
 		{"missing stack", func(o []Object) []Object {
 			return slices.DeleteFunc(o, func(x Object) bool {
 				return str(x, "metadata", "labels", "app.kubernetes.io/managed-by") == stackManager

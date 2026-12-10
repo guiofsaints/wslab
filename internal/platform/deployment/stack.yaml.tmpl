@@ -233,15 +233,19 @@ spec:
           secret: {secretName: rdv2-keycloak, defaultMode: 0440, items: [{key: db-password, path: keycloak_db_password}]}
 ---
 # The KEDA scaler principal reads only (environment_id, status) of the
-# outbox, which exists after the migrations: it runs after the sync.
+# outbox, which exists after the migrations (wave -1). It is a Sync hook in
+# wave 0, before the ScaledObject (wave 1) that logs in with it: as a
+# PostSync hook it would wait for the ScaledObject's health, which needs
+# this password, and the sync could never finish.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: rdv2-scaler-provision
   namespace: {{ .NS }}
   annotations:
-    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   backoffLimit: 3
   activeDeadlineSeconds: 300

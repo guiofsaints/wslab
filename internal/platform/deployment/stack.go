@@ -250,6 +250,10 @@ func CheckStack(p *Plan, objs []Object) error {
 		case "Deployment", "StatefulSet", "Job":
 			if kind != "Job" {
 				workloads = append(workloads, o)
+			} else if h := str(o, "metadata", "annotations", argoHook); h != "Sync" {
+				// A PostSync hook runs only once every Sync-phase object is
+				// healthy, so nothing of the sync may wait for what it makes.
+				add("%s: a stack Job must be an Argo CD Sync hook, got %q", ref, h)
 			}
 			pod := mp(o, "spec", "template", "spec")
 			for _, field := range []string{"initContainers", "containers"} {

@@ -146,7 +146,9 @@ func Render(p *Plan) []Object {
 		}
 	}
 
-	so := p.object("keda.sh/v1alpha1", "ScaledObject", "rdv2-dispatcher", "dispatcher", "0")
+	// Wave 1: KEDA logs in as the scaler principal, which the stack
+	// provisions in wave 0, after the migrations.
+	so := p.object("keda.sh/v1alpha1", "ScaledObject", "rdv2-dispatcher", "dispatcher", "1")
 	sc := pol["dispatcher"].Scaling
 	so["spec"] = map[string]any{
 		"scaleTargetRef":  map[string]any{"name": "rdv2-dispatcher"},

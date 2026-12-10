@@ -427,6 +427,9 @@ func checkScaler(p *Plan, objs []Object, byKey map[string]Object, id string, add
 	}
 	so := byKey["ScaledObject/"+owners[0]]
 	ref := "ScaledObject " + owners[0]
+	if wave := str(so, "metadata", "annotations", syncWave); wave != "1" {
+		add("%s: sync-wave must be 1 (after the scaler principal is provisioned in wave 0), got %q", ref, wave)
+	}
 	sc := p.Policy.Workloads["dispatcher"].Scaling
 	spec := mp(so, "spec")
 	if mn, ok := spec["minReplicaCount"].(int); !ok || mn != sc.MinReplicas {

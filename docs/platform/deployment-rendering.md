@@ -112,7 +112,7 @@ holds everything the environment owns:
 | ServiceAccount `rdv2-secrets` + SecretStore `gcp-secret-manager` | own | the platform's (adopted) |
 | ExternalSecrets from `rdv2-<id>-<name>` in Secret Manager | yes | yes |
 | ConfigMap `rdv2-stack` (internal CA, entry upstreams, provisioning scripts) | yes | yes |
-| PostgreSQL 18 StatefulSet + PVC + Service `rdv2-postgres`, Jobs `rdv2-data-provision` (Sync hook) and `rdv2-scaler-provision` (PostSync) | 2Gi | 5Gi, `Prune=false,Delete=false` |
+| PostgreSQL 18 StatefulSet + PVC + Service `rdv2-postgres`, Jobs `rdv2-data-provision` (Sync hook) and `rdv2-scaler-provision` (Sync hook, sync-wave 0: after the migration, before the ScaledObject that logs in with it) | 2Gi | 5Gi, `Prune=false,Delete=false` |
 | Keycloak Deployment + Service `rdv2-keycloak` (`https://<host>/auth`) | yes | yes |
 | Temporal tier (PostgreSQL 16, schema/namespace Jobs, frontend `workflow`) | own | `components/temporal-main` (adopted) |
 | NetworkPolicies (data, entry, app, clients, telemetry; default-deny and DNS for ephemerals) | yes | yes; `rdv2-worker-vertex` egress |
@@ -136,7 +136,7 @@ Stack objects carry `app.kubernetes.io/managed-by: rdv2deploy-stack`.
 | Deployment `rdv2-web` + Service `rdv2-entry` | one pod: Next.js (`rdv2-web`, port 3000, readiness on the policy path) and the Nginx sidecar (`rdv2-entry`, port 8443, exec probe on its loopback `/entry-health`); TLS leaf from Secret `rdv2-entry-tls` |
 | Deployment `rdv2-worker` | replicas 1, RollingUpdate maxSurge 0 / maxUnavailable 1, grace 60 s, exec `worker healthcheck` probes |
 | Deployment `rdv2-dispatcher` | **no `replicas` and no strategy** (KEDA owns its scale), exec `dispatcher healthcheck` probes |
-| ScaledObject `rdv2-dispatcher` | min 0 / max 1, PostgreSQL trigger counting this environment's `pending` and `inflight` outbox rows |
+| ScaledObject `rdv2-dispatcher` | min 0 / max 1, PostgreSQL trigger counting this environment's `pending` and `inflight` outbox rows; sync-wave 1, after the scaler principal is provisioned |
 
 Every object carries `app.kubernetes.io/{name,instance,component,part-of,managed-by,version}`,
 `dev.rdv2.environment.id`, `dev.rdv2.environment.kind` and `dev.rdv2.release.id`.
@@ -179,14 +179,16 @@ the policy) rather than inventing an environment variable the binary ignores.
    validity (`Recreate` without `rollingUpdate`, `RollingUpdate` not 0/0) and
    equality with the policy; worker replicas 1 / maxSurge 0 / maxUnavailable 1;
    dispatcher without `replicas` and with exactly one ScaledObject owner, min 0
-   / max 1; exactly one migration Job, `backoffLimit: 0`, before the wave-0
+   / max 1, in sync-wave 1; exactly one migration Job, `backoffLimit: 0`, before the wave-0
    rollout.
 
 3. **Stack** (`CheckStack`, stacked renders only): allowed stack kinds;
    pinned schemas where vendored; ownership labels and namespace; no rendered
    Secret; every image pinned by digest; ExternalSecrets read only
    `rdv2-<id>-*`; Service selectors select a stack workload; the HTTPRoute
-   names only the environment's own host. A stacked render without its stack,
+   names only the environment's own host; every stack Job is an Argo CD Sync
+   hook (a PostSync hook runs only after every Sync-phase object is healthy,
+   so nothing in the sync can wait for it). A stacked render without its stack,
    or a stack without cluster facts, fails. For a stacked `main` the
    Namespace is the platform's and is not rendered.
 
