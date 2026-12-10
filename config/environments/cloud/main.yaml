@@ -1,7 +1,8 @@
 # Materialized cloud record of the permanent main environment (RDV2-WS-P07,
-# ADR-0015 A4). Rendered and checked by a server-side dry run in P07; the
-# application itself is promoted only in P08 (rdv2-main-app stays locked).
-# The data tier (PostgreSQL 16 + Temporal) of rdv2-main runs from P07.
+# ADR-0015 A4). The data tier (PostgreSQL 16 + Temporal) of rdv2-main runs
+# from P07; the application runs the render of this record and
+# config/deployment/render-inputs/cloud/main.yaml, promoted in P08 by a
+# reviewed change of both (ADR-0015 A5, Application rdv2-main-app).
 schemaVersion: rdv2.environment/v1
 status: materialized
 id: main
@@ -12,11 +13,11 @@ owner:
   repository: github.com/guiofsaints/rdv2-lab
 source:
   ref: refs/heads/main
-  revision: b825505bf6f30d57190090b6fbe0fb35c451737f
+  revision: 315a7efd0bb10df3788efc99004c58cf5428d48a
 release:
-  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/rdv2, scanned,
-  # read back 2026-12-09; config/deployment/render-inputs/cloud/).
-  releaseId: main-b825505bf6f3
+  # Candidate main-315a7efd0bb1 (Artifact Registry tmp-site/rdv2, scanned,
+  # published 2026-12-10), accepted by staging stg-315a7efd0bb1.
+  releaseId: main-315a7efd0bb1
   contractVersion: "0.4.0"
   schemaVersion: "8"
 runtime:
@@ -76,15 +77,10 @@ observability:
   deploymentTier: production
   otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
 model:
-  # Vertex AI selected 2026-12-09 (RDV2-WS-P07-A27): GA publisher model read
-  # back in us-central1 (metadata only); gemini-2.5-flash-lite also answers
-  # there but passed its Vertex AI retirement date (2026-10-20). List price
-  # outside the global endpoint, read 2026-12-09: USD 0.33 / 2.75 per 1M
-  # input / output tokens. No inference ran in P07; P08 enables it.
-  mode: vertex
-  status: configured
-  provider: vertex-followup@1
-  vertex:
-    project: tmp-site
-    location: us-central1
-    model: gemini-3.5-flash-lite
+  # Deterministic until the bounded live acceptance (P08 owner decision D3:
+  # one live run of the selected Vertex AI model, then mock again). Vertex AI
+  # selected 2026-12-09 (RDV2-WS-P07-A27): gemini-3.5-flash-lite in
+  # us-central1; only main's worker identity holds roles/aiplatform.user.
+  mode: mock
+  status: deterministic
+  provider: mock-followup@1

@@ -1,0 +1,1947 @@
+# Rendered by ops/rdv2deploy for environment main (main), release main-315a7efd0bb1.
+# deployable: true
+# Offline render only: not applied, admitted or rolled out.
+apiVersion: v1
+data:
+  database.name: rdv2_app
+  environment.yaml: |
+    # Materialized cloud record of the permanent main environment (RDV2-WS-P07,
+    # ADR-0015 A4). The data tier (PostgreSQL 16 + Temporal) of rdv2-main runs
+    # from P07; the application runs the render of this record and
+    # config/deployment/render-inputs/cloud/main.yaml, promoted in P08 by a
+    # reviewed change of both (ADR-0015 A5, Application rdv2-main-app).
+    schemaVersion: rdv2.environment/v1
+    status: materialized
+    id: main
+    kind: main
+    configVersion: "2026-12-09.1"
+    owner:
+      repositoryKey: github:1485075807
+      repository: github.com/guiofsaints/rdv2-lab
+    source:
+      ref: refs/heads/main
+      revision: 315a7efd0bb10df3788efc99004c58cf5428d48a
+    release:
+      # Candidate main-315a7efd0bb1 (Artifact Registry tmp-site/rdv2, scanned,
+      # published 2026-12-10), accepted by staging stg-315a7efd0bb1.
+      releaseId: main-315a7efd0bb1
+      contractVersion: "0.4.0"
+      schemaVersion: "8"
+    runtime:
+      target: gke
+      namespace:
+        status: implemented
+        value: rdv2-main
+      entry: https://main.rdv2.tmp.site
+      routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-main"]
+      resourceProfile: study-fixed-node
+      deploymentProfile: config/deployment/proposed/main.yaml
+    isolation:
+      database:
+        # Fixed principals of schema v1 on this environment's own PostgreSQL
+        # server in rdv2-main (no cross-environment database server).
+        name: rdv2_app
+        runtimePrincipal: rdv2_app_runtime
+        migrationPrincipal: rdv2_migrator
+        secretRefs:
+          runtimePassword: secretmanager:rdv2-main-app-runtime-password
+          migrationPassword: secretmanager:rdv2-main-migrator-password
+      identity:
+        status: implemented
+        value: keycloak realm rdv2-main of the environment's own Keycloak
+        realm: rdv2-main
+        browserClientId: rdv2-web-main
+        apiAudience: rdv2-api-main
+        issuer: https://main.rdv2.tmp.site/auth/realms/rdv2-main
+        # Keys over the private entry of the same namespace, TLS verified
+        # against the study's internal CA; never through the public edge.
+        jwksConnection: https://rdv2-entry.rdv2-main.svc.cluster.local:8443/auth/realms/rdv2-main/protocol/openid-connect/certs
+        database: rdv2_identity
+        databasePrincipal: rdv2_keycloak
+        mcpClientId: rdv2-mcp-cli-main
+        mcpResource: https://main.rdv2.tmp.site/mcp
+        mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
+      workflow:
+        status: implemented
+        value: temporal namespace rdv2-main on the environment's own engine
+        namespace: rdv2-main
+        taskQueue: rdv2-main-followups-v1
+        frontend: main-workflow:7233
+        retentionHours: 72
+      outbox:
+        status: implemented
+        value: postgres integration.outbox of main
+    lifecycle:
+      state: active
+      ephemeral: false
+      protection: permanent
+      createdByEvent: p07-main-foundation
+      evidenceRetention:
+        location: gs://rdv2-791811745515-backups/evidence/main/
+        retainFor: permanent
+    observability:
+      serviceNamespace: rdv2.main
+      deploymentTier: production
+      otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
+    model:
+      # Deterministic until the bounded live acceptance (P08 owner decision D3:
+      # one live run of the selected Vertex AI model, then mock again). Vertex AI
+      # selected 2026-12-09 (RDV2-WS-P07-A27): gemini-3.5-flash-lite in
+      # us-central1; only main's worker identity holds roles/aiplatform.user.
+      mode: mock
+      status: deterministic
+      provider: mock-followup@1
+  identity.realm: rdv2-main
+  render.deployable: "true"
+  render.pending: ""
+  workflow.namespace: rdv2-main
+  workflow.taskQueue: rdv2-main-followups-v1
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/component: environment
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-environment
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-environment
+  namespace: rdv2-main
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/component: dispatcher
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-dispatcher
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-dispatcher-scaler
+  namespace: rdv2-main
+spec:
+  secretTargetRef:
+    - key: password
+      name: rdv2-keda-scaler-password
+      parameter: password
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+    dev.rdv2.migration/serialization: goose-postgres-session-lock
+  labels:
+    app.kubernetes.io/component: migration
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-migration
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-migrate
+  namespace: rdv2-main
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: migration
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/managed-by: rdv2deploy
+        app.kubernetes.io/name: rdv2-migration
+        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/version: main-315a7efd0bb1
+        dev.rdv2.environment.id: main
+        dev.rdv2.environment.kind: main
+        dev.rdv2.release.id: main-315a7efd0bb1
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /usr/local/bin/migrate
+          env:
+            - name: RDV2_ENVIRONMENT_FILE
+              value: /etc/rdv2/environment.yaml
+            - name: RDV2_DB_HOST
+              value: rdv2-postgres.rdv2-main.svc.cluster.local
+            - name: RDV2_DB_PORT
+              value: "5432"
+            - name: RDV2_DB_MIGRATOR_PASSWORD_FILE
+              value: /run/secrets/rdv2/password
+            - name: RDV2_CREATED_BY_EVENT
+              value: p07-main-foundation
+            - name: RDV2_MIGRATION_LOCK_WAIT
+              value: 60s
+          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-api@sha256:b707e878028ee9eaa1778d70269cdef412be906ba02785ba1893ed05533e63b6
+          name: migrate
+          resources:
+            limits:
+              cpu: 250m
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - mountPath: /etc/rdv2
+              name: environment
+              readOnly: true
+            - mountPath: /run/secrets/rdv2
+              name: db-password
+              readOnly: true
+      restartPolicy: Never
+      serviceAccountName: rdv2-app
+      volumes:
+        - configMap:
+            items:
+              - key: environment.yaml
+                path: environment.yaml
+            name: rdv2-environment
+          name: environment
+        - name: db-password
+          secret:
+            items:
+              - key: password
+                path: password
+            secretName: rdv2-migrator-password
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/component: api
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-api
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-api
+  namespace: rdv2-main
+spec:
+  progressDeadlineSeconds: 300
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: main
+      app.kubernetes.io/name: rdv2-api
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: api
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/managed-by: rdv2deploy
+        app.kubernetes.io/name: rdv2-api
+        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/version: main-315a7efd0bb1
+        dev.rdv2.environment.id: main
+        dev.rdv2.environment.kind: main
+        dev.rdv2.release.id: main-315a7efd0bb1
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: RDV2_ENVIRONMENT_FILE
+              value: /etc/rdv2/environment.yaml
+            - name: RDV2_DB_HOST
+              value: rdv2-postgres.rdv2-main.svc.cluster.local
+            - name: RDV2_DB_PORT
+              value: "5432"
+            - name: RDV2_DB_RUNTIME_PASSWORD_FILE
+              value: /run/secrets/rdv2/password
+            - name: RDV2_HTTP_ADDR
+              value: :8080
+            - name: RDV2_IDENTITY_CA_FILE
+              value: /etc/rdv2-ca/ca.pem
+          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-api@sha256:b707e878028ee9eaa1778d70269cdef412be906ba02785ba1893ed05533e63b6
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+          name: api
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - mountPath: /etc/rdv2
+              name: environment
+              readOnly: true
+            - mountPath: /run/secrets/rdv2
+              name: db-password
+              readOnly: true
+            - mountPath: /etc/rdv2-ca/ca.pem
+              name: stack
+              readOnly: true
+              subPath: ca.pem
+      serviceAccountName: rdv2-app
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - configMap:
+            items:
+              - key: environment.yaml
+                path: environment.yaml
+            name: rdv2-environment
+          name: environment
+        - name: db-password
+          secret:
+            items:
+              - key: password
+                path: password
+            secretName: rdv2-app-runtime-password
+        - configMap:
+            name: rdv2-stack
+          name: stack
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-web
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-web
+  namespace: rdv2-main
+spec:
+  progressDeadlineSeconds: 300
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: main
+      app.kubernetes.io/name: rdv2-web
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: web
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/managed-by: rdv2deploy
+        app.kubernetes.io/name: rdv2-web
+        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/version: main-315a7efd0bb1
+        dev.rdv2.environment.id: main
+        dev.rdv2.environment.kind: main
+        dev.rdv2.release.id: main-315a7efd0bb1
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: RDV2_ENV_ID
+              value: main
+            - name: RDV2_RUNTIME_TARGET
+              value: gke
+            - name: RDV2_SERVICE_NAMESPACE
+              value: rdv2.main
+            - name: RDV2_DEPLOYMENT_TIER
+              value: production
+            - name: RDV2_OTLP_ENDPOINT
+              value: http://otlp.rdv2-observability.svc.cluster.local:4318
+            - name: RDV2_RELEASE_ID
+              value: main-315a7efd0bb1
+          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-web@sha256:c5cb9607568059c2f353a289a02ae1a530fed6d9e91b5793358ed0f89a8cf037
+          livenessProbe:
+            failureThreshold: 3
+            periodSeconds: 5
+            tcpSocket:
+              port: http
+          name: web
+          ports:
+            - containerPort: 3000
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 500m
+              memory: 384Mi
+            requests:
+              cpu: 100m
+              memory: 192Mi
+        - image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-entry@sha256:7f72727a26cc14872d74cc7347812b40f53f14aeada110c3c524177413e8bf62
+          livenessProbe:
+            exec:
+              command:
+                - wget
+                - -q
+                - -O
+                - /dev/null
+                - http://127.0.0.1:8081/entry-health
+            failureThreshold: 3
+            periodSeconds: 5
+          name: entry
+          ports:
+            - containerPort: 8443
+              name: https
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+                - wget
+                - -q
+                - -O
+                - /dev/null
+                - http://127.0.0.1:8081/entry-health
+            failureThreshold: 3
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 200m
+              memory: 64Mi
+            requests:
+              cpu: 50m
+              memory: 32Mi
+          volumeMounts:
+            - mountPath: /etc/nginx/tls
+              name: entry-tls
+              readOnly: true
+            - mountPath: /etc/nginx/rdv2-upstreams.conf
+              name: stack
+              readOnly: true
+              subPath: rdv2-upstreams.conf
+      serviceAccountName: rdv2-app
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: entry-tls
+          secret:
+            items:
+              - key: tls.crt
+                path: entry.pem
+              - key: tls.key
+                path: entry-key.pem
+            secretName: rdv2-entry-tls
+        - configMap:
+            name: rdv2-stack
+          name: stack
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-worker
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-worker
+  namespace: rdv2-main
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: main
+      app.kubernetes.io/name: rdv2-worker
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        dev.rdv2.worker/max-concurrent-activities: "1"
+      labels:
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/managed-by: rdv2deploy
+        app.kubernetes.io/name: rdv2-worker
+        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/version: main-315a7efd0bb1
+        dev.rdv2.environment.id: main
+        dev.rdv2.environment.kind: main
+        dev.rdv2.release.id: main-315a7efd0bb1
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: RDV2_ENVIRONMENT_FILE
+              value: /etc/rdv2/environment.yaml
+            - name: RDV2_DB_HOST
+              value: rdv2-postgres.rdv2-main.svc.cluster.local
+            - name: RDV2_DB_PORT
+              value: "5432"
+            - name: RDV2_DB_RUNTIME_PASSWORD_FILE
+              value: /run/secrets/rdv2/password
+          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker@sha256:d70f355556dc9084992b5f858bf7f9a566e9a5d05ee7ea9ff6dfbd5439ff28ac
+          livenessProbe:
+            exec:
+              command:
+                - /usr/local/bin/worker
+                - healthcheck
+            failureThreshold: 3
+            periodSeconds: 5
+          name: worker
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/bin/worker
+                - healthcheck
+            failureThreshold: 3
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - mountPath: /etc/rdv2
+              name: environment
+              readOnly: true
+            - mountPath: /run/secrets/rdv2
+              name: db-password
+              readOnly: true
+      serviceAccountName: rdv2-worker
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - configMap:
+            items:
+              - key: environment.yaml
+                path: environment.yaml
+            name: rdv2-environment
+          name: environment
+        - name: db-password
+          secret:
+            items:
+              - key: password
+                path: password
+            secretName: rdv2-app-runtime-password
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/component: dispatcher
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-dispatcher
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-dispatcher
+  namespace: rdv2-main
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: main
+      app.kubernetes.io/name: rdv2-dispatcher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: dispatcher
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/managed-by: rdv2deploy
+        app.kubernetes.io/name: rdv2-dispatcher
+        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/version: main-315a7efd0bb1
+        dev.rdv2.environment.id: main
+        dev.rdv2.environment.kind: main
+        dev.rdv2.release.id: main-315a7efd0bb1
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /usr/local/bin/dispatcher
+          env:
+            - name: RDV2_ENVIRONMENT_FILE
+              value: /etc/rdv2/environment.yaml
+            - name: RDV2_DB_HOST
+              value: rdv2-postgres.rdv2-main.svc.cluster.local
+            - name: RDV2_DB_PORT
+              value: "5432"
+            - name: RDV2_DB_RUNTIME_PASSWORD_FILE
+              value: /run/secrets/rdv2/password
+          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker@sha256:d70f355556dc9084992b5f858bf7f9a566e9a5d05ee7ea9ff6dfbd5439ff28ac
+          livenessProbe:
+            exec:
+              command:
+                - /usr/local/bin/dispatcher
+                - healthcheck
+            failureThreshold: 3
+            periodSeconds: 5
+          name: dispatcher
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/bin/dispatcher
+                - healthcheck
+            failureThreshold: 3
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 250m
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - mountPath: /etc/rdv2
+              name: environment
+              readOnly: true
+            - mountPath: /run/secrets/rdv2
+              name: db-password
+              readOnly: true
+      serviceAccountName: rdv2-app
+      volumes:
+        - configMap:
+            items:
+              - key: environment.yaml
+                path: environment.yaml
+            name: rdv2-environment
+          name: environment
+        - name: db-password
+          secret:
+            items:
+              - key: password
+                path: password
+            secretName: rdv2-app-runtime-password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/component: api
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-api
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-api
+  namespace: rdv2-main
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/name: rdv2-api
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-web
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-entry
+  namespace: rdv2-main
+spec:
+  ports:
+    - appProtocol: HTTPS
+      name: https
+      port: 8443
+      protocol: TCP
+      targetPort: https
+  selector:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/name: rdv2-web
+  type: ClusterIP
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/component: dispatcher
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy
+    app.kubernetes.io/name: rdv2-dispatcher
+    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/version: main-315a7efd0bb1
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+    dev.rdv2.release.id: main-315a7efd0bb1
+  name: rdv2-dispatcher
+  namespace: rdv2-main
+spec:
+  maxReplicaCount: 1
+  minReplicaCount: 0
+  scaleTargetRef:
+    name: rdv2-dispatcher
+  triggers:
+    - authenticationRef:
+        name: rdv2-dispatcher-scaler
+      metadata:
+        activationTargetQueryValue: "0"
+        dbName: rdv2_app
+        host: rdv2-postgres.rdv2-main.svc.cluster.local
+        port: "5432"
+        query: SELECT count(*) FROM integration.outbox WHERE environment_id = 'main' AND status IN ('pending', 'inflight')
+        sslmode: disable
+        targetQueryValue: "1"
+        userName: rdv2_keda_scaler
+      type: postgresql
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-data
+  namespace: rdv2-main
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-app
+  namespace: rdv2-main
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-worker
+  namespace: rdv2-main
+---
+apiVersion: v1
+data:
+  ca.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIB6zCCAZCgAwIBAgIUCqgLyau70XkYkpX4hCi98mU8CFEwCgYIKoZIzj0EAwIw
+    QTETMBEGA1UECgwKUkRWMiBzdHVkeTEqMCgGA1UEAwwhUkRWMiBzdHVkeSBpbnRl
+    cm5hbCBDQSAodG1wLXNpdGUpMB4XDTI2MTIxMDAxNTIzMVoXDTI5MDMxNDAxNTIz
+    MVowQTETMBEGA1UECgwKUkRWMiBzdHVkeTEqMCgGA1UEAwwhUkRWMiBzdHVkeSBp
+    bnRlcm5hbCBDQSAodG1wLXNpdGUpMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE
+    kTsuThCFRplXcfOhz/Q5AyYP7e+4ielufECVTuDRXs/dQ0AQoY6/5tXCTgEfmN1E
+    9RRfpu2UVwv1KZ67KJpw3aNmMGQwHQYDVR0OBBYEFHYP788z1B9mRI1EODcqpLsE
+    O27tMB8GA1UdIwQYMBaAFHYP788z1B9mRI1EODcqpLsEO27tMBIGA1UdEwEB/wQI
+    MAYBAf8CAQAwDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMCA0kAMEYCIQDAetCq
+    u6k+LBKFY11hQX6quVLjFW9GrKq62mylGVyyHAIhAMMwjPXDC1hhtMdLvnuiQC1i
+    k5C4vySgeFc4M7Lgojw2
+    -----END CERTIFICATE-----
+  init-environment.sh: |
+    #!/bin/sh
+    # PostgreSQL first-initialization hook (runs only on an empty data volume).
+    # Creates the environment's application database, the migration owner and the
+    # least-privileged runtime principal, and marks the database as created for
+    # exactly this environment. Passwords are read inside psql from secret files
+    # and never appear in argv, environment variables or logs.
+    set -eu
+    : "${RDV2_ENV_ID:?}" "${RDV2_DB_NAME:?}" "${RDV2_DB_MIGRATOR_USER:?}" "${RDV2_DB_RUNTIME_USER:?}"
+
+    psql -v ON_ERROR_STOP=1 --no-psqlrc --username "$POSTGRES_USER" --dbname postgres \
+      -v db="$RDV2_DB_NAME" -v mig_user="$RDV2_DB_MIGRATOR_USER" -v rt_user="$RDV2_DB_RUNTIME_USER" \
+      -v marker="rdv2:environment=$RDV2_ENV_ID" <<'SQL'
+    \set mig_pw `cat /run/secrets/migrator_password`
+    \set rt_pw `cat /run/secrets/app_runtime_password`
+    CREATE ROLE :"mig_user" LOGIN PASSWORD :'mig_pw';
+    CREATE ROLE :"rt_user" LOGIN PASSWORD :'rt_pw';
+    CREATE DATABASE :"db" OWNER :"mig_user";
+    COMMENT ON DATABASE :"db" IS :'marker';
+    REVOKE ALL ON DATABASE :"db" FROM PUBLIC;
+    GRANT CONNECT ON DATABASE :"db" TO :"rt_user";
+    \c :"db"
+    ALTER SCHEMA public OWNER TO :"mig_user";
+    REVOKE ALL ON SCHEMA public FROM PUBLIC;
+    GRANT USAGE ON SCHEMA public TO :"rt_user";
+    SQL
+    echo "rdv2: initialized database for environment $RDV2_ENV_ID"
+  keda-scaler.sql: |
+    -- Read-only KEDA scaler principal of one environment's application database
+    -- (RDV2-WS-P07-A22, ADR-0015 A4). The environment's data-tier provisioning
+    -- runs it as the database owner after the migrations, on the environment's
+    -- own PostgreSQL server; the password comes from the secret
+    -- rdv2-<id>-keda-scaler-password and is set separately, never here.
+    -- The scaler counts backlog rows of integration.outbox by environment and
+    -- status (pending and inflight, internal/platform/deployment/render.go); it
+    -- can read those two columns only: no payload, tenant, lease or error data,
+    -- and no write. Schema v1 has no row-level security on the outbox, and each
+    -- environment has its own server, so the scope is this environment.
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rdv2_keda_scaler') THEN
+        CREATE ROLE rdv2_keda_scaler LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 2;
+      END IF;
+    END
+    $$;
+    ALTER ROLE rdv2_keda_scaler SET default_transaction_read_only = on;
+    ALTER ROLE rdv2_keda_scaler SET statement_timeout = '5s';
+    GRANT CONNECT ON DATABASE rdv2_app TO rdv2_keda_scaler;
+    GRANT USAGE ON SCHEMA integration TO rdv2_keda_scaler;
+    GRANT SELECT (environment_id, status) ON integration.outbox TO rdv2_keda_scaler;
+  provision-identity.sh: |
+    #!/bin/sh
+    # Guarded, idempotent provisioning of Keycloak's own database and role on the
+    # selected environment's PostgreSQL server (RDV2-WS-P02). Runs inside the
+    # postgres container as the local superuser on EVERY `make up`, so it also
+    # upgrades storage created before P02 (the init hook only runs on an empty
+    # volume). It never drops, recreates or wipes anything and never rotates the
+    # password of an existing role. The password is read inside psql from the
+    # secret file and never appears in argv, environment variables or logs.
+    set -eu
+    : "${RDV2_ENV_ID:?}" "${RDV2_DB_NAME:?}" "${RDV2_IDENTITY_DB_NAME:?}" "${RDV2_IDENTITY_DB_USER:?}"
+    : "${RDV2_DB_MIGRATOR_USER:?}" "${RDV2_DB_RUNTIME_USER:?}"
+
+    psql_su() { psql -v ON_ERROR_STOP=1 --no-psqlrc -q --username postgres "$@"; }
+
+    # 1. Positive target verification: this server must hold the application
+    #    database created for exactly this environment.
+    marker="$(psql_su --dbname postgres -At -v db="$RDV2_DB_NAME" <<'SQL'
+    SELECT coalesce(shobj_description(oid, 'pg_database'), '') FROM pg_database WHERE datname = :'db';
+    SQL
+    )"
+    if [ "$marker" != "rdv2:environment=$RDV2_ENV_ID" ]; then
+      echo "rdv2: refusing identity provisioning: server does not hold the database of environment $RDV2_ENV_ID" >&2
+      exit 1
+    fi
+
+    # 2. Role and database: create when absent, verify when present.
+    psql_su --dbname postgres -v kc_user="$RDV2_IDENTITY_DB_USER" -v kc_db="$RDV2_IDENTITY_DB_NAME" \
+      -v app_db="$RDV2_DB_NAME" -v marker="rdv2:identity-environment=$RDV2_ENV_ID" <<'SQL'
+    \set kc_pw `cat /run/secrets/keycloak_db_password`
+    SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'kc_user') AS create_role \gset
+    \if :create_role
+      CREATE ROLE :"kc_user" LOGIN PASSWORD :'kc_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+      \echo rdv2: created identity role
+    \endif
+    SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls AS privileged
+    FROM pg_roles WHERE rolname = :'kc_user' \gset
+    \if :privileged
+      \echo rdv2: identity role holds cluster-wide privileges; refusing
+      SELECT 1/0;
+    \endif
+    SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'kc_db') AS create_db \gset
+    \if :create_db
+      CREATE DATABASE :"kc_db" OWNER :"kc_user";
+      COMMENT ON DATABASE :"kc_db" IS :'marker';
+      \echo rdv2: created identity database
+    \endif
+    SELECT coalesce(shobj_description(d.oid, 'pg_database'), '') = :'marker' AND pg_get_userbyid(d.datdba) = :'kc_user' AS owned
+    FROM pg_database d WHERE d.datname = :'kc_db' \gset
+    \if :owned
+    \else
+      \echo rdv2: identity database exists but is not owned/marked for this environment; refusing
+      SELECT 1/0;
+    \endif
+    REVOKE ALL ON DATABASE :"kc_db" FROM PUBLIC;
+    -- The identity principal never reaches application data.
+    REVOKE ALL ON DATABASE :"app_db" FROM :"kc_user";
+    SQL
+
+    # 3. Inside the identity database: Keycloak owns its schema; nobody else.
+    psql_su --dbname "$RDV2_IDENTITY_DB_NAME" -v kc_user="$RDV2_IDENTITY_DB_USER" <<'SQL'
+    ALTER SCHEMA public OWNER TO :"kc_user";
+    REVOKE ALL ON SCHEMA public FROM PUBLIC;
+    SQL
+
+    # 4. Verify separation: application principals cannot connect to the
+    #    identity database and the identity principal cannot connect to the
+    #    application database.
+    psql_su --dbname postgres -At -v kc_user="$RDV2_IDENTITY_DB_USER" -v kc_db="$RDV2_IDENTITY_DB_NAME" \
+      -v app_db="$RDV2_DB_NAME" -v mig="$RDV2_DB_MIGRATOR_USER" -v rt="$RDV2_DB_RUNTIME_USER" <<'SQL'
+    SELECT has_database_privilege(:'rt', :'kc_db', 'CONNECT') OR has_database_privilege(:'mig', :'kc_db', 'CONNECT')
+        OR has_database_privilege(:'kc_user', :'app_db', 'CONNECT') AS crossed \gset
+    \if :crossed
+      \echo rdv2: identity and application database access is not separated; refusing
+      SELECT 1/0;
+    \endif
+    SQL
+    echo "rdv2: identity storage verified for environment $RDV2_ENV_ID ($RDV2_IDENTITY_DB_NAME owned by $RDV2_IDENTITY_DB_USER)"
+  rdv2-upstreams.conf: |
+    resolver 10.88.0.10 valid=10s ipv6=off;
+    resolver_timeout 2s;
+    set $api_upstream http://rdv2-api.rdv2-main.svc.cluster.local:8080;
+    set $web_upstream http://127.0.0.1:3000;
+    set $keycloak_upstream http://rdv2-keycloak.rdv2-main.svc.cluster.local:8080;
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-stack
+  namespace: rdv2-main
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-postgres
+  namespace: rdv2-main
+spec:
+  data:
+    - remoteRef:
+        key: rdv2-main-postgres-superuser-password
+        version: latest
+      secretKey: superuser
+    - remoteRef:
+        key: rdv2-main-migrator-password
+        version: latest
+      secretKey: migrator
+    - remoteRef:
+        key: rdv2-main-app-runtime-password
+        version: latest
+      secretKey: runtime
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: rdv2-postgres
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-app-runtime-password
+  namespace: rdv2-main
+spec:
+  data:
+    - remoteRef:
+        key: rdv2-main-app-runtime-password
+        version: latest
+      secretKey: password
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: rdv2-app-runtime-password
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-migrator-password
+  namespace: rdv2-main
+spec:
+  data:
+    - remoteRef:
+        key: rdv2-main-migrator-password
+        version: latest
+      secretKey: password
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: rdv2-migrator-password
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-keda-scaler-password
+  namespace: rdv2-main
+spec:
+  data:
+    - remoteRef:
+        key: rdv2-main-keda-scaler-password
+        version: latest
+      secretKey: password
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: rdv2-keda-scaler-password
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-keycloak
+  namespace: rdv2-main
+spec:
+  data:
+    - remoteRef:
+        key: rdv2-main-identity-db-password
+        version: latest
+      secretKey: db-password
+    - remoteRef:
+        key: rdv2-main-keycloak-bootstrap-secret
+        version: latest
+      secretKey: bootstrap-secret
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: rdv2-keycloak
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-entry-tls
+  namespace: rdv2-main
+spec:
+  data:
+    - remoteRef:
+        key: rdv2-main-entry-tls-crt
+        version: latest
+      secretKey: tls.crt
+    - remoteRef:
+        key: rdv2-main-entry-tls-key
+        version: latest
+      secretKey: tls.key
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: gcp-secret-manager
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: rdv2-entry-tls
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-7"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-postgres
+  namespace: rdv2-main
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: standard-rwo
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-postgres
+  namespace: rdv2-main
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: main
+      app.kubernetes.io/name: rdv2-postgres
+  serviceName: rdv2-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/name: rdv2-postgres
+        app.kubernetes.io/part-of: rdv2
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_DB
+              value: postgres
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/postgres_superuser_password
+            - name: RDV2_ENV_ID
+              value: main
+            - name: RDV2_DB_NAME
+              value: rdv2_app
+            - name: RDV2_DB_MIGRATOR_USER
+              value: rdv2_migrator
+            - name: RDV2_DB_RUNTIME_USER
+              value: rdv2_app_runtime
+          image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+          name: postgres
+          ports:
+            - containerPort: 5432
+              name: postgres
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+                - -d
+                - postgres
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 1
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /var/lib/postgresql
+              name: data
+            - mountPath: /run/secrets
+              name: secrets
+              readOnly: true
+            - mountPath: /docker-entrypoint-initdb.d
+              name: init
+              readOnly: true
+      securityContext:
+        fsGroup: 70
+        runAsGroup: 70
+        runAsNonRoot: true
+        runAsUser: 70
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: rdv2-data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: rdv2-postgres
+        - name: secrets
+          secret:
+            defaultMode: 288
+            items:
+              - key: superuser
+                path: postgres_superuser_password
+              - key: migrator
+                path: migrator_password
+              - key: runtime
+                path: app_runtime_password
+            secretName: rdv2-postgres
+        - configMap:
+            items:
+              - key: init-environment.sh
+                path: 10-init-environment.sh
+            name: rdv2-stack
+          name: init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-postgres
+  namespace: rdv2-main
+spec:
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+  selector:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/name: rdv2-postgres
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-6"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-data-provision
+  namespace: rdv2-main
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/name: rdv2-data-provision
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - sh
+            - -c
+            - until pg_isready -q; do sleep 2; done; exec sh /scripts/provision-identity.sh
+          env:
+            - name: PGHOST
+              value: rdv2-postgres
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: superuser
+                  name: rdv2-postgres
+            - name: RDV2_ENV_ID
+              value: main
+            - name: RDV2_DB_NAME
+              value: rdv2_app
+            - name: RDV2_DB_MIGRATOR_USER
+              value: rdv2_migrator
+            - name: RDV2_DB_RUNTIME_USER
+              value: rdv2_app_runtime
+            - name: RDV2_IDENTITY_DB_NAME
+              value: rdv2_identity
+            - name: RDV2_IDENTITY_DB_USER
+              value: rdv2_keycloak
+          image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+          name: provision
+          resources:
+            limits:
+              cpu: 200m
+              memory: 128Mi
+            requests:
+              cpu: 25m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /scripts
+              name: scripts
+              readOnly: true
+            - mountPath: /run/secrets
+              name: secrets
+              readOnly: true
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 70
+        runAsGroup: 70
+        runAsNonRoot: true
+        runAsUser: 70
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: rdv2-data
+      volumes:
+        - configMap:
+            items:
+              - key: provision-identity.sh
+                path: provision-identity.sh
+            name: rdv2-stack
+          name: scripts
+        - name: secrets
+          secret:
+            defaultMode: 288
+            items:
+              - key: db-password
+                path: keycloak_db_password
+            secretName: rdv2-keycloak
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-scaler-provision
+  namespace: rdv2-main
+spec:
+  activeDeadlineSeconds: 300
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/name: rdv2-data-provision
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - sh
+            - -c
+            - |
+              set -eu
+              psql -v ON_ERROR_STOP=1 --no-psqlrc -q -U postgres -d rdv2_app -f /scripts/keda-scaler.sql
+              psql -v ON_ERROR_STOP=1 --no-psqlrc -q -U postgres -d postgres <<'SQL'
+              \set pw `cat /run/secrets/scaler_password`
+              ALTER ROLE rdv2_keda_scaler PASSWORD :'pw';
+              SQL
+              echo "rdv2: KEDA scaler principal provisioned"
+          env:
+            - name: PGHOST
+              value: rdv2-postgres
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: superuser
+                  name: rdv2-postgres
+          image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
+          name: scaler
+          resources:
+            limits:
+              cpu: 200m
+              memory: 128Mi
+            requests:
+              cpu: 25m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /scripts
+              name: scripts
+              readOnly: true
+            - mountPath: /run/secrets
+              name: secrets
+              readOnly: true
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 70
+        runAsGroup: 70
+        runAsNonRoot: true
+        runAsUser: 70
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: rdv2-data
+      volumes:
+        - configMap:
+            items:
+              - key: keda-scaler.sql
+                path: keda-scaler.sql
+            name: rdv2-stack
+          name: scripts
+        - name: secrets
+          secret:
+            defaultMode: 288
+            items:
+              - key: password
+                path: scaler_password
+            secretName: rdv2-keda-scaler-password
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-keycloak
+  namespace: rdv2-main
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: main
+      app.kubernetes.io/name: rdv2-keycloak
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: main
+        app.kubernetes.io/name: rdv2-keycloak
+        app.kubernetes.io/part-of: rdv2
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - start
+          env:
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_URL
+              value: jdbc:postgresql://rdv2-postgres:5432/rdv2_identity
+            - name: KC_DB_USERNAME
+              value: rdv2_keycloak
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: db-password
+                  name: rdv2-keycloak
+            - name: KC_HOSTNAME
+              value: https://main.rdv2.tmp.site/auth
+            - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+              value: "false"
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HTTP_RELATIVE_PATH
+              value: /auth
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_LOG_CONSOLE_OUTPUT
+              value: json
+            - name: KC_BOOTSTRAP_ADMIN_CLIENT_ID
+              value: rdv2-bootstrap
+            - name: KC_BOOTSTRAP_ADMIN_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: bootstrap-secret
+                  name: rdv2-keycloak
+            - name: JAVA_OPTS_KC_HEAP
+              value: -XX:MaxRAMPercentage=50
+          image: keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+          name: keycloak
+          ports:
+            - containerPort: 8080
+              name: http
+            - containerPort: 9000
+              name: management
+          readinessProbe:
+            httpGet:
+              path: /auth/health/ready
+              port: management
+            periodSeconds: 10
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: /auth/health/started
+              port: management
+            periodSeconds: 10
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: rdv2-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-keycloak
+  namespace: rdv2-main
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/name: rdv2-keycloak
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-postgres
+  namespace: rdv2-main
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - rdv2-api
+                  - rdv2-worker
+                  - rdv2-dispatcher
+                  - rdv2-migration
+                  - rdv2-keycloak
+                  - rdv2-data-provision
+      ports:
+        - port: 5432
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: keda
+          podSelector:
+            matchLabels:
+              app: keda-operator
+      ports:
+        - port: 5432
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rdv2-postgres
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-entry
+  namespace: rdv2-main
+spec:
+  egress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rdv2-api
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rdv2-keycloak
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 35.191.0.0/16
+        - ipBlock:
+            cidr: 130.211.0.0/22
+      ports:
+        - port: 8443
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rdv2-api
+      ports:
+        - port: 8443
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rdv2-web
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-app
+  namespace: rdv2-main
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rdv2-web
+      ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - rdv2-api
+          - rdv2-keycloak
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-clients
+  namespace: rdv2-main
+spec:
+  egress:
+    - ports:
+        - port: 5432
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rdv2-postgres
+    - ports:
+        - port: 7233
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app: main-workflow
+    - ports:
+        - port: 8443
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rdv2-web
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - rdv2-api
+          - rdv2-worker
+          - rdv2-dispatcher
+          - rdv2-migration
+          - rdv2-keycloak
+          - rdv2-data-provision
+  policyTypes:
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-telemetry
+  namespace: rdv2-main
+spec:
+  egress:
+    - ports:
+        - port: 4317
+          protocol: TCP
+        - port: 4318
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: rdv2-observability
+          podSelector:
+            matchLabels:
+              app: lgtm
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - rdv2-api
+          - rdv2-web
+          - rdv2-worker
+          - rdv2-dispatcher
+  policyTypes:
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-worker-vertex
+  namespace: rdv2-main
+spec:
+  egress:
+    - ports:
+        - port: 80
+          protocol: TCP
+        - port: 988
+          protocol: TCP
+      to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+        - ipBlock:
+            cidr: 169.254.169.252/32
+    - ports:
+        - port: 443
+          protocol: TCP
+      to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rdv2-worker
+  policyTypes:
+    - Egress
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-entry
+  namespace: rdv2-main
+spec:
+  hostnames:
+    - main.rdv2.tmp.site
+  parentRefs:
+    - name: rdv2-edge
+      namespace: rdv2-edge
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: rdv2-entry
+          port: 8443
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-entry
+  namespace: rdv2-main
+spec:
+  default:
+    config:
+      httpsHealthCheck:
+        port: 8443
+        requestPath: /health/live
+      type: HTTPS
+  targetRef:
+    group: ""
+    kind: Service
+    name: rdv2-entry
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/instance: main
+    app.kubernetes.io/managed-by: rdv2deploy-stack
+    app.kubernetes.io/part-of: rdv2
+    dev.rdv2.environment.id: main
+    dev.rdv2.environment.kind: main
+  name: rdv2-entry
+  namespace: rdv2-main
+spec:
+  default:
+    logging:
+      enabled: true
+      sampleRate: 1000000
+    securityPolicy: rdv2-edge
+    timeoutSec: 60
+  targetRef:
+    group: ""
+    kind: Service
+    name: rdv2-entry

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
 )
 
@@ -132,17 +133,40 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 		}
 	}
 
-	// The main application stays locked: an always-on deny window without
-	// manual sync, and the project holds only the data tier besides it.
+	// Main runs the promoted application: no window holds it back, and the
+	// project deploys only the data tier, the application and the retired
+	// page, which may only prune.
 	windows, _ := get(projects["rdv2-main"], "spec", "syncWindows").([]any)
-	locked := false
 	for _, w := range windows {
-		names := stringsOf(get(w, "applications"))
-		locked = locked || (get(w, "kind") == "deny" && get(w, "schedule") == "* * * * *" && get(w, "manualSync") == false &&
-			len(names) == 1 && names[0] == "rdv2-main-app")
+		if get(w, "kind") == "deny" {
+			t.Errorf("project rdv2-main keeps a deny window %v", w)
+		}
 	}
-	if !locked {
-		t.Error("project rdv2-main lacks the always-on deny window for rdv2-main-app")
+	mainApps := map[string]obj{}
+	for _, a := range apps {
+		if get(a, "spec", "project") == "rdv2-main" {
+			mainApps[asString(get(a, "metadata", "name"))] = a
+		}
+	}
+	if app := mainApps["rdv2-main-app"]; app == nil {
+		t.Error("rdv2-main-app is missing")
+	} else {
+		opts := stringsOf(get(app, "spec", "syncPolicy", "syncOptions"))
+		if get(app, "spec", "source", "path") != "platform/gcp-study/main-app" ||
+			get(app, "spec", "syncPolicy", "automated", "prune") != true || get(app, "spec", "syncPolicy", "automated", "selfHeal") != true ||
+			len(opts) != 1 || opts[0] != "ServerSideApply=true" {
+			t.Errorf("rdv2-main-app must sync the committed main render like a staging Application: %v", get(app, "spec"))
+		}
+	}
+	if page := mainApps["rdv2-main-page"]; page != nil &&
+		(get(page, "spec", "source", "path") != "platform/gcp-study/components/retired" ||
+			get(page, "spec", "syncPolicy", "automated", "allowEmpty") != true) {
+		t.Error("rdv2-main-page may only prune the P07 page (components/retired, allowEmpty)")
+	}
+	for name := range mainApps {
+		if name != "rdv2-main-data" && name != "rdv2-main-app" && name != "rdv2-main-page" {
+			t.Errorf("%s is in project rdv2-main, which holds only the data tier and the application", name)
+		}
 	}
 
 	revisions := map[string]bool{}
@@ -151,9 +175,6 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 		project := asString(get(a, "spec", "project"))
 		if projects[project] == nil || project == "default" {
 			t.Errorf("%s uses project %q", name, project)
-		}
-		if project == "rdv2-main" && name != "rdv2-main-data" && name != "rdv2-main-page" {
-			t.Errorf("%s is in project rdv2-main, whose deny window names only rdv2-main-app", name)
 		}
 		if f := stringsOf(get(a, "metadata", "finalizers")); len(f) > 0 {
 			t.Errorf("%s carries a finalizer %v: deleting an application must not cascade", name, f)
@@ -209,5 +230,39 @@ func TestStatefulObjectsAreNeverPruned(t *testing.T) {
 	}
 	if seen < 7 {
 		t.Errorf("only %d namespaces and claims found: the platform has four lasting namespaces and three claims", seen)
+	}
+}
+
+// Main runs exactly the committed render of its committed inputs and
+// record: a promotion is one reviewed change of the three, so none of them
+// can move alone.
+func TestMainAppIsTheRenderOfItsInputs(t *testing.T) {
+	root := repoRoot(t)
+	plan, err := deployment.LoadInputs(filepath.Join(root, "config", "deployment", "render-inputs", "cloud", "main.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Deployable() || !plan.Stacked() {
+		t.Fatalf("main's render inputs are not deployable (pending %v)", plan.Pending)
+	}
+	stack, err := deployment.RenderStack(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	objs := append(deployment.Render(plan), stack...)
+	if err := deployment.Check(plan, objs); err != nil {
+		t.Fatal(err)
+	}
+	want, err := deployment.Marshal(plan, objs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A CRLF checkout holds the same render.
+	if got := strings.ReplaceAll(readFile(t, "platform/gcp-study/main-app/main.yaml"), "\r\n", "\n"); got != string(want) {
+		t.Error("platform/gcp-study/main-app/main.yaml is not the render of main's inputs; run " +
+			"go run ./ops/rdv2deploy render -inputs config/deployment/render-inputs/cloud/main.yaml -out platform/gcp-study/main-app")
+	}
+	if plan.Inputs.ReleaseID != plan.Record.Release.ReleaseID || plan.Inputs.ReleaseID != "main-"+plan.Record.Source.Revision[:12] {
+		t.Errorf("main's inputs bind %s, its record names %s from %s", plan.Inputs.ReleaseID, plan.Record.Release.ReleaseID, plan.Record.Source.Revision)
 	}
 }

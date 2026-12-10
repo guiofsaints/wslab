@@ -147,7 +147,7 @@ metadata:
   namespace: argocd
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
-  description: RDV2 permanent main environment (application sync locked until P08 promotion)
+  description: RDV2 permanent main environment (data tier and the promoted application)
   sourceRepos: [git@github.com:guiofsaints/rdv2-lab.git]
   destinations:
     - {server: https://kubernetes.default.svc, namespace: rdv2-main}
@@ -171,15 +171,8 @@ spec:
     - {group: external-secrets.io, kind: SecretStore}
     - {group: keda.sh, kind: ScaledObject}
     - {group: keda.sh, kind: TriggerAuthentication}
-  # The main data tier (rdv2-main-data: PostgreSQL 16 + Temporal engine) and
-  # the simple main page (rdv2-main-page, owner request 2026-12-09) are
-  # reconciled from P07; the application (rdv2-main-app, P08) stays locked by
-  # this deny window until a reviewed promotion change removes it. The window
-  # names one application, so this project holds exactly those three names
-  # (pinned by TestArgoProjectsAndApplications).
-  syncWindows:
-    - kind: deny
-      schedule: "* * * * *"
-      duration: 24h
-      applications: ["rdv2-main-app"]
-      manualSync: false
+  # Three applications deploy here: the data tier (rdv2-main-data:
+  # PostgreSQL 16 + Temporal, from P07), the RDV2 application (rdv2-main-app,
+  # promoted in P08 by a reviewed change of its committed render) and
+  # rdv2-main-page while it prunes the P07 page (pinned by
+  # TestArgoProjectsAndApplications).

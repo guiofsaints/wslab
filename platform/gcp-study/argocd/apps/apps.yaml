@@ -181,9 +181,33 @@ spec:
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
-# Simple public page of the main environment (components/page, owner request
-# 2026-12-09), served at main.rdv2.tmp.site. It is not the RDV2 application:
-# rdv2-main-app stays locked by the rdv2-main deny window until P08.
+# The RDV2 application of main (RDV2-WS-P08, ADR-0015 A5): exactly the
+# committed render of config/deployment/render-inputs/cloud/main.yaml, so a
+# promotion is one reviewed change of the inputs, main's record and this
+# render (TestMainAppIsTheRenderOfItsInputs). Same sync options as the
+# engine's staging Applications; the data tier (rdv2-main-data) owns the
+# namespace, its limits and the secret store.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rdv2-main-app
+  namespace: argocd
+spec:
+  project: rdv2-main
+  source:
+    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    targetRevision: main
+    path: platform/gcp-study/main-app
+  destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true]
+    retry: {limit: 5, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}
+---
+# The simple main page of P07 (owner request 2026-12-09) gave
+# main.rdv2.tmp.site to the application: this Application now prunes the
+# page's objects (components/retired) and is removed in a later change.
+# components/page still serves branch page previews.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -194,13 +218,10 @@ spec:
   source:
     repoURL: git@github.com:guiofsaints/rdv2-lab.git
     targetRevision: main
-    path: platform/gcp-study/components/page
-    kustomize:
-      commonAnnotationsEnvsubst: true
-      commonAnnotations: {rdv2.dev/revision: "${ARGOCD_APP_REVISION}", rdv2.dev/app: "${ARGOCD_APP_NAME}"}
+    path: platform/gcp-study/components/retired
   destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
   syncPolicy:
-    automated: {prune: true, selfHeal: true}
+    automated: {prune: true, selfHeal: true, allowEmpty: true}
 ---
 # Keycloak admin host (components/identity-admin; no IAP, ADR-0015 A1).
 apiVersion: argoproj.io/v1alpha1
