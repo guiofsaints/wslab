@@ -24,12 +24,19 @@
 # (outage, telemetry leak scan) are local only and are not selected here.
 #
 # Tools: bash, node and the tests/e2e workspace (pnpm install), a Playwright
-# browser (RDV2_E2E_CHANNEL, default chrome), and go for the MCP suite. The
-# results go to artifacts/private/gcp/journeys/<id>/<UTC time>/ (sanitized
-# milestones and logs; no tokens, codes or passwords).
+# browser (RDV2_E2E_CHANNEL, default chrome), and go for the MCP suite, or
+# RDV2_MCP_TEST_BIN, the suite built beforehand with
+# `go test -c -tags mcp ./tests/mcp` for the platform it runs on (on Windows
+# with Smart App Control: GOOS=linux, run in WSL). The results go to
+# artifacts/private/gcp/journeys/<id>/<UTC time>/ (sanitized milestones and
+# logs; no tokens, codes or passwords).
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
+
+# native gives Windows programs started from Git Bash (node, Chrome) a path
+# they can open; elsewhere it is the path itself.
+native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 
 usage() { rdv2_die "usage: remote-journeys.sh <environment id> e2e|mcp [args...]"; }
 [[ $# -ge 2 ]] || usage
@@ -47,7 +54,7 @@ env_facts() {
   [[ -f $state ]] || rdv2_die "$1 is not in the lifecycle ledger ($state)"
   read -r kind phase real < <(node -e '
     const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    console.log(s.kind, s.phase, s.realization || "-");' "$state")
+    console.log(s.kind, s.phase, s.realization || "-");' "$(native "$state")")
   [[ $phase == active ]] || rdv2_die "$1 is $phase, not active"
   dir=$ledger/realizations/$1/$real
   [[ -f $dir/binding.env && -f $dir/environment.yaml ]] || rdv2_die "$1: realization $real is incomplete ($dir)"
@@ -67,7 +74,7 @@ if [[ -n ${RDV2_FOREIGN_ENV:-} ]]; then
   ffixtures=$RDV2_PRIVATE/environments/$RDV2_FOREIGN_ENV/identity-fixtures
   [[ -s $ffixtures/tenant-a-operator ]] || rdv2_die "$RDV2_FOREIGN_ENV: no identity fixtures"
   foreign_args=(RDV2_FOREIGN_ENTRY_URL="$fentry" RDV2_FOREIGN_PERSONA=tenant-a-operator
-    RDV2_FOREIGN_PASSWORD_DIR="$ffixtures")
+    RDV2_FOREIGN_PASSWORD_DIR="$(native "$ffixtures")")
 fi
 
 out=$RDV2_PRIVATE/journeys/$id/$(date -u +%Y%m%dT%H%M%SZ)-$suite
@@ -86,19 +93,27 @@ case $suite in
     specs=(status.spec.ts auth.spec.ts session-lifecycle.spec.ts followups.spec.ts)
     [[ -n ${RDV2_FOREIGN_ENV:-} ]] && specs+=(foreign-realm.spec.ts)
     (cd "$RDV2_ROOT/tests/e2e" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_KIND="$kind" \
-      RDV2_RUNTIME_TARGET=gke RDV2_BUILD_ENV="$real/binding.env" RDV2_FIXTURE_PASSWORD_DIR="$fixtures" \
+      RDV2_RUNTIME_TARGET=gke RDV2_BUILD_ENV="$(native "$real/binding.env")" \
+      RDV2_FIXTURE_PASSWORD_DIR="$(native "$fixtures")" \
       RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
-      RDV2_E2E_SCREENSHOT="$out/status-page.png" \
+      RDV2_E2E_SCREENSHOT="$(native "$out/status-page.png")" \
       node node_modules/@playwright/test/cli.js test "${specs[@]}" "$@") >"$out/e2e.log" 2>&1 || status=$?
     ;;
   mcp)
     tests='TestRealClientJourney|TestRealClientFollowupJourney|TestMCPRequestApprovedInBrowser|TestPolicyParityAndConcealment'
     tests+='|TestRevocationAndMissingAction|TestForgedAuthorityAndApproval|TestConcurrentPrincipals|TestProtocolAndEdge|TestOAuthNegatives'
     [[ -n ${RDV2_FOREIGN_ENV:-} ]] && tests+='|TestTokenBoundaries'
-    (cd "$RDV2_ROOT" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_FILE="$real/environment.yaml" \
-      RDV2_FIXTURE_PASSWORD_DIR="$fixtures" RDV2_KUBE_NAMESPACE="rdv2-$id" RDV2_MCP_OUT="$out" \
+    # A prebuilt suite runs in its package directory, as go test runs it.
+    run=(go test -count=1 -tags mcp -run "^($tests)\$" ./tests/mcp/ -v)
+    dir=$RDV2_ROOT
+    if [[ -n ${RDV2_MCP_TEST_BIN:-} ]]; then
+      run=("$RDV2_MCP_TEST_BIN" -test.count=1 -test.run "^($tests)\$" -test.v)
+      dir=$RDV2_ROOT/tests/mcp
+    fi
+    (cd "$dir" && env RDV2_ENTRY_URL="$entry" RDV2_ENV_ID="$id" RDV2_ENV_FILE="$(native "$real/environment.yaml")" \
+      RDV2_FIXTURE_PASSWORD_DIR="$(native "$fixtures")" RDV2_KUBE_NAMESPACE="rdv2-$id" RDV2_MCP_OUT="$(native "$out")" \
       RDV2_FOREIGN_ENV="${RDV2_FOREIGN_ENV:-}" "${foreign_args[@]}" \
-      go test -count=1 -tags mcp -run "^($tests)\$" ./tests/mcp/ -v "$@") >"$out/mcp.log" 2>&1 || status=$?
+      "${run[@]}" "$@") >"$out/mcp.log" 2>&1 || status=$?
     ;;
 esac
 [[ -n ${RDV2_FOREIGN_ENV:-} ]] || echo "not run: foreign-environment checks (set RDV2_FOREIGN_ENV)" >>"$out/run.txt"
