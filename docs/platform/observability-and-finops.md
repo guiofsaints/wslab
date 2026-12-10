@@ -79,7 +79,7 @@ Technical instrumentation configuration, dashboard definitions and code comments
 
 ## Implemented locally in RDV2-WS-P05 (2026-12-07)
 
-Decision record: [ADR-0008 A3](../architecture/adr/0008-otel-audit-and-usage.md); usage and budgets: [ADR-0011 A3](../architecture/adr/0011-bounded-maestro-and-trust.md). Evidence: [P05 evidence](../execution/evidence-index.md). Local Docker only; the cloud 10 GiB PVC and remote dashboards remain P07 items.
+Decision record: [ADR-0008 A3](../architecture/adr/0008-otel-audit-and-usage.md); usage and budgets: [ADR-0011 A3](../architecture/adr/0011-bounded-maestro-and-trust.md). Evidence: [P05 evidence](../execution/evidence-index.md). Local Docker; the cloud study stack follows in [its own section](#cloud-study-stack-rdv2-ws-p08).
 
 **Bundle and settings.** `grafana/otel-lgtm:0.42.0` (digest in `config/versions.lock.yaml`) runs as the `otel-collector` service with the configuration in `platform/local/observability/`:
 
@@ -105,6 +105,12 @@ Observed on `local-p05-verify` after the suites: collector container about 480 M
 **Cost per success.** `GET /api/v1/usage?from=&to=` returns, per model mode, `costPerSuccess` for the window's cohort: every attempt cost (failed attempts and failed executions included) divided by the succeeded executions; `undefined` without successes, `partial`/`unknown` when a price or quantity is missing or the cohort is truncated, `not_applicable` for mock. No rate table is configured, so no estimated or known cost exists in P05.
 
 **Degraded telemetry.** With the collector stopped, journeys, audit, usage and effects continue; processes keep a local log copy and count export errors; telemetry produced during the outage beyond the bounded retry is lost and not replayed. Unsampled caller contexts are honored and export nothing.
+
+## Cloud study stack (RDV2-WS-P08)
+
+The study's shared bundle (`platform/gcp-study/components/observability/`, Application `rdv2-observability`) runs the same image with the local processing, retention and dashboards, from `config.yaml`: ConfigMap `lgtm-config` (the collector, Prometheus, Loki and dashboard-provider files) and `lgtm-dashboards` (the three RDV2 dashboards), mounted over the bundle's defaults; Tempo and Prometheus keep 24 hours through `TEMPO_EXTRA_ARGS` and `PROMETHEUS_EXTRA_ARGS`. The Prometheus, Loki and dashboard files and the dashboards are byte copies of `platform/local/observability/`; the collector has the local processors on the same pipelines and drops the local-only routes (no Fluent Forward receiver, no fixture trace file), and also accepts OTLP/gRPC on `:4317`. `TestCloudObservabilityIsTheLocalStack` checks the copies, the processors and the pod template's `dev.rdv2.observability/config-sha256`, which restarts the bundle when the configuration changes (its files are mounted with `subPath`).
+
+Differences from local: OTLP is reachable only from namespaces labelled `rdv2.dev/telemetry=true` (every rendered environment); web and entry stdout logs stay in the cluster's own logging instead of Loki; Grafana is public at `https://grafana.rdv2.tmp.site` with operator SSO only (no login form, no basic auth). Queries for an investigation are the local ones with `service_namespace="rdv2.<environment id>"`, run against the backends in the pod (`kubectl -n rdv2-observability port-forward deploy/lgtm 3100 3200 9090`) or in Grafana.
 
 ## Sources
 

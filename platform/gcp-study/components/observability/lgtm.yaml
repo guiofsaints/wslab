@@ -74,7 +74,12 @@ spec:
   strategy: {type: Recreate}
   selector: {matchLabels: {app: lgtm}}
   template:
-    metadata: {labels: {app: lgtm}}
+    metadata:
+      labels: {app: lgtm}
+      # sha256 of the two RDV2 ConfigMaps of config.yaml (sorted keys, each
+      # key and value NUL-terminated): a changed configuration restarts the
+      # bundle, whose files are mounted with subPath and never refreshed.
+      annotations: {dev.rdv2.observability/config-sha256: f15d7939e68865444e0d695b500e421a87d3a16b4bb64bbb30453f2680b5aad7}
     spec:
       serviceAccountName: lgtm
       automountServiceAccountToken: false
@@ -83,6 +88,9 @@ spec:
         - name: lgtm
           image: grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1
           env:
+            # 24-hour retention, as the local stack (Loki's is in its file).
+            - {name: PROMETHEUS_EXTRA_ARGS, value: "--storage.tsdb.retention.time=24h"}
+            - {name: TEMPO_EXTRA_ARGS, value: "-backend-scheduler.provider.work.compaction.block-retention=24h -backend-worker.compaction.block-retention=24h"}
             - {name: GF_SERVER_ROOT_URL, value: "https://grafana.rdv2.tmp.site"}
             - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "false"}
             - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
@@ -128,10 +136,20 @@ spec:
             requests: {cpu: 500m, memory: 2Gi}
             limits: {cpu: 1500m, memory: 3Gi}
           securityContext: {allowPrivilegeEscalation: false}
-          volumeMounts: [{name: data, mountPath: /data}]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /otel-lgtm/otelcol-config.yaml, subPath: otelcol-config.yaml, readOnly: true}
+            - {name: config, mountPath: /otel-lgtm/prometheus.yaml, subPath: prometheus.yaml, readOnly: true}
+            - {name: config, mountPath: /otel-lgtm/loki-config.yaml, subPath: loki-config.yaml, readOnly: true}
+            - {name: config, mountPath: /otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml, subPath: dashboards.yaml, readOnly: true}
+            - {name: dashboards, mountPath: /otel-lgtm/rdv2-dashboards, readOnly: true}
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: lgtm}
+        - name: config
+          configMap: {name: lgtm-config}
+        - name: dashboards
+          configMap: {name: lgtm-dashboards}
 ---
 apiVersion: v1
 kind: Service
