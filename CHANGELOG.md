@@ -69,6 +69,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Changed
 
+- The MCP profile's endpoint, OAuth audience and protected-resource metadata are origin-relative (`{origin}/mcp`, `{origin}/.well-known/oauth-protected-resource/mcp`), resolved with the serving environment's public entry origin; local values are unchanged (ADR-0005 A6, RDV2-WS-P08).
 - Environment page fails closed (RDV2-WS-P07-A14): `components/page` serves only `/` and `/healthz`; every other path on `main.rdv2.tmp.site` and the branch page hosts, including the application routes `/api/`, `/mcp`, `/auth/` and `/.well-known/`, answers 404 until a promoted release serves it
 - Cloud study Git ref (RDV2-WS-P07): every study Application, the root Application and the cluster-bootstrap default follow `main` after the owner integrated P07, instead of the P07 work branch; `TestArgoProjectsAndApplications` accepts `main` only.
 - Candidate publication (RDV2-WS-P07, independent review): the workflow also validates the pushed increment (`make check-conventions`) before publishing; `ops/gcp/publish-candidate.sh` builds all four images before the first push and prints the descriptor to the run log; `rdv2ctl publication-ready` and `make check-release ... PUBLICATION_READY=1` accept only a `main-<sha12>` candidate of the locked repository whose images are in the locked study registry, with the dispatcher bound to the worker digest; the four publication actions are recorded in `config/versions.lock.yaml`.
@@ -88,6 +89,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Fixed
 
+- The API starts in cloud environments: it compared its MCP resource with the profile's local literal `https://localhost:8443/mcp` and exited, so the first cloud staging crash-looped (RDV2-WS-P08).
 - The Secret Manager client reads a secret's IAM policy with `GET :getIamPolicy`, as Secret Manager v1 serves it; the `POST` it sent was answered 404, so no accessor grant could be made. The test server now answers each custom method only on its own HTTP method (RDV2-WS-P08).
 - Cloud materialization works with the operator's default relative ledger directory: `rdv2infra lifecycle` makes it absolute and the render inputs relate absolute paths, where `filepath.Rel` refused to mix a relative work directory with the absolute repository root (RDV2-WS-P08).
 - The lifecycle engine admits the incarnation it is creating, not the previous one, so the first preview or staging of an id (incarnation 1) and a reopen are no longer refused by the cloud admission ledger; `ops/gcp/env-poller.sh` keeps its scratch files under the private directory, which the WSL engine can read (RDV2-WS-P08).

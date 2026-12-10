@@ -15,7 +15,7 @@ Use one Keycloak realm, `rdv2`, for the study. Do not create a realm or infrastr
 | Browser origin | `https://localhost:8443` |
 | Issuer | `https://localhost:8443/auth/realms/rdv2` |
 | API audience | `rdv2-api` |
-| MCP resource/audience | `https://localhost:8443/mcp` |
+| MCP resource/audience | `https://localhost:8443/mcp` (the environment origin + `/mcp` in every environment, [ADR-0005 A6](adr/0005-shared-api-mcp-contracts.md)) |
 | Internal entry | `https://rdv2-entry.rdv2.svc.cluster.local:8443` |
 | Internal JWKS connection URL | Internal entry + `/auth/realms/rdv2/protocol/openid-connect/certs` |
 

@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"strings"
 )
 
 //go:embed mcp/*.json
@@ -39,6 +40,7 @@ type Profile struct {
 		Module  string `json:"module"`
 		Version string `json:"version"`
 	} `json:"sdk"`
+	Origin                    string `json:"origin"`
 	Endpoint                  string `json:"endpoint"`
 	ProtectedResourceMetadata string `json:"protectedResourceMetadata"`
 	OAuth                     struct {
@@ -65,6 +67,17 @@ type Profile struct {
 	} `json:"tools"`
 	// Errors maps each public tool error code to its fixed message.
 	Errors map[string]string `json:"errors"`
+}
+
+// OriginPlaceholder stands for the serving environment's public entry
+// origin in the profile's endpoint, protected-resource metadata and
+// audience: one profile serves every environment (ADR-0005 A6).
+const OriginPlaceholder = "{origin}"
+
+// For resolves an origin-relative profile URL for the environment whose
+// public entry origin is origin (for example https://localhost:8443).
+func For(template, origin string) string {
+	return strings.Replace(template, OriginPlaceholder, origin, 1)
 }
 
 // LoadProfile decodes profile.json from dir.

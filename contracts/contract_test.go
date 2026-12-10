@@ -112,12 +112,14 @@ func TestContractChecksRejectViolations(t *testing.T) {
 	mcpCases := map[string]struct {
 		file, from, to, want string
 	}{
-		"legacy protocol":   {"profile.json", `"protocolVersion": "2026-07-28"`, `"protocolVersion": "2025-11-25"`, "protocol/transport/lifecycle"},
-		"extra tool":        {"profile.json", `"tools": {`, `"tools": { "contacts_approve": {}, `, "tools must be exactly"},
-		"public cache":      {"profile.json", `"cacheScope": "private"`, `"cacheScope": "public"`, "cacheScope private"},
-		"open input object": {"contacts_get.input.schema.json", `"additionalProperties": false`, `"additionalProperties": true`, "closed object"},
-		"weaker pattern":    {"contacts_get.input.schema.json", `"pattern": "^[0-9a-f]{8}`, `"pattern": "^[0-9a-fA-F]{8}`, "pattern"},
-		"missing maxLength": {"contacts_get.input.schema.json", `"maxLength": 36,`, ``, "maxLength differs"},
+		"legacy protocol":               {"profile.json", `"protocolVersion": "2026-07-28"`, `"protocolVersion": "2025-11-25"`, "protocol/transport/lifecycle"},
+		"extra tool":                    {"profile.json", `"tools": {`, `"tools": { "contacts_approve": {}, `, "tools must be exactly"},
+		"public cache":                  {"profile.json", `"cacheScope": "private"`, `"cacheScope": "public"`, "cacheScope private"},
+		"endpoint pinned to one origin": {"profile.json", `"endpoint": "{origin}/mcp"`, `"endpoint": "https://localhost:8443/mcp"`, "endpoint, audience and protected-resource metadata"},
+		"audience of another resource":  {"profile.json", `"audience": "{origin}/mcp"`, `"audience": "{origin}/api"`, "endpoint, audience and protected-resource metadata"},
+		"open input object":             {"contacts_get.input.schema.json", `"additionalProperties": false`, `"additionalProperties": true`, "closed object"},
+		"weaker pattern":                {"contacts_get.input.schema.json", `"pattern": "^[0-9a-f]{8}`, `"pattern": "^[0-9a-fA-F]{8}`, "pattern"},
+		"missing maxLength":             {"contacts_get.input.schema.json", `"maxLength": 36,`, ``, "maxLength differs"},
 		"nullable email": {"contacts_get.output.schema.json", `"email": {
       "type": "string",`, `"email": {
       "type": ["string", "null"],`, "no nullable/null types"},

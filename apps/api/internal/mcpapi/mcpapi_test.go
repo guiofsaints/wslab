@@ -652,3 +652,43 @@ func TestDiscoveryDocuments(t *testing.T) {
 		t.Fatalf("issuer mismatch: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// TestCloudOriginStarts: the profile's URLs are relative to the serving
+// environment's origin (ADR-0005 A6), so a cloud environment starts and
+// advertises its own resource and metadata; a resource of another origin
+// is refused.
+func TestCloudOriginStarts(t *testing.T) {
+	const cloud = "https://stg-0123456789ab.rdv2.tmp.site"
+	cloudIssuer := cloud + "/auth/realms/rdv2-stg-0123456789ab"
+	authority := authz.Authority{Source: memberships{}}
+	deps := Deps{Verifier: fakeVerifier{}, Authority: authority, Contacts: customerservice.New(authority, &contactStore{}),
+		Logger: slog.New(slog.NewJSONHandler(io.Discard, nil))}
+	cfg := Config{PublicOrigin: cloud, Resource: cloud + Path, Issuer: cloudIssuer, Realm: "rdv2-stg-0123456789ab",
+		ClientID: "rdv2-mcp-cli-stg-0123456789ab", ClientActions: []string{authz.ActionContactsRead},
+		IssuerMetadataURL: "https://rdv2-entry.rdv2-stg-0123456789ab.svc.cluster.local:8443/auth/realms/rdv2-stg-0123456789ab/.well-known/openid-configuration",
+		MetadataClient:    http.DefaultClient, ServerVersion: "test"}
+	a, err := New(cfg, deps)
+	if err != nil {
+		t.Fatalf("cloud origin refused: %v", err)
+	}
+	r := chi.NewRouter()
+	for p, h := range a.Routes() {
+		r.Handle(p, h)
+	}
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, ResourceMetadataPth, nil))
+	var prm map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &prm)
+	if rec.Code != 200 || prm["resource"] != cloud+Path || !reflect.DeepEqual(prm["authorization_servers"], []any{cloudIssuer}) {
+		t.Fatalf("protected-resource metadata: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, Path, strings.NewReader(`{}`)))
+	if want := `resource_metadata="` + cloud + ResourceMetadataPth + `"`; rec.Code != 401 || !strings.Contains(rec.Header().Get("WWW-Authenticate"), want) {
+		t.Fatalf("challenge: %d %q", rec.Code, rec.Header().Get("WWW-Authenticate"))
+	}
+	cfg.Resource = origin + Path // a resource of another origin
+	if _, err := New(cfg, deps); err == nil {
+		t.Fatal("a resource outside the environment origin was accepted")
+	}
+}

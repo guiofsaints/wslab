@@ -83,3 +83,16 @@ Contract `0.3.0` adds `POST /api/v1/followups` (`202` + `Location` for first acc
 ## Amendment A5 — RDV2-WS-P05 (2026-12-07): usage read
 
 Contract `0.4.0` adds `GET /api/v1/usage` (action `usage:read`; exactly one selector: `executionId`, or a `from`/`to` creation window of at most 31 days; `limit` 1–200, default 50) returning the caller's tenant ledger within its record scope: per-execution attempts with quantity source, reservations, known quantities and cost status, and per-mode totals with cost and `costPerSuccess` (`undefined` when nothing succeeded). Mock and live modes are never summed. `ModelMode` gains `vertex`, also in the MCP `executions_get` output schema. No MCP usage tool is added.
+
+## Amendment A6 — RDV2-WS-P08 (2026-12-10): origin-relative MCP profile URLs
+
+**Context.** The profile pinned its endpoint, OAuth audience and protected-resource metadata to the local origin `https://localhost:8443`, and the API refused to start unless the environment's MCP resource equalled that literal. Every cloud environment has its own origin (`https://<environment id>.rdv2.tmp.site`, [ADR-0015 A4](0015-cloud-study-target-topology-and-public-access.md)), so the first cloud staging (`stg-1dae51e8ba8c`) crash-looped with `mcpapi: profile endpoint/version https://localhost:8443/mcp 2026-07-28 do not match the environment`. The same would hold for every preview and for `main`.
+
+**Decision.** The profile's URLs are origin-relative. `endpoint` is `{origin}/mcp`, `oauth.audience` is the same value, and `protectedResourceMetadata` is `{origin}/.well-known/oauth-protected-resource/mcp`. A new `origin` field documents the placeholder: the serving environment's public entry origin, `runtime.entry` of its environment record. Locally that is `https://localhost:8443`, so local values and behaviour are unchanged.
+
+- `make check-contracts` requires these exact templates and an audience equal to the endpoint. A profile pinned to one origin, or an audience naming another resource, fails.
+- At startup the API resolves the templates with its own `PublicOrigin` (`contracts.For`). It refuses to start unless the resolved endpoint and audience equal its resource, and the resolved metadata URL equals its origin plus the fixed metadata path.
+
+Everything else in the profile is unchanged: path, protocol, scopes, tools, limits, cache policy, the exact-`Origin` check against the environment's own origin, and the challenge.
+
+**Consequences.** One profile serves every environment, and no build is tied to an origin. The wire contract and the contract version are unchanged. `TestCloudOriginStarts` (`apps/api/internal/mcpapi`) starts the adapter at a cloud origin and checks its metadata and challenge. It also checks that a resource of another origin is refused.

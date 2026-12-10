@@ -11,8 +11,9 @@
     "version": "v1.9.0",
     "lock": "go.mod"
   },
-  "endpoint": "https://localhost:8443/mcp",
-  "protectedResourceMetadata": "https://localhost:8443/.well-known/oauth-protected-resource/mcp",
+  "origin": "{origin} is the serving environment's public entry origin, runtime.entry of its environment record (https://localhost:8443 locally, https://<environment id>.rdv2.tmp.site in the cloud study)",
+  "endpoint": "{origin}/mcp",
+  "protectedResourceMetadata": "{origin}/.well-known/oauth-protected-resource/mcp",
   "oauth": {
     "flow": "authorization_code",
     "pkce": "S256",
@@ -20,7 +21,7 @@
     "redirectUri": "http://127.0.0.1:8765/oauth/callback",
     "requiredScopes": ["contacts:read"],
     "optionalScopes": ["contacts:read-sensitive", "followups:request", "executions:read"],
-    "audience": "https://localhost:8443/mcp"
+    "audience": "{origin}/mcp"
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "limits": {

@@ -50,7 +50,8 @@ type Resolver interface {
 // Config is the environment-bound MCP configuration. Every URL comes from
 // the validated environment record, never from request headers.
 type Config struct {
-	// PublicOrigin is the canonical entry origin (https://localhost:8443).
+	// PublicOrigin is the environment's public entry origin (runtime.entry:
+	// https://localhost:8443 locally, https://<id>.rdv2.tmp.site in the cloud).
 	PublicOrigin string
 	// Resource is the MCP endpoint and required token audience.
 	Resource string
@@ -101,8 +102,13 @@ func New(cfg Config, deps Deps) (*Adapter, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p.Endpoint != cfg.Resource || p.ProtocolVersion != contracts.ProtocolVersion {
-		return nil, fmt.Errorf("mcpapi: profile endpoint/version %s %s do not match the environment", p.Endpoint, p.ProtocolVersion)
+	// The profile's URLs are relative to the serving environment's origin
+	// (ADR-0005 A6): resolved here, they must name this adapter's resource,
+	// audience and metadata path exactly.
+	if contracts.For(p.Endpoint, cfg.PublicOrigin) != cfg.Resource || contracts.For(p.OAuth.Audience, cfg.PublicOrigin) != cfg.Resource ||
+		contracts.For(p.ProtectedResourceMetadata, cfg.PublicOrigin) != cfg.PublicOrigin+ResourceMetadataPth ||
+		p.ProtocolVersion != contracts.ProtocolVersion {
+		return nil, fmt.Errorf("mcpapi: profile endpoint/version %s %s do not match the environment origin %s", p.Endpoint, p.ProtocolVersion, cfg.PublicOrigin)
 	}
 	a := &Adapter{cfg: cfg, deps: deps, profile: p}
 	a.server = mcp.NewServer(&mcp.Implementation{Name: "rdv2-api", Version: cfg.ServerVersion}, &mcp.ServerOptions{

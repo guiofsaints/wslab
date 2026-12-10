@@ -167,9 +167,9 @@ func CheckMCP(dir fs.FS, doc *openapi3.T) []error {
 		p.ResponseMode != "application/json" || p.Lifecycle != "server/discover" {
 		add("profile: protocol/transport/lifecycle must be %s, stateless streamable-http, application/json, server/discover", ProtocolVersion)
 	}
-	if p.Endpoint != "https://localhost:8443/mcp" || p.OAuth.Audience != p.Endpoint ||
-		p.ProtectedResourceMetadata != "https://localhost:8443/.well-known/oauth-protected-resource/mcp" {
-		add("profile: endpoint, audience and protected-resource metadata must be the canonical local URLs")
+	if p.Endpoint != OriginPlaceholder+"/mcp" || p.OAuth.Audience != p.Endpoint ||
+		p.ProtectedResourceMetadata != OriginPlaceholder+"/.well-known/oauth-protected-resource/mcp" || p.Origin == "" {
+		add("profile: endpoint, audience and protected-resource metadata must be %s/mcp, the same, and %s/.well-known/oauth-protected-resource/mcp, with origin described", OriginPlaceholder, OriginPlaceholder)
 	}
 	if !slices.Equal(p.OAuth.RequiredScopes, []string{"contacts:read"}) ||
 		!slices.Equal(p.OAuth.OptionalScopes, []string{"contacts:read-sensitive", "followups:request", "executions:read"}) {
