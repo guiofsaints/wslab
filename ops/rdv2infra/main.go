@@ -75,6 +75,8 @@ func run(args []string) error {
 	generation := fs.Int("generation", 0, "lifecycle event push: the generation the update is based on")
 	eventType := fs.String("type", "", "lifecycle event: open|push|close|merge|branch_delete|reopen|candidate|dispose")
 	eventID := fs.String("event", "", "lifecycle close|dispose: event id")
+	result := fs.String("result", "", "lifecycle accept: passed|failed")
+	evidenceRef := fs.String("evidence", "", "lifecycle accept: where the staging judgement's evidence lives")
 	kubeServer := fs.String("kube-server", "", "lifecycle: https URL of the cluster's control plane")
 	kubeCA := fs.String("kube-ca", "", "lifecycle: PEM file of the control plane's CA when it is not publicly trusted")
 	ledgerDir := fs.String("ledger-dir", "artifacts/private/gcp/lifecycle", "lifecycle: operator ledger directory")
@@ -145,7 +147,7 @@ func run(args []string) error {
 		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
 	case "lifecycle":
 		return lifecycleCmd(lock, lifecycleArgs{op: *op, id: *envID, kind: *kind, ref: *ref, revision: *revision, release: *release,
-			descriptor: *descriptor, typ: *eventType, generation: *generation,
+			descriptor: *descriptor, typ: *eventType, generation: *generation, result: *result, evidence: *evidenceRef,
 			event: *eventID, server: *kubeServer, ca: *kubeCA, dir: *ledgerDir, profile: *profile})
 	case "check-plan", "check-destroy", "check-unprotect":
 		raw, err := os.ReadFile(*planPath)
@@ -275,7 +277,7 @@ func ledger(lock cloud.TargetLock, op, profilePath string, r cloud.Reservation) 
 
 type lifecycleArgs struct {
 	op, id, kind, ref, revision, release, event, server, ca, dir, profile string
-	descriptor, typ                                                       string
+	descriptor, typ, result, evidence                                     string
 	generation                                                            int
 }
 
@@ -291,6 +293,9 @@ type lifecycleArgs struct {
 //	teardown -env <id>                          (operator teardown)
 //	show     -env <id>
 //	bind     -descriptor <file>                 (verify and bind a published release)
+//	accept   -release <main-…> -result passed|failed -evidence <ref>
+//	         (write-once staging result of a candidate, judged in this
+//	         ledger's staging incarnation; failed lets the poller dispose it)
 //	event    -type <type> -ref <ref> [-revision <sha> -release <id>] -event <id>
 //	         (an application environment event: open/push/reopen of a preview
 //	         with its bound preview release, candidate of a staging candidate)
@@ -356,6 +361,22 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 	rel := &cloud.Releases{Dir: filepath.Join(a.dir, "releases"), BuildDir: filepath.Join(a.dir, "builds"),
 		RepositoryKey: lock.RepositoryKey, Registry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/rdv2/",
 		PreviewRegistry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/rdv2-preview/", Acceptance: fx.Evidence}
+	if a.op == "accept" {
+		d, err := rel.Descriptor(a.release)
+		if err != nil {
+			return err
+		}
+		st, err := l.Load("stg-" + d.Source.Revision[:12])
+		if err != nil || st == nil || st.Release != a.release && (st.Operation == nil || st.Operation.Release != a.release) {
+			return fmt.Errorf("accept: %s was not staged by this ledger (%v)", a.release, err)
+		}
+		acc, err := rel.Accept(a.release, a.result, a.evidence, st.Incarnation, time.Now())
+		if err != nil {
+			return err
+		}
+		fmt.Printf("accepted %s: %s in %s incarnation %d\n", acc.ReleaseID, acc.Result, acc.Staging, acc.Incarnation)
+		return nil
+	}
 	if a.op == "bind" {
 		d, err := rel.Bind(a.descriptor)
 		if err != nil {

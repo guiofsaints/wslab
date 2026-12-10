@@ -20,6 +20,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
 	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
@@ -146,6 +148,50 @@ func sha256Hex(b []byte) string {
 }
 
 func acceptanceObject(id string) string { return "acceptance/" + id + ".json" }
+
+// Accept records, write-once, the staging result of a bound candidate:
+// passed (main may then promote exactly this descriptor) or failed (the
+// poller disposes its staging). incarnation is the staging incarnation
+// that was judged; evidence names where the judgement's evidence lives.
+// A recorded result is never overwritten; a wrong one is revoked with
+// acceptance/<release>.revoked by the owner.
+func (r Releases) Accept(releaseID, result, evidence string, incarnation int, now time.Time) (*StagingAcceptance, error) {
+	if result != "passed" && result != "failed" {
+		return nil, fmt.Errorf("acceptance result %q is neither passed nor failed", result)
+	}
+	if strings.TrimSpace(evidence) == "" || incarnation < 1 {
+		return nil, errors.New("an acceptance needs its evidence reference and the judged staging incarnation")
+	}
+	if r.Acceptance == nil {
+		return nil, errors.New("no acceptance store configured")
+	}
+	d, err := r.Descriptor(releaseID)
+	if err != nil {
+		return nil, err
+	}
+	if d.Status != release.StatusCandidate {
+		return nil, fmt.Errorf("release %s is a %s, not a candidate", releaseID, d.Status)
+	}
+	desc, err := os.ReadFile(filepath.Join(r.Dir, releaseID+".yaml"))
+	if err != nil {
+		return nil, err
+	}
+	a := &StagingAcceptance{Schema: AcceptanceSchema, ReleaseID: releaseID, Staging: "stg-" + d.Source.Revision[:12],
+		Incarnation: incarnation, Result: result, Versions: d.Versions.Schema, Descriptor: sha256Hex(desc),
+		Evidence: evidence, At: now.UTC().Format(time.RFC3339)}
+	raw, err := json.MarshalIndent(a, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	if err := r.Acceptance.Create(acceptanceObject(releaseID), append(raw, '\n')); err != nil {
+		if errors.Is(err, ErrExists) {
+			return nil, fmt.Errorf("the acceptance of %s is already recorded; it is never overwritten", releaseID)
+		}
+		return nil, err
+	}
+	return a, nil
+}
+
 func revocationObject(id string) string { return "acceptance/" + id + ".revoked" }
 
 var _ lifecycle.CandidateGate = Releases{}

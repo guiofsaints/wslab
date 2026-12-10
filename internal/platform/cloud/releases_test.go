@@ -118,3 +118,41 @@ func TestCandidateGate(t *testing.T) {
 		t.Fatalf("revoked acceptance: %v", err)
 	}
 }
+
+// TestAcceptRecordsOnce: an acceptance written by Accept is exactly what
+// the main gate reads; it is write-once and refuses previews, unknown
+// results and missing evidence.
+func TestAcceptRecordsOnce(t *testing.T) {
+	r, acc := testReleases(t)
+	for _, f := range []string{"preview-0123456789ab", "main-0123456789ab"} {
+		if _, err := r.Bind("testdata/releases/" + f + ".yaml"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Date(2026, 12, 10, 14, 0, 0, 0, time.UTC)
+	for name, call := range map[string]func() error{
+		"preview":     func() error { _, err := r.Accept("preview-0123456789ab", "passed", "gs://b/e", 1, now); return err },
+		"result":      func() error { _, err := r.Accept("main-0123456789ab", "ok", "gs://b/e", 1, now); return err },
+		"no evidence": func() error { _, err := r.Accept("main-0123456789ab", "passed", " ", 1, now); return err },
+		"incarnation": func() error { _, err := r.Accept("main-0123456789ab", "passed", "gs://b/e", 0, now); return err },
+	} {
+		if call() == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if len(acc) != 0 {
+		t.Fatalf("refused acceptances were written: %v", acc)
+	}
+	a, err := r.Accept("main-0123456789ab", "passed", "gs://rdv2-791811745515-backups/evidence/stg-0123456789ab/", 1, now)
+	if err != nil || a.Staging != "stg-0123456789ab" || a.At != "2026-12-10T14:00:00Z" {
+		t.Fatalf("accept: %+v %v", a, err)
+	}
+	e := &lifecycle.Event{Schema: lifecycle.EventSchema, ID: "promote", Type: lifecycle.Candidate, RepositoryKey: "github:1485075807",
+		Ref: lifecycle.MainRef, Revision: "0123456789abcdef0123456789abcdef01234567", Release: "main-0123456789ab"}
+	if err := r.Check(e, environment.KindMain, nil); err != nil {
+		t.Fatalf("the main gate does not read Accept's record: %v", err)
+	}
+	if _, err := r.Accept("main-0123456789ab", "failed", "gs://b/e", 1, now); err == nil || !strings.Contains(err.Error(), "never overwritten") {
+		t.Fatalf("second acceptance: %v", err)
+	}
+}
