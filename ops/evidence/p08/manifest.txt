@@ -42,7 +42,7 @@ P08-C01 github  P08-A01                     # main head and the push run of ever
 P08-C02 record  P08-A01                     # P01-P06 local gates and P07 accounting attributable; outstanding prerequisites resolved
 P08-C03 cloud   P08-A02                     # target guard, project id and number, operator, GKE context, owned inventory, admission ledger
 P08-C04 cloud   P08-A02                     # infrastructure plan without changes (no drift), no unrelated mutation
-P08-C05 cloud   P08-A03 release=A env=stg   # a fresh staging materialized by the engine: admitted, secrets, render, synced, seeded, ready
+P08-C05 cloud   P08-A03 release=B env=stg   # a fresh staging materialized by the engine: admitted, secrets, render, synced, seeded, ready
 P08-C06 cloud   P08-A03 release=A env=main  # main moved from the page to the application with its data and workflow engine kept
 P08-C07 public  P08-A04 env=stg             # public HTTPS host, issuer, protected-resource metadata, JWKS and route policy
 P08-C08 public  P08-A04                     # admin and private paths, foreign and unreleased hosts refused
@@ -55,7 +55,7 @@ P08-C14 cloud   P08-A07 env=pv              # the same preview identity serves t
 P08-C15 offline P08-A07                     # untrusted, malformed and stale lifecycle events refused
 P08-C16 cloud   P08-A08                     # the scheduled poller reconciles real pull request and main events
 P08-C17 offline P08-A08                     # one slot per kind, quota and headroom; excess requests refused or queued
-P08-C18 public  P08-A09 release=A env=stg   # browser journeys on staging: PKCE, login, logout, refresh, approval, negatives
+P08-C18 public  P08-A09 release=B env=stg   # browser journeys on staging: PKCE, login, logout, refresh, approval, negatives
 P08-C19 public  P08-A09 release=B env=main  # browser journeys on main, foreign realm refused
 P08-C20 public  P08-A10 release=A env=stg   # real MCP client journeys on staging: discovery, auth, tools, refusals
 P08-C21 public  P08-A10 release=B env=main  # real MCP client journeys on main, foreign tokens refused

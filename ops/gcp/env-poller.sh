@@ -25,8 +25,11 @@
 #      the head changes only main's desired state or retained evidence
 #      since the newest bound candidate it descends from (a promotion,
 #      rollback or model switch is not a new source to accept);
-#   5. per owned staging: dispose after a recorded rejection, or after main
-#      runs its exact api digest (promotion).
+#   5. per owned staging: dispose after a recorded rejection, after main
+#      runs its exact api digest (promotion), or once a newer source
+#      candidate at the head of main (bound, not only desired state)
+#      descends from it (superseded: one staging slot, the head is staged at
+#      the next poll; a passed acceptance stays retained).
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -169,7 +172,9 @@ if [[ -f $ledger/releases/$release.yaml ]] && ! owned | awk -v id="stg-${main:0:
   fi
 fi
 
-# 5. staging disposal after rejection or promotion
+# 5. staging disposal after rejection, promotion or supersession
+head_src=
+[[ -f $ledger/releases/$release.yaml ]] && ! desired_only "$main" && head_src=$main
 bucket=rdv2-$RDV2_PROJECT_NUMBER-backups
 main_api=$(kubectl -n rdv2-main get deployment rdv2-api -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)
 owned | awk '$2 == "staging" && $3 == "active" {print $1, $7}' | while read -r id rel; do
@@ -181,6 +186,10 @@ owned | awk '$2 == "staging" && $3 == "active" {print $1, $7}' | while read -r i
       api=$(awk '/^ *- name: api$/ {f = 1} f && /digest:/ {print $2; exit}' "$ledger/releases/$rel.yaml")
       [[ -n $api && $main_api == *"@$api" ]] && reason=promotion
     fi
+  fi
+  if [[ -z $reason && -n $head_src ]]; then
+    rev=$(awk '/revision:/ {print $2; exit}' "$ledger/releases/$rel.yaml" | tr -d '\r')
+    [[ $rev =~ ^[0-9a-f]{40}$ && $rev != "$head_src" ]] && git -C "$RDV2_ROOT" merge-base --is-ancestor "$rev" "$head_src" && reason=superseded
   fi
   [[ -n $reason ]] || continue
   lc event -type dispose -ref refs/heads/main -revision "$(awk '/revision:/ {print $2; exit}' "$ledger/releases/$rel.yaml")" \

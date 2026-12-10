@@ -75,6 +75,8 @@ func run(args []string) error {
 	release := fs.String("release", "", "lifecycle adopt: page-<12 hex>; event: the bound release (main-|preview-<12 hex>)")
 	descriptor := fs.String("descriptor", "", "lifecycle bind: published release descriptor")
 	generation := fs.Int("generation", 0, "lifecycle event push: the generation the update is based on")
+	ttl := fs.Duration("ttl", 0, "lifecycle event creating an incarnation: a shorter test TTL, recorded in its state (with -grace)")
+	grace := fs.Duration("grace", 0, "lifecycle event creating an incarnation: a shorter test grace, recorded in its state (with -ttl)")
 	eventType := fs.String("type", "", "lifecycle event: open|push|close|merge|branch_delete|reopen|candidate|dispose")
 	eventID := fs.String("event", "", "lifecycle close|dispose: event id")
 	result := fs.String("result", "", "lifecycle accept: passed|failed")
@@ -151,7 +153,7 @@ func run(args []string) error {
 		return ledger(lock, *op, *profile, cloud.Reservation{EnvID: *envID, Kind: *kind, Incarnation: *incarnation, State: "active"})
 	case "lifecycle":
 		return lifecycleCmd(lock, lifecycleArgs{op: *op, id: *envID, kind: *kind, ref: *ref, revision: *revision, release: *release,
-			descriptor: *descriptor, typ: *eventType, generation: *generation, result: *result, evidence: *evidenceRef,
+			descriptor: *descriptor, typ: *eventType, generation: *generation, ttl: *ttl, grace: *grace, result: *result, evidence: *evidenceRef,
 			event: *eventID, server: *kubeServer, ca: *kubeCA, dir: *ledgerDir, profile: *profile})
 	case "check-plan", "check-destroy", "check-unprotect":
 		raw, err := os.ReadFile(*planPath)
@@ -328,6 +330,35 @@ type lifecycleArgs struct {
 	op, id, kind, ref, revision, release, event, server, ca, dir, profile string
 	descriptor, typ, result, evidence                                     string
 	generation                                                            int
+	ttl, grace                                                            time.Duration
+}
+
+// testPolicy validates an explicit test TTL and grace for an event that
+// creates an incarnation (RDV2-WS-P08 T08.3): both are set together, only on
+// open, reopen or candidate, at least ten and one minutes, and never longer
+// than the kind's policy; the engine records them in the incarnation's
+// state, and the actual expiry runner applies them. Zero keeps the policy.
+func testPolicy(typ lifecycle.EventType, ttl, grace time.Duration) error {
+	if ttl == 0 && grace == 0 {
+		return nil
+	}
+	var kind environment.Kind
+	switch typ {
+	case lifecycle.Open, lifecycle.Reopen:
+		kind = environment.KindPreview
+	case lifecycle.Candidate:
+		kind = environment.KindStaging
+	default:
+		return fmt.Errorf("-ttl/-grace apply only to an event that creates an incarnation (open, reopen, candidate), not %q", typ)
+	}
+	def := lifecycle.Defaults[kind]
+	switch {
+	case ttl < 10*time.Minute || grace < time.Minute:
+		return fmt.Errorf("test TTL %s / grace %s: at least 10m and 1m", ttl, grace)
+	case ttl > def.TTL || grace > def.Grace:
+		return fmt.Errorf("test TTL %s / grace %s exceed the %s policy (%s / %s)", ttl, grace, kind, def.TTL, def.Grace)
+	}
+	return nil
 }
 
 // lifecycleCmd runs the lifecycle engine for cloud page environments with
@@ -484,6 +515,10 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		}
 		return en.Abandon(a.id, a.evidence)
 	case "event":
+		if err := testPolicy(lifecycle.EventType(a.typ), a.ttl, a.grace); err != nil {
+			return err
+		}
+		en.TTL, en.Grace = a.ttl, a.grace
 		e := &lifecycle.Event{Schema: lifecycle.EventSchema, ID: a.event, Type: lifecycle.EventType(a.typ), RepositoryKey: lock.RepositoryKey,
 			Ref: a.ref, Revision: a.revision, Release: a.release, ExpectedGeneration: a.generation, OccurredAt: time.Now().UTC()}
 		d, err := en.Apply(e)

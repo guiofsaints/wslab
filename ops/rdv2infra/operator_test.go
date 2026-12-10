@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
+	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
 )
 
 // fakeKubectl puts a kubectl on PATH that behaves like the real one for a
@@ -140,5 +141,32 @@ func TestReleaseRestoreFreesOnlyAReleasingRestoreSlot(t *testing.T) {
 	}
 	if _, err := releaseRestore(next, "rst-20261210-200000-abcdef", 1); err == nil {
 		t.Error("a released restore slot was released twice")
+	}
+}
+
+func TestTestPolicy(t *testing.T) {
+	for _, c := range []struct {
+		typ        lifecycle.EventType
+		ttl, grace time.Duration
+		ok         bool
+	}{
+		{lifecycle.Open, 0, 0, true},
+		{lifecycle.Push, 0, 0, true},
+		{lifecycle.Open, 30 * time.Minute, 5 * time.Minute, true},
+		{lifecycle.Reopen, 10 * time.Minute, time.Minute, true},
+		{lifecycle.Candidate, 72 * time.Hour, 12 * time.Hour, true},
+		{lifecycle.Push, 30 * time.Minute, 5 * time.Minute, false},  // only an event that creates
+		{lifecycle.Close, 30 * time.Minute, 5 * time.Minute, false}, // never on teardown
+		{lifecycle.Open, 30 * time.Minute, 0, false},                // both together
+		{lifecycle.Open, 0, 5 * time.Minute, false},
+		{lifecycle.Open, 9 * time.Minute, 5 * time.Minute, false},      // too short
+		{lifecycle.Open, 169 * time.Hour, 5 * time.Minute, false},      // beyond the preview policy
+		{lifecycle.Candidate, 30 * time.Minute, 13 * time.Hour, false}, // beyond the staging grace
+		{lifecycle.Open, 30 * time.Minute, 30 * time.Second, false},    // grace too short
+	} {
+		err := testPolicy(c.typ, c.ttl, c.grace)
+		if (err == nil) != c.ok {
+			t.Errorf("%s ttl %s grace %s: %v (want ok %v)", c.typ, c.ttl, c.grace, err, c.ok)
+		}
 	}
 }
