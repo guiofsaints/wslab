@@ -1,12 +1,12 @@
-# RDV2 version lock record (docs/reference/version-policy.md).
+# WSLAB version lock record (docs/reference/version-policy.md).
 # Exact pins live in their native files (go.mod/go.sum,
-# package.json/pnpm-lock.yaml, Dockerfiles, compose.yaml, ops/rdv2.sh,
+# package.json/pnpm-lock.yaml, Dockerfiles, compose.yaml, ops/wslab.sh,
 # infra and platform manifests); this record explains the role and source of
 # each pin and how it was checked. `check` names the verification that
 # exercised a pin when it was selected; that run output is not kept in the
 # repository (it is retrievable from Git history before the repository
 # consolidation).
-schemaVersion: rdv2.versions/v1
+schemaVersion: wslab.versions/v1
 selected: "2026-12-07"
 toolchains:
   - {name: go, role: backend toolchain (go directive, no toolchain line), version: "1.26.11", source: go.mod, url: "https://go.dev/doc/devel/release", check: 03-check}
@@ -57,7 +57,7 @@ images:
   - {name: golang, role: API build stage and integration tester, ref: "golang:1.26.11-alpine3.23", digest: "sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a", check: 04-build}
   - {name: distroless static, role: API runtime base (nonroot), ref: "gcr.io/distroless/static-debian13:nonroot", digest: "sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5", check: 05-up}
   - {name: node, role: web build and runtime base, ref: "node:24.23.0-alpine3.25", digest: "sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54", check: 04-build, note: "runtime stage drops npm, corepack and yarn and runs apk upgrade (P07-A25 scan, ADR-0015 A3); was 24.23.0-alpine3.23 sha256:5628fc5d… until 2026-12-09"}
-  - {name: nginx, role: TLS entry, ref: "nginx:1.30.8-alpine3.24", digest: "sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3", check: 08-smoke, note: "official stable image run as uid 101 (nginx), default site removed, apk upgrade (P07-A25 scan, ADR-0015 A3); was nginxinc/nginx-unprivileged (1.30.3-alpine3.23, then briefly 1.30.6-alpine3.24) until 2026-12-09, a variant with no Nginx 1.30.7 build; the local access selector rdv2-access (ops/rdv2.sh ACCESS_IMAGE) stays on nginx-unprivileged 1.30.3-alpine3.23 sha256:b3f24365…, it is no candidate image"}
+  - {name: nginx, role: TLS entry, ref: "nginx:1.30.8-alpine3.24", digest: "sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3", check: 08-smoke, note: "official stable image run as uid 101 (nginx), default site removed, apk upgrade (P07-A25 scan, ADR-0015 A3); was nginxinc/nginx-unprivileged (1.30.3-alpine3.23, then briefly 1.30.6-alpine3.24) until 2026-12-09, a variant with no Nginx 1.30.7 build; the local access selector wslab-access (ops/wslab.sh ACCESS_IMAGE) stays on nginx-unprivileged 1.30.3-alpine3.23 sha256:b3f24365…, it is no candidate image"}
   - {name: postgres, role: "local database (application and Keycloak databases, separate roles)", ref: "postgres:18.7-alpine3.23", digest: "sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5", check: 06-integration, note: "Keycloak 26.8 lists PostgreSQL 18.x as supported (checked P02); Temporal's documented test range ends at PostgreSQL 16, so P04 gives the engine its own PostgreSQL 16.16 instead"}
   - {name: postgres (engine), role: "per-environment Temporal persistence and visibility databases (P04)", ref: "postgres:16.16-alpine3.23", digest: "sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06", url: "https://docs.temporal.io/self-hosted-guide/visibility", check: 05-workflow-boundary}
   - {name: temporal server, role: "per-environment workflow engine (frontend, history, matching, internal worker) (P04)", ref: "temporalio/server:1.32.2", digest: "sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670", url: "https://github.com/temporalio/temporal/releases/tag/v1.32.2", check: 12-workflows}

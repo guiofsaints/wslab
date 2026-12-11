@@ -13,7 +13,7 @@ import (
 )
 
 // The study's LGTM bundle runs the local stack's processing, retention and
-// dashboards (RDV2-WS-P08 T08.5): copies of the local files, the local
+// dashboards (WSLAB-P08 T08.5): copies of the local files, the local
 // collector's redaction and metric identity processors on every pipeline
 // that carries them, no local-only route, and a pod template that restarts
 // when the configuration changes (the files are mounted with subPath).
@@ -123,7 +123,7 @@ func TestCloudObservabilityIsTheLocalStack(t *testing.T) {
 			h.Write([]byte(k + "\x00" + m[k] + "\x00"))
 		}
 	}
-	if got, want := get(dep, "spec", "template", "metadata", "annotations", "dev.rdv2.observability/config-sha256"), hex.EncodeToString(h.Sum(nil)); got != want {
+	if got, want := get(dep, "spec", "template", "metadata", "annotations", "dev.wslab.observability/config-sha256"), hex.EncodeToString(h.Sum(nil)); got != want {
 		t.Errorf("lgtm pod template config-sha256 = %v, want %s", got, want)
 	}
 	mounts := map[string]string{}
@@ -136,7 +136,7 @@ func TestCloudObservabilityIsTheLocalStack(t *testing.T) {
 		"/otel-lgtm/otelcol-config.yaml": "config/otelcol-config.yaml", "/otel-lgtm/prometheus.yaml": "config/prometheus.yaml",
 		"/otel-lgtm/loki-config.yaml": "config/loki-config.yaml",
 		"/otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml": "config/dashboards.yaml",
-		"/otel-lgtm/rdv2-dashboards": "dashboards/",
+		"/otel-lgtm/wslab-dashboards": "dashboards/",
 	} {
 		if mounts[path] != src {
 			t.Errorf("lgtm mounts %q from %q, want %q", path, mounts[path], src)

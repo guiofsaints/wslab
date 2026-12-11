@@ -1,19 +1,19 @@
-# Cloud profile record of a staging candidate (RDV2-WS-P07, ADR-0015 A4):
+# Cloud profile record of a staging candidate (WSLAB-P07, ADR-0015 A4):
 # stg-<first 12 hex of the candidate revision>. Rendered and checked by a
 # server-side dry run only; P08 admits and creates staging environments.
-schemaVersion: rdv2.environment/v1
+schemaVersion: wslab.environment/v1
 status: materialized
 id: stg-b825505bf6f3
 kind: staging
 configVersion: "2026-12-09.1"
 owner:
   repositoryKey: github:1485075807
-  repository: github.com/guiofsaints/rdv2-lab
+  repository: github.com/guiofsaints/wslab
 source:
   ref: refs/heads/main
   revision: b825505bf6f30d57190090b6fbe0fb35c451737f
 release:
-  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/rdv2, scanned,
+  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/wslab, scanned,
   # read back 2026-12-09; config/deployment/render-inputs/cloud/).
   releaseId: main-b825505bf6f3
   contractVersion: "0.4.0"
@@ -22,41 +22,41 @@ runtime:
   target: gke
   namespace:
     status: implemented
-    value: rdv2-stg-b825505bf6f3
-  entry: https://stg-b825505bf6f3.rdv2.tmp.site
-  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-stg-b825505bf6f3"]
+    value: wslab-stg-b825505bf6f3
+  entry: https://stg-b825505bf6f3.wslab.tmp.site
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/wslab-stg-b825505bf6f3"]
   resourceProfile: study-fixed-node
   deploymentProfile: config/deployment/proposed/staging.yaml
 isolation:
   database:
     # Fixed principals of schema v1 on this environment's own PostgreSQL
-    # server in rdv2-stg-b825505bf6f3 (no cross-environment database server).
-    name: rdv2_app
-    runtimePrincipal: rdv2_app_runtime
-    migrationPrincipal: rdv2_migrator
+    # server in wslab-stg-b825505bf6f3 (no cross-environment database server).
+    name: wslab_app
+    runtimePrincipal: wslab_app_runtime
+    migrationPrincipal: wslab_migrator
     secretRefs:
-      runtimePassword: secretmanager:rdv2-stg-b825505bf6f3-app-runtime-password
-      migrationPassword: secretmanager:rdv2-stg-b825505bf6f3-migrator-password
+      runtimePassword: secretmanager:wslab-stg-b825505bf6f3-app-runtime-password
+      migrationPassword: secretmanager:wslab-stg-b825505bf6f3-migrator-password
   identity:
     status: implemented
-    value: keycloak realm rdv2-stg-b825505bf6f3 of the environment's own Keycloak
-    realm: rdv2-stg-b825505bf6f3
-    browserClientId: rdv2-web-stg-b825505bf6f3
-    apiAudience: rdv2-api-stg-b825505bf6f3
-    issuer: https://stg-b825505bf6f3.rdv2.tmp.site/auth/realms/rdv2-stg-b825505bf6f3
+    value: keycloak realm wslab-stg-b825505bf6f3 of the environment's own Keycloak
+    realm: wslab-stg-b825505bf6f3
+    browserClientId: wslab-web-stg-b825505bf6f3
+    apiAudience: wslab-api-stg-b825505bf6f3
+    issuer: https://stg-b825505bf6f3.wslab.tmp.site/auth/realms/wslab-stg-b825505bf6f3
     # Keys over the private entry of the same namespace, TLS verified
     # against the study's internal CA; never through the public edge.
-    jwksConnection: https://rdv2-entry.rdv2-stg-b825505bf6f3.svc.cluster.local:8443/auth/realms/rdv2-stg-b825505bf6f3/protocol/openid-connect/certs
-    database: rdv2_identity
-    databasePrincipal: rdv2_keycloak
-    mcpClientId: rdv2-mcp-cli-stg-b825505bf6f3
-    mcpResource: https://stg-b825505bf6f3.rdv2.tmp.site/mcp
+    jwksConnection: https://wslab-entry.wslab-stg-b825505bf6f3.svc.cluster.local:8443/auth/realms/wslab-stg-b825505bf6f3/protocol/openid-connect/certs
+    database: wslab_identity
+    databasePrincipal: wslab_keycloak
+    mcpClientId: wslab-mcp-cli-stg-b825505bf6f3
+    mcpResource: https://stg-b825505bf6f3.wslab.tmp.site/mcp
     mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
   workflow:
     status: implemented
-    value: temporal namespace rdv2-stg-b825505bf6f3 on the environment's own engine
-    namespace: rdv2-stg-b825505bf6f3
-    taskQueue: rdv2-stg-b825505bf6f3-followups-v1
+    value: temporal namespace wslab-stg-b825505bf6f3 on the environment's own engine
+    namespace: wslab-stg-b825505bf6f3
+    taskQueue: wslab-stg-b825505bf6f3-followups-v1
     frontend: workflow:7233
     retentionHours: 72
   outbox:
@@ -71,12 +71,12 @@ lifecycle:
     ttl: 72h
     grace: 12h
   evidenceRetention:
-    location: gs://rdv2-791811745515-backups/evidence/stg-b825505bf6f3/
+    location: gs://wslab-791811745515-backups/evidence/stg-b825505bf6f3/
     retainFor: 2160h
 observability:
-  serviceNamespace: rdv2.stg-b825505bf6f3
+  serviceNamespace: wslab.stg-b825505bf6f3
   deploymentTier: staging
-  otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
+  otlpEndpointRef: http://otlp.wslab-observability.svc.cluster.local:4318
 model:
   # Deterministic mock provider; live inference only on main.
   mode: mock

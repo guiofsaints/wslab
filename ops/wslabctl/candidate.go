@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 // candidateRoot holds local candidate inventories (outside every
@@ -63,7 +63,7 @@ func candidateCmd(args []string) error {
 		if *staging == "" || *inc < 1 || (*result != "passed" && *result != "failed") || *evidence == "" {
 			return errors.New("accept needs -staging, -incarnation, -result passed|failed, -checks and -evidence")
 		}
-		a := lifecycle.Acceptance{Schema: "rdv2.candidate-acceptance/v1", ReleaseID: c.ReleaseID, Staging: *staging, Incarnation: *inc,
+		a := lifecycle.Acceptance{Schema: "wslab.candidate-acceptance/v1", ReleaseID: c.ReleaseID, Staging: *staging, Incarnation: *inc,
 			Result: *result, Versions: c.Versions, Evidence: *evidence, Checks: *checks, At: time.Now().UTC()}
 		return writeOnce(filepath.Join(dir, "acceptance.json"), a)
 	case "revoke":
@@ -136,7 +136,7 @@ func candidateCreate(dir string, b *lifecycle.Build) error {
 		CreatedAt: time.Now().UTC(),
 	}
 	for _, comp := range []struct{ name, id string }{{"api", b.APIImage}, {"web", b.WebImage}, {"entry", b.EntryImage}, {"worker", b.WorkerImage}} {
-		tag := "rdv2-" + comp.name + ":" + b.ReleaseID
+		tag := "wslab-" + comp.name + ":" + b.ReleaseID
 		if got := strings.TrimSpace(out("docker", "image", "inspect", "-f", "{{.Id}}", tag)); got != comp.id {
 			return fmt.Errorf("%w: %s is %q, not the bound %s", lifecycle.ErrRejected, tag, got, comp.id)
 		}

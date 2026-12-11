@@ -12,7 +12,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // Object is one rendered Kubernetes object.
@@ -22,18 +22,18 @@ type Object = map[string]any
 // Secrets are never rendered: they are materialized in the namespace by the
 // cloud secret path (ESO, P07) and referenced here by name and key only.
 const (
-	envConfigMap       = "rdv2-environment"
-	runtimeSecret      = "rdv2-app-runtime-password"
-	migratorSecret     = "rdv2-migrator-password"
-	entryTLSSecret     = "rdv2-entry-tls"
-	scalerSecret       = "rdv2-keda-scaler-password"
-	scalerAuth         = "rdv2-dispatcher-scaler"
-	migrationJob       = "rdv2-migrate"
-	envFile            = "/etc/rdv2/environment.yaml"
-	secretDir          = "/run/secrets/rdv2"
-	workerMaxActivity  = "dev.rdv2.worker/max-concurrent-activities"
-	recordDigest       = "dev.rdv2.environment/record-sha256"
-	migrationSerialize = "dev.rdv2.migration/serialization"
+	envConfigMap       = "wslab-environment"
+	runtimeSecret      = "wslab-app-runtime-password"
+	migratorSecret     = "wslab-migrator-password"
+	entryTLSSecret     = "wslab-entry-tls"
+	scalerSecret       = "wslab-keda-scaler-password"
+	scalerAuth         = "wslab-dispatcher-scaler"
+	migrationJob       = "wslab-migrate"
+	envFile            = "/etc/wslab/environment.yaml"
+	secretDir          = "/run/secrets/wslab"
+	workerMaxActivity  = "dev.wslab.worker/max-concurrent-activities"
+	recordDigest       = "dev.wslab.environment/record-sha256"
+	migrationSerialize = "dev.wslab.migration/serialization"
 	syncWave           = "argocd.argoproj.io/sync-wave"
 	argoHook           = "argocd.argoproj.io/hook"
 )
@@ -47,9 +47,9 @@ func Render(p *Plan) []Object {
 	cm := p.object("v1", "ConfigMap", envConfigMap, "environment", "-2")
 	cm["data"] = map[string]any{
 		"environment.yaml":   string(p.RecordRaw),
-		"identity.realm":     "rdv2-" + id,
-		"workflow.namespace": "rdv2-" + id,
-		"workflow.taskQueue": "rdv2-" + id + environment.FollowupsQueueSuffix,
+		"identity.realm":     "wslab-" + id,
+		"workflow.namespace": "wslab-" + id,
+		"workflow.taskQueue": "wslab-" + id + environment.FollowupsQueueSuffix,
 		"database.name":      p.Record.Isolation.Database.Name,
 		"render.deployable":  strconv.FormatBool(p.Deployable()),
 		"render.pending":     pending,
@@ -59,7 +59,7 @@ func Render(p *Plan) []Object {
 	if p.Stacked() {
 		// Ownership, telemetry opt-in and edge attachment (ADR-0015 A5).
 		l := ns["metadata"].(map[string]any)["labels"].(map[string]any)
-		l["study"], l["rdv2.dev/environment"], l["rdv2.dev/telemetry"], l["rdv2.dev/edge-routes"] = "rdv2", p.Inputs.Environment.ID, "true", "true"
+		l["study"], l["wslab.dev/environment"], l["wslab.dev/telemetry"], l["wslab.dev/edge-routes"] = "wslab", p.Inputs.Environment.ID, "true", "true"
 	}
 
 	auth := p.object("keda.sh/v1alpha1", "TriggerAuthentication", scalerAuth, "dispatcher", "-2")
@@ -72,8 +72,8 @@ func Render(p *Plan) []Object {
 	meta["argocd.argoproj.io/hook-delete-policy"] = "BeforeHookCreation"
 	meta[migrationSerialize] = pol["migrations"].Serialization
 	migrate := container("migrate", p.Images["api"], "50m", "64Mi", "250m", "128Mi",
-		append(p.dbEnv("RDV2_DB_MIGRATOR_PASSWORD_FILE"),
-			env("RDV2_CREATED_BY_EVENT", p.Record.Lifecycle.CreatedByEvent), env("RDV2_MIGRATION_LOCK_WAIT", "60s")))
+		append(p.dbEnv("WSLAB_DB_MIGRATOR_PASSWORD_FILE"),
+			env("WSLAB_CREATED_BY_EVENT", p.Record.Lifecycle.CreatedByEvent), env("WSLAB_MIGRATION_LOCK_WAIT", "60s")))
 	migrate["command"] = []any{"/usr/local/bin/migrate"}
 	migrate["volumeMounts"] = []any{envMount(), secretMount()}
 	job["spec"] = map[string]any{"backoffLimit": 0, "template": map[string]any{
@@ -82,9 +82,9 @@ func Render(p *Plan) []Object {
 			"volumes": []any{envVolume(), secretVolume(migratorSecret, "password", "password")}},
 	}}
 
-	apiEnv := append(p.dbEnv("RDV2_DB_RUNTIME_PASSWORD_FILE"), env("RDV2_HTTP_ADDR", ":8080"))
+	apiEnv := append(p.dbEnv("WSLAB_DB_RUNTIME_PASSWORD_FILE"), env("WSLAB_HTTP_ADDR", ":8080"))
 	if p.Stacked() {
-		apiEnv = append(apiEnv, env("RDV2_IDENTITY_CA_FILE", caFile))
+		apiEnv = append(apiEnv, env("WSLAB_IDENTITY_CA_FILE", caFile))
 	}
 	api := container("api", p.Images["api"], "100m", "128Mi", "500m", "256Mi", apiEnv)
 	api["ports"] = []any{port("http", 8080)}
@@ -96,10 +96,10 @@ func Render(p *Plan) []Object {
 	}
 
 	web := container("web", p.Images["web"], "100m", "192Mi", "500m", "384Mi", []any{
-		env("RDV2_ENV_ID", id), env("RDV2_RUNTIME_TARGET", p.Record.Runtime.Target),
-		env("RDV2_SERVICE_NAMESPACE", p.Record.Observability.ServiceNamespace),
-		env("RDV2_DEPLOYMENT_TIER", p.Record.Observability.DeploymentTier),
-		env("RDV2_OTLP_ENDPOINT", p.Record.Observability.OTLPEndpointRef), env("RDV2_RELEASE_ID", p.Inputs.ReleaseID)})
+		env("WSLAB_ENV_ID", id), env("WSLAB_RUNTIME_TARGET", p.Record.Runtime.Target),
+		env("WSLAB_SERVICE_NAMESPACE", p.Record.Observability.ServiceNamespace),
+		env("WSLAB_DEPLOYMENT_TIER", p.Record.Observability.DeploymentTier),
+		env("WSLAB_OTLP_ENDPOINT", p.Record.Observability.OTLPEndpointRef), env("WSLAB_RELEASE_ID", p.Inputs.ReleaseID)})
 	web["ports"] = []any{port("http", 3000)}
 	web["readinessProbe"] = probe(map[string]any{"httpGet": map[string]any{"path": pol["web"].ReadinessPath, "port": "http"}})
 	web["livenessProbe"] = probe(map[string]any{"tcpSocket": map[string]any{"port": "http"}})
@@ -110,17 +110,17 @@ func Render(p *Plan) []Object {
 	entry["livenessProbe"] = probe(entryCheck)
 	entry["volumeMounts"] = []any{map[string]any{"name": "entry-tls", "mountPath": "/etc/nginx/tls", "readOnly": true}}
 	if p.Stacked() {
-		entry["volumeMounts"] = append(entry["volumeMounts"].([]any), stackMount("rdv2-upstreams.conf", "/etc/nginx/rdv2-upstreams.conf"))
+		entry["volumeMounts"] = append(entry["volumeMounts"].([]any), stackMount("wslab-upstreams.conf", "/etc/nginx/wslab-upstreams.conf"))
 	}
 	entryTLS := map[string]any{"name": "entry-tls", "secret": map[string]any{"secretName": entryTLSSecret, "items": []any{
 		map[string]any{"key": "tls.crt", "path": "entry.pem"}, map[string]any{"key": "tls.key", "path": "entry-key.pem"}}}}
 
-	worker := container("worker", p.Images["worker"], "100m", "128Mi", "500m", "256Mi", p.dbEnv("RDV2_DB_RUNTIME_PASSWORD_FILE"))
+	worker := container("worker", p.Images["worker"], "100m", "128Mi", "500m", "256Mi", p.dbEnv("WSLAB_DB_RUNTIME_PASSWORD_FILE"))
 	worker["readinessProbe"] = probe(execProbe("/usr/local/bin/worker"))
 	worker["livenessProbe"] = probe(execProbe("/usr/local/bin/worker"))
 	worker["volumeMounts"] = []any{envMount(), secretMount()}
 
-	disp := container("dispatcher", p.Images["worker"], "50m", "64Mi", "250m", "128Mi", p.dbEnv("RDV2_DB_RUNTIME_PASSWORD_FILE"))
+	disp := container("dispatcher", p.Images["worker"], "50m", "64Mi", "250m", "128Mi", p.dbEnv("WSLAB_DB_RUNTIME_PASSWORD_FILE"))
 	disp["command"] = []any{"/usr/local/bin/dispatcher"}
 	disp["readinessProbe"] = probe(execProbe("/usr/local/bin/dispatcher"))
 	disp["livenessProbe"] = probe(execProbe("/usr/local/bin/dispatcher"))
@@ -156,7 +156,7 @@ func Render(p *Plan) []Object {
 		for _, d := range []struct {
 			o  Object
 			sa string
-		}{{apiDep, "rdv2-app"}, {webDep, "rdv2-app"}, {workerDep, "rdv2-worker"}, {dispDep, "rdv2-app"}, {job, "rdv2-app"}} {
+		}{{apiDep, "wslab-app"}, {webDep, "wslab-app"}, {workerDep, "wslab-worker"}, {dispDep, "wslab-app"}, {job, "wslab-app"}} {
 			ps := d.o["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
 			ps["serviceAccountName"], ps["automountServiceAccountToken"] = d.sa, false
 		}
@@ -164,10 +164,10 @@ func Render(p *Plan) []Object {
 
 	// Wave 1: KEDA logs in as the scaler principal, which the stack
 	// provisions in wave 0, after the migrations.
-	so := p.object("keda.sh/v1alpha1", "ScaledObject", "rdv2-dispatcher", "dispatcher", "1")
+	so := p.object("keda.sh/v1alpha1", "ScaledObject", "wslab-dispatcher", "dispatcher", "1")
 	sc := pol["dispatcher"].Scaling
 	so["spec"] = map[string]any{
-		"scaleTargetRef":  map[string]any{"name": "rdv2-dispatcher"},
+		"scaleTargetRef":  map[string]any{"name": "wslab-dispatcher"},
 		"minReplicaCount": sc.MinReplicas,
 		"maxReplicaCount": sc.MaxReplicas,
 		"triggers": []any{map[string]any{
@@ -184,13 +184,13 @@ func Render(p *Plan) []Object {
 		}},
 	}
 
-	entrySvc := p.service("web", "rdv2-entry", "https", 8443)
+	entrySvc := p.service("web", "wslab-entry", "https", 8443)
 	if p.Stacked() {
 		// The load balancer speaks TLS to the entry (GKE Gateway backend).
 		entrySvc["spec"].(map[string]any)["ports"].([]any)[0].(map[string]any)["appProtocol"] = "HTTPS"
 	}
 	objs := []Object{ns, cm, auth, job, apiDep, webDep, workerDep, dispDep,
-		p.service("api", "rdv2-api", "http", 8080), entrySvc, so}
+		p.service("api", "wslab-api", "http", 8080), entrySvc, so}
 	// Main's namespace belongs to its data tier (components/temporal-main):
 	// the application never owns it, so no second Application can prune it.
 	if p.Stacked() && p.Record.Kind == environment.KindMain {
@@ -200,10 +200,10 @@ func Render(p *Plan) []Object {
 }
 
 // caFile is where workloads find the internal CA's public certificate.
-const caFile = "/etc/rdv2-ca/ca.pem"
+const caFile = "/etc/wslab-ca/ca.pem"
 
 func stackVolume() map[string]any {
-	return map[string]any{"name": "stack", "configMap": map[string]any{"name": "rdv2-stack"}}
+	return map[string]any{"name": "stack", "configMap": map[string]any{"name": "wslab-stack"}}
 }
 
 func stackMount(key, path string) map[string]any {
@@ -217,7 +217,7 @@ func outboxQuery(id string) string {
 // Marshal writes the objects as one deterministic multi-document YAML stream.
 func Marshal(p *Plan, objs []Object) ([]byte, error) {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "# Rendered by ops/rdv2deploy for environment %s (%s), release %s.\n# deployable: %t",
+	fmt.Fprintf(&b, "# Rendered by ops/wslabdeploy for environment %s (%s), release %s.\n# deployable: %t",
 		p.Inputs.Environment.ID, p.Inputs.Environment.Kind, p.Inputs.ReleaseID, p.Deployable())
 	if !p.Deployable() {
 		fmt.Fprintf(&b, " (pending: %s)", strings.Join(p.Pending, ", "))
@@ -254,21 +254,21 @@ func ParseManifests(data []byte) ([]Object, error) {
 
 func (p *Plan) labels(component string) map[string]any {
 	return map[string]any{
-		"app.kubernetes.io/name":       "rdv2-" + component,
+		"app.kubernetes.io/name":       "wslab-" + component,
 		"app.kubernetes.io/instance":   p.Inputs.Environment.ID,
 		"app.kubernetes.io/component":  component,
-		"app.kubernetes.io/part-of":    "rdv2",
-		"app.kubernetes.io/managed-by": "rdv2deploy",
+		"app.kubernetes.io/part-of":    "wslab",
+		"app.kubernetes.io/managed-by": "wslabdeploy",
 		"app.kubernetes.io/version":    p.Inputs.ReleaseID,
-		"dev.rdv2.environment.id":      p.Inputs.Environment.ID,
-		"dev.rdv2.environment.kind":    p.Inputs.Environment.Kind,
-		"dev.rdv2.release.id":          p.Inputs.ReleaseID,
+		"dev.wslab.environment.id":     p.Inputs.Environment.ID,
+		"dev.wslab.environment.kind":   p.Inputs.Environment.Kind,
+		"dev.wslab.release.id":         p.Inputs.ReleaseID,
 	}
 }
 
 // selector is the immutable subset of the pod labels (no release id).
 func (p *Plan) selector(component string) map[string]any {
-	return map[string]any{"app.kubernetes.io/name": "rdv2-" + component, "app.kubernetes.io/instance": p.Inputs.Environment.ID}
+	return map[string]any{"app.kubernetes.io/name": "wslab-" + component, "app.kubernetes.io/instance": p.Inputs.Environment.ID}
 }
 
 func (p *Plan) object(apiVersion, kind, name, component, wave string) Object {
@@ -279,7 +279,7 @@ func (p *Plan) object(apiVersion, kind, name, component, wave string) Object {
 }
 
 func (p *Plan) deployment(component string, w Workload, containers, volumes []any) Object {
-	d := p.object("apps/v1", "Deployment", "rdv2-"+component, component, "0")
+	d := p.object("apps/v1", "Deployment", "wslab-"+component, component, "0")
 	spec := map[string]any{
 		"selector": map[string]any{"matchLabels": p.selector(component)},
 		"template": map[string]any{
@@ -328,8 +328,8 @@ func container(name, image, cpuReq, memReq, cpuLim, memLim string, envs []any) m
 
 // dbEnv points a Go binary at its environment record and its password file.
 func (p *Plan) dbEnv(passwordFileVar string) []any {
-	return []any{env("RDV2_ENVIRONMENT_FILE", envFile), env("RDV2_DB_HOST", p.Inputs.Cloud.PostgresHost),
-		env("RDV2_DB_PORT", "5432"), env(passwordFileVar, secretDir+"/password")}
+	return []any{env("WSLAB_ENVIRONMENT_FILE", envFile), env("WSLAB_DB_HOST", p.Inputs.Cloud.PostgresHost),
+		env("WSLAB_DB_PORT", "5432"), env(passwordFileVar, secretDir+"/password")}
 }
 
 func env(name, value string) map[string]any { return map[string]any{"name": name, "value": value} }
@@ -354,7 +354,7 @@ func envVolume() map[string]any {
 }
 
 func envMount() map[string]any {
-	return map[string]any{"name": "environment", "mountPath": "/etc/rdv2", "readOnly": true}
+	return map[string]any{"name": "environment", "mountPath": "/etc/wslab", "readOnly": true}
 }
 
 func secretVolume(secret, key, path string) map[string]any {

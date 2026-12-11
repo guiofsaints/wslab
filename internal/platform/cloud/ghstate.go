@@ -19,7 +19,7 @@ import (
 )
 
 // stateReadme is the state branch's fixed root file.
-const stateReadme = "# rdv2-env-state\n\nDesired state of disposable RDV2 environments, written only by `rdv2infra lifecycle` " +
+const stateReadme = "# wslab-env-state\n\nDesired state of disposable WSLAB environments, written only by `wslabinfra lifecycle` " +
 	"(ADR-0015 A5): one `environments/<id>/manifest.yaml` per admitted environment, removed after its verified teardown. " +
 	"Do not edit by hand.\n"
 

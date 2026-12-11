@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What the platform Keycloak needs beyond its realm import (RDV2-WS-P07,
+# What the platform Keycloak needs beyond its realm import (WSLAB-P07,
 # ADR-0015 and its amendment A1). Keycloak imports a realm once and never
 # again, and the import cannot carry master-realm settings or users.
 #
@@ -38,47 +38,47 @@ for a in "$@"; do
     USER=*) user=${a#USER=} ;;
     GROUP=*) group=${a#GROUP=} ;;
     PASSWORD_FILE=*) password_file=${a#PASSWORD_FILE=} ;;
-    *) rdv2_die "unknown argument $a" ;;
+    *) wslab_die "unknown argument $a" ;;
   esac
 done
 
-rdv2_load_lock
-rdv2_guard_target
+wslab_load_lock
+wslab_guard_target
 
 # One reading of the Git realm file for this script and the tests.
 settings=()
 while IFS= read -r line; do
   [[ -n $line ]] && settings+=("${line%$'\r'}")
-done < <(rdv2_infra realm -lock "$RDV2_LOCK" -realm-file "$RDV2_ROOT/platform/gcp-study/components/identity/realm.yaml")
-[[ ${settings[0]:-} == realm=* ]] || rdv2_die "cannot read the realm file"
+done < <(wslab_infra realm -lock "$WSLAB_LOCK" -realm-file "$WSLAB_ROOT/platform/gcp-study/components/identity/realm.yaml")
+[[ ${settings[0]:-} == realm=* ]] || wslab_die "cannot read the realm file"
 
 password=""
 if [[ -n $user ]]; then
-  [[ $user =~ ^[a-z][a-z0-9._-]{1,62}$ ]] || rdv2_die "USER must be a lower-case account name"
-  [[ " ${settings[*]} " == *" group:$group "* ]] || rdv2_die "GROUP must be a group of the realm file"
+  [[ $user =~ ^[a-z][a-z0-9._-]{1,62}$ ]] || wslab_die "USER must be a lower-case account name"
+  [[ " ${settings[*]} " == *" group:$group "* ]] || wslab_die "GROUP must be a group of the realm file"
   mode=user
   [[ -n $check ]] && mode=usercheck
   if [[ -n $password_file && -z $check ]]; then
-    [[ -f $password_file ]] || rdv2_die "PASSWORD_FILE $password_file does not exist"
+    [[ -f $password_file ]] || wslab_die "PASSWORD_FILE $password_file does not exist"
     password=$(tr -d '\r\n' <"$password_file")
     [[ $password =~ ^[A-Za-z0-9._~-]{14,128}$ ]] ||
-      rdv2_die "the password file needs one line of 14 to 128 characters from A-Z a-z 0-9 . _ ~ -"
+      wslab_die "the password file needs one line of 14 to 128 characters from A-Z a-z 0-9 . _ ~ -"
   fi
   remote_args=("${settings[0]#realm=}" "$user" "$group" "${password:+1}")
 else
-  [[ -z $group$password_file ]] || rdv2_die "GROUP and PASSWORD_FILE need USER"
+  [[ -z $group$password_file ]] || wslab_die "GROUP and PASSWORD_FILE need USER"
   mode=set
   [[ -n $check ]] && mode=check
   remote_args=("${settings[@]}")
 fi
 
-kubeconfig=$RDV2_PRIVATE/kubeconfig
+kubeconfig=$WSLAB_PRIVATE/kubeconfig
 # Git Bash on Windows: path conversion is off for the exec below, so kubectl
 # needs a native kubeconfig path.
 if command -v cygpath >/dev/null; then kubeconfig=$(cygpath -m "$kubeconfig"); fi
 export KUBECONFIG=$kubeconfig
 ctx=$(kubectl config current-context)
-[[ $ctx == "gke_${RDV2_PROJECT_ID}_${RDV2_ZONE}_rdv2-study" ]] || rdv2_die "unexpected context $ctx"
+[[ $ctx == "gke_${WSLAB_PROJECT_ID}_${WSLAB_ZONE}_wslab-study" ]] || wslab_die "unexpected context $ctx"
 
 # The remote script takes the admin URL from the pod's own KC_HOSTNAME_ADMIN,
 # so the Deployment stays the single source of that host. It is passed in
@@ -298,9 +298,9 @@ exit "$fail"
 # MSYS_NO_PATHCONV keeps Git Bash from rewriting the paths of the remote script.
 rc=0
 out=$(printf '%s\n' "$password" |
-  MSYS_NO_PATHCONV=1 kubectl -n rdv2-platform exec -i deploy/platform-keycloak -c keycloak -- \
+  MSYS_NO_PATHCONV=1 kubectl -n wslab-platform exec -i deploy/platform-keycloak -c keycloak -- \
     bash -c "$remote" bash "$mode" "${remote_args[@]}") || rc=$?
 while IFS= read -r line; do
-  [[ -n $line ]] && rdv2_log "${line%$'\r'}"
+  [[ -n $line ]] && wslab_log "${line%$'\r'}"
 done <<<"$out"
-[[ $rc -eq 0 ]] || rdv2_die "the platform identity state differs from what was asked (lines above)"
+[[ $rc -eq 0 ]] || wslab_die "the platform identity state differs from what was asked (lines above)"

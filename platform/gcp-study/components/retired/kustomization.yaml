@@ -2,8 +2,8 @@
 # `allowEmpty: true` and automated pruning: Argo CD prunes its objects, and
 # removing the Application in a later change leaves nothing behind (an
 # Application carries no finalizer, so its deletion never cascades; see
-# TestArgoProjectsAndApplications). rdv2-main-page uses it since main runs the
-# application (RDV2-WS-P08).
+# TestArgoProjectsAndApplications). wslab-main-page uses it since main runs the
+# application (WSLAB-P08).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources: []

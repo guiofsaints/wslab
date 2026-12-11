@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RDV2 local command layer. The Makefile is the documented entrypoint; every
+# WSLAB local command layer. The Makefile is the documented entrypoint; every
 # function here is a thin wrapper over native Go, pnpm, Docker Compose and
 # mkcert. Nothing here calls a cloud API or requires cloud credentials.
 set -euo pipefail
@@ -25,18 +25,18 @@ COMPOSE_FILE="platform/local/compose.yaml"
 log() { printf '\033[1m==>\033[0m %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-# ctl runs the repository's rdv2ctl, built (cached) into the private bin
+# ctl runs the repository's wslabctl, built (cached) into the private bin
 # directory: `go run` would turn every non-zero exit into 1, hiding the
 # rejection (4) and admission (75) codes of the lifecycle commands.
 ctl() {
-  local bin="$ROOT/artifacts/private/bin/rdv2ctl"
-  (umask 077; mkdir -p "${bin%/*}") && go build -o "$bin" ./ops/rdv2ctl || return 1
+  local bin="$ROOT/artifacts/private/bin/wslabctl"
+  (umask 077; mkdir -p "${bin%/*}") && go build -o "$bin" ./ops/wslabctl || return 1
   "$bin" "$@"
 }
 
 # Reads KEY=VALUE lines from stdin as data: a key must equal one of the
 # listed names, and its value is assigned literally, never evaluated or
-# expanded. Used for `rdv2ctl source-id` output and for build.env, which
+# expanded. Used for `wslabctl source-id` output and for build.env, which
 # carry Git-derived text.
 read_assignments() { # read_assignments <label> <key>... <input
   local label="$1" line key allowed known
@@ -56,7 +56,7 @@ mkcert() { CAROOT="$CAROOT_DIR" go run "$MKCERT_MODULE" "$@"; }
 # Environment selection: explicit, validated, never inferred from the folder.
 # ---------------------------------------------------------------------------
 # A developer record config/environments/<id>.yaml is "unmanaged"; any other
-# id must be owned by the lifecycle ledger (RDV2-WS-P06), whose immutable
+# id must be owned by the lifecycle ledger (WSLAB-P06), whose immutable
 # realization supplies the record and the release binding.
 select_env() {
   local id="${ENV:-}"
@@ -70,7 +70,7 @@ select_env() {
   if [[ ! -f "$ENV_FILE" ]]; then
     local lc
     lc="$(ctl lifecycle resolve -id "$id")" || die "no environment record $ENV_FILE and no lifecycle realization for $id"
-    read_assignments "rdv2ctl lifecycle resolve" LC_RECORD LC_BINDING LC_PROJECT LC_TOKEN LC_WORKSPACE LC_INCARNATION LC_PHASE LC_REALIZATION LC_KIND <<<"$lc"
+    read_assignments "wslabctl lifecycle resolve" LC_RECORD LC_BINDING LC_PROJECT LC_TOKEN LC_WORKSPACE LC_INCARNATION LC_PHASE LC_REALIZATION LC_KIND <<<"$lc"
     MANAGED=1 ENV_FILE="${LC_RECORD#"$ROOT/"}" BINDING="$ROOT/${LC_BINDING#"$ROOT/"}" ENV_KIND="$LC_KIND"
     # The banner goes to interactive terminals only: harnesses parse output.
     if [[ -t 2 ]]; then log "$id: lifecycle-managed $LC_KIND, incarnation $LC_INCARNATION, realization $LC_REALIZATION ($LC_PHASE)"; fi
@@ -86,7 +86,7 @@ ensure_private_dirs() {
   chmod 0700 "$PRIVATE" "$PRIVATE/environments" "$ENV_DIR" "$ENV_DIR/secrets"
   # The collector writes its fixture file here as the host user.
   chmod 0700 "$ENV_DIR/otel"
-  # Prometheus, Loki, Tempo and Grafana data (RDV2-WS-P05), as the host user.
+  # Prometheus, Loki, Tempo and Grafana data (WSLAB-P05), as the host user.
   chmod 0700 "$ENV_DIR/observability"
 }
 
@@ -116,7 +116,7 @@ ensure_secrets() {
     fi
     chmod 0644 "$path"
   done
-  # Synthetic fixture-user passwords (RDV2-WS-P02): generated once, never
+  # Synthetic fixture-user passwords (WSLAB-P02): generated once, never
   # rotated by a rerun, never printed. Read by `make seed` and the E2E login.
   mkdir -p "$ENV_DIR/identity-fixtures"; chmod 0700 "$ENV_DIR/identity-fixtures"
   for name in tenant-a-operator tenant-a-viewer tenant-b-operator multi-tenant-operator foreign-operator; do
@@ -128,9 +128,9 @@ ensure_secrets() {
     chmod 0644 "$path"
   done
   # The record's secret references must point at these files.
-  grep -q "RDV2_SECRET_RUNTIME_PASSWORD=artifacts/private/environments/$ENV_ID/secrets/app_runtime_password" <<<"$RUNTIME_ENV" ||
+  grep -q "WSLAB_SECRET_RUNTIME_PASSWORD=artifacts/private/environments/$ENV_ID/secrets/app_runtime_password" <<<"$RUNTIME_ENV" ||
     die "record secretRefs.runtimePassword must reference artifacts/private/environments/$ENV_ID/secrets/app_runtime_password"
-  grep -q "RDV2_SECRET_MIGRATOR_PASSWORD=artifacts/private/environments/$ENV_ID/secrets/migrator_password" <<<"$RUNTIME_ENV" ||
+  grep -q "WSLAB_SECRET_MIGRATOR_PASSWORD=artifacts/private/environments/$ENV_ID/secrets/migrator_password" <<<"$RUNTIME_ENV" ||
     die "record secretRefs.migrationPassword must reference artifacts/private/environments/$ENV_ID/secrets/migrator_password"
 }
 
@@ -140,7 +140,7 @@ ensure_instance() {
   if [[ ! -s "$f" ]]; then
     local uuid
     uuid="$(cat /proc/sys/kernel/random/uuid 2>/dev/null || openssl rand -hex 16)"
-    printf 'RDV2_CREATED_BY_EVENT=%s-%s\nRDV2_INSTANCE_MATERIALIZED_AT=%s\n' \
+    printf 'WSLAB_CREATED_BY_EVENT=%s-%s\nWSLAB_INSTANCE_MATERIALIZED_AT=%s\n' \
       "$([[ -n "$MANAGED" ]] && echo "lifecycle-$ENV_ID-i$LC_INCARNATION" || echo local-bootstrap)" "$uuid" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$f"
     log "materialized instance record $f"
   fi
@@ -154,7 +154,7 @@ ensure_tls() {
   if [[ ! -s "$CAROOT_DIR/rootCA.pem" || ! -s "$leaf" || "$CAROOT_DIR/rootCA.pem" -nt "$leaf" ]]; then
     log "issuing local TLS leaf (project-local mkcert CA in $CAROOT_DIR; root key stays there)"
     mkcert -cert-file "$leaf" -key-file "$key" \
-      localhost 127.0.0.1 ::1 rdv2-entry.rdv2.svc.cluster.local entry >/dev/null 2>&1 ||
+      localhost 127.0.0.1 ::1 wslab-entry.wslab.svc.cluster.local entry >/dev/null 2>&1 ||
       die "mkcert failed"
   fi
   # Leaf key: see ensure_secrets for the permission rationale. Root key stays 0600.
@@ -165,14 +165,14 @@ ensure_tls() {
   chmod 0600 "$CAROOT_DIR/rootCA-key.pem"
 }
 
-# Release binding (RDV2-WS-P06). Each environment runs the release bound to
+# Release binding (WSLAB-P06). Each environment runs the release bound to
 # it, never "whichever build is newest": a developer record is (re)bound to
 # the current build only by `make up`/`make migrate` (rebind=1); a managed
 # environment's binding is the immutable realization's binding.env, changed
 # only by an accepted lifecycle update. The bound image IDs must still be
 # the local images tagged with the release.
-BUILD_KEYS=(RDV2_RELEASE_ID RDV2_SOURCE_REVISION RDV2_SOURCE_REF RDV2_SOURCE_STATE RDV2_SOURCE_CONTENT_DIGEST
-  RDV2_SOURCE_FILE_COUNT RDV2_API_IMAGE_ID RDV2_WEB_IMAGE_ID RDV2_ENTRY_IMAGE_ID RDV2_WORKER_IMAGE_ID RDV2_BUILT_AT)
+BUILD_KEYS=(WSLAB_RELEASE_ID WSLAB_SOURCE_REVISION WSLAB_SOURCE_REF WSLAB_SOURCE_STATE WSLAB_SOURCE_CONTENT_DIGEST
+  WSLAB_SOURCE_FILE_COUNT WSLAB_API_IMAGE_ID WSLAB_WEB_IMAGE_ID WSLAB_ENTRY_IMAGE_ID WSLAB_WORKER_IMAGE_ID WSLAB_BUILT_AT)
 NO_CREATE= # set only by `prepare_runtime no-create`, never inherited from the caller
 load_build() { # load_build [rebind]
   if [[ "${1:-}" == rebind && -z "$MANAGED" ]]; then
@@ -180,13 +180,13 @@ load_build() { # load_build [rebind]
     read_assignments "$BUILD_DIR/build.env" "${BUILD_KEYS[@]}" <"$BUILD_DIR/build.env"
     if [[ ! -s "$BINDING" ]] || ! cmp -s "$BUILD_DIR/build.env" "$BINDING"; then
       (umask 077; mkdir -p "$ENV_DIR"; cp "$BUILD_DIR/build.env" "$BINDING.tmp" && mv "$BINDING.tmp" "$BINDING")
-      log "bound $ENV_ID to release $RDV2_RELEASE_ID"
+      log "bound $ENV_ID to release $WSLAB_RELEASE_ID"
     fi
   fi
   [[ -s "$BINDING" ]] || die "$ENV_ID has no release binding ($BINDING); run make up ENV=$ENV_ID${MANAGED:+ through env-reconcile}"
   read_assignments "$BINDING" "${BUILD_KEYS[@]}" <"$BINDING"
   export "${BUILD_KEYS[@]}"
-  [[ -n "${RDV2_RELEASE_ID:-}" ]] || die "$BINDING has no RDV2_RELEASE_ID"
+  [[ -n "${WSLAB_RELEASE_ID:-}" ]] || die "$BINDING has no WSLAB_RELEASE_ID"
   # A command that creates no container (stop, exec, ps, logs, the
   # teardown export) never starts an image by its tag, so it does not need
   # the tags: a teardown must work even if the release was retagged or its
@@ -194,11 +194,11 @@ load_build() { # load_build [rebind]
   [[ "${NO_CREATE:-}" == 1 ]] && return 0
   local img var id
   for img in api web entry worker; do
-    var="RDV2_${img^^}_IMAGE_ID"
-    docker image inspect "rdv2-$img:$RDV2_RELEASE_ID" >/dev/null 2>&1 ||
-      die "image rdv2-$img:$RDV2_RELEASE_ID missing (bound release of $ENV_ID)"
-    id="$(docker image inspect -f '{{.Id}}' "rdv2-$img:$RDV2_RELEASE_ID")"
-    [[ "$id" == "${!var:-}" ]] || die "image rdv2-$img:$RDV2_RELEASE_ID is $id, not the bound ${!var} (retagged or rebuilt)"
+    var="WSLAB_${img^^}_IMAGE_ID"
+    docker image inspect "wslab-$img:$WSLAB_RELEASE_ID" >/dev/null 2>&1 ||
+      die "image wslab-$img:$WSLAB_RELEASE_ID missing (bound release of $ENV_ID)"
+    id="$(docker image inspect -f '{{.Id}}' "wslab-$img:$WSLAB_RELEASE_ID")"
+    [[ "$id" == "${!var:-}" ]] || die "image wslab-$img:$WSLAB_RELEASE_ID is $id, not the bound ${!var} (retagged or rebuilt)"
   done
 }
 
@@ -206,19 +206,19 @@ write_compose_env() {
   COMPOSE_ENV="$ENV_DIR/compose.env"
   {
     printf '%s\n' "$RUNTIME_ENV"
-    grep -E '^RDV2_(RELEASE_ID|SOURCE_REVISION|API_IMAGE_ID|WORKER_IMAGE_ID)=' "$BINDING"
-    printf 'RDV2_ENV_RECORD_REL=%s\n' "$ENV_FILE"
+    grep -E '^WSLAB_(RELEASE_ID|SOURCE_REVISION|API_IMAGE_ID|WORKER_IMAGE_ID)=' "$BINDING"
+    printf 'WSLAB_ENV_RECORD_REL=%s\n' "$ENV_FILE"
     printf '%s\n' "$PORTS"
-    printf 'RDV2_OWNER_WORKSPACE=%s\nRDV2_OWNER_TOKEN=%s\n' "$LC_WORKSPACE" "$LC_TOKEN"
+    printf 'WSLAB_OWNER_WORKSPACE=%s\nWSLAB_OWNER_TOKEN=%s\n' "$LC_WORKSPACE" "$LC_TOKEN"
     cat "$ENV_DIR/instance.env"
-    printf 'RDV2_SECRETS_DIR=%s\n' "$ENV_DIR/secrets"
-    printf 'RDV2_TLS_DIR=%s\n' "$TLS_DIR"
-    printf 'RDV2_CA_PUBLIC=%s\n' "$CAROOT_DIR/rootCA.pem"
-    printf 'RDV2_FIXTURE_PASSWORD_DIR=%s\n' "$ENV_DIR/identity-fixtures"
-    printf 'RDV2_OTEL_DIR=%s\n' "$ENV_DIR/otel"
-    printf 'RDV2_OBSERVABILITY_DIR=%s\n' "$ENV_DIR/observability"
-    printf 'RDV2_HOST_UID=%s\nRDV2_HOST_GID=%s\n' "$(id -u)" "$(id -g)"
-    printf 'RDV2_GOMODCACHE=%s\n' "$(go env GOMODCACHE)"
+    printf 'WSLAB_SECRETS_DIR=%s\n' "$ENV_DIR/secrets"
+    printf 'WSLAB_TLS_DIR=%s\n' "$TLS_DIR"
+    printf 'WSLAB_CA_PUBLIC=%s\n' "$CAROOT_DIR/rootCA.pem"
+    printf 'WSLAB_FIXTURE_PASSWORD_DIR=%s\n' "$ENV_DIR/identity-fixtures"
+    printf 'WSLAB_OTEL_DIR=%s\n' "$ENV_DIR/otel"
+    printf 'WSLAB_OBSERVABILITY_DIR=%s\n' "$ENV_DIR/observability"
+    printf 'WSLAB_HOST_UID=%s\nWSLAB_HOST_GID=%s\n' "$(id -u)" "$(id -g)"
+    printf 'WSLAB_GOMODCACHE=%s\n' "$(go env GOMODCACHE)"
   } >"$COMPOSE_ENV"
 }
 
@@ -234,7 +234,7 @@ prepare_runtime() {
   select_env
   [[ "${1:-}" == no-create ]] && NO_CREATE=1
   if [[ "${1:-}" == materialize ]]; then
-    [[ -n "$MANAGED" && "${RDV2_LIFECYCLE_OP:-}" != create && ! -s "$ENV_DIR/instance.env" ]] &&
+    [[ -n "$MANAGED" && "${WSLAB_LIFECYCLE_OP:-}" != create && ! -s "$ENV_DIR/instance.env" ]] &&
       die "$ENV_ID is managed: its private state is created only by its lifecycle create"
     load_build rebind
     ensure_secrets
@@ -247,24 +247,24 @@ prepare_runtime() {
     PORTS="$(ctl lifecycle ports -id "$ENV_ID" -lookup)" || die "$ENV_ID has no port allocation; nothing was created"
   fi
   write_compose_env
-  GRAFANA_URL="http://127.0.0.1:$(sed -n 's/^RDV2_GRAFANA_PORT=//p' <<<"$PORTS")"
-  export RDV2_GRAFANA_URL="$GRAFANA_URL"
+  GRAFANA_URL="http://127.0.0.1:$(sed -n 's/^WSLAB_GRAFANA_PORT=//p' <<<"$PORTS")"
+  export WSLAB_GRAFANA_URL="$GRAFANA_URL"
 }
 
 # ---------------------------------------------------------------------------
-# Access selector (RDV2-WS-P06): one container, rdv2-access, publishes the
+# Access selector (WSLAB-P06): one container, wslab-access, publishes the
 # canonical https://localhost:8443 on 127.0.0.1 and forwards TCP (TLS stays
 # end to end with the selected environment's entry) over that environment's
 # private network. Switching replaces only this forwarder; every runtime
 # keeps running privately. The daemon's container labels are the record of
 # the selection, so every checkout on this daemon sees the same one.
 # ---------------------------------------------------------------------------
-ACCESS_NAME="rdv2-access"
+ACCESS_NAME="wslab-access"
 ACCESS_IMAGE="nginxinc/nginx-unprivileged:1.30.3-alpine3.23@sha256:b3f2436575bd5be7386518084d842dac414ab4962712afa31e99e0942a56e3b2"
 
 access_target() { # prints "<env-id> <compose project>" of the selection, or nothing
-  docker ps --filter "name=^${ACCESS_NAME}\$" --filter label=dev.rdv2.access=1 \
-    --format '{{.Label "dev.rdv2.access.target"}} {{.Label "dev.rdv2.access.project"}}'
+  docker ps --filter "name=^${ACCESS_NAME}\$" --filter label=dev.wslab.access=1 \
+    --format '{{.Label "dev.wslab.access.target"}} {{.Label "dev.wslab.access.project"}}'
 }
 
 project_name() { grep '^COMPOSE_PROJECT_NAME=' <<<"$RUNTIME_ENV" | cut -d= -f2; }
@@ -274,7 +274,7 @@ check_port() {
   if [[ -z "$(docker ps -a --filter "name=^${ACCESS_NAME}\$" -q)" ]] && (exec 3<>/dev/tcp/127.0.0.1/8443) 2>/dev/null; then
     local who="unknown process"
     command -v lsof >/dev/null && who="$(lsof -nP -iTCP:8443 -sTCP:LISTEN 2>/dev/null | awk 'NR==2{print $1" pid "$2}')"
-    die "127.0.0.1:8443 is already in use by ${who:-unknown process} (not the RDV2 access selector); the canonical port is not reassigned"
+    die "127.0.0.1:8443 is already in use by ${who:-unknown process} (not the WSLAB access selector); the canonical port is not reassigned"
   fi
 }
 
@@ -291,8 +291,8 @@ select_access() {
      'stream {' '  resolver 127.0.0.11 valid=5s ipv6=off;' '  server {' '    listen 8443;' '    set $entry entry:8443;' \
      '    proxy_pass $entry;' '    proxy_connect_timeout 5s;' '  }' '}' >"$conf.tmp" && mv "$conf.tmp" "$conf"; chmod 0644 "$conf")
   docker rm -f "$ACCESS_NAME" >/dev/null 2>&1 || true
-  docker run -d --name "$ACCESS_NAME" --label dev.rdv2.access=1 --label "dev.rdv2.access.target=$ENV_ID" \
-    --label "dev.rdv2.access.project=$project" --network "$net" -p 127.0.0.1:8443:8443 --read-only --tmpfs /tmp \
+  docker run -d --name "$ACCESS_NAME" --label dev.wslab.access=1 --label "dev.wslab.access.target=$ENV_ID" \
+    --label "dev.wslab.access.project=$project" --network "$net" -p 127.0.0.1:8443:8443 --read-only --tmpfs /tmp \
     --restart unless-stopped -v "$conf:/etc/nginx/nginx.conf:ro" "$ACCESS_IMAGE" >/dev/null ||
     die "could not start the access selector for $ENV_ID"
   wait_edge_ready 60
@@ -303,8 +303,8 @@ select_access() {
 verify_access() {
   local v
   v="$(curl -sS --fail --cacert "$CAROOT_DIR/rootCA.pem" "$ENTRY_URL/version")" || die "access check: /version failed"
-  [[ "$(jq -r '.environmentId // empty' <<<"$v")" == "$ENV_ID" && "$(jq -r '.releaseId // empty' <<<"$v")" == "$RDV2_RELEASE_ID" ]] ||
-    die "access check: https://localhost:8443 answers as $(jq -r '"\(.environmentId) \(.releaseId)"' <<<"$v"), not $ENV_ID $RDV2_RELEASE_ID"
+  [[ "$(jq -r '.environmentId // empty' <<<"$v")" == "$ENV_ID" && "$(jq -r '.releaseId // empty' <<<"$v")" == "$WSLAB_RELEASE_ID" ]] ||
+    die "access check: https://localhost:8443 answers as $(jq -r '"\(.environmentId) \(.releaseId)"' <<<"$v"), not $ENV_ID $WSLAB_RELEASE_ID"
   log "access: https://localhost:8443 -> $(jq -r '"\(.environmentId) (\(.environmentKind), target \(.runtimeTarget), release \(.releaseId), source \(.sourceRevision // "unborn"))"' <<<"$v")"
 }
 
@@ -336,7 +336,7 @@ wait_edge_ready() {
 cmd_doctor() {
   local ok=1
   check() { printf '  %-28s %s\n' "$1" "$2"; }
-  echo "RDV2 doctor (local only; no cloud calls)"
+  echo "WSLAB doctor (local only; no cloud calls)"
   check "os" "$(uname -srm)$(grep -qi microsoft /proc/version 2>/dev/null && echo ' (WSL)')"
   check "shell" "${SHELL:-unknown}"
   local gov; gov="$(go env GOVERSION 2>/dev/null || echo missing)"
@@ -356,7 +356,7 @@ cmd_doctor() {
   check "local CA" "$([[ -s "$CAROOT_DIR/rootCA.pem" ]] && echo "present ($CAROOT_DIR)" || echo 'absent (make bootstrap)')"
   check "NSS certutil" "$(command -v certutil >/dev/null && echo present || echo 'absent (browser trust on Linux needs libnss3-tools)')"
   if (exec 3<>/dev/tcp/127.0.0.1/8443) 2>/dev/null; then
-    check "127.0.0.1:8443" "IN USE: $(docker ps --filter publish=8443 --format '{{.Names}} -> {{.Label "dev.rdv2.access.target"}}' | head -1)"
+    check "127.0.0.1:8443" "IN USE: $(docker ps --filter publish=8443 --format '{{.Names}} -> {{.Label "dev.wslab.access.target"}}' | head -1)"
   else check "127.0.0.1:8443" "free"; fi
   check "memory available" "$(awk '/MemAvailable/{printf "%d MiB", $2/1024}' /proc/meminfo 2>/dev/null)"
   check "disk free (repo)" "$(df -h "$ROOT" | awk 'NR==2{print $4}')"
@@ -486,7 +486,7 @@ cmd_check() {
   step "prettier" pnpm format:check
   step "eslint" pnpm lint
   step "tsc" pnpm typecheck
-  step "web unit tests" pnpm --filter @rdv2/web test
+  step "web unit tests" pnpm --filter @wslab/web test
   step "web boundary" cmd_web_boundary
   step "generated outputs" cmd_check_generated
   step "convention fixtures" cmd_test_conventions
@@ -497,7 +497,7 @@ cmd_check() {
   fi
   echo "check: OK"
 }
-# Canonical contract gate (RDV2-WS-P03): OpenAPI policy, the MCP profile and
+# Canonical contract gate (WSLAB-P03): OpenAPI policy, the MCP profile and
 # its JSON Schema 2020-12 schemas/fixtures, OpenAPI<->MCP mapping, the
 # schemas the MCP server actually publishes, and negative mutations.
 cmd_check_contracts() {
@@ -517,7 +517,7 @@ check_records() {
 cmd_web_boundary() {
   local bad
   bad="$(grep -rEn --include='*.ts' --include='*.tsx' --include='*.mjs' \
-    -e "from ['\"](pg|postgres|@prisma|drizzle-orm|mysql2)" -e 'RDV2_DB_' -e "['\"]use server['\"]" \
+    -e "from ['\"](pg|postgres|@prisma|drizzle-orm|mysql2)" -e 'WSLAB_DB_' -e "['\"]use server['\"]" \
     apps/web/app apps/web/*.ts apps/web/*.mjs packages 2>/dev/null || true)"
   [[ -z "$bad" ]] || { echo "$bad"; die "web boundary violation (database/server action in Next or shared packages)"; }
   [[ ! -d apps/web/app/api ]] || die "Next route handlers under app/api would compete with the Go API"
@@ -567,24 +567,24 @@ cmd_build() {
   ensure_private_dirs_build
   local ids SOURCE_REVISION SOURCE_REF SOURCE_STATE SOURCE_CONTENT_DIGEST SOURCE_FILE_COUNT
   ids="$(ctl source-id -manifest "$BUILD_DIR/source-manifest.txt")"
-  read_assignments "rdv2ctl source-id" SOURCE_REVISION SOURCE_REF SOURCE_STATE SOURCE_CONTENT_DIGEST SOURCE_FILE_COUNT <<<"$ids"
+  read_assignments "wslabctl source-id" SOURCE_REVISION SOURCE_REF SOURCE_STATE SOURCE_CONTENT_DIGEST SOURCE_FILE_COUNT <<<"$ids"
   local release="local-${SOURCE_CONTENT_DIGEST#sha256:}"; release="${release:0:18}"
   local secret_args=()
-  if [[ -n "${RDV2_BUILD_EXTRA_CA:-}" ]]; then
-    [[ -s "$RDV2_BUILD_EXTRA_CA" ]] || die "RDV2_BUILD_EXTRA_CA does not name a CA bundle"
-    secret_args=(--secret "id=extra_ca,src=$RDV2_BUILD_EXTRA_CA")
+  if [[ -n "${WSLAB_BUILD_EXTRA_CA:-}" ]]; then
+    [[ -s "$WSLAB_BUILD_EXTRA_CA" ]] || die "WSLAB_BUILD_EXTRA_CA does not name a CA bundle"
+    secret_args=(--secret "id=extra_ca,src=$WSLAB_BUILD_EXTRA_CA")
   fi
-  local labels=(--label "dev.rdv2.release.id=$release" --label "dev.rdv2.source.revision=${SOURCE_REVISION:-unborn}"
-    --label "dev.rdv2.source.ref=$SOURCE_REF"
-    --label "dev.rdv2.source.state=$SOURCE_STATE" --label "dev.rdv2.source.content-digest=$SOURCE_CONTENT_DIGEST")
+  local labels=(--label "dev.wslab.release.id=$release" --label "dev.wslab.source.revision=${SOURCE_REVISION:-unborn}"
+    --label "dev.wslab.source.ref=$SOURCE_REF"
+    --label "dev.wslab.source.state=$SOURCE_STATE" --label "dev.wslab.source.content-digest=$SOURCE_CONTENT_DIGEST")
   # Images carry their source labels, so one release id (content) built
   # from another source would get other image IDs and move the release's
   # tags under bound environments. Refuse that before any tag moves.
   local kept="$BUILD_DIR/releases/$release.env" k
   if [[ -s "$kept" ]]; then
     for k in REF:"$SOURCE_REF" REVISION:"$SOURCE_REVISION" STATE:"$SOURCE_STATE"; do
-      [[ "$(sed -n "s/^RDV2_SOURCE_${k%%:*}=//p" "$kept")" == "${k#*:}" ]] ||
-        die "release $release was built from another source ($(sed -n 's/^RDV2_SOURCE_\(REF\|REVISION\|STATE\)=//p' "$kept" | paste -sd' ')); its images carry that source. Rebuild from that source, or change the content"
+      [[ "$(sed -n "s/^WSLAB_SOURCE_${k%%:*}=//p" "$kept")" == "${k#*:}" ]] ||
+        die "release $release was built from another source ($(sed -n 's/^WSLAB_SOURCE_\(REF\|REVISION\|STATE\)=//p' "$kept" | paste -sd' ')); its images carry that source. Rebuild from that source, or change the content"
     done
   fi
   # The Docker daemon is shared by every checkout (worktrees, clones, the
@@ -593,9 +593,9 @@ cmd_build() {
   # A dirty image is never bound by a lifecycle event and may be replaced.
   local img have
   for img in api web entry worker; do
-    have="$(docker image inspect --format '{{index .Config.Labels "dev.rdv2.source.ref"}} {{index .Config.Labels "dev.rdv2.source.revision"}} {{index .Config.Labels "dev.rdv2.source.state"}}' "rdv2-$img:$release" 2>/dev/null)" || continue
+    have="$(docker image inspect --format '{{index .Config.Labels "dev.wslab.source.ref"}} {{index .Config.Labels "dev.wslab.source.revision"}} {{index .Config.Labels "dev.wslab.source.state"}}' "wslab-$img:$release" 2>/dev/null)" || continue
     [[ "${have##* }" != clean || "$have" == "$SOURCE_REF ${SOURCE_REVISION:-unborn} $SOURCE_STATE" ]] ||
-      die "image rdv2-$img:$release in the Docker daemon is a clean build of the same content from another source ($have); an environment of that checkout may be bound to it. Rebuild from that source, or change the content"
+      die "image wslab-$img:$release in the Docker daemon is a clean build of the same content from another source ($have); an environment of that checkout may be bound to it. Rebuild from that source, or change the content"
   done
   # A retained clean release whose four tags still resolve to its retained
   # images is reused, not rebuilt: BuildKit attaches a provenance
@@ -603,11 +603,11 @@ cmd_build() {
   # rebuild of the same content gets new image IDs, would move the tags
   # under the environments bound to the release, and would then be refused.
   if [[ "$SOURCE_STATE" == clean && -s "$kept" ]] &&
-    [[ "$(sed -n 's/^RDV2_SOURCE_CONTENT_DIGEST=//p' "$kept")" == "$SOURCE_CONTENT_DIGEST" ]]; then
+    [[ "$(sed -n 's/^WSLAB_SOURCE_CONTENT_DIGEST=//p' "$kept")" == "$SOURCE_CONTENT_DIGEST" ]]; then
     local reuse=1 want got
     for img in api web entry worker; do
-      want="$(sed -n "s/^RDV2_${img^^}_IMAGE_ID=//p" "$kept")"
-      got="$(docker image inspect -f '{{.Id}}' "rdv2-$img:$release" 2>/dev/null)" || got=
+      want="$(sed -n "s/^WSLAB_${img^^}_IMAGE_ID=//p" "$kept")"
+      got="$(docker image inspect -f '{{.Id}}' "wslab-$img:$release" 2>/dev/null)" || got=
       [[ -n "$want" && "$got" == "$want" ]] || { reuse=; break; }
     done
     if [[ -n "$reuse" ]]; then
@@ -619,34 +619,34 @@ cmd_build() {
     fi
   fi
   log "building release $release (source $SOURCE_REF $SOURCE_STATE ${SOURCE_REVISION:-<unborn>}, $SOURCE_FILE_COUNT inputs)"
-  docker build -q -f apps/api/Dockerfile -t "rdv2-api:$release" "${labels[@]}" "${secret_args[@]}" \
+  docker build -q -f apps/api/Dockerfile -t "wslab-api:$release" "${labels[@]}" "${secret_args[@]}" \
     --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \
     --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST" . >/dev/null
-  docker build -q -f apps/web/Dockerfile -t "rdv2-web:$release" "${labels[@]}" "${secret_args[@]}" . >/dev/null
-  docker build -q -f platform/entry/Dockerfile -t "rdv2-entry:$release" "${labels[@]}" . >/dev/null
-  # Worker and dispatcher (RDV2-WS-P04): same source identity and release.
-  docker build -q -f apps/worker/Dockerfile -t "rdv2-worker:$release" "${labels[@]}" "${secret_args[@]}" \
+  docker build -q -f apps/web/Dockerfile -t "wslab-web:$release" "${labels[@]}" "${secret_args[@]}" . >/dev/null
+  docker build -q -f platform/entry/Dockerfile -t "wslab-entry:$release" "${labels[@]}" . >/dev/null
+  # Worker and dispatcher (WSLAB-P04): same source identity and release.
+  docker build -q -f apps/worker/Dockerfile -t "wslab-worker:$release" "${labels[@]}" "${secret_args[@]}" \
     --build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION" \
     --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST" . >/dev/null
   local api_id web_id entry_id worker_id
-  api_id="$(docker image inspect -f '{{.Id}}' "rdv2-api:$release")"
-  web_id="$(docker image inspect -f '{{.Id}}' "rdv2-web:$release")"
-  entry_id="$(docker image inspect -f '{{.Id}}' "rdv2-entry:$release")"
-  worker_id="$(docker image inspect -f '{{.Id}}' "rdv2-worker:$release")"
+  api_id="$(docker image inspect -f '{{.Id}}' "wslab-api:$release")"
+  web_id="$(docker image inspect -f '{{.Id}}' "wslab-web:$release")"
+  entry_id="$(docker image inspect -f '{{.Id}}' "wslab-entry:$release")"
+  worker_id="$(docker image inspect -f '{{.Id}}' "wslab-worker:$release")"
   cat >"$BUILD_DIR/build.env" <<EOF
-RDV2_RELEASE_ID=$release
-RDV2_SOURCE_REVISION=$SOURCE_REVISION
-RDV2_SOURCE_REF=$SOURCE_REF
-RDV2_SOURCE_STATE=$SOURCE_STATE
-RDV2_SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST
-RDV2_SOURCE_FILE_COUNT=$SOURCE_FILE_COUNT
-RDV2_API_IMAGE_ID=$api_id
-RDV2_WEB_IMAGE_ID=$web_id
-RDV2_ENTRY_IMAGE_ID=$entry_id
-RDV2_WORKER_IMAGE_ID=$worker_id
-RDV2_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+WSLAB_RELEASE_ID=$release
+WSLAB_SOURCE_REVISION=$SOURCE_REVISION
+WSLAB_SOURCE_REF=$SOURCE_REF
+WSLAB_SOURCE_STATE=$SOURCE_STATE
+WSLAB_SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST
+WSLAB_SOURCE_FILE_COUNT=$SOURCE_FILE_COUNT
+WSLAB_API_IMAGE_ID=$api_id
+WSLAB_WEB_IMAGE_ID=$web_id
+WSLAB_ENTRY_IMAGE_ID=$entry_id
+WSLAB_WORKER_IMAGE_ID=$worker_id
+WSLAB_BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
-  # Retained per-release binding (RDV2-WS-P06), the input of lifecycle
+  # Retained per-release binding (WSLAB-P06), the input of lifecycle
   # events: clean builds only (a lifecycle event never accepts a dirty
   # one), written once per release (same source, checked above); a rebuild
   # must reproduce the same images, otherwise it is refused instead of
@@ -655,7 +655,7 @@ EOF
   if [[ "$SOURCE_STATE" != clean ]]; then
     log "dirty build: not retained for lifecycle events"
   elif [[ -s "$kept" ]]; then
-    diff <(grep -v '^RDV2_BUILT_AT=' "$kept") <(grep -v '^RDV2_BUILT_AT=' "$BUILD_DIR/build.env") >/dev/null ||
+    diff <(grep -v '^WSLAB_BUILT_AT=' "$kept") <(grep -v '^WSLAB_BUILT_AT=' "$BUILD_DIR/build.env") >/dev/null ||
       die "release $release was retained with different images ($kept); refusing to rebind it"
   else
     cp "$BUILD_DIR/build.env" "$kept.tmp" && chmod 0444 "$kept.tmp" && mv "$kept.tmp" "$kept"
@@ -668,17 +668,17 @@ EOF
 # idempotent, also for storage created before P02.
 provision_identity_storage() {
   log "verifying/provisioning identity storage for $ENV_ID"
-  compose exec -T postgres sh /usr/local/bin/rdv2-provision-identity.sh
+  compose exec -T postgres sh /usr/local/bin/wslab-provision-identity.sh
 }
 
-# Environment-owned workflow engine (RDV2-WS-P04): private persistence,
+# Environment-owned workflow engine (WSLAB-P04): private persistence,
 # guarded role/database provisioning, pinned schema job, engine, namespace
 # job, then the worker and dispatcher (which verify database ownership and
 # the namespace before polling or claiming).
 workflow_up() {
   log "starting the workflow engine of $ENV_ID"
   compose up -d --wait --wait-timeout 120 temporal-postgres
-  compose exec -T temporal-postgres sh /usr/local/bin/rdv2-provision-workflow.sh
+  compose exec -T temporal-postgres sh /usr/local/bin/wslab-provision-workflow.sh
   compose --profile workflow-setup run --rm --no-deps temporal-schema
   compose up -d --wait --wait-timeout 180 temporal
   compose --profile workflow-setup run --rm --no-deps temporal-namespace
@@ -695,7 +695,7 @@ cmd_migrate() {
 }
 
 cmd_up() {
-  [[ -z "${RDV2_LIFECYCLE_OP:-}" ]] || die "internal: use lifecycle-up"
+  [[ -z "${WSLAB_LIFECYCLE_OP:-}" ]] || die "internal: use lifecycle-up"
   select_env
   [[ -z "$MANAGED" ]] || die "$ENV_ID is lifecycle-managed: it changes only through make env-reconcile"
   [[ "$(ctl lifecycle maintenance -id "$ENV_ID" get)" == "{}" ]] ||
@@ -704,11 +704,11 @@ cmd_up() {
   up_inner
 }
 
-# Finite local admission (RDV2-WS-P06): a new full runtime is refused when the
-# daemon already runs RDV2_MAX_RUNTIMES (default 3) or memory is short.
+# Finite local admission (WSLAB-P06): a new full runtime is refused when the
+# daemon already runs WSLAB_MAX_RUNTIMES (default 3) or memory is short.
 up_inner() {
   ctl lifecycle admit -project "$(project_name)" || die "not started: admission refused"
-  log "starting $ENV_ID (release $RDV2_RELEASE_ID)"
+  log "starting $ENV_ID (release $WSLAB_RELEASE_ID)"
   compose up -d --wait --wait-timeout 120 postgres
   provision_identity_storage
   compose up -d otel-collector
@@ -730,19 +730,19 @@ up_inner() {
   [[ -n "$MANAGED" ]] || echo "next: make seed ENV=$ENV_ID (realm, client, fixture users and memberships; idempotent)"
 }
 
-# Lifecycle effect (RDV2-WS-P06), run by `rdv2ctl lifecycle` under the ledger
-# lock with RDV2_REALIZATION and RDV2_LIFECYCLE_OP=create|update: start or
+# Lifecycle effect (WSLAB-P06), run by `wslabctl lifecycle` under the ledger
+# lock with WSLAB_REALIZATION and WSLAB_LIFECYCLE_OP=create|update: start or
 # update the realization's runtime. Only create materializes the
 # incarnation's private state and seeds; update never rotates or reseeds.
 cmd_lifecycle_up() {
-  [[ -n "${RDV2_REALIZATION:-}" && "${RDV2_LIFECYCLE_OP:-}" =~ ^(create|update)$ ]] || die "lifecycle-up is run by rdv2ctl lifecycle"
+  [[ -n "${WSLAB_REALIZATION:-}" && "${WSLAB_LIFECYCLE_OP:-}" =~ ^(create|update)$ ]] || die "lifecycle-up is run by wslabctl lifecycle"
   select_env
   [[ -n "$MANAGED" ]] || die "lifecycle-up needs a managed environment"
   local marker="$ENV_DIR/.owner"
   if [[ -s "$marker" ]]; then
     [[ "$(cat "$marker")" == "$LC_TOKEN" ]] || die "$ENV_DIR belongs to another incarnation; refusing to adopt it"
   else
-    [[ "$RDV2_LIFECYCLE_OP" == create ]] || die "$ENV_DIR has no owner marker; an update never adopts private state"
+    [[ "$WSLAB_LIFECYCLE_OP" == create ]] || die "$ENV_DIR has no owner marker; an update never adopts private state"
     [[ ! -e "$ENV_DIR" ]] || die "$ENV_DIR exists without an owner marker; refusing to adopt it"
     (umask 077; mkdir -p "$ENV_DIR"; printf '%s\n' "$LC_TOKEN" >"$marker")
   fi
@@ -750,41 +750,41 @@ cmd_lifecycle_up() {
   # Never adopt daemon resources of another owner (a second checkout, or an
   # incarnation that was not torn down through this ledger).
   local foreign
-  foreign="$(docker ps -a --filter "label=com.docker.compose.project=$(project_name)" --format '{{.Names}} {{.Label "dev.rdv2.owner.token"}}' |
+  foreign="$(docker ps -a --filter "label=com.docker.compose.project=$(project_name)" --format '{{.Names}} {{.Label "dev.wslab.owner.token"}}' |
     awk -v t="$LC_TOKEN" '$2 != t {print $1}')"
   [[ -z "$foreign" ]] || die "containers of $(project_name) belong to another owner: $foreign"
-  foreign="$(docker network ls --filter "label=com.docker.compose.project=$(project_name)" --format '{{.Name}} {{.Label "dev.rdv2.owner.token"}}' |
+  foreign="$(docker network ls --filter "label=com.docker.compose.project=$(project_name)" --format '{{.Name}} {{.Label "dev.wslab.owner.token"}}' |
     awk -v t="$LC_TOKEN" '$2 != t {print $1}')"
   [[ -z "$foreign" ]] || die "networks of $(project_name) belong to another owner: $foreign"
-  if [[ "$RDV2_LIFECYCLE_OP" == create && -z "$(compose ps -a -q)" ]]; then
+  if [[ "$WSLAB_LIFECYCLE_OP" == create && -z "$(compose ps -a -q)" ]]; then
     [[ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$(project_name)")" ]] ||
       die "volumes of $(project_name) exist without this incarnation's containers; refusing to adopt them"
   fi
   up_inner
-  if [[ "$RDV2_LIFECYCLE_OP" == create ]]; then
-    compose --profile tools run --rm --no-deps tester go run ./ops/rdv2seed -foreign
+  if [[ "$WSLAB_LIFECYCLE_OP" == create ]]; then
+    compose --profile tools run --rm --no-deps tester go run ./ops/wslabseed -foreign
   fi
 }
 
 # Lifecycle effect: export the retained evidence of the environment (its
-# databases still running, writers stopped) to RDV2_EXPORT_DIR as JSON.
+# databases still running, writers stopped) to WSLAB_EXPORT_DIR as JSON.
 # Only identifiers, states, counts and checksums: no tokens, instructions,
-# contact data or payloads. rdv2ctl validates it by reading it back.
+# contact data or payloads. wslabctl validates it by reading it back.
 cmd_lifecycle_export() {
-  [[ -n "${RDV2_EXPORT_DIR:-}" && -d "$RDV2_EXPORT_DIR" ]] || die "lifecycle-export is run by rdv2ctl lifecycle"
+  [[ -n "${WSLAB_EXPORT_DIR:-}" && -d "$WSLAB_EXPORT_DIR" ]] || die "lifecycle-export is run by wslabctl lifecycle"
   prepare_runtime no-create
-  q() { compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -d rdv2_app -c "$1"; }
-  q "select coalesce(json_agg(o), '[]') from (select environment_id, environment_kind, repository_key, created_by_event, initialized_by_release, created_at from rdv2_foundation.environment_ownership) o" >"$RDV2_EXPORT_DIR/ownership.json"
+  q() { compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -At -d wslab_app -c "$1"; }
+  q "select coalesce(json_agg(o), '[]') from (select environment_id, environment_kind, repository_key, created_by_event, initialized_by_release, created_at from wslab_foundation.environment_ownership) o" >"$WSLAB_EXPORT_DIR/ownership.json"
   q "select coalesce(json_agg(e order by e.created_at), '[]') from (select execution_id, tenant_id, state, error_code, workflow_id, workflow_run_id, created_at, updated_at,
       case when state in ('succeeded','rejected','expired','failed') then 'terminal' else 'left_waiting_at_teardown' end as disposition
-      from rdv2_customer_service.executions) e" >"$RDV2_EXPORT_DIR/executions.json"
-  q "select coalesce(json_agg(x), '[]') from (select execution_id, sequence, actor_kind, action, from_state, to_state, outcome_code, occurred_at from rdv2_customer_service.execution_events order by execution_id, sequence) x" >"$RDV2_EXPORT_DIR/execution-events.json"
-  q "select coalesce(json_agg(u), '[]') from (select execution_id, attempt_kind, attempt_ordinal, observation, origin, outcome, model_mode, provider from rdv2_customer_service.usage_events order by execution_id, attempt_kind, attempt_ordinal, observation) u" >"$RDV2_EXPORT_DIR/usage-events.json"
-  q "select coalesce(json_agg(o), '[]') from (select kind, status, count(*) as n from integration.outbox group by kind, status order by kind, status) o" >"$RDV2_EXPORT_DIR/outbox.json"
-  compose ps -a --format json | jq -s 'map({Name, Service, State, Image})' >"$RDV2_EXPORT_DIR/inventory.json"
-  cp "$ROOT/$ENV_FILE" "$RDV2_EXPORT_DIR/environment.yaml"
-  cp "$BINDING" "$RDV2_EXPORT_DIR/binding.env"
-  log "exported retained evidence of $ENV_ID to $RDV2_EXPORT_DIR"
+      from wslab_customer_service.executions) e" >"$WSLAB_EXPORT_DIR/executions.json"
+  q "select coalesce(json_agg(x), '[]') from (select execution_id, sequence, actor_kind, action, from_state, to_state, outcome_code, occurred_at from wslab_customer_service.execution_events order by execution_id, sequence) x" >"$WSLAB_EXPORT_DIR/execution-events.json"
+  q "select coalesce(json_agg(u), '[]') from (select execution_id, attempt_kind, attempt_ordinal, observation, origin, outcome, model_mode, provider from wslab_customer_service.usage_events order by execution_id, attempt_kind, attempt_ordinal, observation) u" >"$WSLAB_EXPORT_DIR/usage-events.json"
+  q "select coalesce(json_agg(o), '[]') from (select kind, status, count(*) as n from integration.outbox group by kind, status order by kind, status) o" >"$WSLAB_EXPORT_DIR/outbox.json"
+  compose ps -a --format json | jq -s 'map({Name, Service, State, Image})' >"$WSLAB_EXPORT_DIR/inventory.json"
+  cp "$ROOT/$ENV_FILE" "$WSLAB_EXPORT_DIR/environment.yaml"
+  cp "$BINDING" "$WSLAB_EXPORT_DIR/binding.env"
+  log "exported retained evidence of $ENV_ID to $WSLAB_EXPORT_DIR"
 }
 
 # Reconciles only owned synthetic fixtures: the environment realm, browser
@@ -797,17 +797,17 @@ cmd_seed() {
   compose up -d --wait --wait-timeout 240 postgres keycloak
   local args=()
   [[ "${SEED_FOREIGN:-}" == 1 ]] && args+=(-foreign)
-  compose --profile tools run --rm --no-deps tester go run ./ops/rdv2seed "${args[@]}" "$@"
+  compose --profile tools run --rm --no-deps tester go run ./ops/wslabseed "${args[@]}" "$@"
 }
 
 cmd_status_inner() {
   compose ps
-  # Identity first (RDV2-WS-P06): environment, kind, runtime target, source
+  # Identity first (WSLAB-P06): environment, kind, runtime target, source
   # and the bound release, read from the record and the binding only.
-  printf 'environment: %s kind %s target %s%s\n' "$ENV_ID" "$(sed -n 's/^RDV2_ENV_KIND=//p' <<<"$RUNTIME_ENV")" \
-    "$(sed -n 's/^RDV2_RUNTIME_TARGET=//p' <<<"$RUNTIME_ENV")" "${MANAGED:+ (lifecycle-managed, realization $(basename "$(dirname "$BINDING")"))}"
-  printf 'bound release: %s from %s at %s (%s)\n' "$RDV2_RELEASE_ID" "${RDV2_SOURCE_REF:-<not recorded>}" \
-    "${RDV2_SOURCE_REVISION:-<unborn>}" "$RDV2_SOURCE_STATE"
+  printf 'environment: %s kind %s target %s%s\n' "$ENV_ID" "$(sed -n 's/^WSLAB_ENV_KIND=//p' <<<"$RUNTIME_ENV")" \
+    "$(sed -n 's/^WSLAB_RUNTIME_TARGET=//p' <<<"$RUNTIME_ENV")" "${MANAGED:+ (lifecycle-managed, realization $(basename "$(dirname "$BINDING")"))}"
+  printf 'bound release: %s from %s at %s (%s)\n' "$WSLAB_RELEASE_ID" "${WSLAB_SOURCE_REF:-<not recorded>}" \
+    "${WSLAB_SOURCE_REVISION:-<unborn>}" "$WSLAB_SOURCE_STATE"
   printf 'host ports: %s; grafana %s\n' "$(tr '\n' ' ' <<<"$PORTS")" "$GRAFANA_URL"
   local t; t="$(access_target)"
   if [[ "${t%% *}" == "$ENV_ID" ]]; then
@@ -816,7 +816,7 @@ cmd_status_inner() {
   else
     echo "public entry: not selected (https://localhost:8443 -> ${t:-none}); the runtime is private"
   fi
-  # Durable-journey discrepancies (RDV2-WS-P04): the worker's bounded,
+  # Durable-journey discrepancies (WSLAB-P04): the worker's bounded,
   # read-only diagnostic, summarized; only when its database and engine run.
   local running
   running="$(compose ps --status running --services)"
@@ -834,8 +834,8 @@ cmd_status() { prepare_runtime; cmd_status_inner; }
 cmd_smoke() {
   prepare_runtime
   require_access
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
-  RDV2_BUILD_ENV="$BINDING" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" \
+  WSLAB_ENTRY_URL="$ENTRY_URL" WSLAB_CA_FILE="$CAROOT_DIR/rootCA.pem" WSLAB_ENV_FILE="$ROOT/$ENV_FILE" WSLAB_ENV_ID="$ENV_ID" \
+  WSLAB_BUILD_ENV="$BINDING" WSLAB_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" WSLAB_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" \
     go test -count=1 -tags smoke ./tests/smoke/ -v "$@"
 }
 
@@ -851,13 +851,13 @@ cmd_test_entry() {
   prepare_runtime
   # -p is mandatory: the env file sets COMPOSE_PROJECT_NAME for the selected
   # environment, and that must never be the target of this test project.
-  local ec=(docker compose -p rdv2-entrytest --project-directory "$ROOT" -f platform/local/entry-test.compose.yaml --env-file "$COMPOSE_ENV")
+  local ec=(docker compose -p wslab-entrytest --project-directory "$ROOT" -f platform/local/entry-test.compose.yaml --env-file "$COMPOSE_ENV")
   local rc=0
-  RDV2_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" up -d --wait --wait-timeout 180 upstream entry || rc=$?
+  WSLAB_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" up -d --wait --wait-timeout 180 upstream entry || rc=$?
   if ((rc == 0)); then
-    RDV2_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" --profile tools run --rm --no-deps tester || rc=$?
+    WSLAB_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" --profile tools run --rm --no-deps tester || rc=$?
   fi
-  RDV2_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" --profile tools down >/dev/null 2>&1 || true
+  WSLAB_CA_PUBLIC="$CAROOT_DIR/rootCA.pem" "${ec[@]}" --profile tools down >/dev/null 2>&1 || true
   return "$rc"
 }
 # Real MCP client journey against the selected environment's trusted entry:
@@ -867,39 +867,39 @@ cmd_test_entry() {
 cmd_test_mcp() {
   prepare_runtime
   require_access
-  mkdir -p "${RDV2_MCP_OUT:-$ENV_DIR/mcp}"
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
-  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
-  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="${RDV2_MCP_OUT:-$ENV_DIR/mcp}" \
+  mkdir -p "${WSLAB_MCP_OUT:-$ENV_DIR/mcp}"
+  WSLAB_ENTRY_URL="$ENTRY_URL" WSLAB_CA_FILE="$CAROOT_DIR/rootCA.pem" WSLAB_ENV_FILE="$ROOT/$ENV_FILE" WSLAB_ENV_ID="$ENV_ID" \
+  WSLAB_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" WSLAB_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  WSLAB_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" WSLAB_MCP_OUT="${WSLAB_MCP_OUT:-$ENV_DIR/mcp}" \
     go test -count=1 -tags mcp ./tests/mcp/ -v "$@"
 }
-# Cross-environment isolation phases (RDV2-WS-P06), driven by
-# ops/evidence/p06/isolation.sh with RDV2_ISOLATION_MODE and
-# RDV2_PEER_TOKEN_FILE; not a public target.
+# Cross-environment isolation phases (WSLAB-P06), driven by
+# ops/evidence/p06/isolation.sh with WSLAB_ISOLATION_MODE and
+# WSLAB_PEER_TOKEN_FILE; not a public target.
 cmd_test_isolation() {
   prepare_runtime
   require_access
-  mkdir -p "${RDV2_MCP_OUT:-$ENV_DIR/mcp}"
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
-  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
-  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="${RDV2_MCP_OUT:-$ENV_DIR/mcp}" \
+  mkdir -p "${WSLAB_MCP_OUT:-$ENV_DIR/mcp}"
+  WSLAB_ENTRY_URL="$ENTRY_URL" WSLAB_CA_FILE="$CAROOT_DIR/rootCA.pem" WSLAB_ENV_FILE="$ROOT/$ENV_FILE" WSLAB_ENV_ID="$ENV_ID" \
+  WSLAB_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" WSLAB_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  WSLAB_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" WSLAB_MCP_OUT="${WSLAB_MCP_OUT:-$ENV_DIR/mcp}" \
     go test -count=1 -tags 'mcp isolation' -run '^TestIsolation' ./tests/mcp/ -v
 }
-# Workflow suite (RDV2-WS-P04): the real-client harness of tests/mcp plus
+# Workflow suite (WSLAB-P04): the real-client harness of tests/mcp plus
 # the files tagged `workflows`, which kill/replace the worker, restart the
 # engine and stop the application database of the SELECTED environment.
 cmd_test_workflows() {
   prepare_runtime
   require_access
-  local out="${RDV2_MCP_OUT:-$ENV_DIR/workflows}"
+  local out="${WSLAB_MCP_OUT:-$ENV_DIR/workflows}"
   mkdir -p "$out"
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
-  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
-  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
+  WSLAB_ENTRY_URL="$ENTRY_URL" WSLAB_CA_FILE="$CAROOT_DIR/rootCA.pem" WSLAB_ENV_FILE="$ROOT/$ENV_FILE" WSLAB_ENV_ID="$ENV_ID" \
+  WSLAB_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" WSLAB_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  WSLAB_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" WSLAB_MCP_OUT="$out" \
     go test -count=1 -timeout 30m -tags 'mcp workflows' -run '^TestWorkflow' ./tests/mcp/ -v "$@"
 }
 
-# Bounded Maestro suite (RDV2-WS-P05): unit tests of the budgets, the
+# Bounded Maestro suite (WSLAB-P05): unit tests of the budgets, the
 # deterministic provider and the Vertex adapter against local transport
 # fixtures (no request leaves the process), the P05 integration tests on
 # task-owned databases, then the live crash/outage checks on the SELECTED
@@ -907,29 +907,29 @@ cmd_test_workflows() {
 cmd_test_maestro() {
   prepare_runtime
   require_access
-  local out="${RDV2_MCP_OUT:-$ENV_DIR/maestro}"
+  local out="${WSLAB_MCP_OUT:-$ENV_DIR/maestro}"
   mkdir -p "$out"
   go test -count=1 ./internal/platform/maestro/... ./internal/platform/procid/ ./capabilities/customer-service/... ./apps/worker/internal/runtime/
   cmd_test_integration -run 'TestLivePermitStudyWide|TestLastSlotContention|TestToolLimitAndExcessReservation|TestUsageLedgerIntegrity|TestToolAuthorityAtPreparation|TestDecisionAuditAndRevocation|TestMaestroMigrationOnRetainedRows|TestUsageRead|TestPreparationProposalAndBudgets|TestDatabaseOutageBeforeReservation|TestStaleOwnerPreSendBoundary|TestStaleOwnerRecovery|TestPermitRecoveryProcedure|TestDispatchMigrationOnRetainedRows|TestOldWorkerReservationAtSchema6|TestDispatchGuards|TestClaimantProcessesThroughDueAt'
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
-  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
-  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
+  WSLAB_ENTRY_URL="$ENTRY_URL" WSLAB_CA_FILE="$CAROOT_DIR/rootCA.pem" WSLAB_ENV_FILE="$ROOT/$ENV_FILE" WSLAB_ENV_ID="$ENV_ID" \
+  WSLAB_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" WSLAB_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  WSLAB_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" WSLAB_MCP_OUT="$out" \
     go test -count=1 -timeout 30m -tags 'mcp workflows maestro' -run '^TestMaestro' ./tests/mcp/ -v "$@"
 }
 
-# Observability suite (RDV2-WS-P05): exporter bound/drop/unsampled unit
+# Observability suite (WSLAB-P05): exporter bound/drop/unsampled unit
 # tests, then real ingestion, dashboards, investigation, collector outage and
 # redaction/cardinality checks on the SELECTED environment (stops and
 # restarts its collector, API and worker).
 cmd_test_observability() {
   prepare_runtime
   require_access
-  local out="${RDV2_MCP_OUT:-$ENV_DIR/observability-tests}" # not $ENV_DIR/observability: that is the LGTM data
+  local out="${WSLAB_MCP_OUT:-$ENV_DIR/observability-tests}" # not $ENV_DIR/observability: that is the LGTM data
   mkdir -p "$out"
   go test -count=1 ./internal/platform/telemetry/
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_CA_FILE="$CAROOT_DIR/rootCA.pem" RDV2_ENV_FILE="$ROOT/$ENV_FILE" RDV2_ENV_ID="$ENV_ID" \
-  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" RDV2_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
-  RDV2_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" RDV2_MCP_OUT="$out" \
+  WSLAB_ENTRY_URL="$ENTRY_URL" WSLAB_CA_FILE="$CAROOT_DIR/rootCA.pem" WSLAB_ENV_FILE="$ROOT/$ENV_FILE" WSLAB_ENV_ID="$ENV_ID" \
+  WSLAB_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" WSLAB_OTEL_FILE="$ENV_DIR/otel/traces.jsonl" \
+  WSLAB_COMPOSE_PROJECT="$(grep '^COMPOSE_PROJECT_NAME=' "$COMPOSE_ENV" | cut -d= -f2)" WSLAB_MCP_OUT="$out" \
     go test -count=1 -timeout 30m -tags 'mcp workflows observability' -run '^TestObservability' ./tests/mcp/ -v "$@"
 }
 
@@ -942,7 +942,7 @@ cmd_reconcile_execution() {
 }
 
 # Live permit diagnostics and the evidence-bound release of an uncertain
-# permit (RDV2-WS-P05-CORRECTIONS F04; docs/operations/runbooks.md). The
+# permit (WSLAB-P05-CORRECTIONS F04; docs/operations/runbooks.md). The
 # retirement evidence comes from this host's Docker engine: for each process
 # that confirmed a dispatch, every container whose ID starts with its host
 # name, with its state, and the host-clock instant taken before Docker was
@@ -1003,11 +1003,11 @@ cmd_test_e2e() {
   prepare_runtime
   require_access
   mkdir -p "$ENV_DIR/e2e"
-  RDV2_ENTRY_URL="$ENTRY_URL" RDV2_BUILD_ENV="$BINDING" RDV2_ENV_ID="$ENV_ID" \
-  RDV2_ENV_KIND="$(sed -n 's/^RDV2_ENV_KIND=//p' <<<"$RUNTIME_ENV")" \
-  RDV2_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" \
-  RDV2_E2E_SCREENSHOT="${RDV2_E2E_SCREENSHOT:-$ENV_DIR/e2e/status-page.png}" \
-    pnpm --filter @rdv2/e2e test "$@"
+  WSLAB_ENTRY_URL="$ENTRY_URL" WSLAB_BUILD_ENV="$BINDING" WSLAB_ENV_ID="$ENV_ID" \
+  WSLAB_ENV_KIND="$(sed -n 's/^WSLAB_ENV_KIND=//p' <<<"$RUNTIME_ENV")" \
+  WSLAB_FIXTURE_PASSWORD_DIR="$ENV_DIR/identity-fixtures" \
+  WSLAB_E2E_SCREENSHOT="${WSLAB_E2E_SCREENSHOT:-$ENV_DIR/e2e/status-page.png}" \
+    pnpm --filter @wslab/e2e test "$@"
 }
 
 cmd_logs() {
@@ -1022,7 +1022,7 @@ cmd_down() {
   compose --profile migrate --profile tools down --remove-orphans
 }
 
-# Lifecycle (RDV2-WS-P06): one trusted event, or resume pending operations.
+# Lifecycle (WSLAB-P06): one trusted event, or resume pending operations.
 cmd_env_reconcile() {
   local args=()
   [[ -n "${TTL:-}" ]] && args+=(-ttl "$TTL")
@@ -1035,25 +1035,25 @@ cmd_env_reconcile() {
   fi
 }
 
-# Deployment rendering (RDV2-WS-P06 §7.5): offline, never deployable while
+# Deployment rendering (WSLAB-P06 §7.5): offline, never deployable while
 # render inputs are pending.
 DEPLOY_KINDS=(preview staging main)
 cmd_render_deployment() {
   local out="${OUT:-artifacts/private/deployment}" k
-  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy render -inputs "config/deployment/render-inputs/$k.yaml" -out "$out"; done
-  # Deployable cloud profiles (RDV2-WS-P07-A17): published candidate digests.
-  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy render -inputs "config/deployment/render-inputs/cloud/$k.yaml" -out "$out/cloud"; done
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/wslabdeploy render -inputs "config/deployment/render-inputs/$k.yaml" -out "$out"; done
+  # Deployable cloud profiles (WSLAB-P07-A17): published candidate digests.
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/wslabdeploy render -inputs "config/deployment/render-inputs/cloud/$k.yaml" -out "$out/cloud"; done
   ls -lR "$out"
 }
 cmd_check_deployment() {
   local k
-  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy check -inputs "config/deployment/render-inputs/$k.yaml"; done
-  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/rdv2deploy check -inputs "config/deployment/render-inputs/cloud/$k.yaml"; done
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/wslabdeploy check -inputs "config/deployment/render-inputs/$k.yaml"; done
+  for k in "${DEPLOY_KINDS[@]}"; do go run ./ops/wslabdeploy check -inputs "config/deployment/render-inputs/cloud/$k.yaml"; done
 }
 
-# Coordinated backup and isolated restore check (RDV2-WS-P06 §7.2-7.3).
-# shellcheck source=ops/rdv2-recovery.sh
-source "$ROOT/ops/rdv2-recovery.sh"
+# Coordinated backup and isolated restore check (WSLAB-P06 §7.2-7.3).
+# shellcheck source=ops/wslab-recovery.sh
+source "$ROOT/ops/wslab-recovery.sh"
 
 main() {
   local cmd="${1:-}"; shift || true
@@ -1067,7 +1067,7 @@ main() {
     render-deployment) cmd_render_deployment ;;
     check-deployment) cmd_check_deployment ;;
     test-isolation) cmd_test_isolation ;;
-    test-lifecycle) go test -count=1 ./internal/platform/lifecycle/ ./internal/platform/environment/ ./ops/rdv2ctl/ &&
+    test-lifecycle) go test -count=1 ./internal/platform/lifecycle/ ./internal/platform/environment/ ./ops/wslabctl/ &&
       exec ops/evidence/p06-evidence.sh --scenario lifecycle ;;
     test-local-acceptance)
       case "${MODE:-}" in fresh | retained) exec ops/evidence/p06-evidence.sh "--$MODE" ;; "") exec ops/evidence/p06-evidence.sh ;; *) die "MODE must be fresh or retained" ;; esac ;;

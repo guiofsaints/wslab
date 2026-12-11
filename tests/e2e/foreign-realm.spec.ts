@@ -9,15 +9,15 @@ import { CALLBACK, CONTACT_A_VIEWER, ORIGIN, envId, submitLogin, type Persona } 
 // printed. No test key or extra issuer is added to the application verifier.
 //
 // Locally the second environment is the identity-only realm
-// `rdv2-local-foreign` on the same entry (`make seed ENV=<id>
-// SEED_FOREIGN=1`). In the cloud (RDV2-WS-P08) it is another running
-// environment on its own host: RDV2_FOREIGN_ENV, RDV2_FOREIGN_ENTRY_URL,
-// RDV2_FOREIGN_PERSONA and RDV2_FOREIGN_PASSWORD_DIR name it, its user and
+// `wslab-local-foreign` on the same entry (`make seed ENV=<id>
+// SEED_FOREIGN=1`). In the cloud (WSLAB-P08) it is another running
+// environment on its own host: WSLAB_FOREIGN_ENV, WSLAB_FOREIGN_ENTRY_URL,
+// WSLAB_FOREIGN_PERSONA and WSLAB_FOREIGN_PASSWORD_DIR name it, its user and
 // that user's fixture directory.
 
-const FOREIGN = process.env.RDV2_FOREIGN_ENV ?? "local-foreign";
-const FOREIGN_ORIGIN = new URL(process.env.RDV2_FOREIGN_ENTRY_URL ?? ORIGIN).origin;
-const FOREIGN_PERSONA = (process.env.RDV2_FOREIGN_PERSONA ?? "foreign-operator") as Persona;
+const FOREIGN = process.env.WSLAB_FOREIGN_ENV ?? "local-foreign";
+const FOREIGN_ORIGIN = new URL(process.env.WSLAB_FOREIGN_ENTRY_URL ?? ORIGIN).origin;
+const FOREIGN_PERSONA = (process.env.WSLAB_FOREIGN_PERSONA ?? "foreign-operator") as Persona;
 const b64url = (b: Buffer) => b.toString("base64url");
 
 test("token from a foreign environment realm is valid there and rejected here", async ({
@@ -25,8 +25,8 @@ test("token from a foreign environment realm is valid there and rejected here", 
 }) => {
   expect(envId()).not.toBe(FOREIGN);
   const origin = FOREIGN_ORIGIN;
-  const realmUrl = `${origin}/auth/realms/rdv2-${FOREIGN}`;
-  const clientId = `rdv2-web-${FOREIGN}`;
+  const realmUrl = `${origin}/auth/realms/wslab-${FOREIGN}`;
+  const clientId = `wslab-web-${FOREIGN}`;
   const redirectUri = origin + CALLBACK;
 
   const discovery = await page.request.get(`${realmUrl}/.well-known/openid-configuration`);
@@ -62,7 +62,7 @@ test("token from a foreign environment realm is valid there and rejected here", 
       code = u.searchParams.get("code") ?? "";
   });
   await page.goto(auth.toString());
-  await submitLogin(page, FOREIGN_PERSONA, process.env.RDV2_FOREIGN_PASSWORD_DIR);
+  await submitLogin(page, FOREIGN_PERSONA, process.env.WSLAB_FOREIGN_PASSWORD_DIR);
   await expect.poll(() => code).not.toBe("");
 
   // Redeem the code at the foreign token endpoint, keeping the token in this
@@ -107,7 +107,7 @@ test("token from a foreign environment realm is valid there and rejected here", 
   );
   expect(signatureValid).toBe(true);
   expect(claims.iss).toBe(realmUrl);
-  expect([claims.aud].flat()).toContain(`rdv2-api-${FOREIGN}`);
+  expect([claims.aud].flat()).toContain(`wslab-api-${FOREIGN}`);
   expect(claims.azp).toBe(clientId);
   expect(claims.typ).toBe("Bearer");
   expect(claims.exp * 1000).toBeGreaterThan(Date.now());
@@ -117,7 +117,7 @@ test("token from a foreign environment realm is valid there and rejected here", 
     const r = await page.request.get(path, { headers: { Authorization: `Bearer ${token}` } });
     expect(r.status()).toBe(401);
     expect(r.headers()["www-authenticate"]).toBe(
-      `Bearer realm="rdv2-${envId()}", error="invalid_token"`,
+      `Bearer realm="wslab-${envId()}", error="invalid_token"`,
     );
     expect(((await r.json()) as { code: string }).code).toBe("invalid_token");
   }

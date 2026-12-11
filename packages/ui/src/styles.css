@@ -1,4 +1,4 @@
-/* Design tokens for @rdv2/ui (Tailwind CSS v4). Contrast pairs target WCAG AA. */
+/* Design tokens for @wslab/ui (Tailwind CSS v4). Contrast pairs target WCAG AA. */
 @theme {
   --color-background: #ffffff;
   --color-foreground: #0f172a;

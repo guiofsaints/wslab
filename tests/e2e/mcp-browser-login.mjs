@@ -1,4 +1,4 @@
-// Browser half of the RDV2-WS-P03 MCP OAuth journey (driven by tests/mcp).
+// Browser half of the WSLAB-P03 MCP OAuth journey (driven by tests/mcp).
 //
 // Reads one JSON request from stdin: {"url": <authorization URL>,
 // "persona": <fixture username>, "until": <redirect URI prefix>,
@@ -24,14 +24,14 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 const req = JSON.parse(readFileSync(0, "utf8"));
-const dir = process.env.RDV2_FIXTURE_PASSWORD_DIR;
+const dir = process.env.WSLAB_FIXTURE_PASSWORD_DIR;
 if (!dir || !req.url || !req.until) {
   console.error("mcp-browser-login: incomplete request");
   process.exit(2);
 }
 
 const browser = await chromium.launch({
-  channel: process.env.RDV2_E2E_CHANNEL ?? "chrome",
+  channel: process.env.WSLAB_E2E_CHANNEL ?? "chrome",
   headless: true,
 });
 let rc = 1;

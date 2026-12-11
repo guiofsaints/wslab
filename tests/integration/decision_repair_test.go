@@ -14,11 +14,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/database"
 )
 
-// RDV2-WS-P04-CORRECTIONS T06: migration 00004 repairs the per-execution
+// WSLAB-P04-CORRECTIONS T06: migration 00004 repairs the per-execution
 // decision binding on the earlier 00003 draft, changes nothing on the final
 // 00003 schema, refuses existing cross-execution rows with a bounded
 // diagnostic, and is safe to run again.
@@ -72,8 +72,8 @@ func (f journeyFx) lines(t *testing.T, q string) []string {
 // decisionConstraints are the effective definitions on the three tables.
 func (f journeyFx) decisionConstraints(t *testing.T) []string {
 	return f.lines(t, `SELECT conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) || ' valid=' || convalidated
-		FROM pg_constraint WHERE contype IN ('p', 'u', 'f') AND conrelid IN ('rdv2_customer_service.decisions'::regclass,
-			'rdv2_customer_service.commands'::regclass, 'rdv2_customer_service.followups'::regclass) ORDER BY 1`)
+		FROM pg_constraint WHERE contype IN ('p', 'u', 'f') AND conrelid IN ('wslab_customer_service.decisions'::regclass,
+			'wslab_customer_service.commands'::regclass, 'wslab_customer_service.followups'::regclass) ORDER BY 1`)
 }
 
 // preserved fingerprints every row, owner, table and column grant of the
@@ -82,11 +82,11 @@ func (f journeyFx) preserved(t *testing.T) []string {
 	out := f.lines(t, `SELECT c.relname || ' owner=' || c.relowner::regrole || ' acl=' || coalesce(c.relacl::text, '') || ' cols=' ||
 			coalesce((SELECT string_agg(a.attname || a.attacl::text, ',' ORDER BY a.attname) FROM pg_attribute a
 				WHERE a.attrelid = c.oid AND a.attacl IS NOT NULL), '')
-		FROM pg_class c WHERE c.relnamespace IN ('rdv2_customer_service'::regnamespace, 'integration'::regnamespace) AND c.relkind = 'r'
+		FROM pg_class c WHERE c.relnamespace IN ('wslab_customer_service'::regnamespace, 'integration'::regnamespace) AND c.relkind = 'r'
 		ORDER BY 1`)
 	for _, tbl := range []string{"executions", "proposals", "decisions", "commands", "followups", "execution_events", "attempts"} {
 		out = append(out, f.lines(t, `SELECT '`+tbl+` ' || count(*) || ' ' || coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '')
-			FROM rdv2_customer_service.`+tbl+` x`)...)
+			FROM wslab_customer_service.`+tbl+` x`)...)
 	}
 	return append(out, f.lines(t, `SELECT 'outbox ' || count(*) || ' ' || coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '')
 		FROM integration.outbox x`)...)
@@ -103,7 +103,7 @@ func (f journeyFx) migrateP04(t *testing.T) (database.MigrateResult, error) {
 
 // seedP04 creates one approved-and-completed and one prepared execution
 // (the P04 rows the repair must preserve) and copies them into f, whose
-// schema predates the current application code (RDV2-WS-P05 adds columns
+// schema predates the current application code (WSLAB-P05 adds columns
 // the code writes). The rows are produced by the real application on a
 // current-schema twin and copied column by column: columns the older
 // schema lacks are dropped, nothing is invented.
@@ -122,7 +122,7 @@ func (f journeyFx) copyRows(t *testing.T, src journeyFx) {
 	t.Helper()
 	ctx := context.Background()
 	tables := f.lines(t, `SELECT table_schema || '.' || table_name FROM information_schema.tables
-		WHERE table_type = 'BASE TABLE' AND (table_schema = 'integration' OR (table_schema = 'rdv2_customer_service' AND table_name <> 'contacts'))
+		WHERE table_type = 'BASE TABLE' AND (table_schema = 'integration' OR (table_schema = 'wslab_customer_service' AND table_name <> 'contacts'))
 		ORDER BY 1`)
 	c := f.pg.Superuser(ctx, t, f.db)
 	defer func() { _ = c.Close(ctx) }()
@@ -171,17 +171,17 @@ func (f journeyFx) crossBinding(t *testing.T, a, b string) (effect, command erro
 	t.Helper()
 	ctx := context.Background()
 	var decisionA string
-	if err := f.admin.QueryRow(ctx, `SELECT decision_id::text FROM rdv2_customer_service.decisions WHERE execution_id = $1`, a).Scan(&decisionA); err != nil {
+	if err := f.admin.QueryRow(ctx, `SELECT decision_id::text FROM wslab_customer_service.decisions WHERE execution_id = $1`, a).Scan(&decisionA); err != nil {
 		t.Fatal(err)
 	}
-	_, effect = f.admin.Exec(ctx, `INSERT INTO rdv2_customer_service.followups (followup_id, environment_id, tenant_id, execution_id, contact_id,
+	_, effect = f.admin.Exec(ctx, `INSERT INTO wslab_customer_service.followups (followup_id, environment_id, tenant_id, execution_id, contact_id,
 		proposal_revision, content_hash, decision_id, created_at)
 		SELECT gen_random_uuid(), environment_id, tenant_id, execution_id, contact_id, 1, 'sha256:' || repeat('0', 64), $2, clock_timestamp()
-		FROM rdv2_customer_service.executions WHERE execution_id = $1`, b, decisionA)
-	_, command = f.admin.Exec(ctx, `INSERT INTO rdv2_customer_service.commands (environment_id, tenant_id, operation, request_id,
+		FROM wslab_customer_service.executions WHERE execution_id = $1`, b, decisionA)
+	_, command = f.admin.Exec(ctx, `INSERT INTO wslab_customer_service.commands (environment_id, tenant_id, operation, request_id,
 		subject_id, hash_version, request_hash, execution_id, decision_id)
 		SELECT environment_id, tenant_id, 'decide_followup', gen_random_uuid(), subject_id, 1, request_hash, execution_id, $2
-		FROM rdv2_customer_service.executions WHERE execution_id = $1`, b, decisionA)
+		FROM wslab_customer_service.executions WHERE execution_id = $1`, b, decisionA)
 	return effect, command
 }
 
@@ -190,8 +190,8 @@ func has(defs []string, part string) bool {
 }
 
 const (
-	compositeCommands  = "commands_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true"
-	compositeFollowups = "followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions(execution_id, decision_id) valid=true"
+	compositeCommands  = "commands_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES wslab_customer_service.decisions(execution_id, decision_id) valid=true"
+	compositeFollowups = "followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id) REFERENCES wslab_customer_service.decisions(execution_id, decision_id) valid=true"
 	decisionPairKey    = "decisions_execution_id_decision_id_key UNIQUE (execution_id, decision_id) valid=true"
 )
 
@@ -248,7 +248,7 @@ func TestDecisionBindingRepairRefusesCrossExecutionRows(t *testing.T) {
 	_, err := f.migrateP04(t)
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) || pgErr.Code != "23503" ||
-		!strings.Contains(pgErr.Message, "rdv2_customer_service.commands has 1 row(s) bound to a decision of another execution (first execution "+b+")") {
+		!strings.Contains(pgErr.Message, "wslab_customer_service.commands has 1 row(s) bound to a decision of another execution (first execution "+b+")") {
 		t.Fatalf("repair over a cross-execution row: %v", err)
 	}
 	if got := f.lines(t, `SELECT max(version_id)::text FROM goose_db_version`); got[0] != "3" {
@@ -292,9 +292,9 @@ func TestDecisionBindingRepairChecksEffectiveDefinitions(t *testing.T) {
 	notValid := newJourneyOn(t, through3(t, true))
 	notValid.seedP04(t)
 	for _, q := range []string{
-		`ALTER TABLE rdv2_customer_service.decisions ADD CONSTRAINT decisions_pair UNIQUE (decision_id, execution_id)`,
-		`ALTER TABLE rdv2_customer_service.commands ADD CONSTRAINT commands_pair_fkey FOREIGN KEY (decision_id, execution_id)
-			REFERENCES rdv2_customer_service.decisions (decision_id, execution_id) NOT VALID`,
+		`ALTER TABLE wslab_customer_service.decisions ADD CONSTRAINT decisions_pair UNIQUE (decision_id, execution_id)`,
+		`ALTER TABLE wslab_customer_service.commands ADD CONSTRAINT commands_pair_fkey FOREIGN KEY (decision_id, execution_id)
+			REFERENCES wslab_customer_service.decisions (decision_id, execution_id) NOT VALID`,
 	} {
 		if _, err := notValid.admin.Exec(ctx, q); err != nil {
 			t.Fatal(err)
@@ -304,16 +304,16 @@ func TestDecisionBindingRepairChecksEffectiveDefinitions(t *testing.T) {
 		t.Fatalf("repair with a NOT VALID equivalent key: %v", err)
 	}
 	defs := notValid.decisionConstraints(t)
-	if !has(defs, "commands_pair_fkey FOREIGN KEY (decision_id, execution_id) REFERENCES rdv2_customer_service.decisions(decision_id, execution_id) valid=true") ||
+	if !has(defs, "commands_pair_fkey FOREIGN KEY (decision_id, execution_id) REFERENCES wslab_customer_service.decisions(decision_id, execution_id) valid=true") ||
 		has(defs, "commands_execution_id_decision_id_fkey") || has(defs, "decisions_execution_id_decision_id_key") || !has(defs, compositeFollowups) {
 		t.Fatalf("effective-definition repair: %v", defs)
 	}
 
 	cascade := newJourneyOn(t, through3(t, true))
-	if _, err := cascade.admin.Exec(ctx, `ALTER TABLE rdv2_customer_service.decisions ADD CONSTRAINT decisions_execution_id_decision_id_key
+	if _, err := cascade.admin.Exec(ctx, `ALTER TABLE wslab_customer_service.decisions ADD CONSTRAINT decisions_execution_id_decision_id_key
 			UNIQUE (execution_id, decision_id);
-		ALTER TABLE rdv2_customer_service.followups ADD CONSTRAINT followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id)
-			REFERENCES rdv2_customer_service.decisions (execution_id, decision_id) ON DELETE CASCADE`); err != nil {
+		ALTER TABLE wslab_customer_service.followups ADD CONSTRAINT followups_execution_id_decision_id_fkey FOREIGN KEY (execution_id, decision_id)
+			REFERENCES wslab_customer_service.decisions (execution_id, decision_id) ON DELETE CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 	_, err := cascade.migrateP04(t)

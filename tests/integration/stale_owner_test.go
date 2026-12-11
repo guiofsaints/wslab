@@ -9,13 +9,13 @@ import (
 
 	enumspb "go.temporal.io/api/enums/v1"
 
-	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
+	temporaladapter "github.com/guiofsaints/wslab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
 )
 
-// RDV2-WS-P05-CORRECTIONS F01 (P05-A10): the stale-owner boundary
+// WSLAB-P05-CORRECTIONS F01 (P05-A10): the stale-owner boundary
 // immediately before transport, across OS processes. Owner A holds its
 // confirmed live request at the transport barrier with zero sends; another
 // process attempts takeover, admission and replacement; deadline expiry, a
@@ -43,12 +43,12 @@ func TestStaleOwnerPreSendBoundary(t *testing.T) {
 	if srv.total() != 0 {
 		t.Fatalf("sends before the barrier released: %d", srv.total())
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model'
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND kind = 'model'
 		AND state = 'reserved'`, e1) != 1 || f.permit(t, e1) != "held" {
 		t.Fatal("the barrier must follow the durable reservation while the permit is held")
 	}
 	// The final local authorization recorded exactly this OS process.
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1
 		AND kind = 'model' AND dispatch_process = $2 AND dispatch_confirmed_at IS NOT NULL`, e1, a.ready.Process) != 1 {
 		t.Fatalf("dispatch identity of owner A (%s) not recorded", a.ready.Process)
 	}
@@ -146,7 +146,7 @@ func TestStaleOwnerPreSendBoundary(t *testing.T) {
 	}
 	// A response that did arrive is the truthful late observation; the owner
 	// is still alive, so the permit stays blocked.
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND attempt_kind = 'model'
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1 AND attempt_kind = 'model'
 		AND observation = 'late' AND quantity_source = 'provider_reported'`, e1); n != srv.sends("A") {
 		t.Fatalf("late observations %d for %d sent request(s)", n, srv.sends("A"))
 	}

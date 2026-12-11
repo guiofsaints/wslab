@@ -11,11 +11,11 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // InputsSchemaVersion is the accepted render-input format.
-const InputsSchemaVersion = "rdv2.render-inputs/v1alpha1"
+const InputsSchemaVersion = "wslab.render-inputs/v1alpha1"
 
 // Image digest statuses. Fixture digests are synthetic test values; only
 // published registry digests can make a render deployable.
@@ -62,7 +62,7 @@ type Cloud struct {
 	Registry        string `yaml:"registry"`
 	PostgresHost    string `yaml:"postgresHost"`
 	ScalerPrincipal string `yaml:"scalerPrincipal"`
-	// Environment stack inputs (RDV2-WS-P08): the cluster's DNS resolver
+	// Environment stack inputs (WSLAB-P08): the cluster's DNS resolver
 	// address for the entry, and the cluster that the secret store's
 	// workload identity names. A render without clusterDNS has no stack.
 	ClusterDNS string `yaml:"clusterDNS,omitempty"`
@@ -88,11 +88,11 @@ type Plan struct {
 func (p *Plan) Deployable() bool { return len(p.Pending) == 0 }
 
 // Namespace is the environment's Kubernetes namespace.
-func (p *Plan) Namespace() string { return "rdv2-" + p.Inputs.Environment.ID }
+func (p *Plan) Namespace() string { return "wslab-" + p.Inputs.Environment.ID }
 
 // pendingRegistry is used in image references while the registry is pending;
 // .invalid never resolves (RFC 2606), so such a render cannot pull anything.
-const pendingRegistry = "pending.invalid/rdv2"
+const pendingRegistry = "pending.invalid/wslab"
 
 var (
 	digestRe   = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
@@ -220,7 +220,7 @@ func (p *Plan) resolve() error {
 		if !digestRe.MatchString(digests[comp]) {
 			add("images.%s must be sha256:<64 hex>", comp)
 		}
-		p.Images[comp] = registry + "/rdv2-" + comp + "@" + digests[comp]
+		p.Images[comp] = registry + "/wslab-" + comp + "@" + digests[comp]
 	}
 	slices.Sort(p.Pending)
 	return errors.Join(errs...)

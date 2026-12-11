@@ -11,7 +11,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 
-	"github.com/guiofsaints/rdv2-lab/contracts"
+	"github.com/guiofsaints/wslab/contracts"
 )
 
 const openAPIPath = "http/openapi.yaml"

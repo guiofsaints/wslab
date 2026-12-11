@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@rdv2/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@rdv2/ui/card";
+import { Button } from "@wslab/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@wslab/ui/card";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CALLBACK_PATH } from "../../auth/session";

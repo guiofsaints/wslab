@@ -39,7 +39,7 @@ variable "repository" {
 }
 
 variable "dns_zone" {
-  description = "Delegated child zone, e.g. rdv2.tmp.site (no trailing dot)."
+  description = "Delegated child zone, e.g. wslab.tmp.site (no trailing dot)."
   type        = string
 }
 

@@ -1,14 +1,14 @@
 # Default deny for the platform namespace, then explicit flows only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: default-deny, namespace: rdv2-platform}
+metadata: {name: default-deny, namespace: wslab-platform}
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: dns-egress, namespace: rdv2-platform}
+metadata: {name: dns-egress, namespace: wslab-platform}
 spec:
   podSelector: {}
   policyTypes: [Egress]
@@ -25,7 +25,7 @@ spec:
 # Google front ends and health checkers reach Keycloak (public + management).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: keycloak-from-edge, namespace: rdv2-platform}
+metadata: {name: keycloak-from-edge, namespace: wslab-platform}
 spec:
   podSelector: {matchLabels: {app: platform-keycloak}}
   policyTypes: [Ingress]
@@ -39,7 +39,7 @@ spec:
 # no in-cluster client reaches Keycloak directly.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: keycloak-to-postgres, namespace: rdv2-platform}
+metadata: {name: keycloak-to-postgres, namespace: wslab-platform}
 spec:
   podSelector: {matchLabels: {app: platform-postgres}}
   policyTypes: [Ingress]
@@ -49,7 +49,7 @@ spec:
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: keycloak-egress, namespace: rdv2-platform}
+metadata: {name: keycloak-egress, namespace: wslab-platform}
 spec:
   podSelector: {matchLabels: {app: platform-keycloak}}
   policyTypes: [Egress]

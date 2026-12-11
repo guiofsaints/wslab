@@ -1,5 +1,5 @@
 {
-  "description": "Shared semantic fixtures for followups_request (RDV2-WS-P04), checked against the JSON Schemas, the OpenAPI FollowupRequest/ExecutionAccepted schemas and the running adapter.",
+  "description": "Shared semantic fixtures for followups_request (WSLAB-P04), checked against the JSON Schemas, the OpenAPI FollowupRequest/ExecutionAccepted schemas and the running adapter.",
   "inputs": [
     {
       "name": "valid request",

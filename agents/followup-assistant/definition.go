@@ -1,5 +1,5 @@
 // Package followupassistant embeds the versioned definition of the bounded
-// follow-up assistant (RDV2-WS-P04). The definition is pinned per execution
+// follow-up assistant (WSLAB-P04). The definition is pinned per execution
 // at acceptance and never hot-reloaded for an execution in progress.
 package followupassistant
 

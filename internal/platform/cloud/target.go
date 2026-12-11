@@ -1,4 +1,4 @@
-// Package cloud holds the provider-neutral guards of the RDV2 cloud study:
+// Package cloud holds the provider-neutral guards of the WSLAB cloud study:
 // the non-secret target lock (ADR-0015), positive target identification and
 // the review policy for OpenTofu plans. It calls no cloud API itself; the
 // observed identities are passed in by the caller.
@@ -39,7 +39,7 @@ var (
 	numberRe     = regexp.MustCompile(`^[0-9]{6,20}$`)
 	repoKeyRe    = regexp.MustCompile(`^github:[0-9]+$`)
 	uuidRe       = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	bucketRe     = regexp.MustCompile(`^rdv2-[0-9]+-[a-z0-9-]+$`)
+	bucketRe     = regexp.MustCompile(`^wslab-[0-9]+-[a-z0-9-]+$`)
 	dnsNameRe    = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$`)
 	regionZoneRe = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
 )
@@ -67,7 +67,7 @@ func (l TargetLock) Validate() error {
 			errs = append(errs, errors.New(msg))
 		}
 	}
-	check(l.Schema == "rdv2.gcp-target-lock/v1", "schema must be rdv2.gcp-target-lock/v1")
+	check(l.Schema == "wslab.gcp-target-lock/v1", "schema must be wslab.gcp-target-lock/v1")
 	check(projectIDRe.MatchString(l.ProjectID), "projectId is not a valid project ID")
 	check(numberRe.MatchString(l.ProjectNumber), "projectNumber must be numeric")
 	check(l.ProjectOwnership == "pre-existing" || l.ProjectOwnership == "study-owned", "projectOwnership must be pre-existing or study-owned")
@@ -76,7 +76,7 @@ func (l TargetLock) Validate() error {
 	check(regionZoneRe.MatchString(l.Region), "region is invalid")
 	check(len(l.Zone) == len(l.Region)+2 && l.Zone[:len(l.Region)] == l.Region, "zone must belong to region")
 	check(uuidRe.MatchString(l.StudyOwnerToken), "studyOwnerToken must be a UUID")
-	check(bucketRe.MatchString(l.StateBucket) && l.StateBucket == "rdv2-"+l.ProjectNumber+"-tfstate", "stateBucket must be rdv2-<projectNumber>-tfstate")
+	check(bucketRe.MatchString(l.StateBucket) && l.StateBucket == "wslab-"+l.ProjectNumber+"-tfstate", "stateBucket must be wslab-<projectNumber>-tfstate")
 	check(l.StatePrefix != "", "statePrefix is required")
 	check(dnsNameRe.MatchString(l.DNSZone) && dnsNameRe.MatchString(l.ParentDomain), "dnsZone/parentDomain are invalid")
 	check(len(l.DNSZone) > len(l.ParentDomain) && l.DNSZone[len(l.DNSZone)-len(l.ParentDomain)-1:] == "."+l.ParentDomain, "dnsZone must be a child of parentDomain")

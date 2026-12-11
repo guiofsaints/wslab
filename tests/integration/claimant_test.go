@@ -23,20 +23,20 @@ import (
 	"cloud.google.com/go/auth"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	followupassistant "github.com/guiofsaints/rdv2-lab/agents/followup-assistant"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest"
+	followupassistant "github.com/guiofsaints/wslab/agents/followup-assistant"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/maestro/vertex"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
+	"github.com/guiofsaints/wslab/internal/platform/testsupport/pgtest"
 )
 
-// RDV2-WS-P05-CORRECTIONS F01/F02: claimants are separate OS processes (this
+// WSLAB-P05-CORRECTIONS F01/F02: claimants are separate OS processes (this
 // test binary re-executed as TestClaimantProcess) with their own database
 // pools and their own Vertex adapter (the real SDK with static fake
 // credentials). Its HTTP transport can hold a request at a barrier
@@ -94,7 +94,7 @@ func newCountingServer(t *testing.T) *countingServer {
 	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body)
 		s.mu.Lock()
-		s.by[r.Header.Get("X-Rdv2-Claimant")]++
+		s.by[r.Header.Get("X-Wslab-Claimant")]++
 		s.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
@@ -146,7 +146,7 @@ func (b *barrierTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	out := r.Clone(context.WithoutCancel(r.Context()))
 	out.URL.Scheme, out.URL.Host, out.Host = u.Scheme, u.Host, u.Host
-	out.Header.Set("X-Rdv2-Claimant", b.name)
+	out.Header.Set("X-Wslab-Claimant", b.name)
 	return http.DefaultTransport.RoundTrip(out)
 }
 
@@ -192,13 +192,13 @@ func liveJourney(pool *pgxpool.Pool, release string, model maestro.ModelProvider
 // TestClaimantProcess is the body of a claimant child process; it is
 // skipped unless started by startClaimant.
 func TestClaimantProcess(t *testing.T) {
-	name := os.Getenv("RDV2_CLAIMANT")
+	name := os.Getenv("WSLAB_CLAIMANT")
 	if name == "" {
-		t.Skip("claimant child process body (RDV2-WS-P05-CORRECTIONS); started by the cross-process tests")
+		t.Skip("claimant child process body (WSLAB-P05-CORRECTIONS); started by the cross-process tests")
 	}
 	pg := pgtest.Load(t)
 	ctx := context.Background()
-	pool, err := database.NewPool(ctx, pg.RuntimeConn(os.Getenv("RDV2_CLAIMANT_DB")))
+	pool, err := database.NewPool(ctx, pg.RuntimeConn(os.Getenv("WSLAB_CLAIMANT_DB")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,8 +211,8 @@ func TestClaimantProcess(t *testing.T) {
 		defer mu.Unlock()
 		_, _ = os.Stdout.Write(append([]byte(claimantPrefix), append(b, '\n')...))
 	}
-	bt := &barrierTransport{name: name, target: os.Getenv("RDV2_CLAIMANT_SERVER"), release: make(chan struct{}, 1), emit: emit}
-	model, err := vertex.New(ctx, vertex.Config{Project: "rdv2-study-fixture", Location: "us-central1", Model: "fixture-model-001",
+	bt := &barrierTransport{name: name, target: os.Getenv("WSLAB_CLAIMANT_SERVER"), release: make(chan struct{}, 1), emit: emit}
+	model, err := vertex.New(ctx, vertex.Config{Project: "wslab-study-fixture", Location: "us-central1", Model: "fixture-model-001",
 		ProviderID: liveProvider}, vertex.Deps{Credentials: auth.NewCredentials(&auth.CredentialsOptions{TokenProvider: staticToken{}}),
 		Transport: bt})
 	if err != nil {
@@ -309,7 +309,7 @@ func startClaimant(t *testing.T, f journeyFx, name string, srv *countingServer) 
 	t.Helper()
 	c := &claimant{name: name, notify: make(chan struct{}, 1), exited: make(chan struct{})}
 	c.cmd = exec.Command(os.Args[0], "-test.run", "^TestClaimantProcess$", "-test.count", "1", "-test.timeout", "15m")
-	c.cmd.Env = append(os.Environ(), "RDV2_CLAIMANT="+name, "RDV2_CLAIMANT_DB="+f.db, "RDV2_CLAIMANT_SERVER="+srv.URL)
+	c.cmd.Env = append(os.Environ(), "WSLAB_CLAIMANT="+name, "WSLAB_CLAIMANT_DB="+f.db, "WSLAB_CLAIMANT_SERVER="+srv.URL)
 	c.cmd.Stderr = &c.log
 	out, err := c.cmd.StdoutPipe()
 	if err != nil {
@@ -439,7 +439,7 @@ func (f journeyFx) waitDeadline(t *testing.T, execID string, ordinal int) {
 	limit := time.Now().Add(2 * domain.ModelCallTimeout)
 	for {
 		var past bool
-		if err := f.admin.QueryRow(context.Background(), `SELECT clock_timestamp() > deadline FROM rdv2_customer_service.attempts
+		if err := f.admin.QueryRow(context.Background(), `SELECT clock_timestamp() > deadline FROM wslab_customer_service.attempts
 			WHERE execution_id = $1 AND kind = 'model' AND ordinal = $2`, execID, ordinal).Scan(&past); err != nil {
 			t.Fatal(err)
 		}

@@ -1,5 +1,5 @@
 // Package runtime is the shared composition of the trusted workflow
-// processes (worker and dispatcher, RDV2-WS-P04): validated environment
+// processes (worker and dispatcher, WSLAB-P04): validated environment
 // record, build identity, telemetry, the owned application database and the
 // environment's Temporal namespace. Every value comes from the environment
 // record or the process environment; nothing comes from a payload.
@@ -21,19 +21,19 @@ import (
 	"go.temporal.io/sdk/client"
 	tlog "go.temporal.io/sdk/log"
 
-	followupassistant "github.com/guiofsaints/rdv2-lab/agents/followup-assistant"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/telemetry"
+	followupassistant "github.com/guiofsaints/wslab/agents/followup-assistant"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/buildinfo"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/maestro/vertex"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/internal/platform/telemetry"
 )
 
 // HealthAddr is the loopback-only readiness listener used by `healthcheck`.
@@ -65,9 +65,9 @@ func StartCommand(ctx context.Context, component string) (*Runtime, error) {
 }
 
 func start(ctx context.Context, component string, logs io.Writer) (*Runtime, error) {
-	path := os.Getenv("RDV2_ENVIRONMENT_FILE")
+	path := os.Getenv("WSLAB_ENVIRONMENT_FILE")
 	if path == "" {
-		return nil, errors.New("RDV2_ENVIRONMENT_FILE is required")
+		return nil, errors.New("WSLAB_ENVIRONMENT_FILE is required")
 	}
 	env, err := environment.Load(path)
 	if err != nil {
@@ -90,7 +90,7 @@ func start(ctx context.Context, component string, logs io.Writer) (*Runtime, err
 		revision = *build.SourceRevision
 	}
 	tel, err := telemetry.Start(ctx, telemetry.Identity{
-		ServiceName: "rdv2-" + component, ServiceNamespace: env.Observability.ServiceNamespace, ServiceVersion: build.ReleaseID,
+		ServiceName: "wslab-" + component, ServiceNamespace: env.Observability.ServiceNamespace, ServiceVersion: build.ReleaseID,
 		DeploymentTier: env.Observability.DeploymentTier, EnvironmentID: env.ID, RuntimeTarget: env.Runtime.Target,
 		SourceRevision: revision, ReleaseID: build.ReleaseID,
 	}, telemetry.Config{Endpoint: env.Observability.OTLPEndpointRef, ExportTimeout: 3 * time.Second, MaxRetry: 10 * time.Second})
@@ -102,8 +102,8 @@ func start(ctx context.Context, component string, logs io.Writer) (*Runtime, err
 		defer cancel()
 		_ = tel.Shutdown(sctx)
 	})
-	r.Logger = tel.Logger(logs, slog.LevelInfo, "service.name", "rdv2-"+component, "service.instance.id", tel.InstanceID,
-		"rdv2.environment.id", env.ID, "rdv2.release.id", build.ReleaseID)
+	r.Logger = tel.Logger(logs, slog.LevelInfo, "service.name", "wslab-"+component, "service.instance.id", tel.InstanceID,
+		"wslab.environment.id", env.ID, "wslab.release.id", build.ReleaseID)
 	slog.SetDefault(r.Logger)
 	telemetry.ReportErrorsTo(r.Logger)
 
@@ -119,16 +119,16 @@ func start(ctx context.Context, component string, logs io.Writer) (*Runtime, err
 }
 
 func (r *Runtime) openDatabase(ctx context.Context) error {
-	host := os.Getenv("RDV2_DB_HOST")
-	pf := os.Getenv("RDV2_DB_RUNTIME_PASSWORD_FILE")
+	host := os.Getenv("WSLAB_DB_HOST")
+	pf := os.Getenv("WSLAB_DB_RUNTIME_PASSWORD_FILE")
 	if host == "" || pf == "" {
-		return errors.New("RDV2_DB_HOST and RDV2_DB_RUNTIME_PASSWORD_FILE are required")
+		return errors.New("WSLAB_DB_HOST and WSLAB_DB_RUNTIME_PASSWORD_FILE are required")
 	}
 	port := 5432
-	if v := os.Getenv("RDV2_DB_PORT"); v != "" {
+	if v := os.Getenv("WSLAB_DB_PORT"); v != "" {
 		p, err := strconv.Atoi(v)
 		if err != nil || p <= 0 || p > 65535 {
-			return errors.New("RDV2_DB_PORT must be a TCP port")
+			return errors.New("WSLAB_DB_PORT must be a TCP port")
 		}
 		port = p
 	}
@@ -173,7 +173,7 @@ func (r *Runtime) openDatabase(ctx context.Context) error {
 		return err
 	}
 	mode, provider, modelID := r.Env.Model.ModelPins(agent.Provider)
-	// Every live dispatch records this process (RDV2-WS-P05-CORRECTIONS F01);
+	// Every live dispatch records this process (WSLAB-P05-CORRECTIONS F01);
 	// a live worker that cannot name itself does not start.
 	var dispatchProcess string
 	if id, err := procid.Current(); err == nil {
@@ -217,7 +217,7 @@ func NewModelProvider(ctx context.Context, m environment.Model, deps vertex.Deps
 func (r *Runtime) dialTemporal(ctx context.Context) error {
 	w := r.Env.Isolation.Workflow
 	opts := client.Options{HostPort: w.Frontend, Namespace: w.Namespace, Logger: tlog.NewStructuredLogger(r.Logger.With("component", "temporal-sdk")),
-		Identity: "rdv2-" + r.Env.ID + "@" + r.Build.ReleaseID}
+		Identity: "wslab-" + r.Env.ID + "@" + r.Build.ReleaseID}
 	deadline := time.Now().Add(2 * time.Minute)
 	for {
 		dctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -296,13 +296,13 @@ func (r *Runtime) Close() {
 }
 
 // TestBarrier returns the hook of a test-only crash boundary
-// (RDV2-WS-P04-CORRECTIONS T05), or nil. It is active only when the process
-// was started with RDV2_TEST_BARRIER="<point>:<execution-id>" for this
+// (WSLAB-P04-CORRECTIONS T05), or nil. It is active only when the process
+// was started with WSLAB_TEST_BARRIER="<point>:<execution-id>" for this
 // point and the environment record is local; then, when the boundary is
 // reached for that execution, it logs the confirmation and blocks the
 // process until a test interrupts it. Nothing public can set it.
 func (r *Runtime) TestBarrier(point string) func(ctx context.Context, executionID string) {
-	v := os.Getenv("RDV2_TEST_BARRIER")
+	v := os.Getenv("WSLAB_TEST_BARRIER")
 	if v == "" || len(v) <= len(point)+1 || v[:len(point)+1] != point+":" {
 		return nil
 	}

@@ -1,6 +1,6 @@
-# Contributing to RDV2 (`rdv2-lab`)
+# Contributing to WSLAB (`wslab`)
 
-This is the authoritative contributor policy for people and agents. The decision record is [ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md); the step-by-step procedure is the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md). Machine-readable rules live in [`config/repository-conventions.json`](config/repository-conventions.json) and are enforced by `make check-conventions`. Conventional Commits 1.0.0, Keep a Changelog 1.1.0 and SemVer 2.0.0 are the external standards; the required scope, `Refs:` trailer, branch format, double breaking marker and adoption rules are RDV2 choices.
+This is the authoritative contributor policy for people and agents. The decision record is [ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md); the step-by-step procedure is the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md). Machine-readable rules live in [`config/repository-conventions.json`](config/repository-conventions.json) and are enforced by `make check-conventions`. Conventional Commits 1.0.0, Keep a Changelog 1.1.0 and SemVer 2.0.0 are the external standards; the required scope, `Refs:` trailer, branch format, double breaking marker and adoption rules are WSLAB choices.
 
 ## Setup
 
@@ -17,10 +17,10 @@ Hooks give early feedback only. The authoritative gate is `make check-convention
 `main` is the only permanent integration branch. Work branches:
 
 ```text
-<type>/rdv2-ws-pNN[-child]-<short-kebab-case-description>
+<type>/wslab-pNN[-child]-<short-kebab-case-description>
 ```
 
-`type` is a commit type (below); the task reference `rdv2-ws-pNN[-x]` is the lowercase form of the `Refs:` ID of the work; `child` is one lowercase letter only for a child task; at most 100 characters; also valid for `git check-ref-format --branch`. Example: `feat/rdv2-ws-p02-identity-authorization`. No `develop`/`staging`/`production` branches, username-only branches, `p02/...`, `verification/...` or bot exemptions. Release candidates use tags, not branches. A branch name never grants cloud access or environment ownership.
+`type` is a commit type (below); the task reference `wslab-pNN[-x]` is the lowercase form of the `Refs:` ID of the work; `child` is one lowercase letter only for a child task; at most 100 characters; also valid for `git check-ref-format --branch`. Example: `feat/wslab-p02-identity-authorization`. No `develop`/`staging`/`production` branches, username-only branches, `p02/...`, `verification/...` or bot exemptions. Release candidates use tags, not branches. A branch name never grants cloud access or environment ownership.
 
 Validate before creating: `node ops/conventions/conventions.mjs branch <name>`.
 
@@ -32,13 +32,13 @@ Validate before creating: `node ops/conventions/conventions.mjs branch <name>`.
 [body: why, and the material consequence]
 
 [BREAKING CHANGE: compatibility impact and migration guidance]
-Refs: RDV2-WS-PNN
+Refs: WSLAB-PNN
 ```
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 - Scopes: `repo`, `identity`, `authorization`, `contacts`, `api`, `web`, `contracts`, `database`, `platform`, `observability`, `security`, `docs`, `release`. Change the vocabulary only in `config/repository-conventions.json` together with the fixtures.
 - Header at most 100 characters, lower-case description, no trailing period.
-- `Refs:` names the real task reference the owner assigned to the work (`RDV2-WS-PNN`, child `RDV2-WS-PNN-A`; for example `RDV2-WS-P08-A`). No invented IDs or issue numbers.
+- `Refs:` names the real task reference the owner assigned to the work (`WSLAB-PNN`, child `WSLAB-PNN-A`; for example `WSLAB-P08-A`). No invented IDs or issue numbers.
 - Breaking change: `!` in the header **and** a `BREAKING CHANGE:` footer.
 - Every commit qualifies, including merge, revert, release and bot commits. `WIP`, `fixup!` and `squash!` commits are not allowed; prepare coherent commits directly.
 - Keep each commit coherent: include its tests, docs and generated outputs; do not mix unrelated cleanup.
@@ -84,7 +84,7 @@ Reviewers check scope, tests, evidence and the relevance of the CHANGELOG entry.
 
 ## CHANGELOG
 
-`CHANGELOG.md` follows Keep a Changelog 1.1.0 with `## [Unreleased]` first. A reviewed increment needs a substantive `Unreleased` entry when it contains `feat`, `fix` or `perf`, a breaking change, or changes `contracts/`, `database/migrations/`, `config/environments/`, `platform/`, `Makefile` or `ops/rdv2.sh`. Write notable outcomes and compatibility notes for readers, not a `git log` dump. Pure test/format/editorial increments state a no-entry rationale in the PR. Never add a released section, date or tag that does not exist; the only untagged section allowed is the prepared release below.
+`CHANGELOG.md` follows Keep a Changelog 1.1.0 with `## [Unreleased]` first. A reviewed increment needs a substantive `Unreleased` entry when it contains `feat`, `fix` or `perf`, a breaking change, or changes `contracts/`, `database/migrations/`, `config/environments/`, `platform/`, `Makefile` or `ops/wslab.sh`. Write notable outcomes and compatibility notes for readers, not a `git log` dump. Pure test/format/editorial increments state a no-entry rationale in the PR. Never add a released section, date or tag that does not exist; the only untagged section allowed is the prepared release below.
 
 ## Releases
 

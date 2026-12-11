@@ -1,18 +1,18 @@
 {{- /*
-Environment stack of a cloud application environment (RDV2-WS-P08, ADR-0015
+Environment stack of a cloud application environment (WSLAB-P08, ADR-0015
 A5): everything an environment owns besides the application workloads of
 render.go. Ephemeral environments (preview, staging) get the whole stack in
 their own namespace; main adopts its existing namespace, secret store and
 PostgreSQL 16/Temporal tier (components/temporal-main) and adds only its
 PostgreSQL 18, Keycloak, secrets, network paths and public route. Secrets are
 never rendered: External Secrets copies them from Secret Manager
-(rdv2-<id>-<name>), readable only by this namespace's rdv2-secrets identity.
+(wslab-<id>-<name>), readable only by this namespace's wslab-secrets identity.
 */ -}}
 {{- if not .Main }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: rdv2-secrets
+  name: wslab-secrets
   namespace: {{ .NS }}
   annotations: {argocd.argoproj.io/sync-wave: "-9"}
 automountServiceAccountToken: false
@@ -32,7 +32,7 @@ spec:
           clusterLocation: {{ .Zone }}
           clusterName: {{ .Cluster }}
           clusterProjectID: {{ .Project }}
-          serviceAccountRef: {name: rdv2-secrets}
+          serviceAccountRef: {name: wslab-secrets}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -42,36 +42,36 @@ automountServiceAccountToken: false
 {{- end }}
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: rdv2-data, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-data, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: rdv2-app, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-app, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 automountServiceAccountToken: false
 ---
 # The worker's own identity: in main it alone holds the Vertex AI grant
 # (infra/gcp/study/identity.tf); elsewhere it has no cloud grant at all.
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: rdv2-worker, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-worker, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: rdv2-stack, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-stack, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 data:
   # Public certificate of the study's internal CA (its key stays on the
   # operator device): the API verifies the private JWKS entry with it.
   ca.pem: |
 {{ indent 4 .CAPem }}
   # Nginx's resolver ignores search domains: fully qualified upstreams.
-  rdv2-upstreams.conf: |
+  wslab-upstreams.conf: |
     resolver {{ .ClusterDNS }} valid=10s ipv6=off;
     resolver_timeout 2s;
-    set $api_upstream http://rdv2-api.{{ .NS }}.svc.cluster.local:8080;
+    set $api_upstream http://wslab-api.{{ .NS }}.svc.cluster.local:8080;
     set $web_upstream http://127.0.0.1:3000;
-    set $keycloak_upstream http://rdv2-keycloak.{{ .NS }}.svc.cluster.local:8080;
+    set $keycloak_upstream http://wslab-keycloak.{{ .NS }}.svc.cluster.local:8080;
   init-environment.sh: |
 {{ indent 4 (index .Scripts "init-environment.sh") }}
   provision-identity.sh: |
@@ -105,14 +105,14 @@ spec:
     deletionPolicy: Retain
   data:
 {{- range $k := $s.Keys }}
-    - {secretKey: {{ $k.Key }}, remoteRef: {key: rdv2-{{ $.ID }}-{{ $k.Remote }}, version: latest}}
+    - {secretKey: {{ $k.Key }}, remoteRef: {key: wslab-{{ $.ID }}-{{ $k.Remote }}, version: latest}}
 {{- end }}
 ---
 {{- end }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: rdv2-postgres
+  name: wslab-postgres
   namespace: {{ .NS }}
   annotations:
     argocd.argoproj.io/sync-wave: "-7"
@@ -127,16 +127,16 @@ spec:
 ---
 apiVersion: apps/v1
 kind: StatefulSet
-metadata: {name: rdv2-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-7"}}
+metadata: {name: wslab-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-7"}}
 spec:
-  serviceName: rdv2-postgres
+  serviceName: wslab-postgres
   replicas: 1
-  selector: {matchLabels: {app.kubernetes.io/name: rdv2-postgres, app.kubernetes.io/instance: {{ .ID }}}}
+  selector: {matchLabels: {app.kubernetes.io/name: wslab-postgres, app.kubernetes.io/instance: {{ .ID }}}}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-postgres, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: rdv2}
+      labels: {app.kubernetes.io/name: wslab-postgres, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: wslab}
     spec:
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
       automountServiceAccountToken: false
       securityContext: {runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
@@ -146,10 +146,10 @@ spec:
             - {name: POSTGRES_USER, value: postgres}
             - {name: POSTGRES_DB, value: postgres}
             - {name: POSTGRES_PASSWORD_FILE, value: /run/secrets/postgres_superuser_password}
-            - {name: RDV2_ENV_ID, value: {{ .ID }}}
-            - {name: RDV2_DB_NAME, value: {{ .DB }}}
-            - {name: RDV2_DB_MIGRATOR_USER, value: {{ .Migrator }}}
-            - {name: RDV2_DB_RUNTIME_USER, value: {{ .Runtime }}}
+            - {name: WSLAB_ENV_ID, value: {{ .ID }}}
+            - {name: WSLAB_DB_NAME, value: {{ .DB }}}
+            - {name: WSLAB_DB_MIGRATOR_USER, value: {{ .Migrator }}}
+            - {name: WSLAB_DB_RUNTIME_USER, value: {{ .Runtime }}}
           ports: [{name: postgres, containerPort: 5432}]
           readinessProbe:
             exec: {command: [pg_isready, -U, postgres, -d, postgres]}
@@ -164,23 +164,23 @@ spec:
             - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
       volumes:
         - name: data
-          persistentVolumeClaim: {claimName: rdv2-postgres}
+          persistentVolumeClaim: {claimName: wslab-postgres}
         - name: secrets
           secret:
-            secretName: rdv2-postgres
+            secretName: wslab-postgres
             defaultMode: 0440
             items:
               - {key: superuser, path: postgres_superuser_password}
               - {key: migrator, path: migrator_password}
               - {key: runtime, path: app_runtime_password}
         - name: init
-          configMap: {name: rdv2-stack, items: [{key: init-environment.sh, path: 10-init-environment.sh}]}
+          configMap: {name: wslab-stack, items: [{key: init-environment.sh, path: 10-init-environment.sh}]}
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: rdv2-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-7"}}
+metadata: {name: wslab-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-7"}}
 spec:
-  selector: {app.kubernetes.io/name: rdv2-postgres, app.kubernetes.io/instance: {{ .ID }}}
+  selector: {app.kubernetes.io/name: wslab-postgres, app.kubernetes.io/instance: {{ .ID }}}
   ports: [{name: postgres, port: 5432, targetPort: postgres}]
 ---
 # Guarded identity storage provisioning on every sync (never drops,
@@ -188,7 +188,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: rdv2-data-provision
+  name: wslab-data-provision
   namespace: {{ .NS }}
   annotations:
     argocd.argoproj.io/hook: Sync
@@ -199,10 +199,10 @@ spec:
   activeDeadlineSeconds: 600
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-data-provision, app.kubernetes.io/instance: {{ .ID }}}
+      labels: {app.kubernetes.io/name: wslab-data-provision, app.kubernetes.io/instance: {{ .ID }}}
     spec:
       restartPolicy: Never
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
       automountServiceAccountToken: false
       securityContext: {runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
@@ -210,15 +210,15 @@ spec:
           image: {{ .Images.Postgres18 }}
           command: [sh, -c, "until pg_isready -q; do sleep 2; done; exec sh /scripts/provision-identity.sh"]
           env:
-            - {name: PGHOST, value: rdv2-postgres}
+            - {name: PGHOST, value: wslab-postgres}
             - name: PGPASSWORD
-              valueFrom: {secretKeyRef: {name: rdv2-postgres, key: superuser}}
-            - {name: RDV2_ENV_ID, value: {{ .ID }}}
-            - {name: RDV2_DB_NAME, value: {{ .DB }}}
-            - {name: RDV2_DB_MIGRATOR_USER, value: {{ .Migrator }}}
-            - {name: RDV2_DB_RUNTIME_USER, value: {{ .Runtime }}}
-            - {name: RDV2_IDENTITY_DB_NAME, value: {{ .IdentityDB }}}
-            - {name: RDV2_IDENTITY_DB_USER, value: {{ .IdentityUser }}}
+              valueFrom: {secretKeyRef: {name: wslab-postgres, key: superuser}}
+            - {name: WSLAB_ENV_ID, value: {{ .ID }}}
+            - {name: WSLAB_DB_NAME, value: {{ .DB }}}
+            - {name: WSLAB_DB_MIGRATOR_USER, value: {{ .Migrator }}}
+            - {name: WSLAB_DB_RUNTIME_USER, value: {{ .Runtime }}}
+            - {name: WSLAB_IDENTITY_DB_NAME, value: {{ .IdentityDB }}}
+            - {name: WSLAB_IDENTITY_DB_USER, value: {{ .IdentityUser }}}
           resources:
             requests: {cpu: 25m, memory: 32Mi}
             limits: {cpu: 200m, memory: 128Mi}
@@ -228,9 +228,9 @@ spec:
             - {name: secrets, mountPath: /run/secrets, readOnly: true}
       volumes:
         - name: scripts
-          configMap: {name: rdv2-stack, items: [{key: provision-identity.sh, path: provision-identity.sh}]}
+          configMap: {name: wslab-stack, items: [{key: provision-identity.sh, path: provision-identity.sh}]}
         - name: secrets
-          secret: {secretName: rdv2-keycloak, defaultMode: 0440, items: [{key: db-password, path: keycloak_db_password}]}
+          secret: {secretName: wslab-keycloak, defaultMode: 0440, items: [{key: db-password, path: keycloak_db_password}]}
 ---
 # The KEDA scaler principal reads only (environment_id, status) of the
 # outbox, which exists after the migrations (wave -1). It is a Sync hook in
@@ -240,7 +240,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: rdv2-scaler-provision
+  name: wslab-scaler-provision
   namespace: {{ .NS }}
   annotations:
     argocd.argoproj.io/hook: Sync
@@ -251,10 +251,10 @@ spec:
   activeDeadlineSeconds: 300
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-data-provision, app.kubernetes.io/instance: {{ .ID }}}
+      labels: {app.kubernetes.io/name: wslab-data-provision, app.kubernetes.io/instance: {{ .ID }}}
     spec:
       restartPolicy: Never
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
       automountServiceAccountToken: false
       securityContext: {runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
@@ -268,13 +268,13 @@ spec:
               psql -v ON_ERROR_STOP=1 --no-psqlrc -q -U postgres -d {{ .DB }} -f /scripts/keda-scaler.sql
               psql -v ON_ERROR_STOP=1 --no-psqlrc -q -U postgres -d postgres <<'SQL'
               \set pw `cat /run/secrets/scaler_password`
-              ALTER ROLE rdv2_keda_scaler PASSWORD :'pw';
+              ALTER ROLE wslab_keda_scaler PASSWORD :'pw';
               SQL
-              echo "rdv2: KEDA scaler principal provisioned"
+              echo "wslab: KEDA scaler principal provisioned"
           env:
-            - {name: PGHOST, value: rdv2-postgres}
+            - {name: PGHOST, value: wslab-postgres}
             - name: PGPASSWORD
-              valueFrom: {secretKeyRef: {name: rdv2-postgres, key: superuser}}
+              valueFrom: {secretKeyRef: {name: wslab-postgres, key: superuser}}
           resources:
             requests: {cpu: 25m, memory: 32Mi}
             limits: {cpu: 200m, memory: 128Mi}
@@ -284,25 +284,25 @@ spec:
             - {name: secrets, mountPath: /run/secrets, readOnly: true}
       volumes:
         - name: scripts
-          configMap: {name: rdv2-stack, items: [{key: keda-scaler.sql, path: keda-scaler.sql}]}
+          configMap: {name: wslab-stack, items: [{key: keda-scaler.sql, path: keda-scaler.sql}]}
         - name: secrets
-          secret: {secretName: rdv2-keda-scaler-password, defaultMode: 0440, items: [{key: password, path: scaler_password}]}
+          secret: {secretName: wslab-keda-scaler-password, defaultMode: 0440, items: [{key: password, path: scaler_password}]}
 ---
-# The environment's own Keycloak (realm rdv2-{{ .ID }}): plain HTTP on the
+# The environment's own Keycloak (realm wslab-{{ .ID }}): plain HTTP on the
 # private network behind the TLS entry, fixed canonical public origin,
 # realm/clients/users reconciled by the operator's seed, not at start.
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: rdv2-keycloak, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-5"}}
+metadata: {name: wslab-keycloak, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-5"}}
 spec:
   replicas: 1
   strategy: {type: Recreate}
-  selector: {matchLabels: {app.kubernetes.io/name: rdv2-keycloak, app.kubernetes.io/instance: {{ .ID }}}}
+  selector: {matchLabels: {app.kubernetes.io/name: wslab-keycloak, app.kubernetes.io/instance: {{ .ID }}}}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-keycloak, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: rdv2}
+      labels: {app.kubernetes.io/name: wslab-keycloak, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: wslab}
     spec:
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
       automountServiceAccountToken: false
       securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
@@ -311,10 +311,10 @@ spec:
           args: [start]
           env:
             - {name: KC_DB, value: postgres}
-            - {name: KC_DB_URL, value: "jdbc:postgresql://rdv2-postgres:5432/{{ .IdentityDB }}"}
+            - {name: KC_DB_URL, value: "jdbc:postgresql://wslab-postgres:5432/{{ .IdentityDB }}"}
             - {name: KC_DB_USERNAME, value: {{ .IdentityUser }}}
             - name: KC_DB_PASSWORD
-              valueFrom: {secretKeyRef: {name: rdv2-keycloak, key: db-password}}
+              valueFrom: {secretKeyRef: {name: wslab-keycloak, key: db-password}}
             - {name: KC_HOSTNAME, value: "https://{{ .Host }}/auth"}
             - {name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "false"}
             - {name: KC_HTTP_ENABLED, value: "true"}
@@ -324,9 +324,9 @@ spec:
             - {name: KC_LOG_CONSOLE_OUTPUT, value: json}
             # Temporary bootstrap service account used only by the operator's
             # seed over a port-forward (client credentials; no user password).
-            - {name: KC_BOOTSTRAP_ADMIN_CLIENT_ID, value: rdv2-bootstrap}
+            - {name: KC_BOOTSTRAP_ADMIN_CLIENT_ID, value: wslab-bootstrap}
             - name: KC_BOOTSTRAP_ADMIN_CLIENT_SECRET
-              valueFrom: {secretKeyRef: {name: rdv2-keycloak, key: bootstrap-secret}}
+              valueFrom: {secretKeyRef: {name: wslab-keycloak, key: bootstrap-secret}}
             - {name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=50"}
           ports:
             - {name: http, containerPort: 8080}
@@ -345,15 +345,15 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: rdv2-keycloak, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-5"}}
+metadata: {name: wslab-keycloak, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-5"}}
 spec:
-  selector: {app.kubernetes.io/name: rdv2-keycloak, app.kubernetes.io/instance: {{ .ID }}}
+  selector: {app.kubernetes.io/name: wslab-keycloak, app.kubernetes.io/instance: {{ .ID }}}
   ports: [{name: http, port: 8080, targetPort: http}]
 ---
 {{- if not .Main }}
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: rdv2-workflow-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-7"}}
+metadata: {name: wslab-workflow-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-7"}}
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: standard-rwo
@@ -365,10 +365,10 @@ metadata: {name: workflow-postgres, namespace: {{ .NS }}, annotations: {argocd.a
 spec:
   serviceName: workflow-postgres
   replicas: 1
-  selector: {matchLabels: {app.kubernetes.io/name: rdv2-workflow-postgres, app.kubernetes.io/instance: {{ .ID }}}}
+  selector: {matchLabels: {app.kubernetes.io/name: wslab-workflow-postgres, app.kubernetes.io/instance: {{ .ID }}}}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-workflow-postgres, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: rdv2}
+      labels: {app.kubernetes.io/name: wslab-workflow-postgres, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: wslab}
     spec:
       serviceAccountName: workflow
       automountServiceAccountToken: false
@@ -394,7 +394,7 @@ spec:
             - {name: secrets, mountPath: /run/secrets, readOnly: true}
       volumes:
         - name: data
-          persistentVolumeClaim: {claimName: rdv2-workflow-postgres}
+          persistentVolumeClaim: {claimName: wslab-workflow-postgres}
         - name: secrets
           secret: {secretName: workflow-db, defaultMode: 0400, items: [{key: temporal_superuser_password, path: temporal_superuser_password}]}
 ---
@@ -402,7 +402,7 @@ apiVersion: v1
 kind: Service
 metadata: {name: workflow-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-7"}}
 spec:
-  selector: {app.kubernetes.io/name: rdv2-workflow-postgres, app.kubernetes.io/instance: {{ .ID }}}
+  selector: {app.kubernetes.io/name: wslab-workflow-postgres, app.kubernetes.io/instance: {{ .ID }}}
   ports: [{name: postgres, port: 5432, targetPort: postgres}]
 ---
 apiVersion: batch/v1
@@ -419,7 +419,7 @@ spec:
   activeDeadlineSeconds: 600
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-workflow-provision, app.kubernetes.io/instance: {{ .ID }}}
+      labels: {app.kubernetes.io/name: wslab-workflow-provision, app.kubernetes.io/instance: {{ .ID }}}
     spec:
       restartPolicy: Never
       serviceAccountName: workflow
@@ -430,7 +430,7 @@ spec:
           image: {{ .Images.Postgres16 }}
           command: [sh, -c, "until pg_isready -q; do sleep 2; done; exec sh /scripts/workflow-provision.sh"]
           env:
-            - {name: RDV2_ENV_ID, value: {{ .ID }}}
+            - {name: WSLAB_ENV_ID, value: {{ .ID }}}
             - {name: PGHOST, value: workflow-postgres}
             - name: PGPASSWORD
               valueFrom: {secretKeyRef: {name: workflow-db, key: temporal_superuser_password}}
@@ -443,7 +443,7 @@ spec:
             - {name: secrets, mountPath: /run/secrets, readOnly: true}
       volumes:
         - name: scripts
-          configMap: {name: rdv2-stack, items: [{key: workflow-provision.sh, path: workflow-provision.sh}]}
+          configMap: {name: wslab-stack, items: [{key: workflow-provision.sh, path: workflow-provision.sh}]}
         - name: secrets
           secret:
             secretName: workflow-db
@@ -466,7 +466,7 @@ spec:
   activeDeadlineSeconds: 900
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-workflow-schema, app.kubernetes.io/instance: {{ .ID }}}
+      labels: {app.kubernetes.io/name: wslab-workflow-schema, app.kubernetes.io/instance: {{ .ID }}}
     spec:
       restartPolicy: Never
       serviceAccountName: workflow
@@ -485,7 +485,7 @@ spec:
             - {name: secrets, mountPath: /run/secrets, readOnly: true}
       volumes:
         - name: scripts
-          configMap: {name: rdv2-stack, items: [{key: workflow-schema.sh, path: workflow-schema.sh}]}
+          configMap: {name: wslab-stack, items: [{key: workflow-schema.sh, path: workflow-schema.sh}]}
         - name: secrets
           secret: {secretName: workflow-db, defaultMode: 0444, items: [{key: temporal_schema_password, path: temporal_schema_password}]}
 ---
@@ -495,10 +495,10 @@ metadata: {name: workflow, namespace: {{ .NS }}, annotations: {argocd.argoproj.i
 spec:
   replicas: 1
   strategy: {type: Recreate}
-  selector: {matchLabels: {app.kubernetes.io/name: rdv2-workflow, app.kubernetes.io/instance: {{ .ID }}}}
+  selector: {matchLabels: {app.kubernetes.io/name: wslab-workflow, app.kubernetes.io/instance: {{ .ID }}}}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-workflow, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: rdv2}
+      labels: {app.kubernetes.io/name: wslab-workflow, app.kubernetes.io/instance: {{ .ID }}, app.kubernetes.io/part-of: wslab}
     spec:
       serviceAccountName: workflow
       automountServiceAccountToken: false
@@ -532,13 +532,13 @@ spec:
         - name: secrets
           secret: {secretName: workflow-db, defaultMode: 0444, items: [{key: temporal_runtime_password, path: temporal_runtime_password}]}
         - name: scripts
-          configMap: {name: rdv2-stack}
+          configMap: {name: wslab-stack}
 ---
 apiVersion: v1
 kind: Service
 metadata: {name: workflow, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-4"}}
 spec:
-  selector: {app.kubernetes.io/name: rdv2-workflow, app.kubernetes.io/instance: {{ .ID }}}
+  selector: {app.kubernetes.io/name: wslab-workflow, app.kubernetes.io/instance: {{ .ID }}}
   ports: [{name: frontend, port: 7233, targetPort: frontend}]
 ---
 apiVersion: batch/v1
@@ -555,7 +555,7 @@ spec:
   activeDeadlineSeconds: 600
   template:
     metadata:
-      labels: {app.kubernetes.io/name: rdv2-workflow-namespace, app.kubernetes.io/instance: {{ .ID }}}
+      labels: {app.kubernetes.io/name: wslab-workflow-namespace, app.kubernetes.io/instance: {{ .ID }}}
     spec:
       restartPolicy: Never
       serviceAccountName: workflow
@@ -567,8 +567,8 @@ spec:
           command: [sh, /scripts/workflow-namespace.sh]
           env:
             - {name: TEMPORAL_ADDRESS, value: "workflow:7233"}
-            - {name: RDV2_WORKFLOW_NAMESPACE, value: {{ .NS }}}
-            - {name: RDV2_WORKFLOW_RETENTION, value: {{ .WorkflowRetention }}}
+            - {name: WSLAB_WORKFLOW_NAMESPACE, value: {{ .NS }}}
+            - {name: WSLAB_WORKFLOW_RETENTION, value: {{ .WorkflowRetention }}}
           resources:
             requests: {cpu: 25m, memory: 32Mi}
             limits: {cpu: 200m, memory: 128Mi}
@@ -576,7 +576,7 @@ spec:
           volumeMounts: [{name: scripts, mountPath: /scripts, readOnly: true}]
       volumes:
         - name: scripts
-          configMap: {name: rdv2-stack, items: [{key: workflow-namespace.sh, path: workflow-namespace.sh}]}
+          configMap: {name: wslab-stack, items: [{key: workflow-namespace.sh, path: workflow-namespace.sh}]}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -606,32 +606,32 @@ kind: NetworkPolicy
 metadata: {name: workflow, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
   podSelector:
-    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-workflow, rdv2-workflow-postgres]}]
+    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-workflow, wslab-workflow-postgres]}]
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-workflow, rdv2-workflow-provision, rdv2-workflow-schema]}]}
+        - podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-workflow, wslab-workflow-provision, wslab-workflow-schema]}]}
       ports: [{protocol: TCP, port: 5432}]
     - from:
-        - podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-api, rdv2-worker, rdv2-dispatcher, rdv2-workflow-namespace, rdv2-workflow]}]}
+        - podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-api, wslab-worker, wslab-dispatcher, wslab-workflow-namespace, wslab-workflow]}]}
       ports: [{protocol: TCP, port: 7233}]
-    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-workflow}}}]
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-workflow}}}]
   egress:
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-workflow-postgres}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-workflow-postgres}}}]
       ports: [{protocol: TCP, port: 5432}]
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-workflow}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-workflow}}}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: workflow-jobs, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
   podSelector:
-    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-workflow-provision, rdv2-workflow-schema, rdv2-workflow-namespace]}]
+    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-workflow-provision, wslab-workflow-schema, wslab-workflow-namespace]}]
   policyTypes: [Egress]
   egress:
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-workflow-postgres}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-workflow-postgres}}}]
       ports: [{protocol: TCP, port: 5432}]
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-workflow}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-workflow}}}]
       ports: [{protocol: TCP, port: 7233}]
 ---
 {{- end }}
@@ -639,13 +639,13 @@ spec:
 # the existing data tier, which already denies everything else).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: rdv2-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-postgres, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
-  podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-postgres}}
+  podSelector: {matchLabels: {app.kubernetes.io/name: wslab-postgres}}
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-api, rdv2-worker, rdv2-dispatcher, rdv2-migration, rdv2-keycloak, rdv2-data-provision]}]}
+        - podSelector: {matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-api, wslab-worker, wslab-dispatcher, wslab-migration, wslab-keycloak, wslab-data-provision]}]}
       ports: [{protocol: TCP, port: 5432}]
     # The KEDA operator runs the scaler's backlog query (read-only principal).
     - from:
@@ -655,9 +655,9 @@ spec:
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: rdv2-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
-  podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-web}}
+  podSelector: {matchLabels: {app.kubernetes.io/name: wslab-web}}
   policyTypes: [Ingress, Egress]
   ingress:
     # The load balancer and its health checks reach the TLS entry only.
@@ -666,51 +666,51 @@ spec:
         - ipBlock: {cidr: 130.211.0.0/22}
       ports: [{protocol: TCP, port: 8443}]
     # The API reads the realm keys over the private entry (TLS verified).
-    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-api}}}]
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-api}}}]
       ports: [{protocol: TCP, port: 8443}]
   egress:
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-api}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-api}}}]
       ports: [{protocol: TCP, port: 8080}]
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-keycloak}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-keycloak}}}]
       ports: [{protocol: TCP, port: 8080}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: rdv2-app, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-app, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
   podSelector:
-    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-api, rdv2-keycloak]}]
+    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-api, wslab-keycloak]}]
   policyTypes: [Ingress]
   ingress:
-    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-web}}}]
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-web}}}]
       ports: [{protocol: TCP, port: 8080}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: rdv2-clients, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-clients, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
   podSelector:
-    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-api, rdv2-worker, rdv2-dispatcher, rdv2-migration, rdv2-keycloak, rdv2-data-provision]}]
+    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-api, wslab-worker, wslab-dispatcher, wslab-migration, wslab-keycloak, wslab-data-provision]}]
   policyTypes: [Egress]
   egress:
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-postgres}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-postgres}}}]
       ports: [{protocol: TCP, port: 5432}]
     - to: [{podSelector: {matchLabels: {{ .WorkflowApp }}}}]
       ports: [{protocol: TCP, port: 7233}]
-    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-web}}}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: wslab-web}}}]
       ports: [{protocol: TCP, port: 8443}]
 ---
 # OTLP to the shared collector, which admits opted-in namespaces only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: rdv2-telemetry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-telemetry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
   podSelector:
-    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [rdv2-api, rdv2-web, rdv2-worker, rdv2-dispatcher]}]
+    matchExpressions: [{key: app.kubernetes.io/name, operator: In, values: [wslab-api, wslab-web, wslab-worker, wslab-dispatcher]}]
   policyTypes: [Egress]
   egress:
     - to:
-        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: rdv2-observability}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: wslab-observability}}
           podSelector: {matchLabels: {app: lgtm}}
       ports: [{protocol: TCP, port: 4317}, {protocol: TCP, port: 4318}]
 {{- if .Main }}
@@ -719,9 +719,9 @@ spec:
 # identity) and Google APIs over TLS. No other pod has an internet path.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: rdv2-worker-vertex, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+metadata: {name: wslab-worker-vertex, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
 spec:
-  podSelector: {matchLabels: {app.kubernetes.io/name: rdv2-worker}}
+  podSelector: {matchLabels: {app.kubernetes.io/name: wslab-worker}}
   policyTypes: [Egress]
   egress:
     - to: [{ipBlock: {cidr: 169.254.169.254/32}}, {ipBlock: {cidr: 169.254.169.252/32}}]
@@ -733,27 +733,27 @@ spec:
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
-metadata: {name: rdv2-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "1"}}
+metadata: {name: wslab-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "1"}}
 spec:
-  parentRefs: [{name: rdv2-edge, namespace: rdv2-edge, sectionName: https}]
+  parentRefs: [{name: wslab-edge, namespace: wslab-edge, sectionName: https}]
   hostnames: [{{ .Host }}]
   rules:
-    - backendRefs: [{name: rdv2-entry, port: 8443}]
+    - backendRefs: [{name: wslab-entry, port: 8443}]
 ---
 apiVersion: networking.gke.io/v1
 kind: HealthCheckPolicy
-metadata: {name: rdv2-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "1"}}
+metadata: {name: wslab-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "1"}}
 spec:
   default:
     config: {type: HTTPS, httpsHealthCheck: {port: 8443, requestPath: /health/live}}
-  targetRef: {group: "", kind: Service, name: rdv2-entry}
+  targetRef: {group: "", kind: Service, name: wslab-entry}
 ---
 apiVersion: networking.gke.io/v1
 kind: GCPBackendPolicy
-metadata: {name: rdv2-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "1"}}
+metadata: {name: wslab-entry, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "1"}}
 spec:
   default:
-    securityPolicy: rdv2-edge
+    securityPolicy: wslab-edge
     timeoutSec: 60
     logging: {enabled: true, sampleRate: 1000000}
-  targetRef: {group: "", kind: Service, name: rdv2-entry}
+  targetRef: {group: "", kind: Service, name: wslab-entry}

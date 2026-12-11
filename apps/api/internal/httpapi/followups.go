@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"unicode/utf8"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
 // MaxBodyBytes bounds every request body (contracts/http/openapi.yaml).
@@ -64,7 +64,7 @@ func accepted(a customerservice.ExecutionAccepted) httpgen.AcceptedJSONResponse 
 
 // RequestFollowup accepts a durable follow-up request.
 func (s *Server) RequestFollowup(ctx context.Context, req httpgen.RequestFollowupRequestObject) (httpgen.RequestFollowupResponseObject, error) {
-	ac, ok := s.authContext(ctx, req.Params.XRdv2Tenant)
+	ac, ok := s.authContext(ctx, req.Params.XWslabTenant)
 	if !ok {
 		return nil, errUnauthenticated
 	}
@@ -98,7 +98,7 @@ func (s *Server) RequestFollowup(ctx context.Context, req httpgen.RequestFollowu
 
 // GetExecution returns the authorized execution projection.
 func (s *Server) GetExecution(ctx context.Context, req httpgen.GetExecutionRequestObject) (httpgen.GetExecutionResponseObject, error) {
-	ac, ok := s.authContext(ctx, req.Params.XRdv2Tenant)
+	ac, ok := s.authContext(ctx, req.Params.XWslabTenant)
 	if !ok {
 		return nil, errUnauthenticated
 	}
@@ -124,7 +124,7 @@ func (s *Server) GetExecution(ctx context.Context, req httpgen.GetExecutionReque
 
 // DecideFollowup records the human decision on the exact proposal revision.
 func (s *Server) DecideFollowup(ctx context.Context, req httpgen.DecideFollowupRequestObject) (httpgen.DecideFollowupResponseObject, error) {
-	ac, ok := s.authContext(ctx, req.Params.XRdv2Tenant)
+	ac, ok := s.authContext(ctx, req.Params.XWslabTenant)
 	if !ok {
 		return nil, errUnauthenticated
 	}

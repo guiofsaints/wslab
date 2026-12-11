@@ -10,33 +10,33 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-// RDV2-WS-P05 dispatcher metrics. Labels are bounded: command kind and a
+// WSLAB-P05 dispatcher metrics. Labels are bounded: command kind and a
 // fixed result set; never outbox, execution or trace IDs.
 
 var (
-	meter      = otel.Meter("github.com/guiofsaints/rdv2-lab/internal/platform/outbox")
-	tracer     = otel.Tracer("github.com/guiofsaints/rdv2-lab/internal/platform/outbox")
+	meter      = otel.Meter("github.com/guiofsaints/wslab/internal/platform/outbox")
+	tracer     = otel.Tracer("github.com/guiofsaints/wslab/internal/platform/outbox")
 	deliveries metric.Int64Counter
 	deliveryS  metric.Float64Histogram
 )
 
 func init() {
-	deliveries, _ = meter.Int64Counter("rdv2.outbox.deliveries",
+	deliveries, _ = meter.Int64Counter("wslab.outbox.deliveries",
 		metric.WithDescription("Outbox delivery results (delivered, retry, dead, settled, ack_rejected, lease_skipped)"))
-	deliveryS, _ = meter.Float64Histogram("rdv2.outbox.delivery.duration", metric.WithUnit("s"),
+	deliveryS, _ = meter.Float64Histogram("wslab.outbox.delivery.duration", metric.WithUnit("s"),
 		metric.WithDescription("Outbox delivery call latency"), metric.WithExplicitBucketBoundaries(0.01, 0.05, 0.25, 1, 2.5, 5, 10))
 }
 
 // startDelivery opens the span of one claimed command; the execution ID is
 // a span attribute (trace correlation), never a metric label.
 func startDelivery(ctx context.Context, c Command) (context.Context, trace.Span) {
-	return tracer.Start(ctx, "outbox.deliver", trace.WithAttributes(attribute.String("rdv2.outbox.kind", c.Kind),
-		attribute.String("rdv2.execution.id", c.ExecutionID), attribute.Int("rdv2.outbox.attempt", c.Attempts)))
+	return tracer.Start(ctx, "outbox.deliver", trace.WithAttributes(attribute.String("wslab.outbox.kind", c.Kind),
+		attribute.String("wslab.execution.id", c.ExecutionID), attribute.Int("wslab.outbox.attempt", c.Attempts)))
 }
 
 func record(ctx context.Context, kind, result string) {
-	trace.SpanFromContext(ctx).SetAttributes(attribute.String("rdv2.outcome", result))
-	deliveries.Add(ctx, 1, metric.WithAttributes(attribute.String("rdv2.outbox.kind", kind), attribute.String("rdv2.outcome", result)))
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("wslab.outcome", result))
+	deliveries.Add(ctx, 1, metric.WithAttributes(attribute.String("wslab.outbox.kind", kind), attribute.String("wslab.outcome", result)))
 }
 
 // Status is one environment's outbox state, for the operational gauges.

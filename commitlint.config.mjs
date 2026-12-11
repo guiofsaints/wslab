@@ -1,4 +1,4 @@
-// RDV2 commit-message policy (ADR-0014, CONTRIBUTING.md). The vocabulary and
+// WSLAB commit-message policy (ADR-0014, CONTRIBUTING.md). The vocabulary and
 // limits come from config/repository-conventions.json, the single source that
 // the branch/range/changelog checker also reads. Project rules are stricter
 // than Conventional Commits 1.0.0: a scope and a `Refs:` trailer are required,
@@ -22,12 +22,12 @@ export default {
   plugins: [
     {
       rules: {
-        "rdv2-refs-trailer": ({ raw }) => {
+        "wslab-refs-trailer": ({ raw }) => {
           const values = [...(raw ?? "").matchAll(trailerLineRe)].map((m) => m[1].trim());
           if (values.length === 0) {
             return [
               false,
-              `a "${refsTrailer}: <prompt id>" trailer is required (e.g. ${refsTrailer}: RDV2-WS-P02)`,
+              `a "${refsTrailer}: <prompt id>" trailer is required (e.g. ${refsTrailer}: WSLAB-P02)`,
             ];
           }
           const bad = values.filter((v) => !refsRe.test(v));
@@ -36,7 +36,7 @@ export default {
             `${refsTrailer} must name a real prompt ID matching ${refsPattern}; got: ${bad.join(", ")}`,
           ];
         },
-        "rdv2-breaking-change": ({ header, raw }) => {
+        "wslab-breaking-change": ({ header, raw }) => {
           const marked = breakingHeaderRe.test(header ?? "");
           const footer = breakingFooterRe.test(raw ?? "");
           if (marked && !footer) {
@@ -63,7 +63,7 @@ export default {
     "subject-full-stop": [2, "never", "."],
     "body-leading-blank": [2, "always"],
     "footer-leading-blank": [2, "always"],
-    "rdv2-refs-trailer": [2, "always"],
-    "rdv2-breaking-change": [2, "always"],
+    "wslab-refs-trailer": [2, "always"],
+    "wslab-breaking-change": [2, "always"],
   },
 };

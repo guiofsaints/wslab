@@ -1,11 +1,11 @@
-# Private Docker repository for the four RDV2 images (api, web, entry, worker).
+# Private Docker repository for the four WSLAB images (api, web, entry, worker).
 # Tags are immutable; release references are digests. Cleanup stays in
 # dry-run until its real results have been inspected (P07-A26).
 resource "google_artifact_registry_repository" "images" {
   project       = data.google_project.target.project_id
   location      = var.region
-  repository_id = "rdv2"
-  description   = "RDV2 study images (private)"
+  repository_id = "wslab"
+  description   = "WSLAB study images (private)"
   format        = "DOCKER"
 
   docker_config {
@@ -66,15 +66,15 @@ resource "google_artifact_registry_repository_iam_member" "node_reader" {
   member     = google_service_account.node.member
 }
 
-# Branch preview images (RDV2-WS-P08, ADR-0015 A5): a separate repository, so
+# Branch preview images (WSLAB-P08, ADR-0015 A5): a separate repository, so
 # the preview publisher can never write a main candidate and a preview image
 # is never promotion-eligible. Only the node pulls from it. Cleanup stays a
 # dry run like the main repository.
 resource "google_artifact_registry_repository" "previews" {
   project       = data.google_project.target.project_id
   location      = var.region
-  repository_id = "rdv2-preview"
-  description   = "RDV2 study branch preview images (private, never promoted)"
+  repository_id = "wslab-preview"
+  description   = "WSLAB study branch preview images (private, never promoted)"
   format        = "DOCKER"
 
   docker_config {

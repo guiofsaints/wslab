@@ -6,7 +6,7 @@
 
 > An authenticated person asks the assistant to inspect a synthetic contact, propose a customer-service follow-up, wait for human approval, and record the approved action.
 
-This technical slice follows the architecture's “Customer service first” direction without committing commercial MVP scope. It demonstrates the foundation and extension path that teams and agents will use later; it is not an implementation of the business product. The other source journeys retain their qualifications. SRC-A
+This technical slice follows the architecture's “Customer service first” direction without committing commercial MVP scope. It demonstrates the foundation and extension path that teams and agents will use later; it is not an implementation of the business product.
 
 ## Minimum screen flow
 

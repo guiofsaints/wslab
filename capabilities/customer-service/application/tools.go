@@ -5,10 +5,10 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
 )
 
 // toolContactsRead is the internal tool identity of the follow-up agent; it
@@ -20,7 +20,7 @@ const toolContactsRead = "contacts.read"
 var toolFields = []string{"displayName"}
 
 // Tools returns the trusted ToolInvoker bound to one persisted execution
-// (RDV2-WS-P05, ADR-0011): it runs in process through the same capability
+// (WSLAB-P05, ADR-0011): it runs in process through the same capability
 // authorization as the HTTP and MCP adapters (GetContact), restricted to the
 // execution's own tenant and contact, its persisted record-scope ceiling,
 // the pinned tool allowlist and the permitted field projection. Tool names,

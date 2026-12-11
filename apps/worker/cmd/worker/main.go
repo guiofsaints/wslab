@@ -1,5 +1,5 @@
 // Command worker is the trusted Temporal worker of one environment
-// (RDV2-WS-P04). It polls only the environment's namespace and versioned
+// (WSLAB-P04). It polls only the environment's namespace and versioned
 // task queue, after verifying database ownership and schema version.
 //
 // Subcommands:
@@ -14,7 +14,7 @@
 //	       -operator <name> -note <text> [-evidence-ref <ref>] < snapshot.json
 //	                              evidence-bound release of an uncertain permit;
 //	                              the Docker retirement snapshot comes on stdin
-//	                              (ops/rdv2.sh resolve-live-permit gathers it)
+//	                              (ops/wslab.sh resolve-live-permit gathers it)
 package main
 
 import (
@@ -30,9 +30,9 @@ import (
 
 	"go.temporal.io/sdk/worker"
 
-	"github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime"
-	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/outbox"
+	"github.com/guiofsaints/wslab/apps/worker/internal/runtime"
+	temporaladapter "github.com/guiofsaints/wslab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/wslab/internal/platform/outbox"
 )
 
 func main() {

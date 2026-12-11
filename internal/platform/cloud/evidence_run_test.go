@@ -246,7 +246,7 @@ func TestP08RunnerLabelsAndPropagates(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			out, q := t.TempDir(), t.TempDir()
 			cmd := exec.Command("bash", "-c", "source \"$1\"; "+c.script, "runner", lib) //nolint:gosec // test script
-			cmd.Env = append(os.Environ(), "RDV2_P08_EVIDENCE="+out, "RDV2_P08_QUARANTINE="+q, "RDV2_LIFECYCLE_DIR="+t.TempDir())
+			cmd.Env = append(os.Environ(), "WSLAB_P08_EVIDENCE="+out, "WSLAB_P08_QUARANTINE="+q, "WSLAB_LIFECYCLE_DIR="+t.TempDir())
 			b, err := cmd.CombinedOutput()
 			code := 0
 			var ee *exec.ExitError

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 // fakeAPI is a minimal Kubernetes API server holding objects by path.
@@ -57,7 +57,7 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				items = append(items, o)
 			}
 		}
-		if strings.Contains(r.URL.Path, "/namespaces/rdv2-") && strings.Count(r.URL.Path, "/") >= 5 {
+		if strings.Contains(r.URL.Path, "/namespaces/wslab-") && strings.Count(r.URL.Path, "/") >= 5 {
 			_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
 			return
 		}
@@ -205,12 +205,12 @@ func TestCloudEffectsDisposeAnAdoptedPageEnvironment(t *testing.T) {
 	api := &fakeAPI{objects: map[string]map[string]any{}}
 	srv := httptest.NewServer(api)
 	defer srv.Close()
-	ns := "/api/v1/namespaces/rdv2-" + id
-	app := "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/rdv2-" + id
-	api.put(ns, "rdv2-"+id, "ns-uid", map[string]string{"rdv2.dev/environment": "someone-else"})
-	api.put(app, "rdv2-"+id, "app-uid", map[string]string{"rdv2.dev/environment": id})
-	api.put("/apis/apps/v1/namespaces/rdv2-"+id+"/deployments/rdv2-page", "rdv2-page", "d1", nil)
-	api.put("/apis/gateway.networking.k8s.io/v1/namespaces/rdv2-"+id+"/httproutes/rdv2-page", "rdv2-page", "r1", nil)
+	ns := "/api/v1/namespaces/wslab-" + id
+	app := "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/wslab-" + id
+	api.put(ns, "wslab-"+id, "ns-uid", map[string]string{"wslab.dev/environment": "someone-else"})
+	api.put(app, "wslab-"+id, "app-uid", map[string]string{"wslab.dev/environment": id})
+	api.put("/apis/apps/v1/namespaces/wslab-"+id+"/deployments/wslab-page", "wslab-page", "d1", nil)
+	api.put("/apis/gateway.networking.k8s.io/v1/namespaces/wslab-"+id+"/httproutes/wslab-page", "wslab-page", "r1", nil)
 
 	store := &memStore{}
 	now := time.Date(2026, 12, 9, 21, 0, 0, 0, time.UTC)
@@ -220,19 +220,19 @@ func TestCloudEffectsDisposeAnAdoptedPageEnvironment(t *testing.T) {
 	}
 	objs := &memObjects{m: map[string][]byte{}}
 	fx := &EnvEffects{Kube: Kube{Server: srv.URL, Token: func() (string, error) { return "tok", nil }},
-		Ledger: store, Slots: slots, Evidence: objs, Bucket: "rdv2-791811745515-backups",
+		Ledger: store, Slots: slots, Evidence: objs, Bucket: "wslab-791811745515-backups",
 		Now: func() time.Time { return now }, Poll: time.Millisecond, Timeout: time.Second}
 	l, err := lifecycle.OpenLedger(filepath.Join(t.TempDir(), "lifecycle"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	en := &lifecycle.Engine{Ledger: l, Effects: fx, Now: func() time.Time { return now }, RepositoryKey: "github:1485075807",
-		Repository: "github.com/guiofsaints/rdv2-lab", Wait: time.Second}
+		Repository: "github.com/guiofsaints/wslab", Wait: time.Second}
 
 	if err := en.Adopt(id, environment.KindStaging, lifecycle.MainRef, rev, "page-"+rev[:12]); err == nil || !strings.Contains(err.Error(), "foreign") {
 		t.Fatalf("a namespace labelled for another environment was adopted: %v", err)
 	}
-	api.put(ns, "rdv2-"+id, "ns-uid", map[string]string{"rdv2.dev/environment": id})
+	api.put(ns, "wslab-"+id, "ns-uid", map[string]string{"wslab.dev/environment": id})
 	if err := en.Adopt(id, environment.KindStaging, lifecycle.MainRef, rev, "page-"+rev[:12]); err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +254,7 @@ func TestCloudEffectsDisposeAnAdoptedPageEnvironment(t *testing.T) {
 		t.Errorf("slot not released: %+v", led)
 	}
 	st, _ := l.Load(id)
-	if st.Phase != lifecycle.PhaseDeleted || len(st.Tombstones) != 1 || !strings.HasPrefix(st.Tombstones[0].Retained.Dir, "gs://rdv2-791811745515-backups/evidence/"+id+"/i1/") {
+	if st.Phase != lifecycle.PhaseDeleted || len(st.Tombstones) != 1 || !strings.HasPrefix(st.Tombstones[0].Retained.Dir, "gs://wslab-791811745515-backups/evidence/"+id+"/i1/") {
 		t.Fatalf("tombstone: %+v", st)
 	}
 	for _, n := range []string{"application.json", "environment.json", "pods.json", "httproutes.json", "events.json"} {
@@ -267,8 +267,8 @@ func TestCloudEffectsDisposeAnAdoptedPageEnvironment(t *testing.T) {
 	}
 	order := strings.Join(api.calls, "|")
 	for _, pair := range [][2]string{
-		{"PATCH " + app, "DELETE /apis/gateway.networking.k8s.io/v1/namespaces/rdv2-" + id + "/httproutes/rdv2-page"},
-		{"PATCH /apis/apps/v1/namespaces/rdv2-" + id + "/deployments/rdv2-page", "DELETE " + app},
+		{"PATCH " + app, "DELETE /apis/gateway.networking.k8s.io/v1/namespaces/wslab-" + id + "/httproutes/wslab-page"},
+		{"PATCH /apis/apps/v1/namespaces/wslab-" + id + "/deployments/wslab-page", "DELETE " + app},
 		{"DELETE " + app, "DELETE " + ns},
 	} {
 		if i, j := strings.Index(order, pair[0]), strings.Index(order, pair[1]); i < 0 || j < 0 || i > j {
@@ -286,7 +286,7 @@ func TestCloudEffectsRefuseApplicationDrain(t *testing.T) {
 	api := &fakeAPI{objects: map[string]map[string]any{}}
 	srv := httptest.NewServer(api)
 	defer srv.Close()
-	api.put("/apis/apps/v1/namespaces/rdv2-stg-0123456789ab/deployments/rdv2-dispatcher", "rdv2-dispatcher", "d", nil)
+	api.put("/apis/apps/v1/namespaces/wslab-stg-0123456789ab/deployments/wslab-dispatcher", "wslab-dispatcher", "d", nil)
 	fx := &EnvEffects{Kube: Kube{Server: srv.URL, Token: func() (string, error) { return "tok", nil }}}
 	if _, err := fx.Drain(&lifecycle.State{ID: "stg-0123456789ab"}, time.Now()); err == nil {
 		t.Fatal("an application environment was drained as a page")
@@ -302,15 +302,15 @@ func TestCloudEffectsRefuseApplicationDrain(t *testing.T) {
 func TestCloudTeardownResumesAHeldNamespace(t *testing.T) {
 	const rev = "0c3d0d95ccb033d6496fe547943bcf4d7b9e6cf9"
 	id := "stg-" + rev[:12]
-	ns := "/api/v1/namespaces/rdv2-" + id
-	app := "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/rdv2-" + id
+	ns := "/api/v1/namespaces/wslab-" + id
+	app := "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/wslab-" + id
 	api := &fakeAPI{objects: map[string]map[string]any{}, hold: map[string]bool{ns: true}}
 	srv := httptest.NewServer(api)
 	defer srv.Close()
-	api.put(ns, "rdv2-"+id, "ns-uid", map[string]string{"rdv2.dev/environment": id})
-	api.put(app, "rdv2-"+id, "app-uid", map[string]string{"rdv2.dev/environment": id})
-	api.put("/apis/apps/v1/namespaces/rdv2-"+id+"/deployments/rdv2-page", "rdv2-page", "d1", nil)
-	api.put("/apis/gateway.networking.k8s.io/v1/namespaces/rdv2-"+id+"/httproutes/rdv2-page", "rdv2-page", "r1", nil)
+	api.put(ns, "wslab-"+id, "ns-uid", map[string]string{"wslab.dev/environment": id})
+	api.put(app, "wslab-"+id, "app-uid", map[string]string{"wslab.dev/environment": id})
+	api.put("/apis/apps/v1/namespaces/wslab-"+id+"/deployments/wslab-page", "wslab-page", "d1", nil)
+	api.put("/apis/gateway.networking.k8s.io/v1/namespaces/wslab-"+id+"/httproutes/wslab-page", "wslab-page", "r1", nil)
 
 	store := &memStore{}
 	now := time.Date(2026, 12, 9, 21, 0, 0, 0, time.UTC)
@@ -320,14 +320,14 @@ func TestCloudTeardownResumesAHeldNamespace(t *testing.T) {
 	}
 	objs := &memObjects{m: map[string][]byte{}}
 	fx := &EnvEffects{Kube: Kube{Server: srv.URL, Token: func() (string, error) { return "tok", nil }},
-		Ledger: store, Slots: slots, Evidence: objs, Bucket: "rdv2-791811745515-backups",
+		Ledger: store, Slots: slots, Evidence: objs, Bucket: "wslab-791811745515-backups",
 		Now: time.Now, Poll: 2 * time.Millisecond, Timeout: 40 * time.Millisecond}
 	l, err := lifecycle.OpenLedger(filepath.Join(t.TempDir(), "lifecycle"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	en := &lifecycle.Engine{Ledger: l, Effects: fx, Now: func() time.Time { return now }, RepositoryKey: "github:1485075807",
-		Repository: "github.com/guiofsaints/rdv2-lab", Wait: time.Second}
+		Repository: "github.com/guiofsaints/wslab", Wait: time.Second}
 	if err := en.Adopt(id, environment.KindStaging, lifecycle.MainRef, rev, "page-"+rev[:12]); err != nil {
 		t.Fatal(err)
 	}
@@ -407,22 +407,22 @@ func newHookEnv(t *testing.T, opPhase string, controller func(f *fakeAPI)) *hook
 	t.Helper()
 	const rev = "1dae51e8ba8c2a4a3b0e7e7c5d1f0a9b8c7d6e5f"
 	h := &hookEnv{id: "stg-" + rev[:12]}
-	h.ns = "/api/v1/namespaces/rdv2-" + h.id
-	h.app = "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/rdv2-" + h.id
-	h.job = "/apis/batch/v1/namespaces/rdv2-" + h.id + "/jobs/rdv2-migrate"
-	h.route = "/apis/gateway.networking.k8s.io/v1/namespaces/rdv2-" + h.id + "/httproutes/rdv2-page"
+	h.ns = "/api/v1/namespaces/wslab-" + h.id
+	h.app = "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/wslab-" + h.id
+	h.job = "/apis/batch/v1/namespaces/wslab-" + h.id + "/jobs/wslab-migrate"
+	h.route = "/apis/gateway.networking.k8s.io/v1/namespaces/wslab-" + h.id + "/httproutes/wslab-page"
 	h.api = &fakeAPI{objects: map[string]map[string]any{}, controller: controller}
 	srv := httptest.NewServer(h.api)
 	t.Cleanup(srv.Close)
-	h.api.put(h.ns, "rdv2-"+h.id, "ns-uid", map[string]string{"rdv2.dev/environment": h.id})
-	h.api.put(h.app, "rdv2-"+h.id, "app-uid", map[string]string{"rdv2.dev/environment": h.id})
+	h.api.put(h.ns, "wslab-"+h.id, "ns-uid", map[string]string{"wslab.dev/environment": h.id})
+	h.api.put(h.app, "wslab-"+h.id, "app-uid", map[string]string{"wslab.dev/environment": h.id})
 	h.api.objects[h.app]["status"] = map[string]any{"operationState": map[string]any{"phase": opPhase}}
 	if opPhase == "Running" {
 		h.api.objects[h.app]["operation"] = map[string]any{"sync": map[string]any{"revision": rev}, "retry": map[string]any{"limit": 5}}
 	}
-	h.api.put("/apis/apps/v1/namespaces/rdv2-"+h.id+"/deployments/rdv2-page", "rdv2-page", "d1", nil)
-	h.api.put(h.route, "rdv2-page", "r1", nil)
-	h.api.put(h.job, "rdv2-migrate", "j1", nil)
+	h.api.put("/apis/apps/v1/namespaces/wslab-"+h.id+"/deployments/wslab-page", "wslab-page", "d1", nil)
+	h.api.put(h.route, "wslab-page", "r1", nil)
+	h.api.put(h.job, "wslab-migrate", "j1", nil)
 	h.api.objects[h.job]["metadata"].(map[string]any)["finalizers"] = []any{hookFinalizer}
 	h.api.objects[h.job]["status"] = map[string]any{"succeeded": 1}
 
@@ -433,14 +433,14 @@ func newHookEnv(t *testing.T, opPhase string, controller func(f *fakeAPI)) *hook
 		t.Fatal(err)
 	}
 	fx := &EnvEffects{Kube: Kube{Server: srv.URL, Token: func() (string, error) { return "tok", nil }},
-		Ledger: h.store, Slots: slots, Evidence: &memObjects{m: map[string][]byte{}}, Bucket: "rdv2-791811745515-backups",
+		Ledger: h.store, Slots: slots, Evidence: &memObjects{m: map[string][]byte{}}, Bucket: "wslab-791811745515-backups",
 		Now: time.Now, Poll: 2 * time.Millisecond, Timeout: 40 * time.Millisecond}
 	var err error
 	if h.l, err = lifecycle.OpenLedger(filepath.Join(t.TempDir(), "lifecycle")); err != nil {
 		t.Fatal(err)
 	}
 	h.en = &lifecycle.Engine{Ledger: h.l, Effects: fx, Now: func() time.Time { return now }, RepositoryKey: "github:1485075807",
-		Repository: "github.com/guiofsaints/rdv2-lab", Wait: time.Second}
+		Repository: "github.com/guiofsaints/wslab", Wait: time.Second}
 	if err := h.en.Adopt(h.id, environment.KindStaging, lifecycle.MainRef, rev, "page-"+rev[:12]); err != nil {
 		t.Fatal(err)
 	}
@@ -490,7 +490,7 @@ func argoTerminates(job, route string) func(f *fakeAPI) {
 			switch op["phase"] {
 			case "Running":
 				if _, ok := f.objects[route]; !ok {
-					f.put(route, "rdv2-page", "r2", nil)
+					f.put(route, "wslab-page", "r2", nil)
 				}
 			case "Terminating":
 				if j, ok := f.objects[job]; ok {
@@ -552,7 +552,7 @@ func TestCloudTeardownKeepsTheApplicationWhileAHookHoldsIt(t *testing.T) {
 	if _, err := h.dispose(); err == nil || !strings.Contains(err.Error(), "teardown incomplete") {
 		t.Fatalf("dispose: %v", err)
 	}
-	h.blocked(t, "jobs/rdv2-migrate still carry "+hookFinalizer)
+	h.blocked(t, "jobs/wslab-migrate still carry "+hookFinalizer)
 	if strings.Contains(strings.Join(h.api.calls, "|"), "DELETE "+h.app) {
 		t.Error("the Application delete was requested")
 	}
@@ -570,7 +570,7 @@ func TestCloudTeardownKeepsTheApplicationWhileAHookHoldsIt(t *testing.T) {
 	if _, err := stuck.dispose(); err == nil {
 		t.Fatal("a running operation was left running")
 	}
-	stuck.blocked(t, `operation of rdv2-`+stuck.id+` is still "Terminating"`)
+	stuck.blocked(t, `operation of wslab-`+stuck.id+` is still "Terminating"`)
 	if _, ok := stuck.api.objects[stuck.route]; !ok {
 		t.Error("the routes were removed while the operation could apply them again")
 	}

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/application"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
 const (
@@ -69,7 +69,7 @@ func svc(ms memberships, cs *contacts) customerservice.Service {
 }
 
 func ac(subject, selector string) authz.AuthContext {
-	return authz.NewAuthContext(subject, "rdv2-web-local-dev", selector, allActions)
+	return authz.NewAuthContext(subject, "wslab-web-local-dev", selector, allActions)
 }
 
 func TestFixtureMatrix(t *testing.T) {
@@ -154,12 +154,12 @@ func TestCurrentPolicyAppliesToTheSameContext(t *testing.T) {
 
 func TestGrantsNeverWidenTheCallerUpperBound(t *testing.T) {
 	ms, cs := fixture()
-	readOnlyClient := authz.NewAuthContext(opA, "rdv2-web-local-dev", "", []string{authz.ActionContactsRead})
+	readOnlyClient := authz.NewAuthContext(opA, "wslab-web-local-dev", "", []string{authz.ActionContactsRead})
 	v, err := svc(ms, cs).GetContact(context.Background(), readOnlyClient, contactAOther)
 	if err != nil || v.Email != nil {
 		t.Fatalf("upper bound without sensitive action must omit email: %v %v", v, err)
 	}
-	none := authz.NewAuthContext(opA, "rdv2-web-local-dev", "", nil)
+	none := authz.NewAuthContext(opA, "wslab-web-local-dev", "", nil)
 	if _, err := svc(ms, cs).GetContact(context.Background(), none, contactAOther); !errors.Is(err, customerservice.ErrActionForbidden) {
 		t.Fatalf("empty upper bound: %v", err)
 	}
@@ -169,7 +169,7 @@ func TestGrantsNeverWidenTheCallerUpperBound(t *testing.T) {
 	}
 }
 
-// RDV2-WS-P04 review finding: the agent's contact read during preparation
+// WSLAB-P04 review finding: the agent's contact read during preparation
 // is bounded by the record scope recorded at request time, even when the
 // requester's current membership has since been widened.
 func TestDelegatedReadCannotWidenRecordScope(t *testing.T) {

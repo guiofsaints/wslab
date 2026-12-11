@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Evidence accounting for the cloud study (RDV2-WS-P07, prompt section 9):
+// Evidence accounting for the cloud study (WSLAB-P07, prompt section 9):
 // a manifest names every required check and the gate it serves, and a result
 // file accounts for each of them exactly once. A passed check points at an
 // artifact that exists and is not empty; a check that did not pass says why.
@@ -61,7 +61,7 @@ func VerifyEvidence(manifest, results io.Reader, root string) (EvidenceVerdict, 
 	return verifyEvidence(manifest, results, root, nil)
 }
 
-// verifyEvidence is VerifyEvidence; with a run policy (RDV2-WS-P08) manifest
+// verifyEvidence is VerifyEvidence; with a run policy (WSLAB-P08) manifest
 // lines may carry bindings and every passed check is also held to the run
 // that observed it (see VerifyRunEvidence).
 func verifyEvidence(manifest, results io.Reader, root string, pol *RunPolicy) (EvidenceVerdict, error) {

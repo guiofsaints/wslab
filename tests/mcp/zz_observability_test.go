@@ -107,20 +107,20 @@ func TestTelemetryCorrelation(t *testing.T) {
 	if mcpSpan == nil || capSpan == nil {
 		t.Fatalf("trace not exported: mcp=%v capability=%v", mcpSpan != nil, capSpan != nil)
 	}
-	if mcpSpan["rdv2.mcp.tool"] != "contacts_get" || mcpSpan["rdv2.mcp.method"] != "tools/call" || mcpSpan["rpc.system"] != "mcp" ||
-		res["rdv2.environment.id"] != s.envID || res["rdv2.release.id"] != v["releaseId"] {
-		t.Fatalf("span attributes mcp=%v resource env=%q release=%q", mcpSpan, res["rdv2.environment.id"], res["rdv2.release.id"])
+	if mcpSpan["wslab.mcp.tool"] != "contacts_get" || mcpSpan["wslab.mcp.method"] != "tools/call" || mcpSpan["rpc.system"] != "mcp" ||
+		res["wslab.environment.id"] != s.envID || res["wslab.release.id"] != v["releaseId"] {
+		t.Fatalf("span attributes mcp=%v resource env=%q release=%q", mcpSpan, res["wslab.environment.id"], res["wslab.release.id"])
 	}
-	milestone(t, "collector trace %s: span 'mcp tools/call' {rpc.system=mcp rdv2.mcp.method=tools/call rdv2.mcp.tool=contacts_get rdv2.mcp.outcome=%s} + 'customer_service.GetContact' {rdv2.authz.outcome=%s}; resource environment=%s release=%s; model mode none",
-		trace, mcpSpan["rdv2.mcp.outcome"], capSpan["rdv2.authz.outcome"], res["rdv2.environment.id"], res["rdv2.release.id"])
+	milestone(t, "collector trace %s: span 'mcp tools/call' {rpc.system=mcp wslab.mcp.method=tools/call wslab.mcp.tool=contacts_get wslab.mcp.outcome=%s} + 'customer_service.GetContact' {wslab.authz.outcome=%s}; resource environment=%s release=%s; model mode none",
+		trace, mcpSpan["wslab.mcp.outcome"], capSpan["wslab.authz.outcome"], res["wslab.environment.id"], res["wslab.release.id"])
 }
 
-// TestIdentityOutage (opt-in: RDV2_MCP_OUTAGE=1, run by the evidence
+// TestIdentityOutage (opt-in: WSLAB_MCP_OUTAGE=1, run by the evidence
 // procedure): cached keys keep MCP working while Keycloak is down; a cold
 // cache fails closed with 503 identity_unavailable; the same token works
 // again after recovery. Keycloak is always restarted.
 func TestIdentityOutage(t *testing.T) {
-	if os.Getenv("RDV2_MCP_OUTAGE") != "1" {
+	if os.Getenv("WSLAB_MCP_OUTAGE") != "1" {
 		t.Skip("run through make test-local-acceptance (stops Keycloak and restarts the API)")
 	}
 	s := load(t)
@@ -177,7 +177,7 @@ func TestZZLeakScan(t *testing.T) {
 	for _, svc := range []string{"api", "entry", "keycloak", "web"} {
 		sources["logs:"+svc] = compose(t, "logs", "--no-color", "--since", runStart.UTC().Format(time.RFC3339), svc)
 	}
-	// RDV2-WS-P05-CORRECTIONS F03 (same false-pass class): a source that
+	// WSLAB-P05-CORRECTIONS F03 (same false-pass class): a source that
 	// cannot be read, or holds none of this run's exports, fails the scan
 	// instead of being left out of it.
 	b, err := os.ReadFile(s.otelFile)
@@ -226,7 +226,7 @@ func TestZZLeakScan(t *testing.T) {
 		}
 		markers = append(markers, strings.TrimSpace(string(b)))
 	}
-	markers = append(markers, "@tenant-a.rdv2.test", "@tenant-b.rdv2.test", "code_verifier=", "client_secret=")
+	markers = append(markers, "@tenant-a.wslab.test", "@tenant-b.wslab.test", "code_verifier=", "client_secret=")
 	jwt := regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}\.eyJ|Bearer [A-Za-z0-9._-]{20,}`)
 	if len(markers) < 10 {
 		t.Fatal("too few markers: the scan would prove nothing")

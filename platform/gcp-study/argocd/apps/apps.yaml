@@ -3,11 +3,11 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-argocd
+  name: wslab-argocd
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-10"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   sources:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-cd
@@ -15,7 +15,7 @@ spec:
       helm:
         releaseName: argocd
         valueFiles: [$values/platform/gcp-study/bootstrap/argocd-values.yaml]
-    - repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    - repoURL: git@github.com:guiofsaints/wslab.git
       targetRevision: main
       ref: values
   destination: {server: https://kubernetes.default.svc, namespace: argocd}
@@ -25,13 +25,13 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-projects
+  name: wslab-projects
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-9"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/argocd
     directory: {include: projects.yaml}
@@ -42,11 +42,11 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-external-secrets
+  name: wslab-external-secrets
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-8"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   sources:
     - repoURL: https://charts.external-secrets.io
       chart: external-secrets
@@ -54,7 +54,7 @@ spec:
       helm:
         releaseName: external-secrets
         valueFiles: [$values/platform/gcp-study/components/eso/values.yaml]
-    - repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    - repoURL: git@github.com:guiofsaints/wslab.git
       targetRevision: main
       ref: values
   destination: {server: https://kubernetes.default.svc, namespace: external-secrets}
@@ -65,11 +65,11 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-keda
+  name: wslab-keda
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-8"}
 spec:
-  project: rdv2-keda
+  project: wslab-keda
   sources:
     - repoURL: https://kedacore.github.io/charts
       chart: keda
@@ -77,7 +77,7 @@ spec:
       helm:
         releaseName: keda
         valueFiles: [$values/platform/gcp-study/components/keda/values.yaml]
-    - repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    - repoURL: git@github.com:guiofsaints/wslab.git
       targetRevision: main
       ref: values
   destination: {server: https://kubernetes.default.svc, namespace: keda}
@@ -88,77 +88,77 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-edge
+  name: wslab-edge
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-5"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/edge
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-edge}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-edge}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-identity
+  name: wslab-identity
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-5"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/identity
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-platform}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-platform}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-observability
+  name: wslab-observability
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-5"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/observability
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-observability}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-observability}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-probes
+  name: wslab-probes
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-5"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/probes
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-probe-a}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-probe-a}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-argocd-route
+  name: wslab-argocd-route
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-5"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/argocd-route
   destination: {server: https://kubernetes.default.svc, namespace: argocd}
@@ -168,58 +168,58 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-main-data
+  name: wslab-main-data
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-5"}
 spec:
-  project: rdv2-main
+  project: wslab-main
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/temporal-main
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-main}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ---
-# The RDV2 application of main (RDV2-WS-P08, ADR-0015 A5): exactly the
+# The WSLAB application of main (WSLAB-P08, ADR-0015 A5): exactly the
 # committed render of config/deployment/render-inputs/cloud/main.yaml, so a
 # promotion is one reviewed change of the inputs, main's record and this
 # render (TestMainAppIsTheRenderOfItsInputs). Same sync options as the
-# engine's staging Applications; the data tier (rdv2-main-data) owns the
+# engine's staging Applications; the data tier (wslab-main-data) owns the
 # namespace, its limits and the secret store.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-main-app
+  name: wslab-main-app
   namespace: argocd
 spec:
-  project: rdv2-main
+  project: wslab-main
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/main-app
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-main}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [ServerSideApply=true]
     retry: {limit: 5, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}
 ---
 # The simple main page of P07 (owner request 2026-12-09) gave
-# main.rdv2.tmp.site to the application: this Application now prunes the
+# main.wslab.tmp.site to the application: this Application now prunes the
 # page's objects (components/retired) and is removed in a later change.
 # components/page still serves branch page previews.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-main-page
+  name: wslab-main-page
   namespace: argocd
 spec:
-  project: rdv2-main
+  project: wslab-main
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/retired
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-main}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-main}
   syncPolicy:
     automated: {prune: true, selfHeal: true, allowEmpty: true}
 ---
@@ -227,15 +227,15 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-identity-admin
+  name: wslab-identity-admin
   namespace: argocd
   annotations: {argocd.argoproj.io/sync-wave: "-4"}
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/components/identity-admin
-  destination: {server: https://kubernetes.default.svc, namespace: rdv2-platform}
+  destination: {server: https://kubernetes.default.svc, namespace: wslab-platform}
   syncPolicy:
     automated: {prune: true, selfHeal: true}

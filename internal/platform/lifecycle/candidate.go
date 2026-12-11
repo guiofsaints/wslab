@@ -15,10 +15,10 @@ import (
 	"time"
 )
 
-// Local candidate inventory (RDV2-WS-P06 §7.1/7.4): one build of a clean
+// Local candidate inventory (WSLAB-P06 §7.1/7.4): one build of a clean
 // main-source revision, exported as local OCI image layouts so that its
 // manifest/index digests are verifiable without a registry. It is a local
-// rehearsal record (rdv2.local-candidate/v1), never a publishable release
+// rehearsal record (wslab.local-candidate/v1), never a publishable release
 // descriptor: Docker image IDs, OCI digests, the local release id and the
 // product version stay distinct fields.
 //
@@ -28,7 +28,7 @@ import (
 //	oci/<component>/ OCI image layout exported with `docker save`
 //	acceptance.json  staging acceptance (written once, after the staging run)
 //	REVOKED          eligibility revoked (reason inside)
-const CandidateSchema = "rdv2.local-candidate/v1"
+const CandidateSchema = "wslab.local-candidate/v1"
 
 // CandidateInventory is the inventory of one candidate build.
 type CandidateInventory struct {

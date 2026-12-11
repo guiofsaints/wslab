@@ -3,14 +3,14 @@ package httpapi
 import (
 	"context"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
 // GetUsage serves the bounded, tenant-authorized study usage read
-// (RDV2-WS-P05). Absent values stay absent: unknown is never zero.
+// (WSLAB-P05). Absent values stay absent: unknown is never zero.
 func (s *Server) GetUsage(ctx context.Context, req httpgen.GetUsageRequestObject) (httpgen.GetUsageResponseObject, error) {
-	ac, ok := s.authContext(ctx, req.Params.XRdv2Tenant)
+	ac, ok := s.authContext(ctx, req.Params.XWslabTenant)
 	if !ok {
 		return nil, errUnauthenticated
 	}

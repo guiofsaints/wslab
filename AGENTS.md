@@ -1,8 +1,8 @@
-# rdv2 — Instructions for Implementation Agents
+# wslab — Instructions for Implementation Agents
 
 ## Mission and authority
 
-RDV2 is a Walking Skeleton and engineering reference ([README.md](README.md)): keep it working, coherent and extensible. The owner authorizes reversible implementation, tests and documentation in this repository without repeated permission questions. Ask only for a genuinely missing input, a real access or approval gate, destructive work on existing resources, a change to `main`, tags or cloud state, or scope expansion. Functional scope is frozen: do not add product features, frameworks or speculative extension points without an owner request.
+WSLAB is a Walking Skeleton and engineering reference ([README.md](README.md)): keep it working, coherent and extensible. The owner authorizes reversible implementation, tests and documentation in this repository without repeated permission questions. Ask only for a genuinely missing input, a real access or approval gate, destructive work on existing resources, a change to `main`, tags or cloud state, or scope expansion. Functional scope is frozen: do not add product features, frameworks or speculative extension points without an owner request.
 
 The owner's latest instruction prevails over these documents. ADRs select implementation defaults; never present a proposed default as a historical business decision.
 
@@ -122,12 +122,12 @@ Start from the [architecture](docs/architecture/overview.md), the [development g
 
 Use the procedures in [the skill catalog](docs/engineering/skill-catalog.md) by reading their Markdown files directly. No installed plugin or personal skill is required.
 
-**Repository workflow (mandatory):** before any branch, commit, merge, tag or release operation, read [CONTRIBUTING.md](CONTRIBUTING.md) and follow the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md) (wrapper: `.agents/skills/rdv2-repository-workflow/SKILL.md`; load it explicitly, do not rely on auto-discovery). Validate the branch name and the complete commit message before creating them, run `make check-conventions`, and never use `--no-verify`, disable hooks or rewrite published history ([ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md)).
+**Repository workflow (mandatory):** before any branch, commit, merge, tag or release operation, read [CONTRIBUTING.md](CONTRIBUTING.md) and follow the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md) (wrapper: `.agents/skills/wslab-repository-workflow/SKILL.md`; load it explicitly, do not rely on auto-discovery). Validate the branch name and the complete commit message before creating them, run `make check-conventions`, and never use `--no-verify`, disable hooks or rewrite published history ([ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md)).
 
 ## Boundaries
 
 - Work only in this repository and in the cloud target named by `infra/gcp/study/target.lock.json`. Never infer the target from a CLI's current project.
-- Preserve pre-existing user files and changes. Do not overwrite another repository called `rdv2`.
+- Preserve pre-existing user files and changes. Do not overwrite another repository called `wslab`.
 - Keep all application services private. Bind forwarded ports to `127.0.0.1`.
 - Use synthetic customer data only.
 - Keep root CA keys, service credentials, tokens, state files, and raw secret-bearing logs out of Git and evidence.

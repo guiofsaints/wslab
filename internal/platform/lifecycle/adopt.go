@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // cloudReleasePattern names what a cloud page environment runs: the page
@@ -14,7 +14,7 @@ import (
 var cloudReleasePattern = regexp.MustCompile(`^page-[0-9a-f]{12}$`)
 
 // Adopt takes ownership of an ephemeral cloud environment that the operator
-// created outside the engine (RDV2-WS-P07: ops/gcp/page-preview.sh creates
+// created outside the engine (WSLAB-P07: ops/gcp/page-preview.sh creates
 // the Argo CD Application of a page environment after reserving its
 // admission slot). It records a new incarnation with the resources the
 // Effects observe, so that close, dispose, expiry and operator teardown run

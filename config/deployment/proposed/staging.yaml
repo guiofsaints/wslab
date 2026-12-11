@@ -1,7 +1,7 @@
 # PROPOSED Kubernetes deployment behavior for staging environments.
 # NOT executed locally: Compose start/restart is not evidence of Kubernetes
 # rollout behavior. P06 renders manifests; P08 proves controller behavior.
-schemaVersion: rdv2.deployment/v1alpha1
+schemaVersion: wslab.deployment/v1alpha1
 status: proposed-not-executed
 environmentKind: staging
 workloads:

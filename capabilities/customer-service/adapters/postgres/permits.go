@@ -10,11 +10,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
 )
 
-// RDV2-WS-P05-CORRECTIONS F01/F04: the evidence-bound resolution of an
+// WSLAB-P05-CORRECTIONS F01/F04: the evidence-bound resolution of an
 // uncertain live permit.
 
 type querier interface {
@@ -34,7 +34,7 @@ func permitCase(ctx context.Context, q querier, env, executionID string) (ports.
 	var c ports.PermitCase
 	err := q.QueryRow(ctx, `SELECT e.tenant_id::text, e.state, e.subject_id, e.request_hash, e.workflow_id,
 		coalesce(e.workflow_run_id, ''),
-		EXISTS (SELECT 1 FROM rdv2_foundation.live_binding b JOIN rdv2_foundation.environment_ownership o
+		EXISTS (SELECT 1 FROM wslab_foundation.live_binding b JOIN wslab_foundation.environment_ownership o
 		          ON o.environment_id = b.live_environment_id AND o.repository_key = b.repository_key
 		        WHERE o.environment_kind = 'main' AND b.live_environment_id = e.environment_id)
 		FROM `+schema+`.executions e WHERE e.environment_id = $1 AND e.execution_id = $2`, env, executionID).

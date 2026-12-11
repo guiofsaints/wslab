@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/internal/platform/database/dbgen"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
 )
 
 // Aliases keep the adapter's vocabulary while the types live in the port.

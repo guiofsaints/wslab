@@ -3,12 +3,12 @@
 # uses the same guarded provisioning, schema and namespace procedures.
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: workflow-scripts, namespace: rdv2-main}
+metadata: {name: workflow-scripts, namespace: wslab-main}
 data:
   provision.sh: |
     #!/bin/sh
     # Guarded, idempotent provisioning of the environment-owned Temporal
-    # persistence server (RDV2-WS-P04). Runs inside the temporal-postgres
+    # persistence server (WSLAB-P04). Runs inside the temporal-postgres
     # container as its local superuser on EVERY `make up`. It creates, when
     # absent, a schema role (owner of the persistence and visibility databases,
     # used only by the schema job) and a runtime role (DML only, used by the
@@ -17,10 +17,10 @@ data:
     # rotates anything. Passwords are read inside psql from secret files and
     # never appear in argv, environment variables or logs.
     set -eu
-    : "${RDV2_ENV_ID:?}"
+    : "${WSLAB_ENV_ID:?}"
     SCHEMA_ROLE=temporal_schema
     RUNTIME_ROLE=temporal_runtime
-    MARKER="rdv2:workflow-environment=$RDV2_ENV_ID"
+    MARKER="wslab:workflow-environment=$WSLAB_ENV_ID"
 
     psql_su() { psql -v ON_ERROR_STOP=1 --no-psqlrc -q --username postgres "$@"; }
 
@@ -30,37 +30,37 @@ data:
     SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'schema_role') AS create_schema_role \gset
     \if :create_schema_role
       CREATE ROLE :"schema_role" LOGIN PASSWORD :'schema_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-      \echo rdv2: created workflow schema role
+      \echo wslab: created workflow schema role
     \endif
     SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'runtime_role') AS create_runtime_role \gset
     \if :create_runtime_role
       CREATE ROLE :"runtime_role" LOGIN PASSWORD :'runtime_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-      \echo rdv2: created workflow runtime role
+      \echo wslab: created workflow runtime role
     \endif
     SELECT bool_or(rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) AS privileged
     FROM pg_roles WHERE rolname IN (:'schema_role', :'runtime_role') \gset
     \if :privileged
-      \echo rdv2: a workflow role holds cluster-wide privileges; refusing
+      \echo wslab: a workflow role holds cluster-wide privileges; refusing
       SELECT 1/0;
     \endif
     SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal') AS create_db \gset
     \if :create_db
       CREATE DATABASE temporal OWNER :"schema_role";
       COMMENT ON DATABASE temporal IS :'marker';
-      \echo rdv2: created workflow persistence database
+      \echo wslab: created workflow persistence database
     \endif
     SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'temporal_visibility') AS create_vis \gset
     \if :create_vis
       CREATE DATABASE temporal_visibility OWNER :"schema_role";
       COMMENT ON DATABASE temporal_visibility IS :'marker';
-      \echo rdv2: created workflow visibility database
+      \echo wslab: created workflow visibility database
     \endif
     SELECT count(*) = 2 AS owned FROM pg_database d
     WHERE d.datname IN ('temporal', 'temporal_visibility')
       AND coalesce(shobj_description(d.oid, 'pg_database'), '') = :'marker' AND pg_get_userbyid(d.datdba) = :'schema_role' \gset
     \if :owned
     \else
-      \echo rdv2: workflow databases exist but are not owned/marked for this environment; refusing
+      \echo wslab: workflow databases exist but are not owned/marked for this environment; refusing
       SELECT 1/0;
     \endif
     REVOKE ALL ON DATABASE temporal, temporal_visibility FROM PUBLIC;
@@ -79,12 +79,12 @@ data:
     GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO :"runtime_role";
     SELECT has_schema_privilege(:'runtime_role', 'public', 'CREATE') AS can_create \gset
     \if :can_create
-      \echo rdv2: workflow runtime role can change the schema; refusing
+      \echo wslab: workflow runtime role can change the schema; refusing
       SELECT 1/0;
     \endif
     SQL
     done
-    echo "rdv2: workflow storage verified for environment $RDV2_ENV_ID (schema role $SCHEMA_ROLE, runtime role $RUNTIME_ROLE)"
+    echo "wslab: workflow storage verified for environment $WSLAB_ENV_ID (schema role $SCHEMA_ROLE, runtime role $RUNTIME_ROLE)"
   schema.sh: |
     #!/bin/sh
     # Temporal persistence/visibility schema job (admin-tools image, schema role).
@@ -102,43 +102,43 @@ data:
         if grep -q 'schema_version' /tmp/update.log; then
           SQL_DATABASE="$db" temporal-sql-tool setup-schema -v 0.0 >/tmp/setup.log 2>&1 || { tail -5 /tmp/setup.log >&2; exit 1; }
           SQL_DATABASE="$db" temporal-sql-tool update-schema -d "$base/$dir/versioned" >/tmp/update.log 2>&1 || { tail -5 /tmp/update.log >&2; exit 1; }
-          echo "rdv2: workflow schema of $db set up from empty"
+          echo "wslab: workflow schema of $db set up from empty"
         else
-          echo "rdv2: schema update of $db failed" >&2
+          echo "wslab: schema update of $db failed" >&2
           tail -5 /tmp/update.log >&2
           exit 1
         fi
       fi
-      echo "rdv2: workflow schema of $db is current"
+      echo "wslab: workflow schema of $db is current"
     done
   namespace.sh: |
     #!/bin/sh
     # Waits for the environment's private Temporal frontend, then creates (once)
-    # and verifies the environment namespace and its retention (RDV2-WS-P04).
+    # and verifies the environment namespace and its retention (WSLAB-P04).
     # There is no global default namespace: workers and the dispatcher refuse to
     # start until this namespace exists.
     set -eu
-    : "${RDV2_WORKFLOW_NAMESPACE:?}" "${RDV2_WORKFLOW_RETENTION:?}" "${TEMPORAL_ADDRESS:?}"
+    : "${WSLAB_WORKFLOW_NAMESPACE:?}" "${WSLAB_WORKFLOW_RETENTION:?}" "${TEMPORAL_ADDRESS:?}"
     i=0
     until temporal operator cluster health >/dev/null 2>&1; do
       i=$((i + 1))
-      [ "$i" -lt 90 ] || { echo "rdv2: workflow frontend not serving" >&2; exit 1; }
+      [ "$i" -lt 90 ] || { echo "wslab: workflow frontend not serving" >&2; exit 1; }
       sleep 2
     done
-    if ! temporal operator namespace describe -n "$RDV2_WORKFLOW_NAMESPACE" >/dev/null 2>&1; then
-      temporal operator namespace create -n "$RDV2_WORKFLOW_NAMESPACE" --retention "$RDV2_WORKFLOW_RETENTION" \
-        --description "rdv2 environment workflow namespace"
-      echo "rdv2: created workflow namespace $RDV2_WORKFLOW_NAMESPACE"
+    if ! temporal operator namespace describe -n "$WSLAB_WORKFLOW_NAMESPACE" >/dev/null 2>&1; then
+      temporal operator namespace create -n "$WSLAB_WORKFLOW_NAMESPACE" --retention "$WSLAB_WORKFLOW_RETENTION" \
+        --description "wslab environment workflow namespace"
+      echo "wslab: created workflow namespace $WSLAB_WORKFLOW_NAMESPACE"
     fi
-    temporal operator namespace describe -n "$RDV2_WORKFLOW_NAMESPACE" -o json >/tmp/ns.json
-    want_seconds=$(( ${RDV2_WORKFLOW_RETENTION%h} * 3600 ))
+    temporal operator namespace describe -n "$WSLAB_WORKFLOW_NAMESPACE" -o json >/tmp/ns.json
+    want_seconds=$(( ${WSLAB_WORKFLOW_RETENTION%h} * 3600 ))
     if ! grep -q "\"workflowExecutionRetentionTtl\": \"${want_seconds}s\"" /tmp/ns.json; then
-      echo "rdv2: namespace $RDV2_WORKFLOW_NAMESPACE retention differs from ${RDV2_WORKFLOW_RETENTION}; refusing" >&2
+      echo "wslab: namespace $WSLAB_WORKFLOW_NAMESPACE retention differs from ${WSLAB_WORKFLOW_RETENTION}; refusing" >&2
       exit 1
     fi
-    echo "rdv2: workflow namespace $RDV2_WORKFLOW_NAMESPACE verified (retention $RDV2_WORKFLOW_RETENTION)"
+    echo "wslab: workflow namespace $WSLAB_WORKFLOW_NAMESPACE verified (retention $WSLAB_WORKFLOW_RETENTION)"
   dynamicconfig.yaml: |
-    # Dynamic configuration of the local workflow engine (RDV2-WS-P04).
+    # Dynamic configuration of the local workflow engine (WSLAB-P04).
     # Intentionally empty: the engine runs on its documented defaults. The file
     # exists because the server image's embedded configuration requires one.
     {}

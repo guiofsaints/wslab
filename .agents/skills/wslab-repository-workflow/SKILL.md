@@ -1,16 +1,16 @@
 ---
-name: rdv2-repository-workflow
-description: Use before creating a branch, writing or validating a commit message, pushing, merging, tagging or preparing a release in the rdv2-lab repository. Points to the authoritative policy and the exact check commands; never bypass them.
+name: wslab-repository-workflow
+description: Use before creating a branch, writing or validating a commit message, pushing, merging, tagging or preparing a release in the wslab repository. Points to the authoritative policy and the exact check commands; never bypass them.
 ---
 
-# RDV2 repository workflow
+# WSLAB repository workflow
 
 This wrapper does not restate the policy. Read these, in order, before any branch, commit, merge, tag or release operation:
 
 1. [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) — authoritative contributor policy.
 2. [`docs/engineering/playbooks/repository-conventions.md`](../../../docs/engineering/playbooks/repository-conventions.md) — the step-by-step procedure.
 3. [`config/repository-conventions.json`](../../../config/repository-conventions.json) — the machine-readable rules (types, scopes, branch pattern, adoption baseline, frozen historical refs).
-4. [`../committing-with-commitlint/SKILL.md`](../committing-with-commitlint/SKILL.md) — pinned upstream message skill; RDV2 rules override its examples (scope and `Refs:` trailer required, use `pnpm exec commitlint`, never `npx` downloads).
+4. [`../committing-with-commitlint/SKILL.md`](../committing-with-commitlint/SKILL.md) — pinned upstream message skill; WSLAB rules override its examples (scope and `Refs:` trailer required, use `pnpm exec commitlint`, never `npx` downloads).
 
 Commands:
 

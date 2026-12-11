@@ -8,10 +8,10 @@ import (
 	enumspb "go.temporal.io/api/enums/v1"
 	"go.temporal.io/api/serviceerror"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
-// RDV2-WS-P04-CORRECTIONS F01: control flow uses the typed status; only a
+// WSLAB-P04-CORRECTIONS F01: control flow uses the typed status; only a
 // recognized closed status of this workflow is closed.
 func TestClosedRecognizesOnlyClosedStatuses(t *testing.T) {
 	closed := map[enumspb.WorkflowExecutionStatus]bool{
@@ -98,7 +98,7 @@ func TestReconcileGuards(t *testing.T) {
 	refused("bound run not found", w, rc, "unverifiable", 0)
 	for name, info := range map[string]func() (string, string){
 		"other type":  func() (string, string) { return "OtherWorkflow", queue },
-		"other queue": func() (string, string) { return WorkflowType, "rdv2-local-b-followups-v1" },
+		"other queue": func() (string, string) { return WorkflowType, "wslab-local-b-followups-v1" },
 	} {
 		typ, q := info()
 		w, e, rc = recoveryFixture(t, customerservice.StateScheduled, "run-1", "delivered")

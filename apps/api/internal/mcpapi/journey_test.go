@@ -10,8 +10,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/guiofsaints/rdv2-lab/contracts"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/contracts"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
 func callTool(t *testing.T, cs *mcp.ClientSession, name string, args any) *mcp.CallToolResult {

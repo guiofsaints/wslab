@@ -1,12 +1,12 @@
 # shellcheck shell=bash
-# RDV2-WS-P06 scenario: isolation of the two real managed previews A and B
+# WSLAB-P06 scenario: isolation of the two real managed previews A and B
 # ($P06_A, $P06_B), both running concurrently, with positive controls.
 # Separate local services, networks and application checks; this is not a
 # claim of resistance to the Docker administrator or of a shared-engine
 # authorizer. Sourced by ops/evidence/p06-evidence.sh after lib.sh.
 
-iso() { env ENV="$1" bash "$ROOT/ops/rdv2.sh" "${@:2}"; }
-iso_project() { echo "rdv2-$1"; }
+iso() { env ENV="$1" bash "$ROOT/ops/wslab.sh" "${@:2}"; }
+iso_project() { echo "wslab-$1"; }
 # iso_version <env> <file>: select the environment and read /version.
 iso_version() {
   iso "$1" access >/dev/null 2>&1 && curl -sS --fail --cacert "$ROOT/artifacts/private/ca/rootCA.pem" https://localhost:8443/version >"$2"
@@ -36,7 +36,7 @@ scenario_isolation() {
   #    policy/pooled-connection controls on both runtimes.
   for e in "$A" "$B"; do
     iso "$e" access >/dev/null 2>&1
-    step "journey-$e" env ENV="$e" RDV2_MCP_OUT="$d/mcp-$e" bash "$ROOT/ops/rdv2.sh" test-mcp \
+    step "journey-$e" env ENV="$e" WSLAB_MCP_OUT="$d/mcp-$e" bash "$ROOT/ops/wslab.sh" test-mcp \
       -run '^(TestRealClientFollowupJourney|TestPolicyParityAndConcealment|TestConcurrentPrincipals)$'
   done
   check P06-IS-02 "in each runtime: follow-up journey completes once; tenant/action/record/field denials and pooled-connection isolation hold" isolation/journey-$A.log \
@@ -47,13 +47,13 @@ scenario_isolation() {
   #    directions, HTTP and MCP); the peer's execution is absent.
   tokdir="$(mktemp -d -p "$ROOT/artifacts/private" p06-tokens.XXXXXX)"; chmod 0700 "$tokdir"
   iso "$A" access >/dev/null 2>&1
-  step tokens-export-a env ENV="$A" RDV2_ISOLATION_MODE=export RDV2_PEER_TOKEN_FILE="$tokdir/a.json" RDV2_MCP_OUT="$d/iso-a-export" bash "$ROOT/ops/rdv2.sh" test-isolation
+  step tokens-export-a env ENV="$A" WSLAB_ISOLATION_MODE=export WSLAB_PEER_TOKEN_FILE="$tokdir/a.json" WSLAB_MCP_OUT="$d/iso-a-export" bash "$ROOT/ops/wslab.sh" test-isolation
   iso "$B" access >/dev/null 2>&1
-  step tokens-verify-in-b env ENV="$B" RDV2_ISOLATION_MODE=verify RDV2_PEER_TOKEN_FILE="$tokdir/a.json" RDV2_MCP_OUT="$d/iso-b-verify" bash "$ROOT/ops/rdv2.sh" test-isolation
-  step tokens-export-b env ENV="$B" RDV2_ISOLATION_MODE=export RDV2_PEER_TOKEN_FILE="$tokdir/b.json" RDV2_MCP_OUT="$d/iso-b-export" bash "$ROOT/ops/rdv2.sh" test-isolation
+  step tokens-verify-in-b env ENV="$B" WSLAB_ISOLATION_MODE=verify WSLAB_PEER_TOKEN_FILE="$tokdir/a.json" WSLAB_MCP_OUT="$d/iso-b-verify" bash "$ROOT/ops/wslab.sh" test-isolation
+  step tokens-export-b env ENV="$B" WSLAB_ISOLATION_MODE=export WSLAB_PEER_TOKEN_FILE="$tokdir/b.json" WSLAB_MCP_OUT="$d/iso-b-export" bash "$ROOT/ops/wslab.sh" test-isolation
   iso "$A" access >/dev/null 2>&1
-  step tokens-verify-in-a env ENV="$A" RDV2_ISOLATION_MODE=verify RDV2_PEER_TOKEN_FILE="$tokdir/b.json" RDV2_OWN_TOKEN_FILE="$tokdir/a.json" \
-    RDV2_MCP_OUT="$d/iso-a-verify" bash "$ROOT/ops/rdv2.sh" test-isolation
+  step tokens-verify-in-a env ENV="$A" WSLAB_ISOLATION_MODE=verify WSLAB_PEER_TOKEN_FILE="$tokdir/b.json" WSLAB_OWN_TOKEN_FILE="$tokdir/a.json" \
+    WSLAB_MCP_OUT="$d/iso-a-verify" bash "$ROOT/ops/wslab.sh" test-isolation
   local exA exB; exA="$(jq -r .execution "$tokdir/a.json" 2>/dev/null)"; exB="$(jq -r .execution "$tokdir/b.json" 2>/dev/null)"
   rm -rf "$tokdir"
   check P06-IS-03 "tokens valid in A are refused by B and vice versa (HTTP me/contact, MCP tools/list); the peer's execution is absent; A's earlier tokens survive A->B->A" isolation/tokens-verify-in-b.log \
@@ -65,12 +65,12 @@ scenario_isolation() {
   # 4. Workflows: separate namespaces and internal networks. A's engine
   #    and tooling cannot reach B's engine (positive control: they reach
   #    A's own); B's namespace and workflow are unknown to A.
-  local wfB nsA="rdv2-$A" nsB="rdv2-$B" ipB ip
-  wfB="$(iso "$B" compose exec -T postgres psql -U postgres -X -At -d rdv2_app -c "select workflow_id from rdv2_customer_service.executions where execution_id = '$exB'")"
-  ipB="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$(docker ps -q --filter "label=com.docker.compose.project=rdv2-$B" --filter label=com.docker.compose.service=temporal)")"
+  local wfB nsA="wslab-$A" nsB="wslab-$B" ipB ip
+  wfB="$(iso "$B" compose exec -T postgres psql -U postgres -X -At -d wslab_app -c "select workflow_id from wslab_customer_service.executions where execution_id = '$exB'")"
+  ipB="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$(docker ps -q --filter "label=com.docker.compose.project=wslab-$B" --filter label=com.docker.compose.service=temporal)")"
   {
-    echo "A networks: $(docker network ls --filter "label=com.docker.compose.project=rdv2-$A" --format '{{.Name}}' | sort | paste -sd' ')"
-    echo "B networks: $(docker network ls --filter "label=com.docker.compose.project=rdv2-$B" --format '{{.Name}}' | sort | paste -sd' ')"
+    echo "A networks: $(docker network ls --filter "label=com.docker.compose.project=wslab-$A" --format '{{.Name}}' | sort | paste -sd' ')"
+    echo "B networks: $(docker network ls --filter "label=com.docker.compose.project=wslab-$B" --format '{{.Name}}' | sort | paste -sd' ')"
     echo "B workflow id of execution $exB: $wfB"
     echo "B temporal addresses: $ipB"
     if iso "$A" compose exec -T temporal nc -z -w 3 127.0.0.1 7233 >/dev/null 2>&1; then echo "control: A temporal reaches its own frontend"; fi
@@ -97,7 +97,7 @@ scenario_isolation() {
   {
     for e in "$A" "$B"; do
       echo "$e owner $(jq -r .ownerToken "$ROOT/artifacts/private/lifecycle/envs/$e.json" | sha256sum | cut -c1-16) workspace $(jq -r .workspace "$ROOT/artifacts/private/lifecycle/envs/$e.json")"
-      echo "$e volumes $(docker volume ls --filter "label=com.docker.compose.project=rdv2-$e" --format '{{.Name}}' | sort | paste -sd' ')"
+      echo "$e volumes $(docker volume ls --filter "label=com.docker.compose.project=wslab-$e" --format '{{.Name}}' | sort | paste -sd' ')"
       echo "$e secrets $(cat "$ROOT"/artifacts/private/environments/"$e"/secrets/* | sha256sum | cut -c1-16)"
       echo "$e ports $(jq -c --arg e "$e" '.ports[$e] | {fluent, grafana}' "$ROOT/artifacts/private/lifecycle/alloc.json")"
     done
@@ -117,20 +117,20 @@ scenario_isolation() {
   start="$(($(date +%s) - 10800))"
   for pair in "$A:$exA:a-own" "$B:$exA:b-peer-of-a" "$B:$exB:b-own" "$A:$exB:a-peer-of-b"; do
     IFS=: read -r e x tag <<<"$pair"
-    iso_backend "$e" 3200 /api/search --data-urlencode "q={ span.rdv2.execution.id = \"$x\" }" --data-urlencode "start=$start" \
+    iso_backend "$e" 3200 /api/search --data-urlencode "q={ span.wslab.execution.id = \"$x\" }" --data-urlencode "start=$start" \
       --data-urlencode "end=$(date +%s)" >"$d/tempo-$tag.json" 2>"$d/tempo-$tag.err"
     iso_backend "$e" 3100 /loki/api/v1/query_range --data-urlencode "query={service_name=~\".+\"} | execution_id=\"$x\"" \
       --data-urlencode "start=${start}000000000" --data-urlencode "limit=50" >"$d/loki-$tag.json" 2>"$d/loki-$tag.err"
   done
   for e in "$A" "$B"; do
-    iso_backend "$e" 9090 /api/v1/query --data-urlencode "query=count by (service_namespace, service_version) (rdv2_process_uptime_seconds)" >"$d/prom-$e.json" 2>"$d/prom-$e.err"
+    iso_backend "$e" 9090 /api/v1/query --data-urlencode "query=count by (service_namespace, service_version) (wslab_process_uptime_seconds)" >"$d/prom-$e.json" 2>"$d/prom-$e.err"
   done
   check P06-IS-06 "each sentinel execution is found in its own Tempo and Loki and absent from the peer's; metrics carry only the own namespace and release" isolation/tempo-a-own.json \
     bash -c 'd="$1"; jq -e ".traces | length > 0" "$d/tempo-a-own.json" >/dev/null && jq -e ".traces | length > 0" "$d/tempo-b-own.json" >/dev/null &&
       jq -e "(.traces // []) | length == 0" "$d/tempo-b-peer-of-a.json" >/dev/null && jq -e "(.traces // []) | length == 0" "$d/tempo-a-peer-of-b.json" >/dev/null &&
       jq -e "[.data.result[].values[]] | length > 0" "$d/loki-a-own.json" >/dev/null && jq -e "[.data.result[].values[]] | length > 0" "$d/loki-b-own.json" >/dev/null &&
       jq -e "[.data.result[].values[]] | length == 0" "$d/loki-b-peer-of-a.json" >/dev/null && jq -e "[.data.result[].values[]] | length == 0" "$d/loki-a-peer-of-b.json" >/dev/null &&
-      prom() { jq -e --arg ns "rdv2.$1" --arg rel "$(jq -r .releaseId "$2")" "(.data.result | length > 0) and all(.data.result[]; .metric.service_namespace == \$ns and .metric.service_version == \$rel)" "$3" >/dev/null; } &&
+      prom() { jq -e --arg ns "wslab.$1" --arg rel "$(jq -r .releaseId "$2")" "(.data.result | length > 0) and all(.data.result[]; .metric.service_namespace == \$ns and .metric.service_version == \$rel)" "$3" >/dev/null; } &&
       prom "$2" "$d/version-a-2.json" "$d/prom-$2.json" && prom "$3" "$d/version-b.json" "$d/prom-$3.json"' _ "$d" "$A" "$B"
   access_restore "$prev_access"
 }
@@ -138,16 +138,16 @@ scenario_isolation() {
 # iso_images <env>: service, image ID and container ID of the runtime.
 iso_images() {
   local c
-  for c in $(docker ps -q --filter "label=com.docker.compose.project=rdv2-$1"); do
+  for c in $(docker ps -q --filter "label=com.docker.compose.project=wslab-$1"); do
     docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}} {{.Image}} {{.Id}}' "$c"
   done | sort
 }
 # iso_data <env>: the set of stored executions and follow-ups (timers may
 # legitimately advance states, so states are not compared).
 iso_data() {
-  iso "$1" compose exec -T postgres psql -U postgres -X -At -d rdv2_app -c \
-    "select (select count(*) || ' ' || md5(coalesce(string_agg(execution_id::text, ',' order by execution_id), '')) from rdv2_customer_service.executions)
-       || ' ' || (select count(*) from rdv2_customer_service.followups)"
+  iso "$1" compose exec -T postgres psql -U postgres -X -At -d wslab_app -c \
+    "select (select count(*) || ' ' || md5(coalesce(string_agg(execution_id::text, ',' order by execution_id), '')) from wslab_customer_service.executions)
+       || ' ' || (select count(*) from wslab_customer_service.followups)"
 }
 
 # scenario_build_selection: a new build in B's checkout replaces the global
@@ -156,9 +156,9 @@ iso_data() {
 # release, images and data, and never picks up the latest global build.
 scenario_build_selection() {
   SCENARIO=build-selection; local d="$OUT/$SCENARIO"; mkdir -p "$d/events"
-  local A="$P06_A" B="$P06_B" co="${RDV2_P06_B_CHECKOUT:-}" st rev rel real prev_access
+  local A="$P06_A" B="$P06_B" co="${WSLAB_P06_B_CHECKOUT:-}" st rev rel real prev_access
   prev_access="$(access_now)"
-  [[ -n "$co" && -e "$co/.git" ]] || { echo "RDV2_P06_B_CHECKOUT must name B's checkout"; return 1; }
+  [[ -n "$co" && -e "$co/.git" ]] || { echo "WSLAB_P06_B_CHECKOUT must name B's checkout"; return 1; }
   st="$ROOT/artifacts/private/lifecycle/envs"
   cp "$st/$A.json" "$d/a-state-before.json"
   real="$ROOT/artifacts/private/lifecycle/realizations/$A/$(jq -r .realization "$st/$A.json")"
@@ -171,18 +171,18 @@ scenario_build_selection() {
   git -C "$co" add docs/fixture || return 1
   git -C "$co" commit -q -F - <<<"docs(docs): change the peer preview content for build selection
 
-Local-only peer preview change for the RDV2-WS-P06 build-selection check.
+Local-only peer preview change for the WSLAB-P06 build-selection check.
 
-Refs: RDV2-WS-P06" || return 1
+Refs: WSLAB-P06" || return 1
   rev="$(git -C "$co" rev-parse HEAD)"
   step b-build env -C "$co" make build || return 1
-  rel="$(sed -n 's/^RDV2_RELEASE_ID=//p' "$ROOT/artifacts/private/build/build.env")"
+  rel="$(sed -n 's/^WSLAB_RELEASE_ID=//p' "$ROOT/artifacts/private/build/build.env")"
   printf 'B update %s %s\nglobal latest build.env: %s %s\nA bound release: %s\n' "$rev" "$rel" \
-    "$(sed -n 's/^RDV2_RELEASE_ID=//p' "$ROOT/artifacts/private/build/build.env")" \
-    "$(sed -n 's/^RDV2_SOURCE_REVISION=//p' "$ROOT/artifacts/private/build/build.env")" "$(jq -r .release "$st/$A.json")" >"$d/b-build.txt"
+    "$(sed -n 's/^WSLAB_RELEASE_ID=//p' "$ROOT/artifacts/private/build/build.env")" \
+    "$(sed -n 's/^WSLAB_SOURCE_REVISION=//p' "$ROOT/artifacts/private/build/build.env")" "$(jq -r .release "$st/$A.json")" >"$d/b-build.txt"
   event "$d/events/b-push.json" "$P06_KEY" "p06-b-push-$RUN" push "$(jq -r .ref "$st/$B.json")" "$rev" "$rel" \
     "$(jq -r .generation "$st/$B.json")" "$(jq -r .incarnation "$st/$B.json")"
-  step b-update env EVENT="$d/events/b-push.json" bash "$ROOT/ops/rdv2.sh" env-reconcile || return 1
+  step b-update env EVENT="$d/events/b-push.json" bash "$ROOT/ops/wslab.sh" env-reconcile || return 1
   step a-recreate iso "$A" compose up -d --wait --wait-timeout 240 --no-deps --force-recreate api web worker dispatcher
   iso_version "$A" "$d/a-version-after.json"; iso_version "$B" "$d/b-version-after.json"
   cp "$st/$A.json" "$d/a-state-after.json"

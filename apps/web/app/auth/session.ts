@@ -12,7 +12,7 @@
 // refresh installs them again after the retirement. Profile and contact
 // requests are sequenced by the components that issue them.
 import Keycloak, { type KeycloakInitOptions } from "keycloak-js";
-import { createApiClient, createAuthenticatedApiClient, type AuthConfig } from "@rdv2/api-client";
+import { createApiClient, createAuthenticatedApiClient, type AuthConfig } from "@wslab/api-client";
 import { AuthLifecycle, SessionEndedError } from "./lifecycle";
 
 export { SessionEndedError };

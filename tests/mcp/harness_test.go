@@ -1,6 +1,6 @@
 //go:build mcp
 
-// Package mcplive is the RDV2-WS-P03 real MCP client suite. It runs on the
+// Package mcplive is the WSLAB-P03 real MCP client suite. It runs on the
 // host against the selected environment's trusted entry
 // (https://localhost:8443) with the official MCP Go SDK client, completes
 // OAuth Authorization Code + PKCE S256 in a real browser (Playwright, the
@@ -40,7 +40,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 const (
@@ -58,13 +58,13 @@ const (
 // foreignEnv is the second environment whose genuine tokens the selected
 // one must refuse. Locally it is the identity-only realm `local-foreign` on
 // the same entry (`make seed SEED_FOREIGN=1`); against a cloud environment
-// (RDV2-WS-P08, ops/gcp/remote-journeys.sh) it is another running
-// environment on its own host, named by RDV2_FOREIGN_ENV.
-var foreignEnv = envOr("RDV2_FOREIGN_ENV", "local-foreign")
+// (WSLAB-P08, ops/gcp/remote-journeys.sh) it is another running
+// environment on its own host, named by WSLAB_FOREIGN_ENV.
+var foreignEnv = envOr("WSLAB_FOREIGN_ENV", "local-foreign")
 
 // cloudPostgres is the application database pod of a cloud environment
-// (the rdv2-postgres StatefulSet of the rendered stack).
-const cloudPostgres = "rdv2-postgres-0"
+// (the wslab-postgres StatefulSet of the rendered stack).
+const cloudPostgres = "wslab-postgres-0"
 
 func envOr(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
@@ -92,24 +92,24 @@ var (
 
 func load(t *testing.T) stack {
 	t.Helper()
-	if os.Getenv("RDV2_ENTRY_URL") == "" {
-		t.Skip("RDV2_ENTRY_URL not set: run through `make test-mcp ENV=<id>`")
+	if os.Getenv("WSLAB_ENTRY_URL") == "" {
+		t.Skip("WSLAB_ENTRY_URL not set: run through `make test-mcp ENV=<id>`")
 	}
 	loadOnce.Do(func() {
 		s := stack{
-			entry:    strings.TrimRight(os.Getenv("RDV2_ENTRY_URL"), "/"),
-			envID:    os.Getenv("RDV2_ENV_ID"),
-			pwDir:    os.Getenv("RDV2_FIXTURE_PASSWORD_DIR"),
-			otelFile: os.Getenv("RDV2_OTEL_FILE"),
-			project:  os.Getenv("RDV2_COMPOSE_PROJECT"),
-			out:      os.Getenv("RDV2_MCP_OUT"),
-			caFile:   os.Getenv("RDV2_CA_FILE"),
+			entry:    strings.TrimRight(os.Getenv("WSLAB_ENTRY_URL"), "/"),
+			envID:    os.Getenv("WSLAB_ENV_ID"),
+			pwDir:    os.Getenv("WSLAB_FIXTURE_PASSWORD_DIR"),
+			otelFile: os.Getenv("WSLAB_OTEL_FILE"),
+			project:  os.Getenv("WSLAB_COMPOSE_PROJECT"),
+			out:      os.Getenv("WSLAB_MCP_OUT"),
+			caFile:   os.Getenv("WSLAB_CA_FILE"),
 		}
-		s.foreignEntry = strings.TrimRight(envOr("RDV2_FOREIGN_ENTRY_URL", s.entry), "/")
-		s.foreignPersona = envOr("RDV2_FOREIGN_PERSONA", "foreign-operator")
-		s.foreignPwDir = envOr("RDV2_FOREIGN_PASSWORD_DIR", s.pwDir)
+		s.foreignEntry = strings.TrimRight(envOr("WSLAB_FOREIGN_ENTRY_URL", s.entry), "/")
+		s.foreignPersona = envOr("WSLAB_FOREIGN_PERSONA", "foreign-operator")
+		s.foreignPwDir = envOr("WSLAB_FOREIGN_PASSWORD_DIR", s.pwDir)
 		// A cloud entry serves a publicly trusted certificate: without
-		// RDV2_CA_FILE the system roots are the only trust (never none).
+		// WSLAB_CA_FILE the system roots are the only trust (never none).
 		if s.caFile == "" {
 			pool, err := x509.SystemCertPool()
 			if err != nil {
@@ -129,13 +129,13 @@ func load(t *testing.T) stack {
 				return
 			}
 		}
-		rec, err := environment.Load(os.Getenv("RDV2_ENV_FILE"))
+		rec, err := environment.Load(os.Getenv("WSLAB_ENV_FILE"))
 		if err != nil {
 			loadErr = err
 			return
 		}
 		s.id = rec.Isolation.Identity
-		if s.id.MCPResource != s.entry+"/mcp" || s.id.MCPClientID != "rdv2-mcp-cli-"+s.envID {
+		if s.id.MCPResource != s.entry+"/mcp" || s.id.MCPClientID != "wslab-mcp-cli-"+s.envID {
 			loadErr = fmt.Errorf("environment record MCP identity does not match the selected entry/environment")
 			return
 		}
@@ -167,9 +167,9 @@ func (s stack) client(wrap func(http.RoundTripper) http.RoundTripper) *http.Clie
 
 func (s stack) issuer(env string) string {
 	if env == foreignEnv {
-		return s.foreignEntry + "/auth/realms/rdv2-" + env
+		return s.foreignEntry + "/auth/realms/wslab-" + env
 	}
-	return s.entry + "/auth/realms/rdv2-" + env
+	return s.entry + "/auth/realms/wslab-" + env
 }
 
 // resource is the MCP resource a grant's tokens are requested for: the
@@ -192,7 +192,7 @@ func (s stack) passwords(env string) string {
 // ---------------------------------------------------------------- milestones
 
 // Sanitized, allowlisted milestones: composed only from constants, statuses,
-// booleans and public identifiers. Written to RDV2_MCP_OUT/milestones.txt.
+// booleans and public identifiers. Written to WSLAB_MCP_OUT/milestones.txt.
 var (
 	milestoneMu sync.Mutex
 	milestones  []string
@@ -232,11 +232,11 @@ var (
 
 func TestMain(m *testing.M) {
 	runStart = time.Now().Add(-time.Second)
-	if fi, err := os.Stat(os.Getenv("RDV2_OTEL_FILE")); err == nil {
+	if fi, err := os.Stat(os.Getenv("WSLAB_OTEL_FILE")); err == nil {
 		otelOffset = fi.Size()
 	}
 	rc := m.Run()
-	if out := os.Getenv("RDV2_MCP_OUT"); out != "" && len(milestones) > 0 {
+	if out := os.Getenv("WSLAB_MCP_OUT"); out != "" && len(milestones) > 0 {
 		// F03: a milestone file that was not written fails the run.
 		if err := os.WriteFile(filepath.Join(out, "milestones.txt"), []byte(strings.Join(milestones, "\n")+"\n"), 0o644); err != nil {
 			fmt.Fprintf(os.Stderr, "milestones: %v\n", err)
@@ -261,7 +261,7 @@ func (s stack) browser(t *testing.T, authURL, persona, pwDir, until string, inte
 	req, _ := json.Marshal(map[string]any{"url": authURL, "persona": persona, "until": until, "intercept": intercept})
 	cmd := exec.Command("node", "mcp-browser-login.mjs")
 	cmd.Dir = filepath.Join("..", "e2e")
-	cmd.Env = append(os.Environ(), "RDV2_FIXTURE_PASSWORD_DIR="+pwDir)
+	cmd.Env = append(os.Environ(), "WSLAB_FIXTURE_PASSWORD_DIR="+pwDir)
 	cmd.Stdin = bytes.NewReader(req)
 	var outBuf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &outBuf, &outBuf
@@ -283,7 +283,7 @@ func (s stack) browser(t *testing.T, authURL, persona, pwDir, until string, inte
 // lastLogin paces browser logins: the study edge bans a client IP that sends
 // more than 30 login or token requests a minute (infra/gcp/study/edge.tf,
 // priority 1000), so a remote run from one operator IP keeps at least
-// RDV2_LOGIN_INTERVAL_MS between logins (ops/gcp/remote-journeys.sh sets it).
+// WSLAB_LOGIN_INTERVAL_MS between logins (ops/gcp/remote-journeys.sh sets it).
 var (
 	loginMu   sync.Mutex
 	lastLogin time.Time
@@ -292,7 +292,7 @@ var (
 func paceLogin() {
 	loginMu.Lock()
 	defer loginMu.Unlock()
-	ms, _ := strconv.Atoi(os.Getenv("RDV2_LOGIN_INTERVAL_MS"))
+	ms, _ := strconv.Atoi(os.Getenv("WSLAB_LOGIN_INTERVAL_MS"))
 	if wait := time.Until(lastLogin.Add(time.Duration(ms) * time.Millisecond)); wait > 0 {
 		time.Sleep(wait)
 	}
@@ -329,7 +329,7 @@ func (s stack) listenCallback(t *testing.T) *callback {
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = io.WriteString(w, "RDV2 MCP authorization response received. You can close this window.\n")
+		_, _ = io.WriteString(w, "WSLAB MCP authorization response received. You can close this window.\n")
 	})
 	cb.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = cb.srv.Serve(ln); close(cb.done) }()
@@ -539,7 +539,7 @@ type rawResp struct {
 func meta() map[string]any {
 	return map[string]any{
 		"io.modelcontextprotocol/protocolVersion":    protocolVersion,
-		"io.modelcontextprotocol/clientInfo":         map[string]any{"name": "rdv2-mcp-probe", "version": "1"},
+		"io.modelcontextprotocol/clientInfo":         map[string]any{"name": "wslab-mcp-probe", "version": "1"},
 		"io.modelcontextprotocol/clientCapabilities": map[string]any{},
 	}
 }
@@ -605,7 +605,7 @@ func (s stack) call(t *testing.T, token, tenant, contactID string) (int, string,
 	t.Helper()
 	h := callHeaders("contacts_get", nil)
 	if tenant != "" {
-		h["X-Rdv2-Tenant"] = tenant
+		h["X-Wslab-Tenant"] = tenant
 	}
 	r := s.raw(t, http.MethodPost, token, rpc("tools/call", map[string]any{"name": "contacts_get", "arguments": map[string]any{"contactId": contactID}}), h)
 	if r.status != http.StatusOK || r.rpc.Error != nil {
@@ -641,7 +641,7 @@ func (s stack) listTools(t *testing.T, token, tenant string) ([]string, rawResp)
 	t.Helper()
 	h := map[string]string{"Mcp-Method": "tools/list"}
 	if tenant != "" {
-		h["X-Rdv2-Tenant"] = tenant
+		h["X-Wslab-Tenant"] = tenant
 	}
 	r := s.raw(t, http.MethodPost, token, rpc("tools/list", nil), h)
 	if r.status != http.StatusOK || r.rpc.Error != nil {
@@ -668,7 +668,7 @@ func (s stack) apiContact(t *testing.T, token, tenant, id string) (int, map[stri
 	req, _ := http.NewRequest(http.MethodGet, s.entry+"/api/v1/contacts/"+id, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	if tenant != "" {
-		req.Header.Set("X-Rdv2-Tenant", tenant)
+		req.Header.Set("X-Wslab-Tenant", tenant)
 	}
 	resp, err := s.client(nil).Do(req)
 	if err != nil {
@@ -683,7 +683,7 @@ func (s stack) apiContact(t *testing.T, token, tenant, id string) (int, map[stri
 // compose runs the selected environment's compose passthrough.
 func compose(t *testing.T, args ...string) string {
 	t.Helper()
-	cmd := exec.Command("bash", append([]string{"ops/rdv2.sh", "compose"}, args...)...)
+	cmd := exec.Command("bash", append([]string{"ops/wslab.sh", "compose"}, args...)...)
 	cmd.Dir = filepath.Join("..", "..")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -694,16 +694,16 @@ func compose(t *testing.T, args ...string) string {
 
 // sql runs a fixed statement on the application database as the superuser
 // (test fixture control only): through Compose locally, and in a cloud
-// environment (RDV2_KUBE_NAMESPACE) in its PostgreSQL pod with kubectl,
+// environment (WSLAB_KUBE_NAMESPACE) in its PostgreSQL pod with kubectl,
 // whose credentials and target the operator selected (KUBECONFIG).
 func sql(t *testing.T, stmt string) string {
 	t.Helper()
-	psql := []string{"psql", "-U", "postgres", "-d", "rdv2_app", "-v", "ON_ERROR_STOP=1", "-qXAtc", stmt}
-	ns := os.Getenv("RDV2_KUBE_NAMESPACE")
+	psql := []string{"psql", "-U", "postgres", "-d", "wslab_app", "-v", "ON_ERROR_STOP=1", "-qXAtc", stmt}
+	ns := os.Getenv("WSLAB_KUBE_NAMESPACE")
 	if ns == "" {
 		return strings.TrimSpace(compose(t, append([]string{"exec", "-T", "postgres"}, psql...)...))
 	}
-	cmd := exec.Command(envOr("RDV2_KUBECTL", "kubectl"), append([]string{"exec", "-n", ns, cloudPostgres, "-c", "postgres", "--"}, psql...)...) //nolint:gosec // fixed statements of this suite
+	cmd := exec.Command(envOr("WSLAB_KUBECTL", "kubectl"), append([]string{"exec", "-n", ns, cloudPostgres, "-c", "postgres", "--"}, psql...)...) //nolint:gosec // fixed statements of this suite
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

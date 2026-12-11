@@ -12,9 +12,9 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
 // Errors. ErrContactNotFound deliberately covers a missing contact, a
@@ -34,14 +34,14 @@ type ContactView = domain.View
 type Service struct {
 	Authority ports.Authority
 	Contacts  ports.Contacts
-	// Journey enables the RDV2-WS-P04 follow-up operations; nil keeps the
+	// Journey enables the WSLAB-P04 follow-up operations; nil keeps the
 	// P02/P03 contact-only service.
 	Journey *Journey
 }
 
 var (
 	uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	tracer = otel.Tracer("github.com/guiofsaints/rdv2-lab/capabilities/customer-service")
+	tracer = otel.Tracer("github.com/guiofsaints/wslab/capabilities/customer-service")
 )
 
 // GetContact returns one contact visible to the caller, with only the fields
@@ -56,7 +56,7 @@ func (s Service) GetContact(ctx context.Context, ac authz.AuthContext, contactID
 func (s Service) getContact(ctx context.Context, ac authz.AuthContext, contactID, ceiling string) (view ContactView, err error) {
 	ctx, span := tracer.Start(ctx, "customer_service.GetContact")
 	defer func() {
-		span.SetAttributes(attribute.String("rdv2.authz.outcome", outcome(err)))
+		span.SetAttributes(attribute.String("wslab.authz.outcome", outcome(err)))
 		if err != nil && outcome(err) == "error" {
 			span.SetStatus(codes.Error, "dependency error")
 		}

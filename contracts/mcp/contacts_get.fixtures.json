@@ -1,5 +1,5 @@
 {
-  "description": "Shared semantic fixtures for contacts_get (RDV2-WS-P03). The same cases are checked against the JSON Schemas, the OpenAPI Uuid/ContactView schemas and the running adapter.",
+  "description": "Shared semantic fixtures for contacts_get (WSLAB-P03). The same cases are checked against the JSON Schemas, the OpenAPI Uuid/ContactView schemas and the running adapter.",
   "inputs": [
     {
       "name": "valid id",
@@ -57,7 +57,7 @@
       "value": {
         "contactId": "c0a00001-0000-4000-8000-000000000001",
         "displayName": "Ada",
-        "email": "ada@tenant-a.rdv2.test"
+        "email": "ada@tenant-a.wslab.test"
       },
       "valid": true
     },

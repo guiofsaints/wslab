@@ -7,8 +7,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
 )
 
 // Server implements httpgen.StrictServerInterface.
@@ -43,7 +43,7 @@ func (s *Server) GetReadiness(ctx context.Context, _ httpgen.GetReadinessRequest
 			s.OnNotReady(ctx, res)
 		}
 		return httpgen.GetReadiness503ApplicationProblemPlusJSONResponse{Body: httpgen.NotReadyProblem{
-			Type:   "urn:rdv2:problem:not-ready",
+			Type:   "urn:wslab:problem:not-ready",
 			Title:  "Service not ready",
 			Status: 503,
 			Code:   "not_ready",

@@ -2,8 +2,8 @@
 // check. It listens where the entry expects the API (:8080) and web (:3000)
 // upstreams and answers every request with the method, path and request
 // headers it received, so a test can observe exactly what Nginx forwarded.
-// It runs only inside the task-owned `rdv2-entrytest` Compose project.
-// RDV2_ECHO_8080_NAME renames the :8080 upstream so a second instance can
+// It runs only inside the task-owned `wslab-entrytest` Compose project.
+// WSLAB_ECHO_8080_NAME renames the :8080 upstream so a second instance can
 // stand in for Keycloak (same port, different host).
 package main
 
@@ -29,7 +29,7 @@ func main() {
 		})
 	}
 	api := "api"
-	if v := os.Getenv("RDV2_ECHO_8080_NAME"); v != "" {
+	if v := os.Getenv("WSLAB_ECHO_8080_NAME"); v != "" {
 		api = v
 	}
 	for addr, name := range map[string]string{":8080": api, ":3000": "web"} {

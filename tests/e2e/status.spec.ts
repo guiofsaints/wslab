@@ -4,8 +4,8 @@ import { expect, test, type Request, type Response } from "@playwright/test";
 // Expected identity comes from the build record that produced the running
 // images; the page must show exactly that, read through the generated client.
 function buildRecord(): (key: string) => string {
-  const file = process.env.RDV2_BUILD_ENV;
-  if (!file) throw new Error("RDV2_BUILD_ENV not set: run through `make test-e2e ENV=<id>`");
+  const file = process.env.WSLAB_BUILD_ENV;
+  if (!file) throw new Error("WSLAB_BUILD_ENV not set: run through `make test-e2e ENV=<id>`");
   const record = new Map(
     readFileSync(file, "utf8")
       .split("\n")
@@ -19,17 +19,17 @@ function buildRecord(): (key: string) => string {
   };
 }
 
-const expectReason = process.env.RDV2_E2E_EXPECT_REASON; // e.g. database_unavailable
-// `local` for Compose stacks; `gke` for a cloud environment (RDV2-WS-P08).
-const runtimeTarget = process.env.RDV2_RUNTIME_TARGET ?? "local";
-const screenshotPath = process.env.RDV2_E2E_SCREENSHOT;
+const expectReason = process.env.WSLAB_E2E_EXPECT_REASON; // e.g. database_unavailable
+// `local` for Compose stacks; `gke` for a cloud environment (WSLAB-P08).
+const runtimeTarget = process.env.WSLAB_RUNTIME_TARGET ?? "local";
+const screenshotPath = process.env.WSLAB_E2E_SCREENSHOT;
 
 test("status page shows environment and release identity over trusted HTTPS", async ({
   page,
   baseURL,
 }) => {
   const build = buildRecord();
-  const envId = process.env.RDV2_ENV_ID ?? "";
+  const envId = process.env.WSLAB_ENV_ID ?? "";
   const origin = new URL(baseURL ?? "").origin;
   const consoleErrors: string[] = [];
   const failed: string[] = [];
@@ -64,7 +64,7 @@ test("status page shows environment and release identity over trusted HTTPS", as
   // A trusted page load: the browser established TLS without any override.
   const security = await response?.securityDetails();
   // Locally the issuer is the project-local CA (mkcert leaves the subject CN
-  // empty and puts names in SANs). A cloud environment (RDV2-WS-P08) serves
+  // empty and puts names in SANs). A cloud environment (WSLAB-P08) serves
   // the study's publicly trusted certificate, never the local CA.
   if (runtimeTarget === "local") expect(security?.issuer ?? "").toContain("mkcert");
   else expect(security?.issuer ?? "").not.toMatch(/^$|mkcert/);
@@ -77,14 +77,14 @@ test("status page shows environment and release identity over trusted HTTPS", as
   } else {
     await expect(readiness.locator("[data-state]")).toHaveAttribute("data-state", "ready");
   }
-  // The lifecycle kind (RDV2-WS-P06: local, preview, staging or main).
-  const envKind = process.env.RDV2_ENV_KIND ?? "local";
+  // The lifecycle kind (WSLAB-P06: local, preview, staging or main).
+  const envKind = process.env.WSLAB_ENV_KIND ?? "local";
   await expect(page.getByTestId("environment")).toHaveText(`${envId} (${envKind})`);
   await expect(page.getByTestId("runtime-target")).toHaveText(runtimeTarget);
-  await expect(page.getByTestId("release")).toHaveText(build("RDV2_RELEASE_ID"));
-  await expect(page.getByTestId("source-digest")).toHaveText(build("RDV2_SOURCE_CONTENT_DIGEST"));
-  await expect(page.getByTestId("source")).toContainText(build("RDV2_SOURCE_STATE"));
-  const revision = build("RDV2_SOURCE_REVISION");
+  await expect(page.getByTestId("release")).toHaveText(build("WSLAB_RELEASE_ID"));
+  await expect(page.getByTestId("source-digest")).toHaveText(build("WSLAB_SOURCE_CONTENT_DIGEST"));
+  await expect(page.getByTestId("source")).toContainText(build("WSLAB_SOURCE_STATE"));
+  const revision = build("WSLAB_SOURCE_REVISION");
   if (revision) await expect(page.getByTestId("source")).toContainText(revision);
   await expect(page.getByTestId("contract-version")).toHaveText("0.4.0");
 
@@ -119,6 +119,6 @@ test("browser enforces certificate validation (negative control)", async ({ page
   // ignoreHTTPSErrors=false the navigation must fail; this shows the passing
   // test above relied on real trust.
   const url = new URL(baseURL ?? "");
-  url.hostname = `rdv2-not-in-san.${url.hostname}`;
+  url.hostname = `wslab-not-in-san.${url.hostname}`;
   await expect(page.goto(url.toString())).rejects.toThrow(/ERR_CERT_COMMON_NAME_INVALID/);
 });

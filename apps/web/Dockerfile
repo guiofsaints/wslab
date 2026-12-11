@@ -15,16 +15,16 @@ COPY tests/e2e/package.json tests/e2e/
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
     corepack enable && corepack install && \
-    pnpm install --frozen-lockfile --filter "@rdv2/web..."
+    pnpm install --frozen-lockfile --filter "@wslab/web..."
 COPY packages packages
 COPY apps/web apps/web
-RUN pnpm --filter @rdv2/web build
+RUN pnpm --filter @wslab/web build
 
 FROM node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
 # The standalone server needs node alone: the package managers of the base
 # image (npm with its bundled tar, glob and minimatch, corepack, yarn) are
 # removed, and Alpine packages take the security fixes published after the
-# base image was built (RDV2-WS-P07-A25, ADR-0015 A3).
+# base image was built (WSLAB-P07-A25, ADR-0015 A3).
 RUN apk upgrade --no-cache && \
     rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v*

@@ -17,10 +17,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/guiofsaints/rdv2-lab/contracts"
+	"github.com/guiofsaints/wslab/contracts"
 )
 
-// RDV2-WS-P04: the durable reference journey through the real MCP client
+// WSLAB-P04: the durable reference journey through the real MCP client
 // (P03 profile) and the HTTP API, against the real workflow engine, worker
 // and dispatcher of the selected environment. The model provider is the
 // deterministic `mock`; nothing here is live inference.
@@ -59,7 +59,7 @@ func (s stack) api(t *testing.T, method, path, token, tenant string, body any) a
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if tenant != "" {
-		req.Header.Set("X-Rdv2-Tenant", tenant)
+		req.Header.Set("X-Wslab-Tenant", tenant)
 	}
 	resp, err := s.client(nil).Do(req)
 	if err != nil {
@@ -197,7 +197,7 @@ func TestRealClientFollowupJourney(t *testing.T) {
 	if fid == "" {
 		t.Fatal("succeeded without a follow-up id")
 	}
-	if n := sql(t, "SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = '"+id+"'"); n != "1" {
+	if n := sql(t, "SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = '"+id+"'"); n != "1" {
 		t.Fatalf("effects for the execution: %s", n)
 	}
 	milestone(t, "P04 MCP request + human API decision -> succeeded with exactly one follow-up bound to revision 1; MCP token decision -> 401")

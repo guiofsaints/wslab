@@ -10,19 +10,19 @@
 # Login is user name and password only, by owner decision (ADR-0015 A1): no
 # required action is a default, so a new user is not sent through TOTP setup
 # or a password change. Temporary lockout stays as the guard against guessing.
-# rdv2-operators also administer this realm (realm-management/realm-admin)
+# wslab-operators also administer this realm (realm-management/realm-admin)
 # through its own console on the admin host; nothing here grants `master`.
 # ops/gcp/identity-admin.sh applies the lockout values, the required-action
 # defaults and that group role to the running realm from this file.
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: rdv2-ops-realm, namespace: rdv2-platform}
+metadata: {name: wslab-ops-realm, namespace: wslab-platform}
 data:
-  rdv2-ops-realm.json: |
+  wslab-ops-realm.json: |
     {
-      "realm": "rdv2-ops",
+      "realm": "wslab-ops",
       "enabled": true,
-      "displayName": "RDV2 platform operators",
+      "displayName": "WSLAB platform operators",
       "registrationAllowed": false,
       "resetPasswordAllowed": false,
       "rememberMe": false,
@@ -64,8 +64,8 @@ data:
       ],
       "groups": [
         {
-          "name": "rdv2-operators",
-          "path": "/rdv2-operators",
+          "name": "wslab-operators",
+          "path": "/wslab-operators",
           "clientRoles": {
             "realm-management": [
               "realm-admin"
@@ -73,8 +73,8 @@ data:
           }
         },
         {
-          "name": "rdv2-viewers",
-          "path": "/rdv2-viewers"
+          "name": "wslab-viewers",
+          "path": "/wslab-viewers"
         }
       ],
       "clients": [
@@ -83,20 +83,20 @@ data:
           "enabled": true,
           "protocol": "openid-connect",
           "publicClient": false,
-          "secret": "${RDV2_ARGOCD_CLIENT_SECRET}",
+          "secret": "${WSLAB_ARGOCD_CLIENT_SECRET}",
           "standardFlowEnabled": true,
           "directAccessGrantsEnabled": false,
           "implicitFlowEnabled": false,
           "serviceAccountsEnabled": false,
           "redirectUris": [
-            "https://argocd.rdv2.tmp.site/auth/callback"
+            "https://argocd.wslab.tmp.site/auth/callback"
           ],
           "webOrigins": [
-            "https://argocd.rdv2.tmp.site"
+            "https://argocd.wslab.tmp.site"
           ],
           "attributes": {
             "pkce.code.challenge.method": "S256",
-            "post.logout.redirect.uris": "https://argocd.rdv2.tmp.site/*"
+            "post.logout.redirect.uris": "https://argocd.wslab.tmp.site/*"
           },
           "defaultClientScopes": [
             "basic",
@@ -124,20 +124,20 @@ data:
           "enabled": true,
           "protocol": "openid-connect",
           "publicClient": false,
-          "secret": "${RDV2_GRAFANA_CLIENT_SECRET}",
+          "secret": "${WSLAB_GRAFANA_CLIENT_SECRET}",
           "standardFlowEnabled": true,
           "directAccessGrantsEnabled": false,
           "implicitFlowEnabled": false,
           "serviceAccountsEnabled": false,
           "redirectUris": [
-            "https://grafana.rdv2.tmp.site/login/generic_oauth"
+            "https://grafana.wslab.tmp.site/login/generic_oauth"
           ],
           "webOrigins": [
-            "https://grafana.rdv2.tmp.site"
+            "https://grafana.wslab.tmp.site"
           ],
           "attributes": {
             "pkce.code.challenge.method": "S256",
-            "post.logout.redirect.uris": "https://grafana.rdv2.tmp.site/*"
+            "post.logout.redirect.uris": "https://grafana.wslab.tmp.site/*"
           },
           "defaultClientScopes": [
             "basic",
@@ -165,19 +165,19 @@ data:
           "enabled": true,
           "protocol": "openid-connect",
           "publicClient": false,
-          "secret": "${RDV2_TEMPORAL_UI_CLIENT_SECRET}",
+          "secret": "${WSLAB_TEMPORAL_UI_CLIENT_SECRET}",
           "standardFlowEnabled": true,
           "directAccessGrantsEnabled": false,
           "implicitFlowEnabled": false,
           "serviceAccountsEnabled": false,
           "redirectUris": [
-            "https://temporal.rdv2.tmp.site/auth/sso/callback"
+            "https://temporal.wslab.tmp.site/auth/sso/callback"
           ],
           "webOrigins": [
-            "https://temporal.rdv2.tmp.site"
+            "https://temporal.wslab.tmp.site"
           ],
           "attributes": {
-            "post.logout.redirect.uris": "https://temporal.rdv2.tmp.site/*"
+            "post.logout.redirect.uris": "https://temporal.wslab.tmp.site/*"
           },
           "defaultClientScopes": [
             "basic",

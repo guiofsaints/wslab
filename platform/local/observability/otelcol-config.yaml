@@ -1,4 +1,4 @@
-# RDV2 local collector (RDV2-WS-P05) inside the pinned grafana/otel-lgtm
+# WSLAB local collector (WSLAB-P05) inside the pinned grafana/otel-lgtm
 # bundle; replaces the bundle's default /otel-lgtm/otelcol-config.yaml.
 # Private to the Compose network except the log-forward port, which is
 # published on 127.0.0.1 only for the Docker daemon's fluentd log driver.
@@ -60,11 +60,11 @@ processors:
       - context: log
         statements:
           - set(resource.attributes["service.name"], attributes["fluent.tag"])
-          - set(resource.attributes["service.namespace"], "${env:RDV2_SERVICE_NAMESPACE}")
-          - set(resource.attributes["deployment.environment.name"], "${env:RDV2_DEPLOYMENT_TIER}")
-          - set(resource.attributes["rdv2.environment.id"], "${env:RDV2_ENV_ID}")
-          - set(resource.attributes["rdv2.release.id"], "${env:RDV2_RELEASE_ID}")
-          - set(resource.attributes["rdv2.log.route"], "fluentd-forward")
+          - set(resource.attributes["service.namespace"], "${env:WSLAB_SERVICE_NAMESPACE}")
+          - set(resource.attributes["deployment.environment.name"], "${env:WSLAB_DEPLOYMENT_TIER}")
+          - set(resource.attributes["wslab.environment.id"], "${env:WSLAB_ENV_ID}")
+          - set(resource.attributes["wslab.release.id"], "${env:WSLAB_RELEASE_ID}")
+          - set(resource.attributes["wslab.log.route"], "fluentd-forward")
           - delete_key(attributes, "fluent.tag")
           - delete_key(attributes, "container_id")
   batch:
@@ -76,7 +76,7 @@ exporters:
   # P01-P04 fixture contract: tests read exported spans from this file.
   # append: the exporter truncates the file at every collector start by
   # default, so a reader that remembers the byte offset of its run start
-  # would lose the spans written before a restart (RDV2-WS-P05-CORRECTIONS
+  # would lose the spans written before a restart (WSLAB-P05-CORRECTIONS
   # F03). The file grows until the environment's private directory is
   # cleaned.
   file/traces:

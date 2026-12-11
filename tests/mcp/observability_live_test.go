@@ -21,20 +21,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence"
+	"github.com/guiofsaints/wslab/tests/mcp/obsevidence"
 )
 
-// RDV2-WS-P05 observability checks on the selected environment's real
+// WSLAB-P05 observability checks on the selected environment's real
 // collector, Tempo, Loki, Prometheus and Grafana (`make test-observability
 // ENV=<id>`; deterministic model mode only). Queries run inside the
 // collector container (backends are not published); Grafana is reached on
 // its loopback port with the environment's generated admin secret. Every
 // query and its returned data are written to the evidence directory.
 
-// grafanaURL is the environment's own loopback Grafana port (RDV2-WS-P06
+// grafanaURL is the environment's own loopback Grafana port (WSLAB-P06
 // allocation), exported by the command layer.
 var grafanaURL = func() string {
-	if u := os.Getenv("RDV2_GRAFANA_URL"); u != "" {
+	if u := os.Getenv("WSLAB_GRAFANA_URL"); u != "" {
 		return u
 	}
 	return "http://127.0.0.1:3300"
@@ -87,7 +87,7 @@ func backend(t *testing.T, port, path string, params url.Values) []byte {
 
 // backendStatus is backend without failing: err is set for a non-2xx answer.
 func backendStatus(port, path string, params url.Values) ([]byte, error) {
-	args := []string{"ops/rdv2.sh", "compose", "exec", "-T", "otel-collector", "curl", "-sS", "--fail-with-body", "-G",
+	args := []string{"ops/wslab.sh", "compose", "exec", "-T", "otel-collector", "curl", "-sS", "--fail-with-body", "-G",
 		"http://127.0.0.1:" + port + path}
 	for k, vs := range params {
 		for _, v := range vs {
@@ -99,7 +99,7 @@ func backendStatus(port, path string, params url.Values) ([]byte, error) {
 	return cmd.Output()
 }
 
-func ns(s stack) string { return "rdv2." + s.envID }
+func ns(s stack) string { return "wslab." + s.envID }
 
 // prom runs an instant PromQL query and returns its vector.
 func prom(t *testing.T, s stack, name, expr string) []map[string]any {
@@ -282,13 +282,13 @@ func (s stack) journey(t *testing.T, tok, instruction string, hdr map[string]str
 // durableRecord is the audit/usage/effect record of an execution.
 func durableRecord(t *testing.T, id string) string {
 	return q(t, `SELECT concat_ws('|', e.state, e.model_attempts, e.tool_attempts, e.steps,
-	  (SELECT count(*) FROM rdv2_customer_service.execution_events v WHERE v.execution_id = e.execution_id),
-	  (SELECT count(*) FROM rdv2_customer_service.usage_events u WHERE u.execution_id = e.execution_id),
+	  (SELECT count(*) FROM wslab_customer_service.execution_events v WHERE v.execution_id = e.execution_id),
+	  (SELECT count(*) FROM wslab_customer_service.usage_events u WHERE u.execution_id = e.execution_id),
 	  (SELECT string_agg(attempt_kind || attempt_ordinal || ':' || observation || ':' || outcome, ',' ORDER BY attempt_kind, attempt_ordinal, recorded_at)
-	     FROM rdv2_customer_service.usage_events u WHERE u.execution_id = e.execution_id),
-	  (SELECT count(*) FROM rdv2_customer_service.followups f WHERE f.execution_id = e.execution_id),
+	     FROM wslab_customer_service.usage_events u WHERE u.execution_id = e.execution_id),
+	  (SELECT count(*) FROM wslab_customer_service.followups f WHERE f.execution_id = e.execution_id),
 	  (SELECT count(*) FROM integration.outbox o WHERE o.execution_id = e.execution_id AND o.status = 'delivered'))
-	FROM rdv2_customer_service.executions e WHERE e.execution_id = '%s'`, id)
+	FROM wslab_customer_service.executions e WHERE e.execution_id = '%s'`, id)
 }
 
 // wantDurable is the record of a successful deterministic journey: one tool
@@ -318,17 +318,17 @@ func TestObservabilitySignals(t *testing.T) {
 	obsJourney = id
 	rec := durableRecord(t, id)
 	wantDurable(t, id, rec)
-	traceID := q(t, "SELECT trace_id FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id)
+	traceID := q(t, "SELECT trace_id FROM wslab_customer_service.executions WHERE execution_id = '%s'", id)
 	time.Sleep(15 * time.Second) // batch export and one metric interval
 
 	// Traces: the stored request trace, and every async span tagged with
 	// the execution.
 	spans, res := tempoTrace(t, s, traceID)
-	if !slices.Contains(spans["rdv2-api"], "customer_service.RequestFollowup") {
+	if !slices.Contains(spans["wslab-api"], "customer_service.RequestFollowup") {
 		t.Fatalf("request trace %s lacks the API capability span: %v", traceID, spans)
 	}
 	services := map[string][]string{}
-	for _, tr := range tempoSearch(t, s, "execution traces", fmt.Sprintf(`{ span.rdv2.execution.id = "%s" }`, id)) {
+	for _, tr := range tempoSearch(t, s, "execution traces", fmt.Sprintf(`{ span.wslab.execution.id = "%s" }`, id)) {
 		sp, r := tempoTrace(t, s, tr["traceID"].(string))
 		for svc, names := range sp {
 			services[svc] = append(services[svc], names...)
@@ -336,9 +336,9 @@ func TestObservabilitySignals(t *testing.T) {
 		}
 	}
 	for svc, want := range map[string][]string{
-		"rdv2-api":        {"customer_service.RequestFollowup", "customer_service.DecideFollowup"},
-		"rdv2-dispatcher": {"outbox.deliver"},
-		"rdv2-worker":     {"customer_service.prepare", "maestro.tool.invoke", "maestro.model.generate", "customer_service.complete"},
+		"wslab-api":        {"customer_service.RequestFollowup", "customer_service.DecideFollowup"},
+		"wslab-dispatcher": {"outbox.deliver"},
+		"wslab-worker":     {"customer_service.prepare", "maestro.tool.invoke", "maestro.model.generate", "customer_service.complete"},
 	} {
 		for _, name := range want {
 			if !slices.Contains(services[svc], name) {
@@ -346,28 +346,28 @@ func TestObservabilitySignals(t *testing.T) {
 			}
 		}
 		r := res[svc]
-		if r["service.namespace"] != ns(s) || r["rdv2.environment.id"] != s.envID || r["rdv2.release.id"] != release ||
-			r["service.instance.id"] == "" || r["deployment.environment.name"] == "" || r["rdv2.runtime.target"] != "local" {
+		if r["service.namespace"] != ns(s) || r["wslab.environment.id"] != s.envID || r["wslab.release.id"] != release ||
+			r["service.instance.id"] == "" || r["deployment.environment.name"] == "" || r["wslab.runtime.target"] != "local" {
 			t.Fatalf("%s resource identity: %v", svc, r)
 		}
 	}
 	milestone(t, "P05-A19/A20 execution %s: request trace %s; execution spans api=%d dispatcher=%d worker=%d with namespace %s release %s",
-		id, traceID, len(services["rdv2-api"]), len(services["rdv2-dispatcher"]), len(services["rdv2-worker"]), ns(s), release)
+		id, traceID, len(services["wslab-api"]), len(services["wslab-dispatcher"]), len(services["wslab-worker"]), ns(s), release)
 
 	// Logs: one route per component, no duplicate route for Go services.
-	for _, svc := range []string{"rdv2-api", "rdv2-worker", "rdv2-dispatcher", "rdv2-web", "rdv2-entry"} {
+	for _, svc := range []string{"wslab-api", "wslab-worker", "wslab-dispatcher", "wslab-web", "wslab-entry"} {
 		if n := lines(loki(t, s, "logs "+svc, fmt.Sprintf(`{service_namespace=%q, service_name=%q}`, ns(s), svc))); n == 0 {
 			t.Fatalf("no Loki records for %s in %s", svc, ns(s))
 		}
 	}
-	if n := lines(loki(t, s, "go via forwarding", fmt.Sprintf(`{service_namespace=%q, service_name=~"rdv2-api|rdv2-worker|rdv2-dispatcher"} | rdv2_log_route="fluentd-forward"`, ns(s)))); n != 0 {
+	if n := lines(loki(t, s, "go via forwarding", fmt.Sprintf(`{service_namespace=%q, service_name=~"wslab-api|wslab-worker|wslab-dispatcher"} | wslab_log_route="fluentd-forward"`, ns(s)))); n != 0 {
 		t.Fatalf("Go services also forwarded through the log driver: %d records (duplicate route)", n)
 	}
-	if n := lines(loki(t, s, "forwarded route", fmt.Sprintf(`{service_namespace=%q, service_name=~"rdv2-web|rdv2-entry"} | rdv2_log_route="fluentd-forward"`, ns(s)))); n == 0 {
+	if n := lines(loki(t, s, "forwarded route", fmt.Sprintf(`{service_namespace=%q, service_name=~"wslab-web|wslab-entry"} | wslab_log_route="fluentd-forward"`, ns(s)))); n == 0 {
 		t.Fatal("web/entry records lack the forwarded route label")
 	}
 	goLogs := lines(loki(t, s, "execution logs (go)", fmt.Sprintf(`{service_namespace=%q} | execution_id=%q`, ns(s), id)))
-	entryLogs := lines(loki(t, s, "execution logs (entry)", fmt.Sprintf(`{service_namespace=%q, service_name="rdv2-entry"} |= %q`, ns(s), id)))
+	entryLogs := lines(loki(t, s, "execution logs (entry)", fmt.Sprintf(`{service_namespace=%q, service_name="wslab-entry"} |= %q`, ns(s), id)))
 	if goLogs == 0 || entryLogs == 0 {
 		t.Fatalf("execution %s logs: go=%d entry=%d", id, goLogs, entryLogs)
 	}
@@ -375,19 +375,19 @@ func TestObservabilitySignals(t *testing.T) {
 
 	// Metrics.
 	for name, expr := range map[string]string{
-		"succeeded executions":  fmt.Sprintf(`sum(rdv2_executions{service_namespace=%q, rdv2_execution_state="succeeded"}) > 0`, ns(s)),
-		"outbox status":         fmt.Sprintf(`sum by (rdv2_outbox_status) (rdv2_outbox_commands{service_namespace=%q})`, ns(s)),
-		"usage attempts":        fmt.Sprintf(`sum by (rdv2_model_mode, rdv2_attempt_kind) (rdv2_usage_attempts{service_namespace=%q})`, ns(s)),
+		"succeeded executions":  fmt.Sprintf(`sum(wslab_executions{service_namespace=%q, wslab_execution_state="succeeded"}) > 0`, ns(s)),
+		"outbox status":         fmt.Sprintf(`sum by (wslab_outbox_status) (wslab_outbox_commands{service_namespace=%q})`, ns(s)),
+		"usage attempts":        fmt.Sprintf(`sum by (wslab_model_mode, wslab_attempt_kind) (wslab_usage_attempts{service_namespace=%q})`, ns(s)),
 		"followups route":       fmt.Sprintf(`sum(http_server_request_duration_seconds_count{service_namespace=%q, http_route="/api/v1/followups"}) > 0`, ns(s)),
-		"model calls":           fmt.Sprintf(`sum(rdv2_maestro_model_calls_total{service_namespace=%q, rdv2_model_mode="mock"}) > 0`, ns(s)),
-		"approval wait":         fmt.Sprintf(`sum(rdv2_journey_approval_wait_seconds_count{service_namespace=%q}) > 0`, ns(s)),
-		"dispatcher deliveries": fmt.Sprintf(`sum(rdv2_outbox_deliveries_total{service_namespace=%q, rdv2_outcome="delivered"}) > 0`, ns(s)),
+		"model calls":           fmt.Sprintf(`sum(wslab_maestro_model_calls_total{service_namespace=%q, wslab_model_mode="mock"}) > 0`, ns(s)),
+		"approval wait":         fmt.Sprintf(`sum(wslab_journey_approval_wait_seconds_count{service_namespace=%q}) > 0`, ns(s)),
+		"dispatcher deliveries": fmt.Sprintf(`sum(wslab_outbox_deliveries_total{service_namespace=%q, wslab_outcome="delivered"}) > 0`, ns(s)),
 	} {
 		if len(prom(t, s, name, expr)) == 0 {
 			t.Fatalf("metric %s: no data for %s", name, expr)
 		}
 	}
-	up := prom(t, s, "processes", fmt.Sprintf(`max by (service_name) (rdv2_process_uptime_seconds{service_namespace=%q})`, ns(s)))
+	up := prom(t, s, "processes", fmt.Sprintf(`max by (service_name) (wslab_process_uptime_seconds{service_namespace=%q})`, ns(s)))
 	if len(up) < 3 {
 		t.Fatalf("process metrics for %d components, want api, worker, dispatcher", len(up))
 	}
@@ -439,8 +439,8 @@ func TestObservabilityDashboards(t *testing.T) {
 		"Approval wait (p50, p95)": true, "API latency p95 by route": true, "Dispatcher results (rate)": true,
 		"API requests by route and status": true, "Collector queue and refused items": true, "Warnings and errors": true,
 	}
-	for _, uid := range []string{"rdv2-reference-journey", "rdv2-platform-health", "rdv2-study-cost-usage"} {
-		c, b := grafana(t, "rdv2-admin", pass, "/api/dashboards/uid/"+uid)
+	for _, uid := range []string{"wslab-reference-journey", "wslab-platform-health", "wslab-study-cost-usage"} {
+		c, b := grafana(t, "wslab-admin", pass, "/api/dashboards/uid/"+uid)
 		if c != http.StatusOK {
 			t.Fatalf("dashboard %s: %d", uid, c)
 		}
@@ -543,12 +543,12 @@ func TestObservabilityCollectorOutage(t *testing.T) {
 	compose(t, "up", "-d", "--wait", "--wait-timeout", "180", "--no-deps", "otel-collector")
 	restored = true
 	time.Sleep(25 * time.Second)
-	if len(prom(t, s, "export errors after outage", fmt.Sprintf(`sum by (service_name) (rdv2_telemetry_export_errors_total{service_namespace=%q}) > 0`, ns(s)))) == 0 {
+	if len(prom(t, s, "export errors after outage", fmt.Sprintf(`sum by (service_name) (wslab_telemetry_export_errors_total{service_namespace=%q}) > 0`, ns(s)))) == 0 {
 		t.Fatal("export errors are not visible after recovery")
 	}
 	_ = version(t, s) // one fresh request after recovery
 	time.Sleep(10 * time.Second)
-	fresh := fmt.Sprintf(`sum(count_over_time({service_namespace=%q, service_name=~"rdv2-api|rdv2-entry"}[1m]))`, ns(s))
+	fresh := fmt.Sprintf(`sum(count_over_time({service_namespace=%q, service_name=~"wslab-api|wslab-entry"}[1m]))`, ns(s))
 	fb := backend(t, "3100", "/loki/api/v1/query", url.Values{"query": {fresh}})
 	evidence(t, s, "logs after recovery", fresh, fb)
 	if !bytes.Contains(fb, []byte(`"result":[{`)) {
@@ -596,18 +596,18 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 	tok := s.apiToken(t)
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
-	marker := "rdv2p05marker" + hex.EncodeToString(b)
+	marker := "wslabp05marker" + hex.EncodeToString(b)
 	obsMarker = marker
 	tokenShaped := "eyJhbGciOiJSUzI1NiJ9." + marker + ".c2lnbmF0dXJl"
 	// Contact fields carry the marker too: the trusted tool reads the
 	// display name into the model context during preparation.
-	orig := q(t, "SELECT display_name || '|' || email FROM rdv2_customer_service.contacts WHERE contact_id = '%s'", contactAViewer)
+	orig := q(t, "SELECT display_name || '|' || email FROM wslab_customer_service.contacts WHERE contact_id = '%s'", contactAViewer)
 	name, email, _ := strings.Cut(orig, "|")
 	t.Cleanup(func() {
-		q(t, "UPDATE rdv2_customer_service.contacts SET display_name = $rdv2$%s$rdv2$, email = $rdv2$%s$rdv2$ WHERE contact_id = '%s'",
+		q(t, "UPDATE wslab_customer_service.contacts SET display_name = $wslab$%s$wslab$, email = $wslab$%s$wslab$ WHERE contact_id = '%s'",
 			name, email, contactAViewer)
 	})
-	q(t, "UPDATE rdv2_customer_service.contacts SET display_name = display_name || ' %s', email = '%s@example.invalid' WHERE contact_id = '%s'",
+	q(t, "UPDATE wslab_customer_service.contacts SET display_name = display_name || ' %s', email = '%s@example.invalid' WHERE contact_id = '%s'",
 		marker, marker, contactAViewer)
 	id := s.journey(t, tok, "Synthetic follow-up "+marker+" with token "+tokenShaped, nil)
 
@@ -661,8 +661,8 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 	window := url.Values{"start": {fmt.Sprint(obsStarted.Unix())}, "end": {fmt.Sprint(time.Now().Add(time.Hour).Unix())}}
 	awaitControl(t, "redaction positive controls", 2*time.Minute, func() (bool, string) {
 		lokiControl = lines(loki(t, s, "loki control: execution logs", fmt.Sprintf(`{service_namespace=%q} | execution_id=%q`, ns(s), id)))
-		forged := lines(loki(t, s, "loki control: forged-token request", fmt.Sprintf(`{service_namespace=%q, service_name="rdv2-api"} | trace_id=%q | status="401"`, ns(s), forgedTrace)))
-		bad := lines(loki(t, s, "loki control: rejected body", fmt.Sprintf(`{service_namespace=%q, service_name="rdv2-api"} | trace_id=%q | status="400"`, ns(s), badTrace)))
+		forged := lines(loki(t, s, "loki control: forged-token request", fmt.Sprintf(`{service_namespace=%q, service_name="wslab-api"} | trace_id=%q | status="401"`, ns(s), forgedTrace)))
+		bad := lines(loki(t, s, "loki control: rejected body", fmt.Sprintf(`{service_namespace=%q, service_name="wslab-api"} | trace_id=%q | status="400"`, ns(s), badTrace)))
 		var err error
 		if traces, err = obsevidence.ReadExport(s.otelFile); err != nil {
 			t.Fatalf("trace export: %v", err)
@@ -710,8 +710,8 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 	if len(found) != 0 {
 		t.Fatalf("marker leaked to %v", found)
 	}
-	if q(t, "SELECT count(*) FROM rdv2_customer_service.executions WHERE execution_id = '%s' AND instruction LIKE '%%%s%%'", id, marker) != "1" ||
-		q(t, "SELECT count(*) FROM rdv2_customer_service.contacts WHERE contact_id = '%s' AND display_name LIKE '%%%s%%'", contactAViewer, marker) != "1" {
+	if q(t, "SELECT count(*) FROM wslab_customer_service.executions WHERE execution_id = '%s' AND instruction LIKE '%%%s%%'", id, marker) != "1" ||
+		q(t, "SELECT count(*) FROM wslab_customer_service.contacts WHERE contact_id = '%s' AND display_name LIKE '%%%s%%'", contactAViewer, marker) != "1" {
 		t.Fatal("control: the marker is not in the governed instruction and contact columns")
 	}
 	milestone(t, "P05-A23 a random synthetic marker (instruction, contact display name/email, token-shaped value, forged bearer token, rejected body) scanned in workflow history, service logs, trace export (%d bytes), Loki and %d Prometheus label names' values of this window and API errors: none found; positive controls read before the scan: execution %s in workflow history %s, service logs, trace export and %d Loki records; the forged-token (401, trace %s) and rejected-body (400, trace %s) requests in Loki API records, service logs and trace export; route /api/v1/followups among label values; marker present in executions.instruction and contacts.display_name",
@@ -719,20 +719,20 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 
 	// Cardinality: finite metric label names and Loki index labels.
 	allowedMetric := regexp.MustCompile(`^(__name__|job|instance|service_name|service_namespace|service_version|deployment_environment_name|` +
-		`rdv2_[a-z_]+|http_request_method|http_response_status_code|http_route|network_protocol_name|network_protocol_version|url_scheme|` +
+		`wslab_[a-z_]+|http_request_method|http_response_status_code|http_route|network_protocol_name|network_protocol_version|url_scheme|` +
 		`otel_scope_[a-z_]+|le|exporter|receiver|processor|transport|data_type|span_kind|span_name|status_code|client|server|connection_type|` +
 		`service_instance_id|telemetry_sdk_[a-z_]+|host_[a-z_]+|os_[a-z_]+|process_[a-z_]+|container_[a-z_]+|exported_[a-z_]+|` +
-		`failure|error_type|otel_signal|otel_component_[a-z_]+|inserted|server_address|server_port|rdv2_[a-z_]+)$`)
+		`failure|error_type|otel_signal|otel_component_[a-z_]+|inserted|server_address|server_port|wslab_[a-z_]+)$`)
 	forbidden := regexp.MustCompile(`(execution|tenant|subject|contact|trace|command|request_id|attempt_id|instance_id|user)`)
-	sexpr := fmt.Sprintf(`count by (__name__) ({__name__=~"rdv2_.+|http_server_.+", service_namespace=%q})`, ns(s))
+	sexpr := fmt.Sprintf(`count by (__name__) ({__name__=~"wslab_.+|http_server_.+", service_namespace=%q})`, ns(s))
 	sb := backend(t, "9090", "/api/v1/query", url.Values{"query": {sexpr}})
-	evidence(t, s, "rdv2 series", sexpr, sb)
+	evidence(t, s, "wslab series", sexpr, sb)
 	series, err := obsevidence.Vector(sb)
 	if err != nil {
 		t.Fatalf("series count: %v", err)
 	}
 	if len(series) == 0 {
-		t.Fatalf("series control: no rdv2/http series for %s", ns(s))
+		t.Fatalf("series control: no wslab/http series for %s", ns(s))
 	}
 	total := 0
 	for _, r := range series {
@@ -746,7 +746,7 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 		}
 	}
 	var mlabels, llabels struct{ Data []string }
-	mlabels.Data, err = obsevidence.Strings(backend(t, "9090", "/api/v1/labels", url.Values{"match[]": {fmt.Sprintf(`{__name__=~"rdv2_.+|http_server_.+", service_namespace=%q}`, ns(s))}}))
+	mlabels.Data, err = obsevidence.Strings(backend(t, "9090", "/api/v1/labels", url.Values{"match[]": {fmt.Sprintf(`{__name__=~"wslab_.+|http_server_.+", service_namespace=%q}`, ns(s))}}))
 	if err != nil {
 		t.Fatalf("metric label names: %v", err)
 	}
@@ -754,7 +754,7 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 		t.Fatalf("metric label control: %v", mlabels.Data)
 	}
 	for _, l := range mlabels.Data {
-		if !allowedMetric.MatchString(l) || (forbidden.MatchString(l) && !strings.HasPrefix(l, "rdv2_execution_state")) {
+		if !allowedMetric.MatchString(l) || (forbidden.MatchString(l) && !strings.HasPrefix(l, "wslab_execution_state")) {
 			t.Errorf("unexpected metric label %q", l)
 		}
 	}
@@ -777,9 +777,9 @@ func TestObservabilityRedactionAndCardinality(t *testing.T) {
 			t.Errorf("high-cardinality Loki index label %q", l)
 		}
 	}
-	evidence(t, s, "metric labels", "rdv2_* and http_server_* label names", mustJSON(mlabels.Data))
+	evidence(t, s, "metric labels", "wslab_* and http_server_* label names", mustJSON(mlabels.Data))
 	evidence(t, s, "loki labels", "index label names", mustJSON(llabels.Data))
-	milestone(t, "P05-A23 %d rdv2/http series for %s; metric labels %v; Loki index labels of %d streams in the window %v", total, ns(s),
+	milestone(t, "P05-A23 %d wslab/http series for %s; metric labels %v; Loki index labels of %d streams in the window %v", total, ns(s),
 		mlabels.Data, streams, llabels.Data)
 
 	// No public OTLP path and no privileged collector.

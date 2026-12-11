@@ -1,7 +1,7 @@
 resource "google_service_account" "node" {
   project      = data.google_project.target.project_id
-  account_id   = "rdv2-gke-node"
-  display_name = "RDV2 GKE node (logging, metrics, image pull only)"
+  account_id   = "wslab-gke-node"
+  display_name = "WSLAB GKE node (logging, metrics, image pull only)"
 }
 
 resource "google_project_iam_member" "node" {
@@ -19,7 +19,7 @@ resource "google_project_iam_member" "node" {
 
 resource "google_container_cluster" "study" {
   project  = data.google_project.target.project_id
-  name     = "rdv2-study"
+  name     = "wslab-study"
   location = var.zone
 
   # The default pool is removed right after creation. Its single bootstrap
@@ -41,8 +41,8 @@ resource "google_container_cluster" "study" {
   networking_mode = "VPC_NATIVE"
 
   ip_allocation_policy {
-    cluster_secondary_range_name  = "rdv2-pods"
-    services_secondary_range_name = "rdv2-services"
+    cluster_secondary_range_name  = "wslab-pods"
+    services_secondary_range_name = "wslab-services"
   }
 
   private_cluster_config {
@@ -116,7 +116,7 @@ resource "google_container_cluster" "study" {
 
 resource "google_container_node_pool" "fixed" {
   project  = data.google_project.target.project_id
-  name     = "rdv2-fixed"
+  name     = "wslab-fixed"
   cluster  = google_container_cluster.study.id
   location = var.zone
 
@@ -144,7 +144,7 @@ resource "google_container_node_pool" "fixed" {
     oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
     resource_labels = local.labels
     labels = {
-      "rdv2.dev/pool" = "fixed"
+      "wslab.dev/pool" = "fixed"
     }
 
     workload_metadata_config {

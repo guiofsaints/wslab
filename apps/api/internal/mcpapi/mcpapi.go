@@ -1,5 +1,5 @@
-// Package mcpapi is the inbound MCP adapter (RDV2-WS-P03): the read tool
-// contacts_get and, since RDV2-WS-P04, followups_request and executions_get, served by the official Go SDK over stateless Streamable HTTP
+// Package mcpapi is the inbound MCP adapter (WSLAB-P03): the read tool
+// contacts_get and, since WSLAB-P04, followups_request and executions_get, served by the official Go SDK over stateless Streamable HTTP
 // at /mcp, plus the OAuth discovery documents that let a real client find
 // the environment's authorization server.
 //
@@ -7,7 +7,7 @@
 // same instance the HTTP adapter uses; policy lives in the capability, not
 // here. Every request is authenticated before the SDK parses it, and the
 // trusted invocation context is built from the verified token and the
-// optional X-Rdv2-Tenant selector, never from tool arguments or _meta.
+// optional X-Wslab-Tenant selector, never from tool arguments or _meta.
 package mcpapi
 
 import (
@@ -22,10 +22,10 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/contracts"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/contracts"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/identity"
 )
 
 // Paths served by this adapter.
@@ -51,13 +51,13 @@ type Resolver interface {
 // the validated environment record, never from request headers.
 type Config struct {
 	// PublicOrigin is the environment's public entry origin (runtime.entry:
-	// https://localhost:8443 locally, https://<id>.rdv2.tmp.site in the cloud).
+	// https://localhost:8443 locally, https://<id>.wslab.tmp.site in the cloud).
 	PublicOrigin string
 	// Resource is the MCP endpoint and required token audience.
 	Resource string
 	// Issuer is the environment realm's canonical issuer.
 	Issuer string
-	// Realm is the environment realm name (rdv2-<env>).
+	// Realm is the environment realm name (wslab-<env>).
 	Realm string
 	// ClientID is the registered MCP client; ClientActions is the most it
 	// may ever exercise (intersected with token scopes and memberships).
@@ -111,7 +111,7 @@ func New(cfg Config, deps Deps) (*Adapter, error) {
 		return nil, fmt.Errorf("mcpapi: profile endpoint/version %s %s do not match the environment origin %s", p.Endpoint, p.ProtocolVersion, cfg.PublicOrigin)
 	}
 	a := &Adapter{cfg: cfg, deps: deps, profile: p}
-	a.server = mcp.NewServer(&mcp.Implementation{Name: "rdv2-api", Version: cfg.ServerVersion}, &mcp.ServerOptions{
+	a.server = mcp.NewServer(&mcp.Implementation{Name: "wslab-api", Version: cfg.ServerVersion}, &mcp.ServerOptions{
 		// Only the selected modern profile: no initialize handshake.
 		SupportedProtocolVersions: []string{contracts.ProtocolVersion},
 		// Advertise tools only (no logging, prompts or resources).

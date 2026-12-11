@@ -4,7 +4,7 @@ Status: applied. The private, owner-only cloud study of the Walking Skeleton. It
 
 ## Ownership and prerequisites
 
-The study runs in the owner's existing GCP project `tmp-site` (`791811745515`) as RDV2-owned resources only, in `southamerica-east1` (zone `southamerica-east1-a`), with tool UIs and environment hosts under the delegated zone `rdv2.tmp.site` behind authenticated public HTTPS ([ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md)). The exact target (account, project ID and number, region, repository identity, owner token) is locked in `infra/gcp/study/target.lock.json`; every cloud command refuses to act on anything else, and a display name or CLI default is never sufficient for mutation or deletion. The repository is the private `guiofsaints/rdv2-lab` (`github:1485075807`). The owner supplies billing and authenticates the operator device; missing permissions never authorize switching to another project. The original plan for a dedicated new project is superseded by ADR-0015; the decisions below describe the envelope that was applied.
+The study runs in the owner's existing GCP project `tmp-site` (`791811745515`) as WSLAB-owned resources only, in `southamerica-east1` (zone `southamerica-east1-a`), with tool UIs and environment hosts under the delegated zone `wslab.tmp.site` behind authenticated public HTTPS ([ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md)). The exact target (account, project ID and number, region, repository identity, owner token) is locked in `infra/gcp/study/target.lock.json`; every cloud command refuses to act on anything else, and a display name or CLI default is never sufficient for mutation or deletion. The repository is the private `guiofsaints/wslab` (`github:1485075807`). The owner supplies billing and authenticates the operator device; missing permissions never authorize switching to another project. The original plan for a dedicated new project is superseded by ADR-0015; the decisions below describe the envelope that was applied.
 
 ## Finite resource envelope
 
@@ -18,7 +18,7 @@ The study runs in the owner's existing GCP project `tmp-site` (`791811745515`) a
 | Control-plane access | DNS-based endpoint with IAM; no unrestricted IP-based administration endpoint |
 | Public application entry | None: no application public IP, LoadBalancer, public DNS or public certificate |
 | Application services | ClusterIP; owner access through loopback port-forwarding |
-| Web runtime and entry | One web pod: Next.js standalone Node container plus Nginx sidecar; existing `rdv2-entry` service |
+| Web runtime and entry | One web pod: Next.js standalone Node container plus Nginx sidecar; existing `wslab-entry` service |
 | PostgreSQL | One self-hosted instance; one 20 GiB PVC |
 | Telemetry | Official development LGTM bundle; one 10 GiB PVC |
 | Restore experiment | At most one additional 10 GiB temporary PVC |
@@ -41,7 +41,7 @@ Build the Go API/MCP, workflow worker and outbox dispatcher as separate applicat
 
 Build `apps/web` with Next.js App Router, React, TypeScript, shadcn/ui and Tailwind. Use `output: 'standalone'` and run the generated Node server; copy the required `public` and `.next/static` assets into the resulting image. Configure monorepo output tracing so required shared packages are present. Verify the built container rather than assuming a successful development server proves packaging.
 
-`platform/entry/` owns a distinct Nginx image/configuration. It runs as a sidecar in the same one-replica web pod, terminates TLS and exposes the existing `rdv2-entry` service. Next and Nginx have separate processes and private liveness/readiness probes; neither uses the externally routed API `/health` endpoint as its own process check. Record both image digests in each release descriptor and keep their configuration compatible during rollback. Local Compose uses the same images/routing contract; separate local containers do not authorize a second cloud deployment.
+`platform/entry/` owns a distinct Nginx image/configuration. It runs as a sidecar in the same one-replica web pod, terminates TLS and exposes the existing `wslab-entry` service. Next and Nginx have separate processes and private liveness/readiness probes; neither uses the externally routed API `/health` endpoint as its own process check. Record both image digests in each release descriptor and keep their configuration compatible during rollback. Local Compose uses the same images/routing contract; separate local containers do not authorize a second cloud deployment.
 
 Keep public API paths relative to the entry origin. `NEXT_PUBLIC_*` values are embedded during the Next build, so changing pod environment variables does not update an existing browser bundle. Any needed runtime public configuration must be explicitly safe, contain no secrets and be verified without rebuilding the promoted image. Keep authenticated data out of shared caches and preserve response streaming through Nginx. Node server rendering is limited to the public shell; authenticated data calls use the browser PKCE flow and Go API, without Auth.js/BFF or Server Actions.
 
@@ -56,25 +56,25 @@ The Nginx entry serves `https://localhost:8443` with these routes **before** the
 | `/api`, `/mcp` | Go API/MCP service |
 | `/health/live`, `/health/ready`, `/version` | Go API service |
 | `/.well-known/oauth-protected-resource/mcp` | Go API protected-resource metadata |
-| `/auth/realms/rdv2/.well-known/openid-configuration` and `/auth` routes | Keycloak |
+| `/auth/realms/wslab/.well-known/openid-configuration` and `/auth` routes | Keycloak |
 | Other application routes and `/_next` assets | Next.js container in the same web pod |
 
-The client-facing protected-resource metadata URL is exactly `https://localhost:8443/.well-known/oauth-protected-resource/mcp`. If the selected client requires an RFC 8414 alias, explicitly route `/.well-known/oauth-authorization-server/auth/realms/rdv2` to the tested issuer-consistent Keycloak metadata before the catch-all. Metadata routes must return JSON, never Next HTML; unsupported discovery routes return an explicit error. Configure Nginx streaming for MCP and Next responses and exclude authenticated responses from proxy caching.
+The client-facing protected-resource metadata URL is exactly `https://localhost:8443/.well-known/oauth-protected-resource/mcp`. If the selected client requires an RFC 8414 alias, explicitly route `/.well-known/oauth-authorization-server/auth/realms/wslab` to the tested issuer-consistent Keycloak metadata before the catch-all. Metadata routes must return JSON, never Next HTML; unsupported discovery routes return an explicit error. Configure Nginx streaming for MCP and Next responses and exclude authenticated responses from proxy caching.
 
 Create a project-specific locally trusted CA with [mkcert](https://github.com/FiloSottile/mkcert). Its root private key stays on the owner's computer and is excluded from Git, images, backups and cloud uploads. Upload only the issued leaf private key and certificate to Secret Manager. Distribute the public CA certificate to the workloads that need to verify this endpoint.
 
 The leaf certificate must contain both SANs:
 
 - `localhost`
-- `rdv2-entry.rdv2.svc.cluster.local`
+- `wslab-entry.wslab.svc.cluster.local`
 
-The expected issuer is exactly `https://localhost:8443/auth/realms/rdv2`. Go clients use the trusted internal backchannel at `https://rdv2-entry.rdv2.svc.cluster.local:8443/auth/...` for discovery/JWKS as applicable. Add the public CA certificate to their trust roots; configure Node trust only for Node clients that actually make such TLS connections. The Next server is not an OIDC backchannel in this browser-only flow. Configure internal addresses deliberately: a pod's `localhost` is not the owner's computer. Preserve issuer, audience, hostname and certificate verification. Do not use insecure TLS bypasses, wildcard redirects or an HTTP MCP authorization fallback. Test the browser path and internal backchannel separately.
+The expected issuer is exactly `https://localhost:8443/auth/realms/wslab`. Go clients use the trusted internal backchannel at `https://wslab-entry.wslab.svc.cluster.local:8443/auth/...` for discovery/JWKS as applicable. Add the public CA certificate to their trust roots; configure Node trust only for Node clients that actually make such TLS connections. The Next server is not an OIDC backchannel in this browser-only flow. Configure internal addresses deliberately: a pod's `localhost` is not the owner's computer. Preserve issuer, audience, hostname and certificate verification. Do not use insecure TLS bypasses, wildcard redirects or an HTTP MCP authorization fallback. Test the browser path and internal backchannel separately.
 
 ## Data, execution and scaling
 
-> **Scope note (2026-12-05):** the fixed four-database list below is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement). P01 creates only `rdv2_app`; Keycloak and Temporal databases are added by their owning prompts. The text is kept as the original profile. *Actual local inventory (2026-12-08): `rdv2_app` and `rdv2_identity` on PostgreSQL 18.7, `temporal` and `temporal_visibility` on a separate PostgreSQL 16.16 server per environment.*
+> **Scope note (2026-12-05):** the fixed four-database list below is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement). P01 creates only `wslab_app`; Keycloak and Temporal databases are added by their owning prompts. The text is kept as the original profile. *Actual local inventory (2026-12-08): `wslab_app` and `wslab_identity` on PostgreSQL 18.7, `temporal` and `temporal_visibility` on a separate PostgreSQL 16.16 server per environment.*
 
-Create separate `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` databases and users. Application roles must not receive PostgreSQL superuser access. Persist Temporal on PostgreSQL; do not use an in-memory or development SQLite server as cloud durability evidence. Coordinated backups follow the controller-aware [maintenance procedure](release-and-recovery.md#logical-backup-and-restore), including stopping Keycloak and Temporal Server writers.
+Create separate `wslab_app`, `wslab_keycloak`, `wslab_temporal` and `wslab_temporal_visibility` databases and users. Application roles must not receive PostgreSQL superuser access. Persist Temporal on PostgreSQL; do not use an in-memory or development SQLite server as cloud durability evidence. Coordinated backups follow the controller-aware [maintenance procedure](release-and-recovery.md#logical-backup-and-restore), including stopping Keycloak and Temporal Server writers.
 
 Business state and outbox intent are committed in the same database transaction. The dispatcher claims work with a lease and starts a workflow with a stable idempotency identity. It marks delivery only after successful or verified previously successful workflow creation.
 

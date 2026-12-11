@@ -10,10 +10,10 @@ import (
 	"go.temporal.io/api/workflowservice/v1"
 	"go.temporal.io/sdk/converter"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
-// Engine evidence errors (RDV2-WS-P04-CORRECTIONS F01/F02).
+// Engine evidence errors (WSLAB-P04-CORRECTIONS F01/F02).
 var (
 	// ErrNoRun: the engine has no run for the execution's workflow ID.
 	ErrNoRun = errors.New("no engine run for the workflow ID")

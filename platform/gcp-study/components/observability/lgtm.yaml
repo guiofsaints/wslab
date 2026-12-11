@@ -1,34 +1,34 @@
 # Shared development LGTM bundle (grafana/otel-lgtm 0.42.0, as P05) for the
-# study. Grafana is public at https://grafana.rdv2.tmp.site with operator SSO
+# study. Grafana is public at https://grafana.wslab.tmp.site with operator SSO
 # only: anonymous access, sign-up, the login form and basic auth are off;
-# rdv2-operators -> Admin, rdv2-viewers -> Viewer (no Explore), anyone else
+# wslab-operators -> Admin, wslab-viewers -> Viewer (no Explore), anyone else
 # is refused (strict role mapping). OTLP is cluster-internal only.
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: rdv2-observability
+  name: wslab-observability
   # Never pruned or cascade-deleted by Argo CD (stateful platform namespace).
   annotations: {argocd.argoproj.io/sync-wave: "-2", argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
-  labels: {study: rdv2, rdv2.dev/edge-routes: "true"}
+  labels: {study: wslab, wslab.dev/edge-routes: "true"}
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: rdv2-secrets
-  namespace: rdv2-observability
+  name: wslab-secrets
+  namespace: wslab-observability
   annotations: {argocd.argoproj.io/sync-wave: "-2"}
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: lgtm, namespace: rdv2-observability}
+metadata: {name: lgtm, namespace: wslab-observability}
 automountServiceAccountToken: false
 ---
 apiVersion: external-secrets.io/v1
 kind: SecretStore
 metadata:
   name: gcp-secret-manager
-  namespace: rdv2-observability
+  namespace: wslab-observability
   annotations: {argocd.argoproj.io/sync-wave: "-1"}
 spec:
   provider:
@@ -37,29 +37,29 @@ spec:
       auth:
         workloadIdentity:
           clusterLocation: southamerica-east1-a
-          clusterName: rdv2-study
+          clusterName: wslab-study
           clusterProjectID: tmp-site
-          serviceAccountRef: {name: rdv2-secrets}
+          serviceAccountRef: {name: wslab-secrets}
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: grafana
-  namespace: rdv2-observability
+  namespace: wslab-observability
   annotations: {argocd.argoproj.io/sync-wave: "-1"}
 spec:
   refreshInterval: 1h
   secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
   target: {name: grafana, creationPolicy: Owner, deletionPolicy: Retain}
   data:
-    - {secretKey: oauth-client-secret, remoteRef: {key: rdv2-platform-grafana-oauth, version: latest}}
-    - {secretKey: admin-password, remoteRef: {key: rdv2-platform-grafana-admin, version: latest}}
+    - {secretKey: oauth-client-secret, remoteRef: {key: wslab-platform-grafana-oauth, version: latest}}
+    - {secretKey: admin-password, remoteRef: {key: wslab-platform-grafana-admin, version: latest}}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: lgtm
-  namespace: rdv2-observability
+  namespace: wslab-observability
   annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
 spec:
   accessModes: [ReadWriteOnce]
@@ -68,7 +68,7 @@ spec:
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: lgtm, namespace: rdv2-observability}
+metadata: {name: lgtm, namespace: wslab-observability}
 spec:
   replicas: 1
   strategy: {type: Recreate}
@@ -76,10 +76,10 @@ spec:
   template:
     metadata:
       labels: {app: lgtm}
-      # sha256 of the two RDV2 ConfigMaps of config.yaml (sorted keys, each
+      # sha256 of the two WSLAB ConfigMaps of config.yaml (sorted keys, each
       # key and value NUL-terminated): a changed configuration restarts the
       # bundle, whose files are mounted with subPath and never refreshed.
-      annotations: {dev.rdv2.observability/config-sha256: f15d7939e68865444e0d695b500e421a87d3a16b4bb64bbb30453f2680b5aad7}
+      annotations: {dev.wslab.observability/config-sha256: 3de6746fd63b29ba158584aa5ecf41bf926b803ff388a6ab5fc0feabd0394d5e}
     spec:
       serviceAccountName: lgtm
       automountServiceAccountToken: false
@@ -91,7 +91,7 @@ spec:
             # 24-hour retention, as the local stack (Loki's is in its file).
             - {name: PROMETHEUS_EXTRA_ARGS, value: "--storage.tsdb.retention.time=24h"}
             - {name: TEMPO_EXTRA_ARGS, value: "-backend-scheduler.provider.work.compaction.block-retention=24h -backend-worker.compaction.block-retention=24h"}
-            - {name: GF_SERVER_ROOT_URL, value: "https://grafana.rdv2.tmp.site"}
+            - {name: GF_SERVER_ROOT_URL, value: "https://grafana.wslab.tmp.site"}
             - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "false"}
             - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
             - {name: GF_AUTH_BASIC_ENABLED, value: "false"}
@@ -111,20 +111,20 @@ spec:
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: grafana, key: admin-password}}
             - {name: GF_AUTH_GENERIC_OAUTH_ENABLED, value: "true"}
-            - {name: GF_AUTH_GENERIC_OAUTH_NAME, value: "RDV2 operators"}
+            - {name: GF_AUTH_GENERIC_OAUTH_NAME, value: "WSLAB operators"}
             - {name: GF_AUTH_GENERIC_OAUTH_CLIENT_ID, value: grafana}
             - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
               valueFrom: {secretKeyRef: {name: grafana, key: oauth-client-secret}}
             - {name: GF_AUTH_GENERIC_OAUTH_SCOPES, value: "openid profile email"}
-            - {name: GF_AUTH_GENERIC_OAUTH_AUTH_URL, value: "https://sso.rdv2.tmp.site/auth/realms/rdv2-ops/protocol/openid-connect/auth"}
-            - {name: GF_AUTH_GENERIC_OAUTH_TOKEN_URL, value: "https://sso.rdv2.tmp.site/auth/realms/rdv2-ops/protocol/openid-connect/token"}
-            - {name: GF_AUTH_GENERIC_OAUTH_API_URL, value: "https://sso.rdv2.tmp.site/auth/realms/rdv2-ops/protocol/openid-connect/userinfo"}
+            - {name: GF_AUTH_GENERIC_OAUTH_AUTH_URL, value: "https://sso.wslab.tmp.site/auth/realms/wslab-ops/protocol/openid-connect/auth"}
+            - {name: GF_AUTH_GENERIC_OAUTH_TOKEN_URL, value: "https://sso.wslab.tmp.site/auth/realms/wslab-ops/protocol/openid-connect/token"}
+            - {name: GF_AUTH_GENERIC_OAUTH_API_URL, value: "https://sso.wslab.tmp.site/auth/realms/wslab-ops/protocol/openid-connect/userinfo"}
             - {name: GF_AUTH_GENERIC_OAUTH_USE_PKCE, value: "true"}
             - {name: GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP, value: "true"}
-            - {name: GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH, value: "contains(groups[*], 'rdv2-operators') && 'Admin' || contains(groups[*], 'rdv2-viewers') && 'Viewer'"}
+            - {name: GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH, value: "contains(groups[*], 'wslab-operators') && 'Admin' || contains(groups[*], 'wslab-viewers') && 'Viewer'"}
             - {name: GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT, value: "true"}
             - {name: GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN, value: "false"}
-            - {name: GF_AUTH_SIGNOUT_REDIRECT_URL, value: "https://sso.rdv2.tmp.site/auth/realms/rdv2-ops/protocol/openid-connect/logout"}
+            - {name: GF_AUTH_SIGNOUT_REDIRECT_URL, value: "https://sso.wslab.tmp.site/auth/realms/wslab-ops/protocol/openid-connect/logout"}
           ports:
             - {name: grafana, containerPort: 3000}
             - {name: otlp-grpc, containerPort: 4317}
@@ -142,7 +142,7 @@ spec:
             - {name: config, mountPath: /otel-lgtm/prometheus.yaml, subPath: prometheus.yaml, readOnly: true}
             - {name: config, mountPath: /otel-lgtm/loki-config.yaml, subPath: loki-config.yaml, readOnly: true}
             - {name: config, mountPath: /otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml, subPath: dashboards.yaml, readOnly: true}
-            - {name: dashboards, mountPath: /otel-lgtm/rdv2-dashboards, readOnly: true}
+            - {name: dashboards, mountPath: /otel-lgtm/wslab-dashboards, readOnly: true}
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: lgtm}
@@ -153,14 +153,14 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: grafana, namespace: rdv2-observability}
+metadata: {name: grafana, namespace: wslab-observability}
 spec:
   selector: {app: lgtm}
   ports: [{name: http, port: 3000, targetPort: grafana}]
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: otlp, namespace: rdv2-observability}
+metadata: {name: otlp, namespace: wslab-observability}
 spec:
   selector: {app: lgtm}
   ports:
@@ -169,16 +169,16 @@ spec:
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
-metadata: {name: grafana, namespace: rdv2-observability}
+metadata: {name: grafana, namespace: wslab-observability}
 spec:
-  parentRefs: [{name: rdv2-edge, namespace: rdv2-edge, sectionName: https}]
-  hostnames: [grafana.rdv2.tmp.site]
+  parentRefs: [{name: wslab-edge, namespace: wslab-edge, sectionName: https}]
+  hostnames: [grafana.wslab.tmp.site]
   rules:
     - backendRefs: [{name: grafana, port: 3000}]
 ---
 apiVersion: networking.gke.io/v1
 kind: HealthCheckPolicy
-metadata: {name: grafana, namespace: rdv2-observability}
+metadata: {name: grafana, namespace: wslab-observability}
 spec:
   default:
     config: {type: HTTP, httpHealthCheck: {port: 3000, requestPath: /api/health}}
@@ -186,24 +186,24 @@ spec:
 ---
 apiVersion: networking.gke.io/v1
 kind: GCPBackendPolicy
-metadata: {name: grafana, namespace: rdv2-observability}
+metadata: {name: grafana, namespace: wslab-observability}
 spec:
   default:
-    securityPolicy: rdv2-edge
+    securityPolicy: wslab-edge
     timeoutSec: 60
     logging: {enabled: true, sampleRate: 1000000}
   targetRef: {group: "", kind: Service, name: grafana}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: default-deny, namespace: rdv2-observability}
+metadata: {name: default-deny, namespace: wslab-observability}
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: lgtm, namespace: rdv2-observability}
+metadata: {name: lgtm, namespace: wslab-observability}
 spec:
   podSelector: {matchLabels: {app: lgtm}}
   policyTypes: [Ingress, Egress]
@@ -214,7 +214,7 @@ spec:
       ports: [{protocol: TCP, port: 3000}]
     # OTLP only from environment namespaces that opt in.
     - from:
-        - namespaceSelector: {matchLabels: {rdv2.dev/telemetry: "true"}}
+        - namespaceSelector: {matchLabels: {wslab.dev/telemetry: "true"}}
       ports: [{protocol: TCP, port: 4317}, {protocol: TCP, port: 4318}]
   egress:
     - to:

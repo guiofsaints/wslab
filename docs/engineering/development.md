@@ -1,6 +1,6 @@
 # Development guide
 
-Everything needed to run, change and verify RDV2 on one machine. Local development needs no cloud account or credential and uses the deterministic `mock` model. For the system boundaries read the [architecture](../architecture/overview.md); for cloud delivery read the [operations guide](../operations/README.md).
+Everything needed to run, change and verify WSLAB on one machine. Local development needs no cloud account or credential and uses the deterministic `mock` model. For the system boundaries read the [architecture](../architecture/overview.md); for cloud delivery read the [operations guide](../operations/README.md).
 
 ## Prerequisites
 
@@ -62,30 +62,30 @@ Command-line clients: `curl --cacert artifacts/private/ca/rootCA.pem https://loc
 
 ## Local runtime
 
-One environment is one Compose project `rdv2-<env>` (`platform/local/compose.yaml`) selected by `ENV=<id>`, a validated record `config/environments/<id>.yaml` (`local-dev` is the committed developer record) or an environment of the local lifecycle ledger. Nothing falls back to a folder name or cloud default.
+One environment is one Compose project `wslab-<env>` (`platform/local/compose.yaml`) selected by `ENV=<id>`, a validated record `config/environments/<id>.yaml` (`local-dev` is the committed developer record) or an environment of the local lifecycle ledger. Nothing falls back to a folder name or cloud default.
 
 | Service | Role |
 | --- | --- |
 | `entry` | Nginx TLS 1.2/1.3; routes `/api`, `/mcp`, `/health`, `/version`, `/auth/realms`, `/.well-known` to their owners before the Next.js catch-all |
 | `api`, `migrate` | Go API (HTTP + MCP); one-shot serialized migrator |
 | `web` | Next.js standalone |
-| `keycloak` | Realm `rdv2-<env>`, browser client (Code + PKCE), MCP client, API audience |
+| `keycloak` | Realm `wslab-<env>`, browser client (Code + PKCE), MCP client, API audience |
 | `worker`, `dispatcher` | Temporal worker with Maestro; outbox dispatcher |
 | `temporal`, `temporal-postgres` | Workflow engine and its PostgreSQL 16 |
-| `postgres` | PostgreSQL 18: `rdv2_app`, `rdv2_identity` |
+| `postgres` | PostgreSQL 18: `wslab_app`, `wslab_identity` |
 | `otel-collector` | `grafana/otel-lgtm`: collector, Tempo, Loki, Prometheus, Grafana |
 
-Published ports bind loopback only. The access selector `rdv2-access` publishes `127.0.0.1:8443` for one running environment at a time: `make access ENV=<id>` moves it; other environments keep running privately. Entry-based suites refuse to run against an environment that is not selected. Grafana is on the environment's own port (from `127.0.0.1:3300`, printed by `make status`), user `rdv2-admin`, password in `artifacts/private/environments/<id>/secrets/grafana_admin_password`.
+Published ports bind loopback only. The access selector `wslab-access` publishes `127.0.0.1:8443` for one running environment at a time: `make access ENV=<id>` moves it; other environments keep running privately. Entry-based suites refuse to run against an environment that is not selected. Grafana is on the environment's own port (from `127.0.0.1:3300`, printed by `make status`), user `wslab-admin`, password in `artifacts/private/environments/<id>/secrets/grafana_admin_password`.
 
-What persists: Docker volumes `rdv2-<env>_*`, images, and everything under the ignored `artifacts/private/` (CA, TLS leaf, secrets, fixtures, build records, lifecycle ledger, backups). What is disposable: containers (`make down`), `node_modules/`, `apps/web/.next/`, `tests/e2e/test-results/`, and local acceptance output under the ignored `artifacts/evidence/`. No make target deletes volumes or private material, except the guarded teardown of a lifecycle-managed preview or staging and the temporary targets of `make restore-check`.
+What persists: Docker volumes `wslab-<env>_*`, images, and everything under the ignored `artifacts/private/` (CA, TLS leaf, secrets, fixtures, build records, lifecycle ledger, backups). What is disposable: containers (`make down`), `node_modules/`, `apps/web/.next/`, `tests/e2e/test-results/`, and local acceptance output under the ignored `artifacts/evidence/`. No make target deletes volumes or private material, except the guarded teardown of a lifecycle-managed preview or staging and the temporary targets of `make restore-check`.
 
 ## Monorepo management
 
 | Concern | Tool |
 | --- | --- |
 | JS/TS packages and dependencies | pnpm workspaces (`pnpm-workspace.yaml`), one root `pnpm-lock.yaml` |
-| Go packages and dependencies | One root Go module `github.com/guiofsaints/rdv2-lab` (`go.mod`, `go.sum`); no `go.work` |
-| Cross-language commands | Root `Makefile` → `ops/rdv2.sh` → native Go, pnpm, Docker Compose and mkcert |
+| Go packages and dependencies | One root Go module `github.com/guiofsaints/wslab` (`go.mod`, `go.sum`); no `go.work` |
+| Cross-language commands | Root `Makefile` → `ops/wslab.sh` → native Go, pnpm, Docker Compose and mkcert |
 | Local service orchestration | Docker Compose |
 | CI, image publication | GitHub Actions (`.github/workflows/`) |
 | Cloud provisioning | OpenTofu (`infra/gcp/study`) |
@@ -96,27 +96,27 @@ pnpm does not manage Go dependencies, and Go does not see JS packages. Workspace
 
 | Package | Path | Depends on |
 | --- | --- | --- |
-| `rdv2-lab` (root, private) | `.` | Prettier, TypeScript, commitlint |
-| `@rdv2/web` | `apps/web` | `@rdv2/ui`, `@rdv2/api-client` (`workspace:*`) |
-| `@rdv2/ui` | `packages/ui` | — |
-| `@rdv2/api-client` | `packages/api-client` | generated from `contracts/http/openapi.yaml` |
-| `@rdv2/e2e` | `tests/e2e` | Playwright |
+| `wslab` (root, private) | `.` | Prettier, TypeScript, commitlint |
+| `@wslab/web` | `apps/web` | `@wslab/ui`, `@wslab/api-client` (`workspace:*`) |
+| `@wslab/ui` | `packages/ui` | — |
+| `@wslab/api-client` | `packages/api-client` | generated from `contracts/http/openapi.yaml` |
+| `@wslab/e2e` | `tests/e2e` | Playwright |
 
 Common commands:
 
 ```bash
 pnpm install --frozen-lockfile                 # what make bootstrap runs
 pnpm -r list --depth -1                        # list workspace packages
-pnpm --filter @rdv2/web typecheck              # one package
-pnpm --filter @rdv2/web test                   # web unit tests (node --test)
-pnpm --filter @rdv2/web lint
+pnpm --filter @wslab/web typecheck              # one package
+pnpm --filter @wslab/web test                   # web unit tests (node --test)
+pnpm --filter @wslab/web lint
 pnpm -r --if-present typecheck                 # every package
 go list ./...                                  # every Go package of the module
 go test ./capabilities/... ./internal/platform/maestro/   # targeted Go tests
 go test ./...                                  # all Go unit and architecture tests
 ```
 
-**Add a workspace package:** create `packages/<name>/package.json` with `"name": "@rdv2/<name>"`, `"private": true` and a `typecheck` script; add `"@rdv2/<name>": "workspace:*"` to the consumer; run `pnpm install` and commit the updated `pnpm-lock.yaml`. Packages under `packages/` hold reusable UI/client code only.
+**Add a workspace package:** create `packages/<name>/package.json` with `"name": "@wslab/<name>"`, `"private": true` and a `typecheck` script; add `"@wslab/<name>": "workspace:*"` to the consumer; run `pnpm install` and commit the updated `pnpm-lock.yaml`. Packages under `packages/` hold reusable UI/client code only.
 
 **Add a Go dependency:** `go get <module>@<version>`, `go mod tidy`, commit `go.mod` and `go.sum`, and record the version in `config/versions.lock.yaml` when it is a runtime SDK.
 
@@ -136,7 +136,7 @@ Generated files are never edited by hand.
 2. Implement the use case once in `capabilities/<name>/application`, exposed through `capabilities/<name>/public.go`, with outbound needs as `ports/` implemented by `adapters/`. Authorization is decided in the application service from the server-derived context.
 3. Database changes: a numbered goose migration in `database/migrations` and queries in `database/sqlc`, then `make generate`.
 4. Wire thin adapters: the strict-server method in `apps/api/internal/httpapi`, the tool in `apps/api/internal/mcpapi`, both calling the same facade; durable work goes through the outbox and a workflow in `capabilities/<name>/adapters/temporal`.
-5. Web: call the operation through `@rdv2/api-client` from a Client Component with a relative path.
+5. Web: call the operation through `@wslab/api-client` from a Client Component with a relative path.
 6. Tests: unit tests next to the code, denial/isolation cases in `tests/integration`, edge behavior in `tests/smoke`, the real client paths in `tests/mcp` and `tests/e2e`.
 
 A new capability is a new directory under `capabilities/`, wired by the existing composition roots; it does not need a new deployable. The [capability playbook](playbooks/capability-api-mcp.md) lists the review points.
@@ -146,13 +146,13 @@ A new capability is a new directory under `capabilities/`, wired by the existing
 | Change | Fast check | Full check |
 | --- | --- | --- |
 | Go package | `go test ./<path>/...` | `make check` |
-| Web UI | `pnpm --filter @rdv2/web typecheck && pnpm --filter @rdv2/web test`; `pnpm --filter @rdv2/web dev` serves the UI, but API calls need the entry | `make build && make up ENV=local-dev`, then `make test-e2e ENV=local-dev` |
+| Web UI | `pnpm --filter @wslab/web typecheck && pnpm --filter @wslab/web test`; `pnpm --filter @wslab/web dev` serves the UI, but API calls need the entry | `make build && make up ENV=local-dev`, then `make test-e2e ENV=local-dev` |
 | Contract | `make generate && make check-contracts` | `make check` |
 | Runtime behavior | `make build && make up ENV=local-dev` (rebuilds and restarts what changed), `make smoke ENV=local-dev` | the suites below |
 
 There is no hot reload inside the containers: rebuild with `make build` and restart with `make up`. A build is identified by a content digest of the source (`releaseId local-<12 hex>`, plus revision and `clean`/`dirty` state); `make status` and `/version` show what runs.
 
-**Debugging:** `make logs ENV=<id> SERVICE=api TAIL=200` (JSON logs with `trace_id`), Grafana's provisioned dashboards (platform health, reference journey, cost and usage), Tempo traces by execution, `./ops/rdv2.sh compose run --rm --no-deps -T worker diagnose` for workflow/outbox state and `make reconcile-execution ENV=<id> EXECUTION_ID=<uuid>` for the one documented recovery case. `ENV=<id> ./ops/rdv2.sh compose <args>` passes through to Compose for the selected environment.
+**Debugging:** `make logs ENV=<id> SERVICE=api TAIL=200` (JSON logs with `trace_id`), Grafana's provisioned dashboards (platform health, reference journey, cost and usage), Tempo traces by execution, `./ops/wslab.sh compose run --rm --no-deps -T worker diagnose` for workflow/outbox state and `make reconcile-execution ENV=<id> EXECUTION_ID=<uuid>` for the one documented recovery case. `ENV=<id> ./ops/wslab.sh compose <args>` passes through to Compose for the selected environment.
 
 ## Checks and test suites
 
@@ -175,15 +175,15 @@ There is no hot reload inside the containers: rebuild with `make build` and rest
 
 ### Local acceptance harness
 
-`make test-local-acceptance` runs `ops/evidence/p06-evidence.sh`, the executable acceptance of the local lifecycle, isolation, recovery, candidate and suites. It starts only from a committed tree, fingerprints itself and the source, runs every check of `ops/evidence/p06/manifest.txt` and fails when one is absent, failed or has empty evidence. Output goes to the ignored `artifacts/evidence/` (override with `RDV2_EVIDENCE_ROOT`).
+`make test-local-acceptance` runs `ops/evidence/p06-evidence.sh`, the executable acceptance of the local lifecycle, isolation, recovery, candidate and suites. It starts only from a committed tree, fingerprints itself and the source, runs every check of `ops/evidence/p06/manifest.txt` and fails when one is absent, failed or has empty evidence. Output goes to the ignored `artifacts/evidence/` (override with `WSLAB_EVIDENCE_ROOT`).
 
 | Mode | Runs | Inputs |
 | --- | --- | --- |
-| `MODE=fresh` | creates two managed previews from scratch, then every scenario | `RDV2_P06_B_CHECKOUT` (a worktree on a second branch) |
-| `MODE=retained` | upgrade of a retained legacy record, recovery, isolation | `RDV2_P06_A`, `RDV2_P06_B`, `RDV2_P06_RETAINED`, `RDV2_P06_BASELINE_CHECKOUT` |
-| none | every scenario except `fresh`/`retained` | `RDV2_P06_A`, `RDV2_P06_B` |
+| `MODE=fresh` | creates two managed previews from scratch, then every scenario | `WSLAB_P06_B_CHECKOUT` (a worktree on a second branch) |
+| `MODE=retained` | upgrade of a retained legacy record, recovery, isolation | `WSLAB_P06_A`, `WSLAB_P06_B`, `WSLAB_P06_RETAINED`, `WSLAB_P06_BASELINE_CHECKOUT` |
+| none | every scenario except `fresh`/`retained` | `WSLAB_P06_A`, `WSLAB_P06_B` |
 
-`RDV2_MAX_RUNTIMES` (default 4 in the harness) bounds concurrent runtimes; `--scenario <name>` runs a subset labelled partial; `--self-test` checks the accounting. The script and manifest keep the name of the delivery increment that introduced them.
+`WSLAB_MAX_RUNTIMES` (default 4 in the harness) bounds concurrent runtimes; `--scenario <name>` runs a subset labelled partial; `--self-test` checks the accounting. The script and manifest keep the name of the delivery increment that introduced them.
 
 ## Local lifecycle, backup and restore
 
@@ -191,12 +191,12 @@ Previews (`pv-<slug>-<hash10>`), staging (`stg-<12 hex>`) and a local `main` are
 
 | Command | Effect |
 | --- | --- |
-| `make env-reconcile EVENT=<file>` | Apply one `rdv2.lifecycle-event/v1` event (`open`, `push`, `close`, `merge`, `branch_delete`, `reopen`, `candidate`, `dispose`, `promote`); without `EVENT`, resume interrupted operations |
+| `make env-reconcile EVENT=<file>` | Apply one `wslab.lifecycle-event/v1` event (`open`, `push`, `close`, `merge`, `branch_delete`, `reopen`, `candidate`, `dispose`, `promote`); without `EVENT`, resume interrupted operations |
 | `make env-expire` | Tear down ephemeral environments whose persisted deadline passed (preview 168h + 24h grace, staging 72h + 12h) |
 | `make env-teardown-plan ENV=<id>` / `make env-teardown ENV=<id>` | Read-only plan / guarded teardown: fence, drain, export and validate evidence, remove only owned resources |
 | `make backup ENV=<id>` | Coordinated backup of the four databases at verified writer quiescence |
 | `make restore-check BACKUP=<dir>` | Restore into temporary PostgreSQL 18/16 and Temporal containers, verify, dispose |
-| `go run ./ops/rdv2ctl candidate create\|verify\|accept\|revoke\|eligible -release <id>` | Local candidate of a clean `main` build |
+| `go run ./ops/wslabctl candidate create\|verify\|accept\|revoke\|eligible -release <id>` | Local candidate of a clean `main` build |
 
 Decisions: [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycle.md), [ADR-0010](../architecture/adr/0010-data-and-recovery.md), [ADR-0009](../architecture/adr/0009-release-and-gitops.md).
 
@@ -204,14 +204,14 @@ Decisions: [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycl
 
 | Symptom | Action |
 | --- | --- |
-| `127.0.0.1:8443 is already in use by …` | Another process holds the port. Stop it yourself; RDV2 never kills foreign listeners. |
+| `127.0.0.1:8443 is already in use by …` | Another process holds the port. Stop it yourself; WSLAB never kills foreign listeners. |
 | `https://localhost:8443 is not selected for <id>` | `make access ENV=<id>`. |
 | `admission refused` (exit 75) | Too many runtimes or less than 2 GiB free: `make down ENV=<other>` and retry. |
 | `<id> is lifecycle-managed` | `up`, `migrate` and `seed` do not act on previews/staging/local main; send a lifecycle event. |
 | `release local-… was built from another source` | The same content was built from another ref or state; rebuild from that source or change the content. |
 | Browser certificate warning | Trust the CA (`make trust`, or the Windows import). Never click through. |
 | Docker Hub `429` | Configure a registry mirror for the Docker daemon (images are pinned by digest). |
-| Build TLS errors behind an intercepting proxy | `RDV2_BUILD_EXTRA_CA=/path/to/ca.pem make build` (BuildKit secret, not stored in images). |
+| Build TLS errors behind an intercepting proxy | `WSLAB_BUILD_EXTRA_CA=/path/to/ca.pem make build` (BuildKit secret, not stored in images). |
 | `govulncheck: … Forbidden` | The network blocks `vuln.go.dev`; run `make check` where it is reachable. |
 | Readiness `503 ownership_mismatch` | The volume belongs to another environment; select the right `ENV`, never relabel data. |
 | `make down` leaves `<project>_default` | The access selector is still attached; `make access ENV=<other>` first. |

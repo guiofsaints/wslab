@@ -1,8 +1,8 @@
 package main
 
-// Lifecycle commands (RDV2-WS-P06): the trusted local event adapter over the
+// Lifecycle commands (WSLAB-P06): the trusted local event adapter over the
 // file ledger of internal/platform/lifecycle, with Docker/Compose effects.
-// Every effect goes through the command layer (ops/rdv2.sh) or the docker
+// Every effect goes through the command layer (ops/wslab.sh) or the docker
 // CLI; nothing here prunes, deletes images or touches resources the ledger
 // does not record with the same identity.
 
@@ -25,23 +25,23 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 // RepositoryKey is the immutable identity of the real repository. The
 // reserved key github:0 is accepted only inside an isolated fixture scope
-// (RDV2_SCOPE set and RDV2_FIXTURE=1), and the real key never there.
+// (WSLAB_SCOPE set and WSLAB_FIXTURE=1), and the real key never there.
 const (
 	realRepositoryKey    = "github:1485075807"
-	realRepository       = "github.com/guiofsaints/rdv2-lab"
+	realRepository       = "github.com/guiofsaints/wslab"
 	fixtureRepositoryKey = lifecycle.FixtureRepositoryKey
 )
 
 var scopePattern = regexp.MustCompile(`^[a-z0-9]{2,16}$`)
 
 func ledgerDir() string {
-	if d := os.Getenv("RDV2_LIFECYCLE_DIR"); d != "" {
+	if d := os.Getenv("WSLAB_LIFECYCLE_DIR"); d != "" {
 		return d
 	}
 	return filepath.Join("artifacts", "private", "lifecycle")
@@ -50,14 +50,14 @@ func ledgerDir() string {
 // repositoryIdentity is the repository key this checkout serves: the real
 // key, or github:0 only inside an isolated fixture scope.
 func repositoryIdentity() (key, repo, scope string, err error) {
-	scope = os.Getenv("RDV2_SCOPE")
+	scope = os.Getenv("WSLAB_SCOPE")
 	key, repo = realRepositoryKey, realRepository
 	switch {
 	case scope == "":
 	case !scopePattern.MatchString(scope):
-		return "", "", "", errors.New("RDV2_SCOPE must be 2-16 lowercase letters/digits")
-	case os.Getenv("RDV2_FIXTURE") == "1":
-		key, repo = fixtureRepositoryKey, "fixture.invalid/rdv2-lifecycle-fixture"
+		return "", "", "", errors.New("WSLAB_SCOPE must be 2-16 lowercase letters/digits")
+	case os.Getenv("WSLAB_FIXTURE") == "1":
+		key, repo = fixtureRepositoryKey, "fixture.invalid/wslab-lifecycle-fixture"
 	}
 	return key, repo, scope, nil
 }
@@ -180,7 +180,7 @@ func lifecycleCmd(args []string) error {
 }
 
 // resolve prints the realization the command layer must use for id: the
-// one named by RDV2_REALIZATION (only while its operation runs) or the
+// one named by WSLAB_REALIZATION (only while its operation runs) or the
 // active one. It never creates anything.
 func resolve(en *lifecycle.Engine, id string) error {
 	st, err := en.Ledger.Load(id)
@@ -191,9 +191,9 @@ func resolve(en *lifecycle.Engine, id string) error {
 		return fmt.Errorf("%s is neither a config/environments record nor owned by this ledger", id)
 	}
 	name := st.Realization
-	if r := os.Getenv("RDV2_REALIZATION"); r != "" {
+	if r := os.Getenv("WSLAB_REALIZATION"); r != "" {
 		if st.Operation == nil || st.Operation.Realization != r {
-			return fmt.Errorf("RDV2_REALIZATION %s is not the realization of a running operation", r)
+			return fmt.Errorf("WSLAB_REALIZATION %s is not the realization of a running operation", r)
 		}
 		name = r
 	}
@@ -299,7 +299,7 @@ func portsCmd(id string, lookup, release bool) error {
 			return err
 		}
 	}
-	fmt.Printf("RDV2_FLUENT_PORT=%d\nRDV2_GRAFANA_PORT=%d\n", p.Fluent, p.Grafana)
+	fmt.Printf("WSLAB_FLUENT_PORT=%d\nWSLAB_GRAFANA_PORT=%d\n", p.Fluent, p.Grafana)
 	return nil
 }
 
@@ -349,9 +349,9 @@ func boundHostPorts() (map[int]bool, error) {
 // ---------------------------------------------------------------- admission
 
 // maxRuntimes is the finite local admission: full task-owned runtimes that
-// may run at once on this Docker daemon (RDV2_MAX_RUNTIMES, default 3).
+// may run at once on this Docker daemon (WSLAB_MAX_RUNTIMES, default 3).
 func maxRuntimes() int {
-	if n, err := strconv.Atoi(os.Getenv("RDV2_MAX_RUNTIMES")); err == nil && n > 0 {
+	if n, err := strconv.Atoi(os.Getenv("WSLAB_MAX_RUNTIMES")); err == nil && n > 0 {
 		return n
 	}
 	return 3
@@ -360,7 +360,7 @@ func maxRuntimes() int {
 const minAvailableMemory = 2 << 30 // 2 GiB of MemAvailable before a new runtime
 
 func admit(project string) error {
-	out, err := run("docker", "ps", "--filter", "label=dev.rdv2.environment.id", "--format", `{{.Label "com.docker.compose.project"}}`)
+	out, err := run("docker", "ps", "--filter", "label=dev.wslab.environment.id", "--format", `{{.Label "com.docker.compose.project"}}`)
 	if err != nil {
 		return err
 	}
@@ -423,7 +423,7 @@ func run(name string, args ...string) (string, error) {
 // shell runs a command-layer subcommand for the environment, streaming its
 // output to stderr.
 func (d *dockerEffects) shell(st *lifecycle.State, extra []string, args ...string) error {
-	cmd := exec.Command("./ops/rdv2.sh", args...) //nolint:gosec // fixed command layer
+	cmd := exec.Command("./ops/wslab.sh", args...) //nolint:gosec // fixed command layer
 	cmd.Env = append(os.Environ(), "ENV="+st.ID)
 	cmd.Env = append(cmd.Env, extra...)
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
@@ -432,7 +432,7 @@ func (d *dockerEffects) shell(st *lifecycle.State, extra []string, args ...strin
 
 func (d *dockerEffects) opEnv(st *lifecycle.State) []string {
 	if st.Operation != nil && st.Operation.Realization != "" && st.Operation.Kind != lifecycle.OpTeardown {
-		return []string{"RDV2_REALIZATION=" + st.Operation.Realization, "RDV2_LIFECYCLE_OP=" + string(st.Operation.Kind)}
+		return []string{"WSLAB_REALIZATION=" + st.Operation.Realization, "WSLAB_LIFECYCLE_OP=" + string(st.Operation.Kind)}
 	}
 	return nil
 }
@@ -449,7 +449,7 @@ func (d *dockerEffects) Materialize(st *lifecycle.State, r *lifecycle.Realizatio
 func (d *dockerEffects) Inventory(st *lifecycle.State) ([]lifecycle.Resource, error) {
 	var res []lifecycle.Resource
 	filter := "label=com.docker.compose.project=" + st.ComposeProject
-	out, err := run("docker", "ps", "-a", "--filter", filter, "--format", `{{.Names}} {{.Label "dev.rdv2.owner.token"}}`)
+	out, err := run("docker", "ps", "-a", "--filter", filter, "--format", `{{.Names}} {{.Label "dev.wslab.owner.token"}}`)
 	if err != nil {
 		return nil, err
 	}
@@ -462,7 +462,7 @@ func (d *dockerEffects) Inventory(st *lifecycle.State) ([]lifecycle.Resource, er
 			res = append(res, lifecycle.Resource{Type: "container", Name: f[0], Created: tok})
 		}
 	}
-	out, err = run("docker", "network", "ls", "--filter", filter, "--format", `{{.Name}} {{.Label "dev.rdv2.owner.token"}}`)
+	out, err = run("docker", "network", "ls", "--filter", filter, "--format", `{{.Name}} {{.Label "dev.wslab.owner.token"}}`)
 	if err != nil {
 		return nil, err
 	}
@@ -515,7 +515,7 @@ func (d *dockerEffects) Fence(st *lifecycle.State) error {
 }
 
 func (d *dockerEffects) DetachAccess(st *lifecycle.State) error {
-	out, err := run("docker", "ps", "-a", "--filter", "label=dev.rdv2.access=1", "--format", `{{.Names}} {{.Label "dev.rdv2.access.project"}}`)
+	out, err := run("docker", "ps", "-a", "--filter", "label=dev.wslab.access=1", "--format", `{{.Names}} {{.Label "dev.wslab.access.project"}}`)
 	if err != nil {
 		return err
 	}
@@ -535,7 +535,7 @@ func (d *dockerEffects) DetachAccess(st *lifecycle.State) error {
 // They are recorded, never marked successful or refunded.
 func (d *dockerEffects) Drain(st *lifecycle.State, until time.Time) (string, error) {
 	q := func(sql string) (string, error) {
-		cmd := exec.Command("./ops/rdv2.sh", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-X", "-At", "-d", "rdv2_app", "-c", sql) //nolint:gosec // fixed SQL
+		cmd := exec.Command("./ops/wslab.sh", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-X", "-At", "-d", "wslab_app", "-c", sql) //nolint:gosec // fixed SQL
 		cmd.Env = append(os.Environ(), "ENV="+st.ID)
 		var out, errb bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &out, &errb
@@ -553,7 +553,7 @@ func (d *dockerEffects) Drain(st *lifecycle.State, until time.Time) (string, err
 			return "", err
 		}
 		if n == "0" || time.Now().After(until) {
-			waiting, err := q("select coalesce(string_agg(state || '=' || n, ','), 'none') from (select state, count(*) n from rdv2_customer_service.executions where state not in ('succeeded','rejected','expired','failed') group by state order by state) s")
+			waiting, err := q("select coalesce(string_agg(state || '=' || n, ','), 'none') from (select state, count(*) n from wslab_customer_service.executions where state not in ('succeeded','rejected','expired','failed') group by state order by state) s")
 			if err != nil {
 				return "", err
 			}
@@ -570,7 +570,7 @@ func (d *dockerEffects) StopWriters(st *lifecycle.State) error {
 // Export writes the retained evidence through the command layer, then
 // validates it here by reading every file back.
 func (d *dockerEffects) Export(st *lifecycle.State, dest string) (*lifecycle.Retained, error) {
-	if os.Getenv("RDV2_LIFECYCLE_TEST") == "1" && os.Getenv("RDV2_LIFECYCLE_FAIL_EXPORT") == st.ID {
+	if os.Getenv("WSLAB_LIFECYCLE_TEST") == "1" && os.Getenv("WSLAB_LIFECYCLE_FAIL_EXPORT") == st.ID {
 		return nil, errors.New("injected export acquisition failure (test)")
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
@@ -581,7 +581,7 @@ func (d *dockerEffects) Export(st *lifecycle.State, dest string) (*lifecycle.Ret
 	if err := os.Mkdir(tmp, 0o700); err != nil {
 		return nil, err
 	}
-	if err := d.shell(st, []string{"RDV2_EXPORT_DIR=" + tmp}, "lifecycle-export"); err != nil {
+	if err := d.shell(st, []string{"WSLAB_EXPORT_DIR=" + tmp}, "lifecycle-export"); err != nil {
 		return nil, fmt.Errorf("export: %w", err)
 	}
 	st2 := *st
@@ -667,9 +667,9 @@ func (d *dockerEffects) removeOne(st *lifecycle.State, r lifecycle.Resource) err
 	switch r.Type {
 	case "container", "network":
 		kind := r.Type
-		lbl, err := run("docker", kind, "inspect", "-f", `{{index .Config.Labels "dev.rdv2.owner.token"}} {{index .Config.Labels "com.docker.compose.project"}}`, r.Name)
+		lbl, err := run("docker", kind, "inspect", "-f", `{{index .Config.Labels "dev.wslab.owner.token"}} {{index .Config.Labels "com.docker.compose.project"}}`, r.Name)
 		if kind == "network" {
-			lbl, err = run("docker", "network", "inspect", "-f", `{{index .Labels "dev.rdv2.owner.token"}} {{index .Labels "com.docker.compose.project"}}`, r.Name)
+			lbl, err = run("docker", "network", "inspect", "-f", `{{index .Labels "dev.wslab.owner.token"}} {{index .Labels "com.docker.compose.project"}}`, r.Name)
 		}
 		if err != nil {
 			return err

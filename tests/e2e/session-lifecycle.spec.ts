@@ -17,7 +17,7 @@ import {
   watchConsole,
 } from "./fixtures";
 
-// RDV2-WS-P02-A browser lifecycle regressions (F01 logout, F02 late refresh,
+// WSLAB-P02-A browser lifecycle regressions (F01 logout, F02 late refresh,
 // F03 profile/contact sequencing) against the real stack: Keycloak through
 // the TLS entry, the Go API and the production web image. Assertions report
 // booleans, counts and synthetic identifiers only; token values never reach
@@ -85,7 +85,7 @@ test("F01 logout posts the hint in the body only and ends the SSO session", asyn
     "id_token_hint",
     "post_logout_redirect_uri",
   ]);
-  expect(body.get("client_id")).toBe(`rdv2-web-${envId()}`);
+  expect(body.get("client_id")).toBe(`wslab-web-${envId()}`);
   expect(body.get("post_logout_redirect_uri")).toBe(`${ORIGIN}/`);
   expect(/^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+$/.test(body.get("id_token_hint") ?? ""), "hint shape").toBe(
     true,

@@ -16,25 +16,25 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	followupassistant "github.com/guiofsaints/rdv2-lab/agents/followup-assistant"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest"
+	followupassistant "github.com/guiofsaints/wslab/agents/followup-assistant"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/testsupport/pgtest"
 )
 
-// RDV2-WS-P04 durable application tests on task-owned PostgreSQL databases.
+// WSLAB-P04 durable application tests on task-owned PostgreSQL databases.
 // They need no workflow engine: business persistence and policy must be
 // correct on their own (T02/T03 gates).
 
 const (
-	itWeb      = "rdv2-web-it"
-	itMCP      = "rdv2-mcp-cli-it"
+	itWeb      = "wslab-web-it"
+	itMCP      = "wslab-mcp-cli-it"
 	journeyEnv = "local-it-a"
 )
 
@@ -75,7 +75,7 @@ func newJourneyAs(t *testing.T, set fs.FS, owner database.Identity, tune func(*c
 	}
 	t.Cleanup(admin.Close)
 	for _, q := range []string{
-		`INSERT INTO rdv2_tenancy.membership_actions VALUES
+		`INSERT INTO wslab_tenancy.membership_actions VALUES
 			('` + itTenantA + `', '` + itOpA + `', 'followups:request'), ('` + itTenantA + `', '` + itOpA + `', 'executions:read'),
 			('` + itTenantA + `', '` + itOpA + `', 'followups:approve'),
 			('` + itTenantA + `', '` + itViewerA + `', 'executions:read'), ('` + itTenantA + `', '` + itViewerA + `', 'followups:request'),
@@ -88,11 +88,11 @@ func newJourneyAs(t *testing.T, set fs.FS, owner database.Identity, tune func(*c
 	}
 	// usage:read exists from 00005 on; older migration sets lack it.
 	var v5 bool
-	if err := admin.QueryRow(ctx, `SELECT to_regclass('rdv2_customer_service.usage_events') IS NOT NULL`).Scan(&v5); err != nil {
+	if err := admin.QueryRow(ctx, `SELECT to_regclass('wslab_customer_service.usage_events') IS NOT NULL`).Scan(&v5); err != nil {
 		t.Fatal(err)
 	}
 	if v5 {
-		if _, err := admin.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions VALUES
+		if _, err := admin.Exec(ctx, `INSERT INTO wslab_tenancy.membership_actions VALUES
 			('`+itTenantA+`', '`+itOpA+`', 'usage:read'), ('`+itTenantB+`', '`+itOpB+`', 'usage:read')`); err != nil {
 			t.Fatalf("usage fixture: %v", err)
 		}
@@ -162,7 +162,7 @@ func (f journeyFx) request(t *testing.T, a authz.AuthContext, req int, instructi
 func (f journeyFx) ref(t *testing.T, executionID string) ports.ExecutionRef {
 	t.Helper()
 	r := ports.ExecutionRef{EnvironmentID: f.env, ExecutionID: executionID}
-	if err := f.admin.QueryRow(context.Background(), `SELECT tenant_id::text, subject_id, request_hash FROM rdv2_customer_service.executions
+	if err := f.admin.QueryRow(context.Background(), `SELECT tenant_id::text, subject_id, request_hash FROM wslab_customer_service.executions
 		WHERE execution_id = $1`, executionID).Scan(&r.TenantID, &r.SubjectID, &r.RequestHash); err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestRequestAtomicityAndIdempotency(t *testing.T) {
 	if err == nil {
 		t.Fatal("injected outbox failure must fail the request")
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.executions`) + f.count(t, `SELECT count(*) FROM rdv2_customer_service.commands`) +
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.executions`) + f.count(t, `SELECT count(*) FROM wslab_customer_service.commands`) +
 		f.count(t, `SELECT count(*) FROM integration.outbox`); n != 0 {
 		t.Fatalf("rollback left %d rows", n)
 	}
@@ -265,7 +265,7 @@ func TestRequestAtomicityAndIdempotency(t *testing.T) {
 		a := c.a
 		if name == "other subject" {
 			a = authz.NewAuthContext(itMulti, itWeb, itTenantA, journeyBound)
-			f.superExec(t, `INSERT INTO rdv2_tenancy.membership_actions VALUES ($1, $2, 'followups:request')`, itTenantA, itMulti)
+			f.superExec(t, `INSERT INTO wslab_tenancy.membership_actions VALUES ($1, $2, 'followups:request')`, itTenantA, itMulti)
 		}
 		_, err := f.svc.RequestFollowup(ctx, a, customerservice.FollowupRequest{ContactID: itContactA2, Instruction: c.instr, DueAt: due, RequestID: uuidN(2)})
 		if !errors.Is(err, customerservice.ErrIdempotencyConflict) {
@@ -287,7 +287,7 @@ func TestRequestAtomicityAndIdempotency(t *testing.T) {
 		t.Fatalf("seven digits: %v", err)
 	}
 	var stored time.Time
-	_ = f.admin.QueryRow(ctx, `SELECT due_at FROM rdv2_customer_service.executions WHERE execution_id = $1`, first.ExecutionID).Scan(&stored)
+	_ = f.admin.QueryRow(ctx, `SELECT due_at FROM wslab_customer_service.executions WHERE execution_id = $1`, first.ExecutionID).Scan(&stored)
 	if want, _ := time.Parse(time.RFC3339Nano, due); !stored.Equal(want) {
 		t.Fatalf("six-digit round trip: stored %s, want %s", stored.Format(time.RFC3339Nano), want.Format(time.RFC3339Nano))
 	}
@@ -301,7 +301,7 @@ func TestRequestAtomicityAndIdempotency(t *testing.T) {
 	}
 	// The original instruction is stored exactly.
 	var instr string
-	_ = f.admin.QueryRow(ctx, `SELECT instruction FROM rdv2_customer_service.executions WHERE execution_id = $1`, first.ExecutionID).Scan(&instr)
+	_ = f.admin.QueryRow(ctx, `SELECT instruction FROM wslab_customer_service.executions WHERE execution_id = $1`, first.ExecutionID).Scan(&instr)
 	if instr != "Olá — synthetic ✓" {
 		t.Fatalf("instruction changed: %q", instr)
 	}
@@ -318,23 +318,23 @@ func TestPreparationProposalAndBudgets(t *testing.T) {
 	var created, expires, prepStart, prepDeadline time.Time
 	var content, hash string
 	_ = f.admin.QueryRow(ctx, `SELECT p.created_at, p.approval_expires_at, p.content, p.content_hash, e.preparation_started_at, e.preparation_deadline
-		FROM rdv2_customer_service.proposals p JOIN rdv2_customer_service.executions e USING (execution_id) WHERE execution_id = $1`, acc.ExecutionID).
+		FROM wslab_customer_service.proposals p JOIN wslab_customer_service.executions e USING (execution_id) WHERE execution_id = $1`, acc.ExecutionID).
 		Scan(&created, &expires, &content, &hash, &prepStart, &prepDeadline)
 	if expires.Sub(created) != 300*time.Second || prepDeadline.Sub(prepStart) != 90*time.Second || hash != domain.ContentHash(content) {
 		t.Fatalf("deadlines/hash: %s %s %s", expires.Sub(created), prepDeadline.Sub(prepStart), hash)
 	}
 	// Re-entry returns the same revision/deadline without a new attempt.
 	again, err := f.svc.PrepareProposal(ctx, ref)
-	if err != nil || !again.ExpiresAt.Equal(expires) || f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1`, acc.ExecutionID) != 2 {
+	if err != nil || !again.ExpiresAt.Equal(expires) || f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1`, acc.ExecutionID) != 2 {
 		t.Fatalf("re-entry: %+v %v", again, err)
 	}
 	// Mutation is rejected for the runtime principal (privilege) and for
 	// the migrator (trigger); deadlines and counters are written once.
 	for _, q := range []string{
-		`UPDATE rdv2_customer_service.proposals SET content = 'changed'`,
-		`DELETE FROM rdv2_customer_service.proposals`,
-		`UPDATE rdv2_customer_service.executions SET preparation_deadline = preparation_deadline + interval '1 hour'`,
-		`UPDATE rdv2_customer_service.executions SET model_attempts = 0`,
+		`UPDATE wslab_customer_service.proposals SET content = 'changed'`,
+		`DELETE FROM wslab_customer_service.proposals`,
+		`UPDATE wslab_customer_service.executions SET preparation_deadline = preparation_deadline + interval '1 hour'`,
+		`UPDATE wslab_customer_service.executions SET model_attempts = 0`,
 	} {
 		if _, err := f.pool.Exec(ctx, q); err == nil || !isCode(err, "42501") {
 			t.Fatalf("runtime %q: want 42501, got %v", q, err)
@@ -382,11 +382,11 @@ func TestPreparationProposalAndBudgets(t *testing.T) {
 	if err := store.CompleteAttempt(ctx, ref2, atts[1], ok); !errors.Is(err, domain.ErrStaleAttempt) {
 		t.Fatalf("fenced owner: %v", err)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND attempt_ordinal = 2
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1 AND attempt_ordinal = 2
 		AND observation = 'late' AND output_units = 1`, acc2.ExecutionID); n != 1 {
 		t.Fatalf("late observation rows %d", n)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' AND state = 'unknown'
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' AND state = 'unknown'
 		AND outcome_code = 'superseded'`, acc2.ExecutionID); n != 2 {
 		t.Fatalf("fenced attempts %d", n)
 	}
@@ -395,11 +395,11 @@ func TestPreparationProposalAndBudgets(t *testing.T) {
 	}
 	var state, code string
 	var reserved int
-	_ = f.admin.QueryRow(ctx, `SELECT state, error_code, output_tokens_reserved FROM rdv2_customer_service.executions WHERE execution_id = $1`, acc2.ExecutionID).Scan(&state, &code, &reserved)
+	_ = f.admin.QueryRow(ctx, `SELECT state, error_code, output_tokens_reserved FROM wslab_customer_service.executions WHERE execution_id = $1`, acc2.ExecutionID).Scan(&state, &code, &reserved)
 	if state != "failed" || code != "budget_exhausted" || reserved != 1536 {
 		t.Fatalf("budget outcome %s/%s/%d", state, code, reserved)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.proposals WHERE execution_id = $1`, acc2.ExecutionID); n != 0 {
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.proposals WHERE execution_id = $1`, acc2.ExecutionID); n != 0 {
 		t.Fatalf("exhausted execution has %d proposals", n)
 	}
 
@@ -418,13 +418,13 @@ func TestPreparationProposalAndBudgets(t *testing.T) {
 		Result: []byte(`{"text":"late"}`), Usage: synthUsage(1), CostStatus: maestro.CostNotApplicable}); err != nil {
 		t.Fatal(err)
 	}
-	f.superExec(t, `UPDATE rdv2_customer_service.executions SET preparation_started_at = preparation_started_at - interval '91 seconds',
+	f.superExec(t, `UPDATE wslab_customer_service.executions SET preparation_started_at = preparation_started_at - interval '91 seconds',
 		preparation_deadline = preparation_deadline - interval '91 seconds' WHERE execution_id = $1`, acc3.ExecutionID)
 	if _, err := store.PublishProposal(ctx, ref3, a3, "late"); !errors.Is(err, domain.ErrPreparationExhausted) {
 		t.Fatalf("late publish: %v", err)
 	}
-	_ = f.admin.QueryRow(ctx, `SELECT state, error_code FROM rdv2_customer_service.executions WHERE execution_id = $1`, acc3.ExecutionID).Scan(&state, &code)
-	if state != "failed" || code != "preparation_expired" || f.count(t, `SELECT count(*) FROM rdv2_customer_service.proposals WHERE execution_id = $1`, acc3.ExecutionID) != 0 {
+	_ = f.admin.QueryRow(ctx, `SELECT state, error_code FROM wslab_customer_service.executions WHERE execution_id = $1`, acc3.ExecutionID).Scan(&state, &code)
+	if state != "failed" || code != "preparation_expired" || f.count(t, `SELECT count(*) FROM wslab_customer_service.proposals WHERE execution_id = $1`, acc3.ExecutionID) != 0 {
 		t.Fatalf("late publish outcome %s/%s", state, code)
 	}
 }
@@ -444,7 +444,7 @@ func TestDecisionAuthorityAtomicityAndConflicts(t *testing.T) {
 	if _, err := f.decide(mcpCaller(itOpA), acc.ExecutionID, 1, "approve", 21); !errors.Is(err, customerservice.ErrApprovalClient) {
 		t.Fatalf("MCP client decision: %v", err)
 	}
-	if _, err := f.decide(authz.NewAuthContext(itOpA, "rdv2-service", "", journeyBound), acc.ExecutionID, 1, "approve", 21); !errors.Is(err, customerservice.ErrApprovalClient) {
+	if _, err := f.decide(authz.NewAuthContext(itOpA, "wslab-service", "", journeyBound), acc.ExecutionID, 1, "approve", 21); !errors.Is(err, customerservice.ErrApprovalClient) {
 		t.Fatalf("service client decision: %v", err)
 	}
 	if _, err := f.decide(web(itViewerA), acc.ExecutionID, 1, "approve", 21); !errors.Is(err, customerservice.ErrActionForbidden) {
@@ -462,7 +462,7 @@ func TestDecisionAuthorityAtomicityAndConflicts(t *testing.T) {
 	if _, err := f.decide(web(itOpA), acc.ExecutionID, 1, "approve", 21); err == nil {
 		t.Fatal("injected failure must fail the decision")
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.decisions`)+f.count(t, `SELECT count(*) FROM integration.outbox WHERE kind = 'workflow.decision'`) != 0 {
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.decisions`)+f.count(t, `SELECT count(*) FROM integration.outbox WHERE kind = 'workflow.decision'`) != 0 {
 		t.Fatal("rolled-back decision left rows")
 	}
 	f.superExec(t, `DROP TRIGGER it_fail ON integration.outbox`)
@@ -486,7 +486,7 @@ func TestDecisionAuthorityAtomicityAndConflicts(t *testing.T) {
 			t.Fatalf("loser error: %v", err)
 		}
 	}
-	if wins != 1 || f.count(t, `SELECT count(*) FROM rdv2_customer_service.decisions`) != 1 ||
+	if wins != 1 || f.count(t, `SELECT count(*) FROM wslab_customer_service.decisions`) != 1 ||
 		f.count(t, `SELECT count(*) FROM integration.outbox WHERE kind = 'workflow.decision'`) != 1 {
 		t.Fatalf("concurrent decisions: wins %d", wins)
 	}
@@ -506,12 +506,12 @@ func TestDecisionAuthorityAtomicityAndConflicts(t *testing.T) {
 	if _, err := f.decide(web(itOpA), acc.ExecutionID, 1, other, 40); !errors.Is(err, customerservice.ErrIdempotencyConflict) {
 		t.Fatalf("bound key with another outcome: %v", err)
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.commands WHERE operation = 'decide_followup'`) != 2 ||
-		f.count(t, `SELECT count(*) FROM integration.outbox WHERE kind = 'workflow.decision'`) != 1 || f.count(t, `SELECT count(*) FROM rdv2_customer_service.decisions`) != 1 {
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.commands WHERE operation = 'decide_followup'`) != 2 ||
+		f.count(t, `SELECT count(*) FROM integration.outbox WHERE kind = 'workflow.decision'`) != 1 || f.count(t, `SELECT count(*) FROM wslab_customer_service.decisions`) != 1 {
 		t.Fatal("replays changed decisions or outbox")
 	}
 	// The decision record is immutable.
-	if _, err := f.admin.Exec(ctx, `UPDATE rdv2_customer_service.decisions SET outcome = 'approve'`); !isCode(err, "42501") {
+	if _, err := f.admin.Exec(ctx, `UPDATE wslab_customer_service.decisions SET outcome = 'approve'`); !isCode(err, "42501") {
 		t.Fatalf("decision update: %v", err)
 	}
 }
@@ -526,7 +526,7 @@ func TestDeadlineArbitration(t *testing.T) {
 	if _, err := f.decide(web(itOpA), acc.ExecutionID, 1, "approve", 51); err != nil {
 		t.Fatal(err)
 	}
-	f.superExec(t, `UPDATE rdv2_customer_service.proposals SET created_at = created_at - interval '1 hour',
+	f.superExec(t, `UPDATE wslab_customer_service.proposals SET created_at = created_at - interval '1 hour',
 		approval_expires_at = approval_expires_at - interval '1 hour' WHERE execution_id = $1`, acc.ExecutionID)
 	r, err := f.svc.ResolveDecisionOrExpire(ctx, ref)
 	if err != nil || r.Outcome != customerservice.OutcomeApproved {
@@ -535,7 +535,7 @@ func TestDeadlineArbitration(t *testing.T) {
 	// No decision and the deadline reached: the resolver expires; a later
 	// decision cannot win.
 	acc2, ref2 := f.prepared(t, 52)
-	f.superExec(t, `WITH n AS (SELECT clock_timestamp() AS t) UPDATE rdv2_customer_service.proposals p SET created_at = n.t - interval '300 seconds',
+	f.superExec(t, `WITH n AS (SELECT clock_timestamp() AS t) UPDATE wslab_customer_service.proposals p SET created_at = n.t - interval '300 seconds',
 		approval_expires_at = n.t FROM n WHERE p.execution_id = $1`, acc2.ExecutionID)
 	r, err = f.svc.ResolveDecisionOrExpire(ctx, ref2)
 	if err != nil || r.Outcome != customerservice.StateExpired {
@@ -551,13 +551,13 @@ func TestDeadlineArbitration(t *testing.T) {
 	}
 	// A decision whose transaction starts before the deadline but acquires
 	// the arbitration lock after it is rejected.
-	f.superExec(t, `WITH n AS (SELECT clock_timestamp() AS t) UPDATE rdv2_customer_service.proposals p SET created_at = n.t - interval '298 seconds',
+	f.superExec(t, `WITH n AS (SELECT clock_timestamp() AS t) UPDATE wslab_customer_service.proposals p SET created_at = n.t - interval '298 seconds',
 		approval_expires_at = n.t + interval '2 seconds' FROM n WHERE p.execution_id = $1`, acc3.ExecutionID)
 	holder, err := f.pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := holder.Exec(ctx, `SELECT 1 FROM rdv2_customer_service.executions WHERE execution_id = $1 FOR UPDATE`, acc3.ExecutionID); err != nil {
+	if _, err := holder.Exec(ctx, `SELECT 1 FROM wslab_customer_service.executions WHERE execution_id = $1 FOR UPDATE`, acc3.ExecutionID); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
@@ -568,7 +568,7 @@ func TestDeadlineArbitration(t *testing.T) {
 	if err := <-done; !errors.Is(err, customerservice.ErrApprovalExpired) {
 		t.Fatalf("lock acquired after deadline (waited %s): %v", time.Since(start), err)
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.decisions WHERE execution_id = $1`, acc3.ExecutionID) != 0 {
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.decisions WHERE execution_id = $1`, acc3.ExecutionID) != 0 {
 		t.Fatal("late decision persisted")
 	}
 	// The DB rule: equality is expired.
@@ -596,14 +596,14 @@ func TestEffectUniquenessAndCurrentAuthority(t *testing.T) {
 		}
 		ids = append(ids, r.FollowupID)
 	}
-	if ids[0] != ids[1] || ids[1] != ids[2] || f.count(t, `SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = $1`, acc.ExecutionID) != 1 {
+	if ids[0] != ids[1] || ids[1] != ids[2] || f.count(t, `SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = $1`, acc.ExecutionID) != 1 {
 		t.Fatalf("effect not unique: %v", ids)
 	}
 	if st, err := f.svc.RecordFailure(ctx, ref, domain.ErrorCompletionFailed); err != nil || st.State != "succeeded" {
 		t.Fatalf("failure after success must not downgrade: %+v %v", st, err)
 	}
 	var events int
-	_ = f.admin.QueryRow(ctx, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1`, acc.ExecutionID).Scan(&events)
+	_ = f.admin.QueryRow(ctx, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = $1`, acc.ExecutionID).Scan(&events)
 	if events != 5 { // requested, running, awaiting_approval, scheduled, succeeded
 		t.Fatalf("events %d", events)
 	}
@@ -613,25 +613,25 @@ func TestEffectUniquenessAndCurrentAuthority(t *testing.T) {
 	if _, err := f.decide(web(itOpA), acc2.ExecutionID, 1, "approve", 63); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.admin.Exec(ctx, `DELETE FROM rdv2_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2 AND action = 'followups:request'`, itTenantA, itOpA); err != nil {
+	if _, err := f.admin.Exec(ctx, `DELETE FROM wslab_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2 AND action = 'followups:request'`, itTenantA, itOpA); err != nil {
 		t.Fatal(err)
 	}
 	r, err := f.svc.CompleteFollowup(ctx, ref2)
-	if err != nil || r.State != "failed" || r.ErrorCode != "authority_revoked" || f.count(t, `SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = $1`, acc2.ExecutionID) != 0 {
+	if err != nil || r.State != "failed" || r.ErrorCode != "authority_revoked" || f.count(t, `SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = $1`, acc2.ExecutionID) != 0 {
 		t.Fatalf("revoked initiator: %+v %v", r, err)
 	}
-	_, _ = f.admin.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions VALUES ($1, $2, 'followups:request')`, itTenantA, itOpA)
+	_, _ = f.admin.Exec(ctx, `INSERT INTO wslab_tenancy.membership_actions VALUES ($1, $2, 'followups:request')`, itTenantA, itOpA)
 
 	// Approver revocation blocks too (requester approved in this fixture).
 	acc3, ref3 := f.prepared(t, 64)
 	if _, err := f.decide(web(itOpA), acc3.ExecutionID, 1, "approve", 65); err != nil {
 		t.Fatal(err)
 	}
-	_, _ = f.admin.Exec(ctx, `DELETE FROM rdv2_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2 AND action = 'followups:approve'`, itTenantA, itOpA)
+	_, _ = f.admin.Exec(ctx, `DELETE FROM wslab_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2 AND action = 'followups:approve'`, itTenantA, itOpA)
 	if r, err := f.svc.CompleteFollowup(ctx, ref3); err != nil || r.ErrorCode != "authority_revoked" {
 		t.Fatalf("revoked approver: %+v %v", r, err)
 	}
-	_, _ = f.admin.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions VALUES ($1, $2, 'followups:approve')`, itTenantA, itOpA)
+	_, _ = f.admin.Exec(ctx, `INSERT INTO wslab_tenancy.membership_actions VALUES ($1, $2, 'followups:approve')`, itTenantA, itOpA)
 
 	// A later promotion does not widen the ceiling: the viewer requested
 	// with assigned scope; the contact is reassigned and the viewer is
@@ -648,8 +648,8 @@ func TestEffectUniquenessAndCurrentAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, q := range []string{
-		`UPDATE rdv2_customer_service.contacts SET assigned_subject_id = '` + itOpA + `' WHERE contact_id = '` + itContactA1 + `'`,
-		`UPDATE rdv2_tenancy.memberships SET record_scope = 'all' WHERE subject_id = '` + itViewerA + `'`,
+		`UPDATE wslab_customer_service.contacts SET assigned_subject_id = '` + itOpA + `' WHERE contact_id = '` + itContactA1 + `'`,
+		`UPDATE wslab_tenancy.memberships SET record_scope = 'all' WHERE subject_id = '` + itViewerA + `'`,
 	} {
 		if _, err := f.admin.Exec(ctx, q); err != nil {
 			t.Fatal(err)
@@ -668,7 +668,7 @@ func TestEffectUniquenessAndCurrentAuthority(t *testing.T) {
 		t.Fatalf("reject: %+v %v", r, err)
 	}
 	if r, err := f.svc.CompleteFollowup(ctx, rref); err != nil || r.State != "rejected" ||
-		f.count(t, `SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = $1`, racc.ExecutionID) != 0 {
+		f.count(t, `SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = $1`, racc.ExecutionID) != 0 {
 		t.Fatalf("rejected effect: %+v %v", r, err)
 	}
 }
@@ -690,7 +690,7 @@ func TestFutureDueTimeIsNotEarly(t *testing.T) {
 	if err != nil || r.Outcome != customerservice.OutcomePending || r.DueAt.Before(time.Now().Add(time.Hour)) {
 		t.Fatalf("early effect: %+v %v", r, err)
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.followups`) != 0 {
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.followups`) != 0 {
 		t.Fatal("effect created before due time")
 	}
 	v, err := f.svc.GetExecution(ctx, web(itOpA), acc.ExecutionID)
@@ -722,7 +722,7 @@ func TestForgedReferenceIsRefused(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1`, acc.ExecutionID) != 1 {
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = $1`, acc.ExecutionID) != 1 {
 		t.Fatal("forged reference changed the execution")
 	}
 	_ = pgx.ErrNoRows
@@ -739,17 +739,17 @@ func TestDecisionBindingIsPerExecution(t *testing.T) {
 		t.Fatal(err)
 	}
 	var decisionA string
-	if err := f.admin.QueryRow(ctx, `SELECT decision_id::text FROM rdv2_customer_service.decisions WHERE execution_id = $1`, a.ExecutionID).Scan(&decisionA); err != nil {
+	if err := f.admin.QueryRow(ctx, `SELECT decision_id::text FROM wslab_customer_service.decisions WHERE execution_id = $1`, a.ExecutionID).Scan(&decisionA); err != nil {
 		t.Fatal(err)
 	}
-	_, err := f.admin.Exec(ctx, `INSERT INTO rdv2_customer_service.followups (followup_id, environment_id, tenant_id, execution_id, contact_id,
+	_, err := f.admin.Exec(ctx, `INSERT INTO wslab_customer_service.followups (followup_id, environment_id, tenant_id, execution_id, contact_id,
 		proposal_revision, content_hash, decision_id, created_at)
 		SELECT gen_random_uuid(), environment_id, tenant_id, execution_id, contact_id, 1, 'sha256:' || repeat('0', 64), $2, clock_timestamp()
-		FROM rdv2_customer_service.executions WHERE execution_id = $1`, b.ExecutionID, decisionA)
+		FROM wslab_customer_service.executions WHERE execution_id = $1`, b.ExecutionID, decisionA)
 	if !isCode(err, "23503") {
 		t.Fatalf("effect bound to another execution's decision: %v", err)
 	}
-	_, err = f.admin.Exec(ctx, `UPDATE rdv2_customer_service.commands SET decision_id = $2
+	_, err = f.admin.Exec(ctx, `UPDATE wslab_customer_service.commands SET decision_id = $2
 		WHERE execution_id = $1 AND operation = 'request_followup'`, b.ExecutionID, decisionA)
 	if err == nil {
 		t.Fatal("command bound to another execution's decision")

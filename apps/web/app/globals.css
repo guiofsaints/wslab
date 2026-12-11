@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@rdv2/ui/styles.css";
+@import "@wslab/ui/styles.css";
 /* Scan the shared UI package for class names. */
 @source "../../../packages/ui/src";
 

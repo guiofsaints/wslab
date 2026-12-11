@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/buildinfo"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // Common is configuration shared by the API and the migration runner.
@@ -25,13 +25,13 @@ type Common struct {
 	DBPort          int
 }
 
-// LoadCommon reads RDV2_ENVIRONMENT_FILE and database location variables.
+// LoadCommon reads WSLAB_ENVIRONMENT_FILE and database location variables.
 func LoadCommon() (Common, error) {
 	var c Common
 	var errs []error
-	path := os.Getenv("RDV2_ENVIRONMENT_FILE")
+	path := os.Getenv("WSLAB_ENVIRONMENT_FILE")
 	if path == "" {
-		return c, errors.New("RDV2_ENVIRONMENT_FILE is required")
+		return c, errors.New("WSLAB_ENVIRONMENT_FILE is required")
 	}
 	env, err := environment.Load(path)
 	if err != nil {
@@ -47,14 +47,14 @@ func LoadCommon() (Common, error) {
 	if c.ExpectedVersion, err = migrations.ExpectedVersion(); err != nil {
 		errs = append(errs, err)
 	}
-	c.DBHost = os.Getenv("RDV2_DB_HOST")
+	c.DBHost = os.Getenv("WSLAB_DB_HOST")
 	if c.DBHost == "" {
-		errs = append(errs, errors.New("RDV2_DB_HOST is required"))
+		errs = append(errs, errors.New("WSLAB_DB_HOST is required"))
 	}
 	c.DBPort = 5432
-	if v := os.Getenv("RDV2_DB_PORT"); v != "" {
+	if v := os.Getenv("WSLAB_DB_PORT"); v != "" {
 		if c.DBPort, err = strconv.Atoi(v); err != nil || c.DBPort <= 0 || c.DBPort > 65535 {
-			errs = append(errs, errors.New("RDV2_DB_PORT must be a TCP port"))
+			errs = append(errs, errors.New("WSLAB_DB_PORT must be a TCP port"))
 		}
 	}
 	return c, errors.Join(errs...)

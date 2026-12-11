@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
 )
 
-// DockerSnapshot is the retirement evidence that `ops/rdv2.sh
+// DockerSnapshot is the retirement evidence that `ops/wslab.sh
 // resolve-live-permit` gathers from the local Docker engine for each
-// dispatch host (RDV2-WS-P05-CORRECTIONS F04): every container whose ID
+// dispatch host (WSLAB-P05-CORRECTIONS F04): every container whose ID
 // starts with the host name, with its state. The worker command evaluates
 // it; it never talks to Docker itself (no engine socket in containers).
 //

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the four RDV2 images once from a clean main revision, pushes them to
+# Builds the four WSLAB images once from a clean main revision, pushes them to
 # the study Artifact Registry under an immutable main-<sha12> tag (BuildKit
 # SBOM + max provenance attestations), reads every fact back from the
 # registry, scans the published bytes with the pinned scanner and writes an
-# rdv2.release/v1alpha1 candidate descriptor that carries the run, the
+# wslab.release/v1alpha1 candidate descriptor that carries the run, the
 # platform, command, attestation and scan result of every image.
 #
 # Runs only in .github/workflows/publish-candidate.yml after the federated
@@ -40,7 +40,7 @@ region="$(jq -er .region "$lock")"
 [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[0-9]+$ ]] || die "no GitHub Actions run identity"
 
 manifest="$(mktemp)"
-ids="$(go run ./ops/rdv2ctl source-id -manifest "$manifest")"
+ids="$(go run ./ops/wslabctl source-id -manifest "$manifest")"
 val() { sed -n "s/^$1=//p" <<<"$ids"; }
 SOURCE_REVISION="$(val SOURCE_REVISION)"
 SOURCE_STATE="$(val SOURCE_STATE)"
@@ -51,12 +51,12 @@ SOURCE_CONTENT_DIGEST="$(val SOURCE_CONTENT_DIGEST)"
 [[ "$SOURCE_CONTENT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || die "content digest missing"
 
 release="main-${GITHUB_SHA:0:12}"
-registry="${region}-docker.pkg.dev/${project}/rdv2"
+registry="${region}-docker.pkg.dev/${project}/wslab"
 
 # shellcheck source=ops/gcp/candidate-lib.sh
 source ops/gcp/candidate-lib.sh
 work="$(mktemp -d)"
-cand_reports="${RDV2_SCAN_REPORTS:-$work/reports}"
+cand_reports="${WSLAB_SCAN_REPORTS:-$work/reports}"
 mkdir -p "$cand_reports"
 cand_scanner_install "$work/scanner"
 cand_build_all

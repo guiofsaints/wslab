@@ -19,19 +19,19 @@ import (
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/converter"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	temporaladapter "github.com/guiofsaints/wslab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
 )
 
-// RDV2-WS-P05-CORRECTIONS F04 fixtures for the permit-recovery procedure:
+// WSLAB-P05-CORRECTIONS F04 fixtures for the permit-recovery procedure:
 // a workflow engine that knows the runs the test binds, and the retirement
 // of claimant processes read from /proc (the same PID namespace as the
 // claimants). The production procedure reads Docker instead
 // (apps/worker/internal/runtime DockerSnapshot); both feed the same
 // temporaladapter.Recovery.ResolvePermit and store checks.
 
-const fixtureQueue = "rdv2-main-followups-it"
+const fixtureQueue = "wslab-main-followups-it"
 
 type engineRun struct {
 	runID, hash string
@@ -153,7 +153,7 @@ func (f journeyFx) resolve(t *testing.T, e *fixtureEngine, execID, resolution, r
 func (f journeyFx) permitGen(t *testing.T, execID string) int64 {
 	t.Helper()
 	var g int64
-	if err := f.admin.QueryRow(context.Background(), `SELECT generation FROM rdv2_customer_service.live_permits WHERE execution_id = $1`,
+	if err := f.admin.QueryRow(context.Background(), `SELECT generation FROM wslab_customer_service.live_permits WHERE execution_id = $1`,
 		execID).Scan(&g); err != nil {
 		t.Fatalf("permit generation: %v", err)
 	}

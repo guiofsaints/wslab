@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
-  title: RDV2 HTTP API
+  title: WSLAB HTTP API
   version: 0.4.0
   description: |
-    Canonical HTTP contract for the RDV2 foundation. P01 published the
-    operational endpoints; RDV2-WS-P02 adds the public identity
+    Canonical HTTP contract for the WSLAB foundation. P01 published the
+    operational endpoints; WSLAB-P02 adds the public identity
     configuration, the authenticated self-view and the first authorized
-    business read (`GET /api/v1/contacts/{contactId}`). RDV2-WS-P04 adds the
+    business read (`GET /api/v1/contacts/{contactId}`). WSLAB-P04 adds the
     durable synthetic follow-up journey: an accepted request
     (`POST /api/v1/followups`), the execution projection
     (`GET /api/v1/executions/{executionId}`) and the human decision on the
     exact immutable proposal (`POST /api/v1/executions/{executionId}/decision`).
-    RDV2-WS-P05 adds the bounded, tenant-authorized usage read
+    WSLAB-P05 adds the bounded, tenant-authorized usage read
     (`GET /api/v1/usage`, action `usage:read`) and the `vertex` model mode
     label. The usage read separates deterministic (`mock`) and live
     (`vertex`) usage, reserved, synthetic and provider-reported quantities,
@@ -42,7 +42,7 @@ info:
     not be validated because the trusted key source is unavailable. Product
     tenant membership, actions and record scope are decided by the server
     from current PostgreSQL state, never from token claims or headers.
-    `X-Rdv2-Tenant` is only a selector among the caller's own memberships.
+    `X-Wslab-Tenant` is only a selector among the caller's own memberships.
     An inaccessible and an absent contact share one `404 contact_not_found`
     representation (content non-disclosure, not constant time).
 
@@ -159,7 +159,7 @@ paths:
       summary: Verified subject and current active memberships
       description: |
         Returns the verified subject, every current active membership with
-        its effective actions, and the selected tenant: the `X-Rdv2-Tenant`
+        its effective actions, and the selected tenant: the `X-Wslab-Tenant`
         selector when it names one of the caller's memberships, otherwise
         the sole membership, otherwise `null` (zero or several). An
         authenticated subject without memberships receives an empty
@@ -207,7 +207,7 @@ paths:
         property is omitted (never null or masked). With an `assigned`
         record scope only contacts assigned to the caller are visible.
         Without a selector the sole active membership is used; several
-        memberships require `X-Rdv2-Tenant` (`400
+        memberships require `X-Wslab-Tenant` (`400
         tenant_selection_required`). A missing contact, a contact of another
         tenant, an unassigned record, no active membership and an
         unauthorized selector all return the same `404 contact_not_found`.
@@ -470,7 +470,7 @@ components:
         client). Declaring this scheme does not itself verify anything.
   parameters:
     TenantSelector:
-      name: X-Rdv2-Tenant
+      name: X-Wslab-Tenant
       in: header
       required: false
       description: Optional selector among the caller's own active memberships. Never grants authority.
@@ -726,16 +726,16 @@ components:
           description: Public Keycloak base URL, for example `https://localhost:8443/auth`.
         realm:
           type: string
-          description: Environment realm, `rdv2-<environmentId>`.
+          description: Environment realm, `wslab-<environmentId>`.
         issuer:
           type: string
           description: Canonical issuer expected in access tokens.
         clientId:
           type: string
-          description: Public browser client, `rdv2-web-<environmentId>`.
+          description: Public browser client, `wslab-web-<environmentId>`.
         apiAudience:
           type: string
-          description: Audience the API requires, `rdv2-api-<environmentId>`.
+          description: Audience the API requires, `wslab-api-<environmentId>`.
     Membership:
       type: object
       additionalProperties: false

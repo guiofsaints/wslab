@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 // fakeSM is a minimal Secret Manager v1.
@@ -120,7 +120,7 @@ func (f *fakeArgo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	raw, _ := io.ReadAll(r.Body)
 	switch {
 	case strings.HasSuffix(r.URL.Path, "/externalsecrets"):
-		_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{map[string]any{"metadata": map[string]any{"name": "rdv2-postgres"},
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{map[string]any{"metadata": map[string]any{"name": "wslab-postgres"},
 			"status": map[string]any{"conditions": []any{map[string]any{"type": "Ready", "status": "True"}}}}}})
 	case strings.HasSuffix(r.URL.Path, "/deployments"):
 		_ = json.NewEncoder(w).Encode(map[string]any{"items": f.deployments})
@@ -188,7 +188,7 @@ func testCA(t *testing.T, dir string) *InternalCA {
 	return &InternalCA{CertFile: filepath.Join(dir, "ca.pem"), KeyFile: filepath.Join(dir, "ca-key.pem"), Public: crt}
 }
 
-const testPreviewRef = "refs/heads/feat/rdv2-ws-p08-remote-acceptance"
+const testPreviewRef = "refs/heads/feat/wslab-p08-remote-acceptance"
 
 // materializeFixture binds the test preview release and writes the
 // realization of its first generation.
@@ -201,7 +201,7 @@ func materializeFixture(t *testing.T) (*EnvEffects, *lifecycle.State, *lifecycle
 	t.Cleanup(smSrv.Close)
 	t.Cleanup(argoSrv.Close)
 	rel := &Releases{Dir: filepath.Join(dir, "releases"), BuildDir: filepath.Join(dir, "builds"), RepositoryKey: "github:1485075807",
-		Registry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2/", PreviewRegistry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/"}
+		Registry: "southamerica-east1-docker.pkg.dev/tmp-site/wslab/", PreviewRegistry: "southamerica-east1-docker.pkg.dev/tmp-site/wslab-preview/"}
 	if _, err := rel.Bind("testdata/releases/preview-0123456789ab.yaml"); err != nil {
 		t.Fatal(err)
 	}
@@ -212,8 +212,8 @@ func materializeFixture(t *testing.T) (*EnvEffects, *lifecycle.State, *lifecycle
 	st := &lifecycle.State{ID: id, Kind: environment.KindPreview, Incarnation: 1, OwnerToken: "0a1b2c3d4e5f6a7b", RepositoryKey: "github:1485075807",
 		Ref: testPreviewRef, TTL: "168h0m0s", Grace: "24h0m0s"}
 	real := &lifecycle.Realization{Name: "i1-g1", Release: "preview-0123456789ab", Revision: "0123456789abcdef0123456789abcdef01234567"}
-	rec, err := Records{Bucket: "rdv2-791811745515-backups", Descriptors: rel.Descriptor}.Record(lifecycle.RecordFields{
-		ID: id, Kind: st.Kind, Realization: real.Name, RepositoryKey: st.RepositoryKey, Repository: "github.com/guiofsaints/rdv2-lab",
+	rec, err := Records{Bucket: "wslab-791811745515-backups", Descriptors: rel.Descriptor}.Record(lifecycle.RecordFields{
+		ID: id, Kind: st.Kind, Realization: real.Name, RepositoryKey: st.RepositoryKey, Repository: "github.com/guiofsaints/wslab",
 		Ref: st.Ref, Revision: real.Revision, Release: real.Release, CreatedByEvent: "lifecycle-test", TTL: st.TTL, Grace: st.Grace, Ephemeral: true})
 	if err != nil {
 		t.Fatal(err)
@@ -229,8 +229,8 @@ func materializeFixture(t *testing.T) (*EnvEffects, *lifecycle.State, *lifecycle
 		App: &Materializer{RepoRoot: root, WorkDir: filepath.Join(dir, "render"), Releases: rel,
 			RealizationDir: func(id, name string) string { return filepath.Join(dir, "realizations", id, name) },
 			Secrets:        &SecretManager{Project: "tmp-site", ProjectNumber: "791811745515", Region: "southamerica-east1", Token: tok, BaseURL: smSrv.URL},
-			CA:             testCA(t, dir), State: state, RepoURL: "git@github.com:guiofsaints/rdv2-lab.git",
-			Region: "southamerica-east1", Zone: "southamerica-east1-a", Cluster: "rdv2-study", ClusterDNS: "10.88.0.10", Timeout: time.Second}}
+			CA:             testCA(t, dir), State: state, RepoURL: "git@github.com:guiofsaints/wslab.git",
+			Region: "southamerica-east1", Zone: "southamerica-east1-a", Cluster: "wslab-study", ClusterDNS: "10.88.0.10", Timeout: time.Second}}
 	return x, st, real, sm, argo, state
 }
 
@@ -246,9 +246,9 @@ func TestMaterializePreview(t *testing.T) {
 	if len(sm.secrets) != 11 {
 		t.Fatalf("want the 11 secrets of an ephemeral environment, got %v", ids)
 	}
-	member := "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog/subject/ns/rdv2-" + st.ID + "/sa/rdv2-secrets"
+	member := "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog/subject/ns/wslab-" + st.ID + "/sa/wslab-secrets"
 	for id, s := range sm.secrets {
-		if !strings.HasPrefix(id, "rdv2-"+st.ID+"-") || s.Labels[secretEnvLabel] != st.ID || s.Labels[secretOwnerLabel] != st.OwnerToken {
+		if !strings.HasPrefix(id, "wslab-"+st.ID+"-") || s.Labels[secretEnvLabel] != st.ID || s.Labels[secretOwnerLabel] != st.OwnerToken {
 			t.Errorf("secret %s: wrong name or labels %v", id, s.Labels)
 		}
 		if len(sm.versions[id]) != 1 {
@@ -258,15 +258,15 @@ func TestMaterializePreview(t *testing.T) {
 			t.Errorf("secret %s: accessors %v", id, m)
 		}
 	}
-	crt := sm.versions["rdv2-"+st.ID+"-entry-tls-crt"][0]
+	crt := sm.versions["wslab-"+st.ID+"-entry-tls-crt"][0]
 	b, _ := pem.Decode(crt)
 	leaf, err := x509.ParseCertificate(b.Bytes)
 	if err != nil || len(leaf.DNSNames) != 1 || leaf.DNSNames[0] != EntryHost(st.ID) {
 		t.Errorf("entry leaf: %v %v", err, leaf)
 	}
 	manifest := string(state.files["environments/"+st.ID+"/manifest.yaml"])
-	for _, want := range []string{"southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/rdv2-api@sha256:", "kind: StatefulSet", "kind: HTTPRoute",
-		"namespace: rdv2-" + st.ID, "rdv2-" + st.ID + "-entry-tls-key"} {
+	for _, want := range []string{"southamerica-east1-docker.pkg.dev/tmp-site/wslab-preview/wslab-api@sha256:", "kind: StatefulSet", "kind: HTTPRoute",
+		"namespace: wslab-" + st.ID, "wslab-" + st.ID + "-entry-tls-key"} {
 		if !strings.Contains(manifest, want) {
 			t.Errorf("desired state lacks %q", want)
 		}
@@ -275,7 +275,7 @@ func TestMaterializePreview(t *testing.T) {
 		t.Error("desired state renders a Secret")
 	}
 	spec := argo.app["spec"].(map[string]any)
-	if spec["project"] != "rdv2-environments" || spec["sources"].([]any)[0].(map[string]any)["targetRevision"] != strings.Repeat("c", 40) {
+	if spec["project"] != "wslab-environments" || spec["sources"].([]any)[0].(map[string]any)["targetRevision"] != strings.Repeat("c", 40) {
 		t.Errorf("application spec %v", spec)
 	}
 
@@ -307,13 +307,13 @@ func TestMaterializePreview(t *testing.T) {
 }
 
 // TestMaterializeWithRelativeLedgerDir: the operator's ledger directory is
-// relative by default (rdv2infra -ledger-dir) while the repository root is
+// relative by default (wslabinfra -ledger-dir) while the repository root is
 // absolute; the render inputs must still name the record and the policy.
 func TestMaterializeWithRelativeLedgerDir(t *testing.T) {
 	x, st, real, _, _, _ := materializeFixture(t)
 	abs := x.App.RealizationDir(st.ID, real.Name)
 	// The fixture's ledger directory, named relative to the repository
-	// root that rdv2infra runs from.
+	// root that wslabinfra runs from.
 	base := filepath.Dir(filepath.Dir(filepath.Dir(abs)))
 	t.Chdir(x.App.RepoRoot)
 	dir, err := filepath.Rel(x.App.RepoRoot, base)
@@ -330,14 +330,14 @@ func TestMaterializeWithRelativeLedgerDir(t *testing.T) {
 func TestMaterializeRefusesForeignOwnership(t *testing.T) {
 	t.Run("secret of another incarnation", func(t *testing.T) {
 		x, st, real, sm, _, _ := materializeFixture(t)
-		sm.secrets["rdv2-"+st.ID+"-migrator-password"] = &Secret{Labels: map[string]string{secretEnvLabel: st.ID, secretOwnerLabel: "ffff"}}
+		sm.secrets["wslab-"+st.ID+"-migrator-password"] = &Secret{Labels: map[string]string{secretEnvLabel: st.ID, secretOwnerLabel: "ffff"}}
 		if err := x.Materialize(st, real, lifecycle.OpCreate); err == nil || !strings.Contains(err.Error(), "foreign secret") {
 			t.Fatalf("want a foreign secret refusal, got %v", err)
 		}
 	})
 	t.Run("widened accessor", func(t *testing.T) {
 		x, st, real, sm, _, _ := materializeFixture(t)
-		id := "rdv2-" + st.ID + "-migrator-password"
+		id := "wslab-" + st.ID + "-migrator-password"
 		sm.secrets[id] = &Secret{Labels: secretLabels(st)}
 		sm.members[id] = []string{"user:someone@example.com"}
 		if err := x.Materialize(st, real, lifecycle.OpCreate); err == nil || !strings.Contains(err.Error(), "refusing to widen") {
@@ -391,26 +391,26 @@ func TestMaterializeReportsStalledRollout(t *testing.T) {
 	argo.sync = "OutOfSync"
 	argo.health = "Degraded"
 	argo.deployments = []any{
-		deploymentStatus("rdv2-web", 1, map[string]any{"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable"}),
-		deploymentStatus("rdv2-api", 0, map[string]any{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded",
-			"message": `ReplicaSet "rdv2-api-7d9" has timed out progressing.`}),
+		deploymentStatus("wslab-web", 1, map[string]any{"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable"}),
+		deploymentStatus("wslab-api", 0, map[string]any{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded",
+			"message": `ReplicaSet "wslab-api-7d9" has timed out progressing.`}),
 	}
 	argo.events = []any{
-		map[string]any{"involvedObject": map[string]any{"name": "rdv2-api-7d9-a"}, "message": "Readiness probe failed: HTTP probe failed with statuscode: 503",
+		map[string]any{"involvedObject": map[string]any{"name": "wslab-api-7d9-a"}, "message": "Readiness probe failed: HTTP probe failed with statuscode: 503",
 			"lastTimestamp": "2026-12-10T21:00:05Z"},
-		map[string]any{"involvedObject": map[string]any{"name": "rdv2-api-7d9-a"}, "message": "older", "lastTimestamp": "2026-12-10T20:59:00Z"},
+		map[string]any{"involvedObject": map[string]any{"name": "wslab-api-7d9-a"}, "message": "older", "lastTimestamp": "2026-12-10T20:59:00Z"},
 	}
 	err := x.Materialize(st, real, lifecycle.OpUpdate)
 	if !errors.Is(err, lifecycle.ErrRolloutFailed) {
 		t.Fatalf("a stalled rollout is not reported as failed: %v", err)
 	}
-	for _, want := range []string{"deployment rdv2-api: ProgressDeadlineExceeded", `ReplicaSet "rdv2-api-7d9" has timed out progressing.`,
-		"ready 0, available 0, unavailable 1", "last probe warning rdv2-api-7d9-a: Readiness probe failed: HTTP probe failed with statuscode: 503"} {
+	for _, want := range []string{"deployment wslab-api: ProgressDeadlineExceeded", `ReplicaSet "wslab-api-7d9" has timed out progressing.`,
+		"ready 0, available 0, unavailable 1", "last probe warning wslab-api-7d9-a: Readiness probe failed: HTTP probe failed with statuscode: 503"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("diagnostics lack %q: %v", want, err)
 		}
 	}
-	if strings.Contains(err.Error(), "rdv2-web") {
+	if strings.Contains(err.Error(), "wslab-web") {
 		t.Errorf("a progressing deployment was reported: %v", err)
 	}
 	if argo.terminated != 1 {
@@ -423,7 +423,7 @@ func TestMaterializeReportsStalledRollout(t *testing.T) {
 		t.Fatalf("degraded without a stalled deployment: %v", err)
 	}
 	argo.health = "Progressing"
-	argo.deployments = []any{deploymentStatus("rdv2-api", 0, map[string]any{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"})}
+	argo.deployments = []any{deploymentStatus("wslab-api", 0, map[string]any{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"})}
 	if err := x.Materialize(st, real, lifecycle.OpUpdate); err == nil || errors.Is(err, lifecycle.ErrRolloutFailed) {
 		t.Fatalf("an application that is not Degraded was judged failed: %v", err)
 	}

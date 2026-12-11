@@ -19,21 +19,21 @@ import (
 	"go.temporal.io/sdk/worker"
 	"go.temporal.io/sdk/workflow"
 
-	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
-	"github.com/guiofsaints/rdv2-lab/tests/mcp/obsevidence"
+	temporaladapter "github.com/guiofsaints/wslab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/wslab/tests/mcp/obsevidence"
 )
 
-// RDV2-WS-P04 workflow suite (`make test-workflows ENV=<id>`): the real
+// WSLAB-P04 workflow suite (`make test-workflows ENV=<id>`): the real
 // engine, worker, dispatcher and application database of the SELECTED
 // environment. These tests kill and replace the worker, restart the engine
 // and stop the application database; they never touch another environment
-// except for the read-only isolation probe (RDV2_PEER_PROJECT). Tests run in
+// except for the read-only isolation probe (WSLAB_PEER_PROJECT). Tests run in
 // file order: the expiry started first is checked last, so its durable timer
 // also survives every restart in between.
 
 // sentinel is a synthetic marker placed in request instructions; it must
 // never appear in workflow history, logs, telemetry or evidence.
-var sentinel = "RDV2-P04-SENTINEL-" + strings.ReplaceAll(newUUID()[:13], "-", "")
+var sentinel = "WSLAB-P04-SENTINEL-" + strings.ReplaceAll(newUUID()[:13], "-", "")
 
 var (
 	expiryID   string // started by TestWorkflowA, checked by TestWorkflowZ
@@ -64,20 +64,20 @@ func q(t *testing.T, stmt string, args ...any) string { return sql(t, fmt.Sprint
 func durable(t *testing.T, id string) string {
 	return q(t, `SELECT concat_ws('|', e.workflow_id, e.workflow_run_id, e.preparation_deadline, e.model_attempts, e.steps,
 	  p.content_hash, p.created_at, p.approval_expires_at)
-	FROM rdv2_customer_service.executions e LEFT JOIN rdv2_customer_service.proposals p USING (execution_id)
+	FROM wslab_customer_service.executions e LEFT JOIN wslab_customer_service.proposals p USING (execution_id)
 	WHERE e.execution_id = '%s'`, id)
 }
 
 func effects(t *testing.T, id string) string {
-	return q(t, "SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = '%s'", id)
+	return q(t, "SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = '%s'", id)
 }
 
 func state(t *testing.T, id string) string {
-	return q(t, "SELECT state FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id)
+	return q(t, "SELECT state FROM wslab_customer_service.executions WHERE execution_id = '%s'", id)
 }
 
 func workflowID(t *testing.T, id string) (string, string) {
-	v := strings.Split(q(t, "SELECT workflow_id || '|' || coalesce(workflow_run_id, '') FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id), "|")
+	v := strings.Split(q(t, "SELECT workflow_id || '|' || coalesce(workflow_run_id, '') FROM wslab_customer_service.executions WHERE execution_id = '%s'", id), "|")
 	return v[0], v[1]
 }
 
@@ -90,11 +90,11 @@ func containerID(t *testing.T, service string) string {
 // Deployment's replacement.
 func replaceWorker(t *testing.T) {
 	t.Helper()
-	if os.Getenv("RDV2_KUBE_NAMESPACE") != "" {
-		sel := "app.kubernetes.io/name=rdv2-worker"
+	if os.Getenv("WSLAB_KUBE_NAMESPACE") != "" {
+		sel := "app.kubernetes.io/name=wslab-worker"
 		before := kube(t, "get", "pods", "-l", sel, "-o", "jsonpath={.items[*].metadata.name}")
 		kube(t, append([]string{"delete", "pod", "--wait=true"}, strings.Fields(before)...)...)
-		kube(t, "rollout", "status", "deployment/rdv2-worker", "--timeout=180s")
+		kube(t, "rollout", "status", "deployment/wslab-worker", "--timeout=180s")
 		if after := kube(t, "get", "pods", "-l", sel, "--field-selector=status.phase=Running", "-o", "jsonpath={.items[*].metadata.name}"); after == "" || after == before {
 			t.Fatal("worker pod was not replaced")
 		}
@@ -113,11 +113,11 @@ func replaceWorker(t *testing.T) {
 // rollout of the cloud environment's engine Deployment.
 func restartEngine(t *testing.T) {
 	t.Helper()
-	if os.Getenv("RDV2_KUBE_NAMESPACE") != "" {
+	if os.Getenv("WSLAB_KUBE_NAMESPACE") != "" {
 		deploy, _ := cloudWorkflowTier()
 		kube(t, "rollout", "restart", "deployment/"+deploy)
 		kube(t, "rollout", "status", "deployment/"+deploy, "--timeout=300s")
-		kube(t, "rollout", "status", "deployment/rdv2-worker", "--timeout=180s")
+		kube(t, "rollout", "status", "deployment/wslab-worker", "--timeout=180s")
 		return
 	}
 	compose(t, "restart", "temporal")
@@ -129,7 +129,7 @@ func restartEngine(t *testing.T) {
 // keeps the platform's tier (components/temporal-main), an ephemeral
 // environment runs its own (deployment.Stack).
 func cloudWorkflowTier() (deploy, pgPod string) {
-	if os.Getenv("RDV2_ENV_ID") == "main" {
+	if os.Getenv("WSLAB_ENV_ID") == "main" {
 		return "main-workflow", "main-workflow-postgres-0"
 	}
 	return "workflow", "workflow-postgres-0"
@@ -138,7 +138,7 @@ func cloudWorkflowTier() (deploy, pgPod string) {
 // kube runs kubectl in the cloud environment's namespace.
 func kube(t *testing.T, args ...string) string {
 	t.Helper()
-	cmd := exec.Command(envOr("RDV2_KUBECTL", "kubectl"), append([]string{"-n", os.Getenv("RDV2_KUBE_NAMESPACE")}, args...)...) //nolint:gosec // fixed commands of this suite
+	cmd := exec.Command(envOr("WSLAB_KUBECTL", "kubectl"), append([]string{"-n", os.Getenv("WSLAB_KUBE_NAMESPACE")}, args...)...) //nolint:gosec // fixed commands of this suite
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -151,7 +151,7 @@ func kube(t *testing.T, args ...string) string {
 // temporalCLI runs the pinned CLI on this environment's workflow network.
 func temporalCLI(t *testing.T, args ...string) []byte {
 	t.Helper()
-	cmd := exec.Command("bash", append([]string{"ops/rdv2.sh", "compose", "--profile", "tools", "run", "--rm", "--no-deps", "-T", "temporal-cli"}, args...)...)
+	cmd := exec.Command("bash", append([]string{"ops/wslab.sh", "compose", "--profile", "tools", "run", "--rm", "--no-deps", "-T", "temporal-cli"}, args...)...)
 	cmd.Dir = filepath.Join("..", "..")
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
@@ -174,7 +174,7 @@ func engineStatus(t *testing.T, wid, run string) string {
 }
 
 func runsOf(t *testing.T, wid string) int {
-	if os.Getenv("RDV2_KUBE_NAMESPACE") != "" {
+	if os.Getenv("WSLAB_KUBE_NAMESPACE") != "" {
 		// No CLI container runs in a cloud environment: count the runs in
 		// the engine's visibility store (the workflow id is the one the
 		// application recorded for the execution).
@@ -218,8 +218,8 @@ func TestWorkflowApprovalWaitRestart(t *testing.T) {
 	if durable(t, id) != before || effects(t, id) != "1" {
 		t.Fatal("identity changed or effect count is not one after completion")
 	}
-	if q(t, `SELECT f.created_at >= d.accepted_at FROM rdv2_customer_service.followups f
-	  JOIN rdv2_customer_service.decisions d USING (execution_id) WHERE f.execution_id = '%s'`, id) != "t" {
+	if q(t, `SELECT f.created_at >= d.accepted_at FROM wslab_customer_service.followups f
+	  JOIN wslab_customer_service.decisions d USING (execution_id) WHERE f.execution_id = '%s'`, id) != "t" {
 		t.Fatal("effect preceded the approval")
 	}
 	wid, _ := workflowID(t, id)
@@ -255,8 +255,8 @@ func TestWorkflowScheduledEngineRestart(t *testing.T) {
 	}
 	milestone(t, "P04-A14 scheduled execution survived worker replacement and an engine restart with no early effect")
 	s.awaitState(t, s.apiToken(t), id, time.Until(dueAt)+90*time.Second, "succeeded")
-	if q(t, `SELECT f.created_at >= e.due_at FROM rdv2_customer_service.followups f
-	  JOIN rdv2_customer_service.executions e USING (execution_id) WHERE f.execution_id = '%s'`, id) != "t" || effects(t, id) != "1" || durable(t, id) != before {
+	if q(t, `SELECT f.created_at >= e.due_at FROM wslab_customer_service.followups f
+	  JOIN wslab_customer_service.executions e USING (execution_id) WHERE f.execution_id = '%s'`, id) != "t" || effects(t, id) != "1" || durable(t, id) != before {
 		t.Fatal("effect before the original due time, not exactly one, or identity changed")
 	}
 	wid, _ := workflowID(t, id)
@@ -275,7 +275,7 @@ func TestWorkflowRedeliveryAfterCompletion(t *testing.T) {
 		t.Skip("needs TestWorkflowApprovalWaitRestart")
 	}
 	id := approvedID
-	eventsBefore := q(t, "SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = '%s'", id)
+	eventsBefore := q(t, "SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = '%s'", id)
 	// Fixture control only: the guard trigger makes delivered rows final, so
 	// the superuser disables triggers for this one statement.
 	q(t, `BEGIN; SET LOCAL session_replication_role = replica;
@@ -290,7 +290,7 @@ func TestWorkflowRedeliveryAfterCompletion(t *testing.T) {
 	}
 	wid, _ := workflowID(t, id)
 	if state(t, id) != "succeeded" || effects(t, id) != "1" || runsOf(t, wid) != 1 ||
-		q(t, "SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = '%s'", id) != eventsBefore {
+		q(t, "SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = '%s'", id) != eventsBefore {
 		t.Fatal("redelivery changed the completed execution")
 	}
 	milestone(t, "P04-A05/A06 start+decision redelivered after completion: delivered idempotently; still succeeded, one effect, one run, no new events")
@@ -335,7 +335,7 @@ func TestWorkflowDatabaseOutageReconcile(t *testing.T) {
 	milestone(t, "P04-A15 database outage outlasted completion/failure-recording retries: run %s, application projection still `scheduled` (unreconciled), no effect", closed)
 
 	reconcile := func() string {
-		cmd := exec.Command("bash", "ops/rdv2.sh", "reconcile-execution")
+		cmd := exec.Command("bash", "ops/wslab.sh", "reconcile-execution")
 		cmd.Dir = filepath.Join("..", "..")
 		cmd.Env = append(os.Environ(), "EXECUTION_ID="+id)
 		var out bytes.Buffer
@@ -355,7 +355,7 @@ func TestWorkflowDatabaseOutageReconcile(t *testing.T) {
 		t.Fatalf("second reconciliation: %s", second)
 	}
 	if state(t, id) != "failed" || effects(t, id) != "0" || durable(t, id) != before || runsOf(t, wid) != 1 ||
-		q(t, "SELECT error_code FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id) != "workflow_finalization_failed" {
+		q(t, "SELECT error_code FROM wslab_customer_service.executions WHERE execution_id = '%s'", id) != "workflow_finalization_failed" {
 		t.Fatal("reconciliation result")
 	}
 	milestone(t, "P04-A15 reconcile-execution: first %s; second %s; failed/workflow_finalization_failed, no effect, same run/budget, one run", first, second)
@@ -391,7 +391,7 @@ func TestWorkflowHistoryReplayAndSentinels(t *testing.T) {
 	milestone(t, "P04-A18 real history of the approved execution (%d bytes) replayed with the final workflow code", len(hist))
 
 	logs := compose(t, "logs", "--no-color", "api", "worker", "dispatcher", "temporal", "entry", "web")
-	traces, err := obsevidence.ReadExport(s.otelFile) // RDV2-WS-P05-CORRECTIONS F03: unreadable or empty is a failure
+	traces, err := obsevidence.ReadExport(s.otelFile) // WSLAB-P05-CORRECTIONS F03: unreadable or empty is a failure
 	if err != nil {
 		t.Fatalf("trace export: %v", err)
 	}
@@ -411,7 +411,7 @@ func TestWorkflowHistoryReplayAndSentinels(t *testing.T) {
 			}
 		}
 	}
-	if q(t, "SELECT count(*) FROM rdv2_customer_service.executions WHERE instruction LIKE '%%%s%%'", sentinel) == "0" {
+	if q(t, "SELECT count(*) FROM wslab_customer_service.executions WHERE instruction LIKE '%%%s%%'", sentinel) == "0" {
 		t.Fatal("sentinel control: the instruction was not stored where it belongs")
 	}
 	milestone(t, "P04-A21 %d needles (instruction sentinel + %d environment secrets) scanned in history, service logs and telemetry: %d found; control: sentinel present in its owning table", len(needles), len(needles)-1, found)
@@ -468,9 +468,9 @@ func TestWorkflowIsolation(t *testing.T) {
 	}
 	milestone(t, "P04-A19 api -> temporal:7233 / temporal-postgres:5432 refused; worker -> own temporal:7233 connected")
 
-	peer := os.Getenv("RDV2_PEER_PROJECT")
+	peer := os.Getenv("WSLAB_PEER_PROJECT")
 	if peer == "" || peer == s.project {
-		t.Skip("RDV2_PEER_PROJECT not set: cross-environment probe skipped")
+		t.Skip("WSLAB_PEER_PROJECT not set: cross-environment probe skipped")
 	}
 	ip := func(container, network string) string {
 		out, err := exec.Command("docker", "inspect", "-f", "{{(index .NetworkSettings.Networks \""+network+"\").IPAddress}}", container).Output()
@@ -501,13 +501,13 @@ func TestWorkflowZRealExpiry(t *testing.T) {
 		t.Skip("needs TestWorkflowAExpiryStart")
 	}
 	exp, _ := time.Parse(time.RFC3339Nano, q(t, `SELECT to_char(approval_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
-	  FROM rdv2_customer_service.proposals WHERE execution_id = '%s'`, expiryID))
+	  FROM wslab_customer_service.proposals WHERE execution_id = '%s'`, expiryID))
 	s.awaitState(t, s.apiToken(t), expiryID, time.Until(exp)+60*time.Second, "expired")
-	if effects(t, expiryID) != "0" || q(t, "SELECT count(*) FROM rdv2_customer_service.decisions WHERE execution_id = '%s'", expiryID) != "0" {
+	if effects(t, expiryID) != "0" || q(t, "SELECT count(*) FROM wslab_customer_service.decisions WHERE execution_id = '%s'", expiryID) != "0" {
 		t.Fatal("expired execution has an effect or a decision")
 	}
 	if q(t, `SELECT e.updated_at >= p.approval_expires_at AND p.approval_expires_at = p.created_at + interval '300 seconds'
-	  FROM rdv2_customer_service.executions e JOIN rdv2_customer_service.proposals p USING (execution_id) WHERE e.execution_id = '%s'`, expiryID) != "t" {
+	  FROM wslab_customer_service.executions e JOIN wslab_customer_service.proposals p USING (execution_id) WHERE e.execution_id = '%s'`, expiryID) != "t" {
 		t.Fatal("expiry recorded before the 300-second window closed")
 	}
 	if r := s.decide(t, s.apiToken(t), expiryID, 1, "approve"); r.status == http.StatusAccepted || r.status == http.StatusOK {

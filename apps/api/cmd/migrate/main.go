@@ -12,14 +12,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/config"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/telemetry"
+	"github.com/guiofsaints/wslab/apps/api/internal/config"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/telemetry"
 )
 
 func main() {
-	logger := telemetry.NewLogger(os.Stdout, slog.LevelInfo, "service.name", "rdv2-migrate")
+	logger := telemetry.NewLogger(os.Stdout, slog.LevelInfo, "service.name", "wslab-migrate")
 	if err := run(logger); err != nil {
 		logger.Error("migration failed", "error", err.Error())
 		os.Exit(1)
@@ -33,19 +33,19 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	conn, err := cfg.Conn(cfg.Env.Isolation.Database.MigrationPrincipal, "RDV2_DB_MIGRATOR_PASSWORD_FILE", 5*time.Minute)
+	conn, err := cfg.Conn(cfg.Env.Isolation.Database.MigrationPrincipal, "WSLAB_DB_MIGRATOR_PASSWORD_FILE", 5*time.Minute)
 	if err != nil {
 		return err
 	}
-	wait, err := config.Duration("RDV2_MIGRATION_LOCK_WAIT", 60*time.Second)
+	wait, err := config.Duration("WSLAB_MIGRATION_LOCK_WAIT", 60*time.Second)
 	if err != nil {
 		return err
 	}
-	event := os.Getenv("RDV2_CREATED_BY_EVENT")
+	event := os.Getenv("WSLAB_CREATED_BY_EVENT")
 	if event == "" {
-		return errors.New("RDV2_CREATED_BY_EVENT is required")
+		return errors.New("WSLAB_CREATED_BY_EVENT is required")
 	}
-	logger = logger.With("rdv2.environment.id", cfg.Env.ID, "rdv2.release.id", cfg.Build.ReleaseID)
+	logger = logger.With("wslab.environment.id", cfg.Env.ID, "wslab.release.id", cfg.Build.ReleaseID)
 	res, err := database.Migrate(ctx, database.MigrateConfig{
 		Conn: conn, Owner: cfg.Identity(), CreatedByEvent: event, ReleaseID: cfg.Build.ReleaseID,
 		Migrations: migrations.FS, LockWait: wait, Logger: logger,

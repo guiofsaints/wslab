@@ -20,33 +20,33 @@ export const CONTACT_B = "c0b00001-0000-4000-8000-000000000001";
 export const CALLBACK = "/login/callback";
 
 /**
- * The selected environment's public origin: `RDV2_ENTRY_URL`, which
+ * The selected environment's public origin: `WSLAB_ENTRY_URL`, which
  * `make test-e2e` sets to the local entry and `ops/gcp/remote-journeys.sh`
  * to the cloud environment's host.
  */
-export const ORIGIN = new URL(process.env.RDV2_ENTRY_URL ?? "https://localhost:8443").origin;
+export const ORIGIN = new URL(process.env.WSLAB_ENTRY_URL ?? "https://localhost:8443").origin;
 
-export function password(p: Persona, dir = process.env.RDV2_FIXTURE_PASSWORD_DIR): string {
+export function password(p: Persona, dir = process.env.WSLAB_FIXTURE_PASSWORD_DIR): string {
   if (!dir)
-    throw new Error("RDV2_FIXTURE_PASSWORD_DIR not set: run through `make test-e2e ENV=<id>`");
+    throw new Error("WSLAB_FIXTURE_PASSWORD_DIR not set: run through `make test-e2e ENV=<id>`");
   return readFileSync(join(dir, p), "utf8").trim();
 }
 
 export function envId(): string {
-  const id = process.env.RDV2_ENV_ID;
-  if (!id) throw new Error("RDV2_ENV_ID not set: run through `make test-e2e ENV=<id>`");
+  const id = process.env.WSLAB_ENV_ID;
+  if (!id) throw new Error("WSLAB_ENV_ID not set: run through `make test-e2e ENV=<id>`");
   return id;
 }
 
 /**
  * The study edge bans a client IP that sends more than 30 login or token
  * requests a minute (infra/gcp/study/edge.tf, priority 1000). A remote run
- * from one operator IP keeps at least RDV2_LOGIN_INTERVAL_MS between its
+ * from one operator IP keeps at least WSLAB_LOGIN_INTERVAL_MS between its
  * logins (ops/gcp/remote-journeys.sh sets it) instead of weakening that rule.
  */
 let lastLogin = 0;
 async function paceLogin() {
-  const wait = lastLogin + Number(process.env.RDV2_LOGIN_INTERVAL_MS ?? 0) - Date.now();
+  const wait = lastLogin + Number(process.env.WSLAB_LOGIN_INTERVAL_MS ?? 0) - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastLogin = Date.now();
 }
@@ -110,7 +110,7 @@ export async function applicationStorage(page: Page) {
 
 /** Exact OIDC endpoint paths of the selected environment's realm. */
 export function oidcPath(endpoint: "token" | "logout"): string {
-  return `/auth/realms/rdv2-${envId()}/protocol/openid-connect/${endpoint}`;
+  return `/auth/realms/wslab-${envId()}/protocol/openid-connect/${endpoint}`;
 }
 
 /**

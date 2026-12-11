@@ -1,5 +1,5 @@
 {
-  "name": "@rdv2/web",
+  "name": "@wslab/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,8 +19,8 @@
     "@opentelemetry/resources": "3.1.2",
     "@opentelemetry/sdk-trace": "3.1.2",
     "@opentelemetry/semantic-conventions": "1.45.0",
-    "@rdv2/api-client": "workspace:*",
-    "@rdv2/ui": "workspace:*",
+    "@wslab/api-client": "workspace:*",
+    "@wslab/ui": "workspace:*",
     "keycloak-js": "26.2.5",
     "next": "16.5.0",
     "react": "19.3.1",

@@ -2,11 +2,11 @@
 # Runs the real built entry image and nginx.conf in front of an echo upstream
 # that answers as both `api` and `web`, on a private network with no published
 # ports. The project is task-owned and removed after the test (no volumes).
-name: rdv2-entrytest
+name: wslab-entrytest
 x-go: &go
   image: golang:1.26.11-alpine3.23@sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a
   working_dir: /src
-  user: "${RDV2_HOST_UID}:${RDV2_HOST_GID}"
+  user: "${WSLAB_HOST_UID}:${WSLAB_HOST_GID}"
   environment:
     GOTOOLCHAIN: local
     GOFLAGS: -mod=mod
@@ -14,12 +14,12 @@ x-go: &go
     GOMODCACHE: /gomodcache
     GOCACHE: /tmp/gocache
     CGO_ENABLED: "0"
-    RDV2_CA_FILE: /ca/rootCA.pem
-    RDV2_ENTRY_HOST: entry
+    WSLAB_CA_FILE: /ca/rootCA.pem
+    WSLAB_ENTRY_HOST: entry
   volumes:
     - ./:/src:ro
-    - ${RDV2_GOMODCACHE:?}:/gomodcache:ro
-    - ${RDV2_CA_PUBLIC:?}:/ca/rootCA.pem:ro
+    - ${WSLAB_GOMODCACHE:?}:/gomodcache:ro
+    - ${WSLAB_CA_PUBLIC:?}:/ca/rootCA.pem:ro
 
 services:
   upstream:
@@ -46,7 +46,7 @@ services:
       GOMODCACHE: /gomodcache
       GOCACHE: /tmp/gocache
       CGO_ENABLED: "0"
-      RDV2_ECHO_8080_NAME: keycloak
+      WSLAB_ECHO_8080_NAME: keycloak
     networks:
       default:
         aliases: [keycloak]
@@ -57,11 +57,11 @@ services:
       retries: 60
 
   entry:
-    image: rdv2-entry:${RDV2_RELEASE_ID:?}
+    image: wslab-entry:${WSLAB_RELEASE_ID:?}
     pull_policy: never
     volumes:
-      - ${RDV2_TLS_DIR:?}/entry.pem:/etc/nginx/tls/entry.pem:ro
-      - ${RDV2_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
+      - ${WSLAB_TLS_DIR:?}/entry.pem:/etc/nginx/tls/entry.pem:ro
+      - ${WSLAB_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
     depends_on:
       upstream: { condition: service_healthy }
       keycloak-upstream: { condition: service_healthy }

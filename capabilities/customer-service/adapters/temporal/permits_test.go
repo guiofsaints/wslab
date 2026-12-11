@@ -7,9 +7,9 @@ import (
 
 	enumspb "go.temporal.io/api/enums/v1"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
 )
 
 // permitWorker serves one permit case and records the resolutions the
@@ -75,7 +75,7 @@ func permitRequest() PermitRequest {
 		EvidenceRef: "ticket:provider/42", Note: "provider usage export reviewed", Actor: "operator"}
 }
 
-// RDV2-WS-P05-CORRECTIONS F04: every precondition is checked before the
+// WSLAB-P05-CORRECTIONS F04: every precondition is checked before the
 // store is asked; each refusal is bounded, returns ErrRefused and changes
 // nothing; a store refusal keeps its finding; only a fully verified case
 // reaches the store, with the verified engine status and retirement facts.

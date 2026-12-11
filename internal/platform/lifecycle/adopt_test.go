@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // A cloud page environment created by the operator is adopted once, then
@@ -44,7 +44,7 @@ func TestAdoptedCloudEnvironmentLifecycle(t *testing.T) {
 		t.Fatalf("adopt with nothing observed: %v", err)
 	}
 	f.admitErr = errors.New("no staging slot")
-	f.present = []Resource{{Type: "argocd-application", Name: "argocd/rdv2-" + id, ID: "u1"}, {Type: "namespace", Name: "rdv2-" + id, ID: "u2"}}
+	f.present = []Resource{{Type: "argocd-application", Name: "argocd/wslab-" + id, ID: "u1"}, {Type: "namespace", Name: "wslab-" + id, ID: "u2"}}
 	if err := en.Adopt(id, environment.KindStaging, MainRef, rev, "page-"+rev[:12]); !errors.Is(err, ErrAdmission) {
 		t.Fatalf("adopt without a slot: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestAdoptedCloudEnvironmentLifecycle(t *testing.T) {
 		t.Fatalf("after teardown: phase %s, tombstones %d, present %v", st.Phase, len(st.Tombstones), f.present)
 	}
 	want := []string{"fence " + id, "drain " + id, "stop " + id, "export " + id, "export " + id,
-		"remove argocd/rdv2-" + id, "remove rdv2-" + id, "release " + id}
+		"remove argocd/wslab-" + id, "remove wslab-" + id, "release " + id}
 	if got := strings.Join(f.calls, "|"); got != strings.Join(want, "|") {
 		t.Errorf("teardown calls\n got %s\nwant %s", got, strings.Join(want, "|"))
 	}

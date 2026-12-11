@@ -1,4 +1,4 @@
-# RDV2 Loki configuration: the bundle default plus 24-hour retention, and
+# WSLAB Loki configuration: the bundle default plus 24-hour retention, and
 # service.instance.id kept out of the index (a new value per process
 # lifetime): it stays queryable as structured metadata.
 auth_enabled: false

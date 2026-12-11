@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/testsupport/pgtest"
 )
 
 func checker(t *testing.T, pg pgtest.Env, db string, want database.Identity, expectedVersion int64) *database.ReadinessChecker {
@@ -47,7 +47,7 @@ func TestReadinessReflectsSchemaAndOwnership(t *testing.T) {
 
 	// Partial initialization: schema present, ownership row missing.
 	c := pg.Superuser(ctx, t, db)
-	if _, err := c.Exec(ctx, "DELETE FROM rdv2_foundation.environment_ownership"); err != nil {
+	if _, err := c.Exec(ctx, "DELETE FROM wslab_foundation.environment_ownership"); err != nil {
 		t.Fatal(err)
 	}
 	_ = c.Close(ctx)
@@ -61,7 +61,7 @@ func TestReadinessReflectsSchemaAndOwnership(t *testing.T) {
 
 func TestReadinessBoundedWhenDatabaseUnavailable(t *testing.T) {
 	pg := pgtest.Load(t)
-	cfg := pg.RuntimeConn("rdv2_app")
+	cfg := pg.RuntimeConn("wslab_app")
 	cfg.Host = "unreachable.invalid"
 	pool, err := database.NewPool(context.Background(), cfg)
 	if err != nil {

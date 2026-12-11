@@ -15,8 +15,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/identity"
 )
 
 // invocation is the trusted, immutable per-request context. It is built
@@ -32,7 +32,7 @@ func invocationFrom(ctx context.Context) (invocation, bool) {
 	return v, ok
 }
 
-const tenantHeader = "X-Rdv2-Tenant"
+const tenantHeader = "X-Wslab-Tenant"
 
 // Same lowercase UUID shape as contracts/http/openapi.yaml#/components/schemas/Uuid.
 var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -42,7 +42,7 @@ var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4
 // Nothing here parses the JSON-RPC body or calls the capability.
 func (a *Adapter) serveMCP(w http.ResponseWriter, r *http.Request) {
 	span := trace.SpanFromContext(r.Context())
-	outcome := func(v string) { span.SetAttributes(attribute.String("rdv2.auth.outcome", v)) }
+	outcome := func(v string) { span.SetAttributes(attribute.String("wslab.auth.outcome", v)) }
 	// Browsers send Origin; a CLI client normally does not. A present
 	// Origin must be exactly the canonical public origin.
 	if origins := r.Header.Values("Origin"); len(origins) > 1 || (len(origins) == 1 && origins[0] != a.cfg.PublicOrigin) {
@@ -147,6 +147,6 @@ func writeProblem(w http.ResponseWriter, status int, code, title string, headers
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(problem{
-		Type: "urn:rdv2:problem:" + strings.ReplaceAll(code, "_", "-"), Title: title, Status: status, Code: code,
+		Type: "urn:wslab:problem:" + strings.ReplaceAll(code, "_", "-"), Title: title, Status: status, Code: code,
 	})
 }

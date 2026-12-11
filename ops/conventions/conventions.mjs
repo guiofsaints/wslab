@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// RDV2 repository-convention checker (ADR-0014, CONTRIBUTING.md).
+// WSLAB repository-convention checker (ADR-0014, CONTRIBUTING.md).
 //
 //   conventions.mjs branch <name>                   validate a work-branch name
 //   conventions.mjs message <file> [--branch <name>] validate one complete commit message
@@ -73,7 +73,7 @@ export function checkBranch(cfg, name) {
   if (r.status !== 0) fail(`branch "${name}" is not a valid Git branch name`);
   if (!new RegExp(cfg.branch.pattern).test(name)) {
     fail(
-      `branch "${name}" must match <type>/rdv2-ws-pNN[-x]-<kebab-description> (or be ${cfg.integrationBranch}); see CONTRIBUTING.md`,
+      `branch "${name}" must match <type>/wslab-pNN[-x]-<kebab-description> (or be ${cfg.integrationBranch}); see CONTRIBUTING.md`,
     );
   }
 }
@@ -251,7 +251,7 @@ export function unreleasedSection(text) {
   return m ? m[1] : null;
 }
 
-// Closed RDV2 version syntax: vX.Y.Z or vX.Y.Z-rc.N (N >= 1).
+// Closed WSLAB version syntax: vX.Y.Z or vX.Y.Z-rc.N (N >= 1).
 export function parseVersion(v) {
   const m = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-rc\.([1-9]\d*))?$/.exec(v);
   return m
@@ -394,7 +394,7 @@ export function checkRelease(repo, cfg, version, opts = {}) {
   if (opts.descriptor) {
     const r = spawnSync(
       "go",
-      ["run", "./ops/rdv2ctl", "validate-release", resolve(opts.descriptor)],
+      ["run", "./ops/wslabctl", "validate-release", resolve(opts.descriptor)],
       { cwd: ROOT, encoding: "utf8" },
     );
     if (r.status !== 0)
@@ -406,7 +406,7 @@ export function checkRelease(repo, cfg, version, opts = {}) {
           `release descriptor ${opts.descriptor} is not publication-ready: it is a template or carries pending references`,
         );
       }
-      // A local rehearsal inventory (RDV2-WS-P06) names local images or the
+      // A local rehearsal inventory (WSLAB-P06) names local images or the
       // fixture repository key: never publication-ready.
       const images = [...d.matchAll(/\bimage:\s*([^,}\s]+)/g)]
         .map((m) => m[1])
@@ -430,12 +430,12 @@ export function checkRelease(repo, cfg, version, opts = {}) {
         "go",
         [
           "run",
-          "./ops/rdv2ctl",
+          "./ops/wslabctl",
           "publication-ready",
           "-repository-key",
           lock.repositoryKey,
           "-registry",
-          `${lock.region}-docker.pkg.dev/${lock.projectId}/rdv2/`,
+          `${lock.region}-docker.pkg.dev/${lock.projectId}/wslab/`,
           resolve(opts.descriptor),
         ],
         { cwd: ROOT, encoding: "utf8" },

@@ -10,9 +10,9 @@ import (
 
 	"cloud.google.com/go/auth"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/maestro/vertex"
 )
 
 type fakeToken struct{}
@@ -51,7 +51,7 @@ func TestModelProviderComposition(t *testing.T) {
 
 	tr := &countingTransport{}
 	m := environment.Model{Mode: "vertex", Provider: "vertex-followup@1",
-		Vertex: &environment.VertexModel{Project: "rdv2-synthetic-project", Location: "us-central1", Model: "gemini-2.5-flash-lite"}}
+		Vertex: &environment.VertexModel{Project: "wslab-synthetic-project", Location: "us-central1", Model: "gemini-2.5-flash-lite"}}
 	p, err = NewModelProvider(ctx, m, vertex.Deps{Credentials: auth.NewCredentials(&auth.CredentialsOptions{TokenProvider: fakeToken{}}),
 		Transport: tr})
 	if err != nil {
@@ -68,7 +68,7 @@ func TestModelProviderComposition(t *testing.T) {
 	if tr.sends.Load() != 1 || res.Provider != "vertex-followup@1" {
 		t.Fatalf("sends %d provider %q", tr.sends.Load(), res.Provider)
 	}
-	if u, _ := tr.url.Load().(string); !strings.HasPrefix(u, "https://us-central1-aiplatform.googleapis.com/v1/projects/rdv2-synthetic-project/locations/us-central1/") {
+	if u, _ := tr.url.Load().(string); !strings.HasPrefix(u, "https://us-central1-aiplatform.googleapis.com/v1/projects/wslab-synthetic-project/locations/us-central1/") {
 		t.Fatalf("unexpected endpoint %q", u)
 	}
 

@@ -13,18 +13,18 @@ import (
 	"testing/fstest"
 	"time"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
 )
 
-// RDV2-WS-P05 bounded Maestro tests on task-owned databases: the live
+// WSLAB-P05 bounded Maestro tests on task-owned databases: the live
 // permit, reservation contention, fencing and late observations, the usage
 // ledger, tool denials and decision-time audit. The "live" provider here is
 // a controlled fake; no request leaves the process.
@@ -104,7 +104,7 @@ func (f journeyFx) process(t *testing.T, model maestro.ModelProvider) customerse
 
 func (f journeyFx) bindLive(t *testing.T) {
 	t.Helper()
-	if _, err := f.admin.Exec(context.Background(), `INSERT INTO rdv2_foundation.live_binding (repository_key, live_environment_id, registered_by)
+	if _, err := f.admin.Exec(context.Background(), `INSERT INTO wslab_foundation.live_binding (repository_key, live_environment_id, registered_by)
 		VALUES ('github:1485075807', 'main', 'it-operator')`); err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func (f journeyFx) bindLive(t *testing.T) {
 func (f journeyFx) state(t *testing.T, execID string) (state, code string) {
 	t.Helper()
 	var c *string
-	if err := f.admin.QueryRow(context.Background(), `SELECT state, error_code FROM rdv2_customer_service.executions WHERE execution_id = $1`,
+	if err := f.admin.QueryRow(context.Background(), `SELECT state, error_code FROM wslab_customer_service.executions WHERE execution_id = $1`,
 		execID).Scan(&state, &c); err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func (f journeyFx) state(t *testing.T, execID string) (state, code string) {
 func (f journeyFx) permit(t *testing.T, execID string) string {
 	t.Helper()
 	var s string
-	err := f.admin.QueryRow(context.Background(), `SELECT state FROM rdv2_customer_service.live_permits WHERE execution_id = $1`, execID).Scan(&s)
+	err := f.admin.QueryRow(context.Background(), `SELECT state FROM wslab_customer_service.live_permits WHERE execution_id = $1`, execID).Scan(&s)
 	if err != nil {
 		return "none"
 	}
@@ -135,7 +135,7 @@ func (f journeyFx) permit(t *testing.T, execID string) string {
 
 func (f journeyFx) denied(t *testing.T, execID, reason string) {
 	t.Helper()
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = $1
 		AND action = 'live.admission.denied' AND outcome_code = $2`, execID, reason); n != 1 {
 		t.Fatalf("%s: want one live.admission.denied %s event, got %d", execID, reason, n)
 	}
@@ -158,12 +158,12 @@ func TestLivePermitStudyWide(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.denied(t, acc0.ExecutionID, "live_binding_mismatch")
-	if model.calls.Load() != 0 || f.count(t, `SELECT count(*) FROM rdv2_customer_service.live_permits`) != 0 {
+	if model.calls.Load() != 0 || f.count(t, `SELECT count(*) FROM wslab_customer_service.live_permits`) != 0 {
 		t.Fatal("refused admission must not call the provider or create a permit")
 	}
 	f.bindLive(t)
 	// The binding is operator-owned: the runtime cannot write or rebind it.
-	if _, err := f.pool.Exec(ctx, `UPDATE rdv2_foundation.live_binding SET registered_by = 'runtime'`); !isCode(err, "42501") {
+	if _, err := f.pool.Exec(ctx, `UPDATE wslab_foundation.live_binding SET registered_by = 'runtime'`); !isCode(err, "42501") {
 		t.Fatalf("runtime rebind: %v", err)
 	}
 
@@ -218,7 +218,7 @@ func TestLivePermitStudyWide(t *testing.T) {
 	if r, err := f.svc.PrepareProposal(ctx, ref4); err != nil || r.State != domain.StateFailed {
 		t.Fatalf("live unknown: %+v %v", r, err)
 	}
-	if f.permit(t, acc4.ExecutionID) != "uncertain" || f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts
+	if f.permit(t, acc4.ExecutionID) != "uncertain" || f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts
 		WHERE execution_id = $1 AND kind = 'model' AND state = 'unknown'`, acc4.ExecutionID) != 1 {
 		t.Fatalf("unknown outcome must block the permit, got %s", f.permit(t, acc4.ExecutionID))
 	}
@@ -241,11 +241,11 @@ func TestLivePermitStudyWide(t *testing.T) {
 	}
 	f.denied(t, acc5.ExecutionID, "live_busy")
 	// Runtime code cannot clear uncertainty without a resolution.
-	if _, err := f.pool.Exec(ctx, `UPDATE rdv2_customer_service.live_permits SET state = 'released', released_at = clock_timestamp()
+	if _, err := f.pool.Exec(ctx, `UPDATE wslab_customer_service.live_permits SET state = 'released', released_at = clock_timestamp()
 		WHERE execution_id = $1`, acc4.ExecutionID); !isCode(err, "42501") {
 		t.Fatalf("unattributed release: %v", err)
 	}
-	if _, err := f.pool.Exec(ctx, `UPDATE rdv2_customer_service.live_permits SET state = 'held' WHERE execution_id = $1`,
+	if _, err := f.pool.Exec(ctx, `UPDATE wslab_customer_service.live_permits SET state = 'held' WHERE execution_id = $1`,
 		acc4.ExecutionID); !isCode(err, "42501") {
 		t.Fatalf("re-arm: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestLivePermitStudyWide(t *testing.T) {
 	if err != nil || p == nil || p.State != "uncertain" {
 		t.Fatalf("permit read: %+v %v", p, err)
 	}
-	// RDV2-WS-P05-CORRECTIONS F04: malformed or unsupported resolutions are
+	// WSLAB-P05-CORRECTIONS F04: malformed or unsupported resolutions are
 	// refused before any check; simulated completion is not a resolution.
 	// The positive procedure needs the dispatching process retired, which
 	// the in-process "worker" never is: see TestPermitRecoveryProcedure.
@@ -310,12 +310,12 @@ func TestLivePermitStudyWide(t *testing.T) {
 	}
 	<-model.started
 	time.Sleep(500 * time.Millisecond) // let every loser reach its admission
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.live_permits WHERE state <> 'released'`); n != 1 {
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.live_permits WHERE state <> 'released'`); n != 1 {
 		t.Fatalf("active permits %d", n)
 	}
 	close(model.block)
 	wg.Wait()
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE action = 'live.admission.denied'
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE action = 'live.admission.denied'
 		AND outcome_code = 'live_busy' AND execution_id = ANY($1::uuid[])`, ids); n != 9 {
 		t.Fatalf("race losers %d", n)
 	}
@@ -367,12 +367,12 @@ func TestLastSlotContention(t *testing.T) {
 		t.Fatalf("last slot winners %d", wins.Load())
 	}
 	var attempts, steps, out int
-	_ = f.admin.QueryRow(ctx, `SELECT model_attempts, steps, output_tokens_reserved FROM rdv2_customer_service.executions WHERE execution_id = $1`,
+	_ = f.admin.QueryRow(ctx, `SELECT model_attempts, steps, output_tokens_reserved FROM wslab_customer_service.executions WHERE execution_id = $1`,
 		acc.ExecutionID).Scan(&attempts, &steps, &out)
 	if attempts != 3 || steps != 3 || out != 1536 {
 		t.Fatalf("counters %d/%d/%d", attempts, steps, out)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND observation = 'reserved'`,
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1 AND observation = 'reserved'`,
 		acc.ExecutionID); n != 3 {
 		t.Fatalf("reserved observations %d", n)
 	}
@@ -388,18 +388,18 @@ func TestUsageLedgerIntegrity(t *testing.T) {
 	f := newJourney(t)
 	ctx := context.Background()
 	acc, _ := f.prepared(t, 800)
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1`, acc.ExecutionID); n != 4 {
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1`, acc.ExecutionID); n != 4 {
 		t.Fatalf("ledger rows %d (want reserved+completed for tool and model)", n)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND attempt_kind = 'model'
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1 AND attempt_kind = 'model'
 		AND observation = 'completed' AND quantity_source = 'synthetic' AND cost_status = 'not_applicable' AND amount_micros IS NULL`,
 		acc.ExecutionID); n != 1 {
 		t.Fatal("mock model observation must be synthetic with no price")
 	}
 	for _, q := range []string{
-		`UPDATE rdv2_customer_service.usage_events SET output_units = 0`,
-		`DELETE FROM rdv2_customer_service.usage_events`,
-		`TRUNCATE rdv2_customer_service.usage_events`,
+		`UPDATE wslab_customer_service.usage_events SET output_units = 0`,
+		`DELETE FROM wslab_customer_service.usage_events`,
+		`TRUNCATE wslab_customer_service.usage_events`,
 	} {
 		if _, err := f.pool.Exec(ctx, q); err == nil || !isCode(err, "42501") {
 			t.Fatalf("runtime %q: %v", q, err)
@@ -408,11 +408,11 @@ func TestUsageLedgerIntegrity(t *testing.T) {
 			t.Fatalf("migrator %q must be rejected", q)
 		}
 	}
-	_, err := f.pool.Exec(ctx, `INSERT INTO rdv2_customer_service.usage_events (environment_id, tenant_id, execution_id, attempt_kind,
+	_, err := f.pool.Exec(ctx, `INSERT INTO wslab_customer_service.usage_events (environment_id, tenant_id, execution_id, attempt_kind,
 		attempt_ordinal, observation, origin, outcome, model_mode, provider, budget_version, quantity_source, cost_status)
 		SELECT environment_id, tenant_id, execution_id, attempt_kind, attempt_ordinal, observation, origin, outcome, model_mode, provider,
 		       budget_version, 'not_reported', cost_status
-		FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND attempt_kind = 'model' AND observation = 'completed'`, acc.ExecutionID)
+		FROM wslab_customer_service.usage_events WHERE execution_id = $1 AND attempt_kind = 'model' AND observation = 'completed'`, acc.ExecutionID)
 	if !isCode(err, "23505") {
 		t.Fatalf("duplicate observation: %v", err)
 	}
@@ -425,14 +425,14 @@ func TestToolAuthorityAtPreparation(t *testing.T) {
 	f := newJourney(t)
 	ctx := context.Background()
 	acc := f.request(t, web(itOpA), 900, "revoked before preparation", past())
-	if _, err := f.admin.Exec(ctx, `DELETE FROM rdv2_tenancy.membership_actions WHERE subject_id = $1 AND action = 'contacts:read'`, itOpA); err != nil {
+	if _, err := f.admin.Exec(ctx, `DELETE FROM wslab_tenancy.membership_actions WHERE subject_id = $1 AND action = 'contacts:read'`, itOpA); err != nil {
 		t.Fatal(err)
 	}
 	r, err := f.svc.PrepareProposal(ctx, f.ref(t, acc.ExecutionID))
 	if err != nil || r.State != domain.StateFailed || r.ErrorCode != domain.ErrorAuthorityRevoked {
 		t.Fatalf("revoked tool authority: %+v %v", r, err)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model'`, acc.ExecutionID); n != 0 {
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND kind = 'model'`, acc.ExecutionID); n != 0 {
 		t.Fatal("no model attempt after a tool denial")
 	}
 }
@@ -445,34 +445,34 @@ func TestDecisionAuditAndRevocation(t *testing.T) {
 	ctx := context.Background()
 	acc, ref := f.prepared(t, 1000)
 	// Revoked approve: forbidden, audited as a denial, nothing decided.
-	if _, err := f.admin.Exec(ctx, `DELETE FROM rdv2_tenancy.membership_actions WHERE subject_id = $1 AND action = 'followups:approve'`, itOpA); err != nil {
+	if _, err := f.admin.Exec(ctx, `DELETE FROM wslab_tenancy.membership_actions WHERE subject_id = $1 AND action = 'followups:approve'`, itOpA); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.decide(web(itOpA), acc.ExecutionID, 1, "approve", 1001); !errors.Is(err, customerservice.ErrActionForbidden) {
 		t.Fatalf("revoked approve: %v", err)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1 AND action = 'decision.denied'
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = $1 AND action = 'decision.denied'
 		AND actor_subject = $2 AND release_id = 'it-release' AND agent_definition IS NOT NULL`, acc.ExecutionID, itOpA); n != 1 {
 		t.Fatalf("denial audit rows %d", n)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.decisions WHERE execution_id = $1`, acc.ExecutionID); n != 0 {
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.decisions WHERE execution_id = $1`, acc.ExecutionID); n != 0 {
 		t.Fatal("a refused decision must not be stored")
 	}
-	if _, err := f.admin.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions VALUES ($1, $2, 'followups:approve')`, itTenantA, itOpA); err != nil {
+	if _, err := f.admin.Exec(ctx, `INSERT INTO wslab_tenancy.membership_actions VALUES ($1, $2, 'followups:approve')`, itTenantA, itOpA); err != nil {
 		t.Fatal(err)
 	}
 	// Failing audit write: the decision rolls back with it.
 	f.superExec(t, `CREATE FUNCTION public.it_fail_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
 		IF NEW.action = 'decision.accepted' THEN RAISE EXCEPTION 'injected audit failure'; END IF; RETURN NEW; END $$`)
-	f.superExec(t, `CREATE TRIGGER it_fail_audit BEFORE INSERT ON rdv2_customer_service.execution_events FOR EACH ROW EXECUTE FUNCTION public.it_fail_audit()`)
+	f.superExec(t, `CREATE TRIGGER it_fail_audit BEFORE INSERT ON wslab_customer_service.execution_events FOR EACH ROW EXECUTE FUNCTION public.it_fail_audit()`)
 	if _, err := f.decide(web(itOpA), acc.ExecutionID, 1, "approve", 1002); err == nil {
 		t.Fatal("decision must fail when its audit event cannot be written")
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.decisions WHERE execution_id = $1`, acc.ExecutionID) +
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.decisions WHERE execution_id = $1`, acc.ExecutionID) +
 		f.count(t, `SELECT count(*) FROM integration.outbox WHERE execution_id = $1 AND kind = 'workflow.decision'`, acc.ExecutionID); n != 0 {
 		t.Fatalf("rolled-back decision left %d rows", n)
 	}
-	f.superExec(t, `DROP TRIGGER it_fail_audit ON rdv2_customer_service.execution_events`)
+	f.superExec(t, `DROP TRIGGER it_fail_audit ON wslab_customer_service.execution_events`)
 	if _, err := f.decide(web(itOpA), acc.ExecutionID, 1, "approve", 1003); err != nil {
 		t.Fatal(err)
 	}
@@ -516,12 +516,12 @@ func TestMaestroMigrationOnRetainedRows(t *testing.T) {
 	if res, err := f.migrateAll(t); err != nil || res.Version != expected(t) {
 		t.Fatalf("migrate 4->5: %+v %v", res, err)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE origin = 'migration_backfill'`); n != 0 {
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE origin = 'migration_backfill'`); n != 0 {
 		t.Fatalf("empty schema back-filled %d rows", n)
 	}
 	// Run a real execution at v5, then exercise Down/Up on it.
 	acc, _ := f.prepared(t, 1100)
-	// Down runs newest first: 00008, 00007 and 00006 (RDV2-WS-P05-CORRECTIONS), then 00005.
+	// Down runs newest first: 00008, 00007 and 00006 (WSLAB-P05-CORRECTIONS), then 00005.
 	f.superExec(t, downOf(t, "00008_untrack_schema6_reservations.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 8`)
 	f.superExec(t, downOf(t, "00007_dispatch_identity_guards.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 7`)
 	f.superExec(t, downOf(t, "00006_dispatch_identity_and_permit_evidence.sql")+`; DELETE FROM public.goose_db_version WHERE version_id = 6`)
@@ -529,11 +529,11 @@ func TestMaestroMigrationOnRetainedRows(t *testing.T) {
 	if res, err := f.migrateAll(t); err != nil || res.Version != expected(t) {
 		t.Fatalf("migrate down/up: %+v %v", res, err)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1 AND origin = 'migration_backfill'`,
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1 AND origin = 'migration_backfill'`,
 		acc.ExecutionID); n != 4 {
 		t.Fatalf("back-filled rows %d (want reserved+completed per attempt)", n)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.executions WHERE execution_id = $1 AND budget_version = 'followup-budget@1'`,
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.executions WHERE execution_id = $1 AND budget_version = 'followup-budget@1'`,
 		acc.ExecutionID); n != 1 {
 		t.Fatal("re-added rows must carry the P04 budget version")
 	}
@@ -598,7 +598,7 @@ func TestUsageRead(t *testing.T) {
 	if _, err := f.svc.GetUsage(ctx, web(itViewerA), customerservice.UsageFilter{ExecutionID: acc.ExecutionID}); !errors.Is(err, customerservice.ErrActionForbidden) {
 		t.Fatalf("viewer without usage:read: %v", err)
 	}
-	if _, err := f.admin.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions VALUES ($1, $2, 'usage:read')`, itTenantA, itViewerA); err != nil {
+	if _, err := f.admin.Exec(ctx, `INSERT INTO wslab_tenancy.membership_actions VALUES ($1, $2, 'usage:read')`, itTenantA, itViewerA); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.svc.GetUsage(ctx, web(itViewerA), customerservice.UsageFilter{ExecutionID: acc.ExecutionID}); !errors.Is(err, customerservice.ErrExecutionNotFound) {
@@ -612,7 +612,7 @@ func TestUsageRead(t *testing.T) {
 		t.Fatalf("foreign tenant: %v", err)
 	}
 	// Revocation applies to the next read.
-	if _, err := f.admin.Exec(ctx, `DELETE FROM rdv2_tenancy.membership_actions WHERE subject_id = $1 AND action = 'usage:read'`, itOpA); err != nil {
+	if _, err := f.admin.Exec(ctx, `DELETE FROM wslab_tenancy.membership_actions WHERE subject_id = $1 AND action = 'usage:read'`, itOpA); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.svc.GetUsage(ctx, web(itOpA), customerservice.UsageFilter{ExecutionID: acc.ExecutionID}); !errors.Is(err, customerservice.ErrActionForbidden) {
@@ -647,7 +647,7 @@ func TestDatabaseOutageBeforeReservation(t *testing.T) {
 			t.Fatal("preparation must fail while the database is unavailable")
 		}
 	}
-	if model.calls.Load() != 0 || f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1`, acc.ExecutionID) != 0 {
+	if model.calls.Load() != 0 || f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1`, acc.ExecutionID) != 0 {
 		t.Fatal("no call and no ledger row may exist before a reservation")
 	}
 	r, err := f.svc.PrepareProposal(ctx, ref)
@@ -682,7 +682,7 @@ func TestToolLimitAndExcessReservation(t *testing.T) {
 		if s, c := f.state(t, ref.ExecutionID); s != domain.StateFailed || c != domain.ErrorBudgetExhausted {
 			t.Fatalf("%s: state %s/%s", ref.ExecutionID, s, c)
 		}
-		if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = '`+kind+`'`,
+		if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND kind = '`+kind+`'`,
 			ref.ExecutionID); n != attempts {
 			t.Fatalf("%s: %s attempt rows %d, want %d", ref.ExecutionID, kind, n, attempts)
 		}

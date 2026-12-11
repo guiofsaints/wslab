@@ -1,14 +1,14 @@
-# RDV2-WS-P08 required checks (prompt rev 1.0, sections 7 and 8).
+# WSLAB-P08 required checks (prompt rev 1.0, sections 7 and 8).
 # One line per check: <check> <scope> <gate> [binding...]   # what it shows
 #
-# The results are in artifacts/evidence/v0.1.0/RDV2-WS-P08/checks.tsv
+# The results are in artifacts/evidence/v0.1.0/WSLAB-P08/checks.tsv
 # (check, scope, status, artifact, note), the releases under acceptance in
 # releases.tsv next to it (class, release, descriptor sha256, published,
 # promoted). Account them with
-#   go run ./ops/rdv2infra evidence -lock infra/gcp/study/target.lock.json \
+#   go run ./ops/wslabinfra evidence -lock infra/gcp/study/target.lock.json \
 #     -manifest ops/evidence/p08/manifest.txt \
-#     -checks artifacts/evidence/v0.1.0/RDV2-WS-P08/checks.tsv \
-#     -releases artifacts/evidence/v0.1.0/RDV2-WS-P08/releases.tsv [-exclude-gate P08-A30]
+#     -checks artifacts/evidence/v0.1.0/WSLAB-P08/checks.tsv \
+#     -releases artifacts/evidence/v0.1.0/WSLAB-P08/releases.tsv [-exclude-gate P08-A30]
 # The technical gate is P08-A01..A29 (-exclude-gate P08-A30); A30 is
 # accounted after the owner's approval. Rules (VerifyRunEvidence, tested by
 # TestVerifyRunEvidence and TestP08RunnerLabelsAndPropagates):

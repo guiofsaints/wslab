@@ -1,4 +1,4 @@
-// Package vertex is the live ModelProvider adapter (RDV2-WS-P05, ADR-0011
+// Package vertex is the live ModelProvider adapter (WSLAB-P05, ADR-0011
 // A3): one bounded, non-streaming generation per reserved model attempt
 // through the official Google Gen AI Go SDK on the Vertex AI backend.
 //
@@ -27,7 +27,7 @@ import (
 	"cloud.google.com/go/auth/httptransport"
 	"google.golang.org/genai"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
 )
 
 // APIVersion is the pinned Vertex AI API version.

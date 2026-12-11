@@ -13,26 +13,26 @@ import (
 // `docker image inspect -f` succeed, and makes the image check of a later
 // command fail after recording what that command loaded from build.env.
 const dockerStub = `#!/bin/sh
-log="${RDV2_DOCKER_STUB_LOG:-/dev/null}"
+log="${WSLAB_DOCKER_STUB_LOG:-/dev/null}"
 for a in "$@"; do printf 'arg %s\n' "$a"; done >>"$log"
 case "$1" in
 build) exit 0 ;;
 image)
   if [ "$3" = "-f" ]; then echo "sha256:stub"; exit 0; fi
-  if [ "$3" = "--format" ]; then [ -n "$RDV2_DOCKER_STUB_LABELS" ] || exit 1; echo "$RDV2_DOCKER_STUB_LABELS"; exit 0; fi
-  printf 'loaded RDV2_SOURCE_REF=%s\nloaded RDV2_SOURCE_REVISION=%s\nloaded RDV2_SOURCE_STATE=%s\n' \
-    "$RDV2_SOURCE_REF" "$RDV2_SOURCE_REVISION" "$RDV2_SOURCE_STATE" >>"$log"
+  if [ "$3" = "--format" ]; then [ -n "$WSLAB_DOCKER_STUB_LABELS" ] || exit 1; echo "$WSLAB_DOCKER_STUB_LABELS"; exit 0; fi
+  printf 'loaded WSLAB_SOURCE_REF=%s\nloaded WSLAB_SOURCE_REVISION=%s\nloaded WSLAB_SOURCE_STATE=%s\n' \
+    "$WSLAB_SOURCE_REF" "$WSLAB_SOURCE_REVISION" "$WSLAB_SOURCE_STATE" >>"$log"
   exit 97 ;;
 esac
 exit 97
 `
 
 // The Git ref and the generated build.env are data at both shell boundaries
-// of `ops/rdv2.sh`: the build reads `rdv2ctl source-id` output, and later
+// of `ops/wslab.sh`: the build reads `wslabctl source-id` output, and later
 // commands load build.env. The test runs the real script and the real
-// rdv2ctl in a temporary copy of the tracked tree. Supported refs (a policy
+// wslabctl in a temporary copy of the tracked tree. Supported refs (a policy
 // branch, detached, unborn) must round-trip into the labels, build.env and
-// the loaded environment. Branch names that Git accepts but RDV2 forbids must
+// the loaded environment. Branch names that Git accepts but WSLAB forbids must
 // be refused, and hostile build.env content must stay data: a marker file
 // appears only if a value was executed.
 func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
@@ -53,7 +53,7 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		}
 		return strings.TrimSpace(string(out))
 	}
-	git("init", "-q", "-b", "fix/rdv2-ws-p02-fixture")
+	git("init", "-q", "-b", "fix/wslab-p02-fixture")
 	git("add", "-A")
 	git("commit", "-q", "-m", "fixture")
 	stubLog := filepath.Join(stub, "calls.log")
@@ -61,9 +61,9 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		if err := os.WriteFile(stubLog, nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		cmd := exec.Command("bash", append([]string{"ops/rdv2.sh"}, args...)...)
+		cmd := exec.Command("bash", append([]string{"ops/wslab.sh"}, args...)...)
 		cmd.Dir = repo
-		cmd.Env = append(os.Environ(), "PATH="+stub+string(os.PathListSeparator)+os.Getenv("PATH"), "RDV2_DOCKER_STUB_LOG="+stubLog)
+		cmd.Env = append(os.Environ(), "PATH="+stub+string(os.PathListSeparator)+os.Getenv("PATH"), "WSLAB_DOCKER_STUB_LOG="+stubLog)
 		cmd.Env = append(cmd.Env, env...)
 		out, err := cmd.CombinedOutput()
 		return string(out), err
@@ -90,7 +90,7 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		}
 	}
 	buildEnv := filepath.Join(repo, "artifacts/private/build/build.env")
-	// `up` is the command that loads build.env (RDV2-WS-P06: it copies the
+	// `up` is the command that loads build.env (WSLAB-P06: it copies the
 	// build verbatim into the environment's release binding, then loads the
 	// binding); the stub stops it at the image check, before any secret,
 	// instance or TLS state is created.
@@ -106,16 +106,16 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 	// Supported refs round-trip from source-id through the labels and
 	// build.env into the environment of a later command.
 	for _, tc := range []struct{ name, setup, ref, revision, state string }{
-		{"branch", "", "refs/heads/fix/rdv2-ws-p02-fixture", "HEAD", "clean"},
+		{"branch", "", "refs/heads/fix/wslab-p02-fixture", "HEAD", "clean"},
 		{"detached", "detach", "detached", "HEAD", "clean"},
-		{"unborn", "orphan", "refs/heads/fix/rdv2-ws-p02-unborn", "", "unborn"},
+		{"unborn", "orphan", "refs/heads/fix/wslab-p02-unborn", "", "unborn"},
 	} {
 		t.Run("round-trip/"+tc.name, func(t *testing.T) {
 			switch tc.setup {
 			case "detach":
-				git("switch", "-q", "--detach", "fix/rdv2-ws-p02-fixture")
+				git("switch", "-q", "--detach", "fix/wslab-p02-fixture")
 			case "orphan":
-				git("checkout", "-q", "--orphan", "fix/rdv2-ws-p02-unborn")
+				git("checkout", "-q", "--orphan", "fix/wslab-p02-unborn")
 			}
 			revision, label := tc.revision, "unborn"
 			if revision == "HEAD" {
@@ -123,7 +123,7 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 				label = revision
 			}
 			// The cases share content, so one release id; retention refuses
-			// a second source for it (RDV2-WS-P06), which is not this
+			// a second source for it (WSLAB-P06), which is not this
 			// test's subject: each case starts without retained releases.
 			if err := os.RemoveAll(filepath.Join(repo, "artifacts/private/build/releases")); err != nil {
 				t.Fatal(err)
@@ -132,7 +132,7 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 			if err != nil {
 				t.Fatalf("build on a supported ref failed: %v\n%s", err, out)
 			}
-			for _, want := range []string{"arg dev.rdv2.source.ref=" + tc.ref, "arg dev.rdv2.source.revision=" + label, "arg dev.rdv2.source.state=" + tc.state} {
+			for _, want := range []string{"arg dev.wslab.source.ref=" + tc.ref, "arg dev.wslab.source.revision=" + label, "arg dev.wslab.source.state=" + tc.state} {
 				if !strings.Contains(calls(), want+"\n") {
 					t.Errorf("image label %q missing; docker calls:\n%s", want, calls())
 				}
@@ -141,22 +141,22 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, want := range []string{"RDV2_SOURCE_REF=" + tc.ref, "RDV2_SOURCE_REVISION=" + revision, "RDV2_SOURCE_STATE=" + tc.state, "RDV2_SOURCE_CONTENT_DIGEST=sha256:"} {
+			for _, want := range []string{"WSLAB_SOURCE_REF=" + tc.ref, "WSLAB_SOURCE_REVISION=" + revision, "WSLAB_SOURCE_STATE=" + tc.state, "WSLAB_SOURCE_CONTENT_DIGEST=sha256:"} {
 				if !strings.Contains(string(env), "\n"+want) {
 					t.Errorf("build.env lacks %q:\n%s", want, env)
 				}
 			}
 			status(t)
-			for _, want := range []string{"loaded RDV2_SOURCE_REF=" + tc.ref, "loaded RDV2_SOURCE_REVISION=" + revision, "loaded RDV2_SOURCE_STATE=" + tc.state} {
+			for _, want := range []string{"loaded WSLAB_SOURCE_REF=" + tc.ref, "loaded WSLAB_SOURCE_REVISION=" + revision, "loaded WSLAB_SOURCE_STATE=" + tc.state} {
 				if !strings.Contains(calls(), want+"\n") {
 					t.Errorf("a later command did not load %q; docker calls:\n%s", want, calls())
 				}
 			}
 		})
 	}
-	git("switch", "-q", "fix/rdv2-ws-p02-fixture")
+	git("switch", "-q", "fix/wslab-p02-fixture")
 
-	// The Docker daemon is shared by every checkout (RDV2-WS-P06): a clean
+	// The Docker daemon is shared by every checkout (WSLAB-P06): a clean
 	// image of the same release from another source is refused before any
 	// tag moves; the same source, or a dirty image, is not.
 	head := git("rev-parse", "HEAD")
@@ -165,14 +165,14 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		refused      bool
 	}{
 		{"other-clean-source", "refs/heads/main " + head + " clean", true},
-		{"same-source", "refs/heads/fix/rdv2-ws-p02-fixture " + head + " clean", false},
+		{"same-source", "refs/heads/fix/wslab-p02-fixture " + head + " clean", false},
 		{"dirty-image", "refs/heads/main " + head + " dirty", false},
 	} {
 		t.Run("daemon/"+tc.name, func(t *testing.T) {
 			if err := os.RemoveAll(filepath.Join(repo, "artifacts/private/build/releases")); err != nil {
 				t.Fatal(err)
 			}
-			out, err := script([]string{"RDV2_DOCKER_STUB_LABELS=" + tc.labels}, "build")
+			out, err := script([]string{"WSLAB_DOCKER_STUB_LABELS=" + tc.labels}, "build")
 			switch {
 			case tc.refused && (err == nil || !strings.Contains(out, "from another source")):
 				t.Fatalf("build was not refused for daemon labels %q: %v\n%s", tc.labels, err, out)
@@ -203,7 +203,7 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 			t.Errorf("reused release reached docker build:\n%s", calls())
 		}
 		env, err := os.ReadFile(buildEnv)
-		if err != nil || !strings.Contains(string(env), "\nRDV2_API_IMAGE_ID=sha256:stub\n") {
+		if err != nil || !strings.Contains(string(env), "\nWSLAB_API_IMAGE_ID=sha256:stub\n") {
 			t.Errorf("build.env was not written from the retained release (%v):\n%s", err, env)
 		}
 	})
@@ -221,7 +221,7 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 		if err := os.Chmod(kept[0], 0o600); err != nil {
 			t.Fatal(err)
 		}
-		moved := strings.Replace(string(data), "RDV2_WEB_IMAGE_ID=sha256:stub", "RDV2_WEB_IMAGE_ID=sha256:retained", 1)
+		moved := strings.Replace(string(data), "WSLAB_WEB_IMAGE_ID=sha256:stub", "WSLAB_WEB_IMAGE_ID=sha256:retained", 1)
 		if err := os.WriteFile(kept[0], []byte(moved), 0o444); err != nil {
 			t.Fatal(err)
 		}
@@ -239,7 +239,7 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 	for i, branch := range []string{"x$(touch${IFS}m1)", "x`touch${IFS}m2`", "x'$(touch${IFS}m3)'", "x;touch${IFS}m4"} {
 		marker := []string{"m1", "m2", "m3", "m4"}[i]
 		t.Run("source-id/"+marker, func(t *testing.T) {
-			git("switch", "-q", "-c", branch, "fix/rdv2-ws-p02-fixture")
+			git("switch", "-q", "-c", branch, "fix/wslab-p02-fixture")
 			out, err := script(nil, "build")
 			if executed(marker) {
 				t.Errorf("branch %q executed shell code at the source-id boundary (%s created)", branch, marker)
@@ -268,32 +268,32 @@ func TestBuildSourceRefIsDataAtBothShellBoundaries(t *testing.T) {
 	for i, value := range []string{"refs/heads/x$(touch${IFS}m5)", "refs/heads/x`touch${IFS}m6`", "refs/heads/x;touch${IFS}m7"} {
 		marker := []string{"m5", "m6", "m7"}[i]
 		t.Run("build.env/"+marker, func(t *testing.T) {
-			out := load(t, "RDV2_RELEASE_ID=local-fixture\nRDV2_SOURCE_REF="+value+"\n")
+			out := load(t, "WSLAB_RELEASE_ID=local-fixture\nWSLAB_SOURCE_REF="+value+"\n")
 			if executed(marker) {
 				t.Errorf("build.env value %q executed shell code when loaded (%s created)", value, marker)
 			}
-			if !strings.Contains(out, "image rdv2-api:local-fixture missing") {
+			if !strings.Contains(out, "image wslab-api:local-fixture missing") {
 				t.Errorf("value %q was not read up to the image check:\n%s", value, out)
 			}
-			if !strings.Contains(calls(), "loaded RDV2_SOURCE_REF="+value+"\n") {
+			if !strings.Contains(calls(), "loaded WSLAB_SOURCE_REF="+value+"\n") {
 				t.Errorf("value %q was not loaded literally; docker calls:\n%s", value, calls())
 			}
 		})
 	}
 	// Only commands that create no container skip the bound-image check
-	// (RDV2-WS-P06); the switch is never inherited from the caller.
+	// (WSLAB-P06); the switch is never inherited from the caller.
 	t.Run("build.env/no-create-not-inherited", func(t *testing.T) {
-		if err := os.WriteFile(buildEnv, []byte("RDV2_RELEASE_ID=local-fixture\n"), 0o600); err != nil {
+		if err := os.WriteFile(buildEnv, []byte("WSLAB_RELEASE_ID=local-fixture\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		out, err := script([]string{"ENV=local-dev", "NO_CREATE=1"}, "up")
-		if err == nil || !strings.Contains(out, "image rdv2-api:local-fixture missing") {
+		if err == nil || !strings.Contains(out, "image wslab-api:local-fixture missing") {
 			t.Fatalf("up with an inherited NO_CREATE skipped the image check: %v\n%s", err, out)
 		}
 	})
-	for _, key := range []string{"BASH_ENV", "PATH", "RDV2_RELEASE_ID RDV2_SOURCE_REVISION"} {
+	for _, key := range []string{"BASH_ENV", "PATH", "WSLAB_RELEASE_ID WSLAB_SOURCE_REVISION"} {
 		t.Run("build.env/unknown-key/"+strings.ReplaceAll(key, " ", "_"), func(t *testing.T) {
-			out := load(t, "RDV2_RELEASE_ID=local-fixture\n"+key+"=/nonexistent\n")
+			out := load(t, "WSLAB_RELEASE_ID=local-fixture\n"+key+"=/nonexistent\n")
 			if !strings.Contains(out, "unexpected key") {
 				t.Errorf("build.env key %q was not rejected:\n%s", key, out)
 			}

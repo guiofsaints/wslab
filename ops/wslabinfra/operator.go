@@ -1,6 +1,6 @@
 package main
 
-// Operator-device side of application materialization (RDV2-WS-P08): the
+// Operator-device side of application materialization (WSLAB-P08): the
 // seed of an environment's identity fixtures and the read-only database
 // queries of drain and export. Both reach the cluster only through kubectl
 // with a temporary kubeconfig holding the operator's short-lived token
@@ -22,8 +22,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/cloud"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 type operator struct {
@@ -64,12 +64,12 @@ func (o operator) query(st *lifecycle.State, sql string) (string, error) {
 		return "", err
 	}
 	defer cleanup()
-	cmd := exec.Command("kubectl", "--kubeconfig", cfg, "-n", "rdv2-"+st.ID, "exec", "statefulset/rdv2-postgres", "-c", "postgres", "--", //nolint:gosec // fixed SQL from the engine
-		"psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-X", "-At", "-d", "rdv2_app", "-c", sql)
+	cmd := exec.Command("kubectl", "--kubeconfig", cfg, "-n", "wslab-"+st.ID, "exec", "statefulset/wslab-postgres", "-c", "postgres", "--", //nolint:gosec // fixed SQL from the engine
+		"psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-X", "-At", "-d", "wslab_app", "-c", sql)
 	var out, errb strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("query in rdv2-%s: %w: %s", st.ID, err, strings.TrimSpace(errb.String()))
+		return "", fmt.Errorf("query in wslab-%s: %w: %s", st.ID, err, strings.TrimSpace(errb.String()))
 	}
 	return strings.TrimSpace(out.String()), nil
 }
@@ -119,16 +119,16 @@ func forward(ctx context.Context, cfg, ns, svc string, local, remote int) error 
 	}
 }
 
-// fixtureUsers are the synthetic users of the seed (ops/rdv2seed).
+// fixtureUsers are the synthetic users of the seed (ops/wslabseed).
 var fixtureUsers = []string{"tenant-a-operator", "tenant-a-viewer", "tenant-b-operator", "multi-tenant-operator", "foreign-operator"}
 
 // seed provisions the environment's identity fixtures with the same
-// idempotent seed as the local stack (RDV2_SEED_BIN, built for this
+// idempotent seed as the local stack (WSLAB_SEED_BIN, built for this
 // platform by ops/gcp/lib.sh).
 func (o operator) seed(st *lifecycle.State, record string) error {
-	bin := os.Getenv("RDV2_SEED_BIN")
+	bin := os.Getenv("WSLAB_SEED_BIN")
 	if bin == "" {
-		return errors.New("RDV2_SEED_BIN is not set (ops/gcp/lib.sh builds the seed tool)")
+		return errors.New("WSLAB_SEED_BIN is not set (ops/gcp/lib.sh builds the seed tool)")
 	}
 	fixtures := filepath.Join(o.private, "environments", st.ID, "identity-fixtures")
 	if err := os.MkdirAll(fixtures, 0o700); err != nil {
@@ -153,7 +153,7 @@ func (o operator) seed(st *lifecycle.State, record string) error {
 	}
 	defer func() { _ = os.RemoveAll(tmp) }()
 	for _, s := range []string{"keycloak-bootstrap-secret", "migrator-password"} {
-		v, err := o.secrets.AccessLatest("rdv2-" + st.ID + "-" + s)
+		v, err := o.secrets.AccessLatest("wslab-" + st.ID + "-" + s)
 		if err != nil {
 			return err
 		}
@@ -168,22 +168,22 @@ func (o operator) seed(st *lifecycle.State, record string) error {
 	defer cleanup()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	ns := "rdv2-" + st.ID
-	if err := forward(ctx, cfg, ns, "rdv2-keycloak", 18080, 8080); err != nil {
+	ns := "wslab-" + st.ID
+	if err := forward(ctx, cfg, ns, "wslab-keycloak", 18080, 8080); err != nil {
 		return err
 	}
-	if err := forward(ctx, cfg, ns, "rdv2-postgres", 15432, 5432); err != nil {
+	if err := forward(ctx, cfg, ns, "wslab-postgres", 15432, 5432); err != nil {
 		return err
 	}
 	cmd := exec.Command(bin) //nolint:gosec // operator-built seed tool
 	cmd.Env = append(os.Environ(),
-		"RDV2_ENVIRONMENT_FILE="+record,
-		"RDV2_KEYCLOAK_ADMIN_URL=http://127.0.0.1:18080/auth",
-		"RDV2_KEYCLOAK_BOOTSTRAP_CLIENT_ID=rdv2-bootstrap",
-		"RDV2_KEYCLOAK_BOOTSTRAP_SECRET_FILE="+filepath.Join(tmp, "keycloak-bootstrap-secret"),
-		"RDV2_FIXTURE_PASSWORD_DIR="+fixtures,
-		"RDV2_TEST_DB_HOST=127.0.0.1", "RDV2_TEST_DB_PORT=15432",
-		"RDV2_TEST_MIGRATOR_USER=rdv2_migrator", "RDV2_TEST_MIGRATOR_PASSWORD_FILE="+filepath.Join(tmp, "migrator-password"))
+		"WSLAB_ENVIRONMENT_FILE="+record,
+		"WSLAB_KEYCLOAK_ADMIN_URL=http://127.0.0.1:18080/auth",
+		"WSLAB_KEYCLOAK_BOOTSTRAP_CLIENT_ID=wslab-bootstrap",
+		"WSLAB_KEYCLOAK_BOOTSTRAP_SECRET_FILE="+filepath.Join(tmp, "keycloak-bootstrap-secret"),
+		"WSLAB_FIXTURE_PASSWORD_DIR="+fixtures,
+		"WSLAB_TEST_DB_HOST=127.0.0.1", "WSLAB_TEST_DB_PORT=15432",
+		"WSLAB_TEST_MIGRATOR_USER=wslab_migrator", "WSLAB_TEST_MIGRATOR_PASSWORD_FILE="+filepath.Join(tmp, "migrator-password"))
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("seed %s: %w", st.ID, err)

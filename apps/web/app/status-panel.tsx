@@ -1,9 +1,9 @@
 "use client";
 
-import { createApiClient, type VersionInfo } from "@rdv2/api-client";
-import { Badge } from "@rdv2/ui/badge";
-import { Button } from "@rdv2/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@rdv2/ui/card";
+import { createApiClient, type VersionInfo } from "@wslab/api-client";
+import { Badge } from "@wslab/ui/badge";
+import { Button } from "@wslab/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@wslab/ui/card";
 import { useCallback, useEffect, useState } from "react";
 
 type Readiness =

@@ -1,4 +1,4 @@
-# RDV2 — Walking Skeleton
+# ws-lab — Walking Skeleton Lab
 
 A self-contained product engineering reference monorepo combining product capabilities, reusable building blocks, local development, infrastructure as code, CI/CD and operations. One synthetic end-to-end journey demonstrates how the foundation can be extended into a product.
 
@@ -32,7 +32,7 @@ Go (ports and adapters) for API, MCP, worker and dispatcher; Next.js, React, Typ
 apps/            deployables: api (+ migrate), web, worker (+ dispatcher)
 capabilities/    product modules: domain, application, ports, adapters, public facade
 internal/platform/  reusable Go building blocks (identity, database, outbox, telemetry, Maestro, lifecycle, releases)
-packages/        shared JS/TS: @rdv2/ui, @rdv2/api-client (generated)
+packages/        shared JS/TS: @wslab/ui, @wslab/api-client (generated)
 agents/          versioned runtime agent definitions (prompt, tools, budgets)
 contracts/       canonical OpenAPI 3.0.3 and MCP tool contracts
 database/        migrations, sqlc queries, provisioning, synthetic seed
@@ -45,7 +45,7 @@ tests/           architecture, integration, smoke, entry, MCP and browser E2E su
 docs/            architecture, development, operations, ADRs
 ```
 
-Applications compose capabilities; capabilities use building blocks; a capability is a module, not a separate service. pnpm workspaces manage the JS/TS packages with one lockfile, one root Go module manages all Go code, and a thin `Makefile` delegates to native tools and `ops/rdv2.sh`. There is no Nx/Turborepo task graph or cache.
+Applications compose capabilities; capabilities use building blocks; a capability is a module, not a separate service. pnpm workspaces manage the JS/TS packages with one lockfile, one root Go module manages all Go code, and a thin `Makefile` delegates to native tools and `ops/wslab.sh`. There is no Nx/Turborepo task graph or cache.
 
 ## Quick start
 

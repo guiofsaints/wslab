@@ -86,7 +86,7 @@ func TestFullQueueDropsWithoutBlocking(t *testing.T) {
 // errors are reported, and shutdown finishes within its deadline.
 func TestUnreachableCollectorIsBounded(t *testing.T) {
 	ctx := context.Background()
-	p, err := Start(ctx, Identity{ServiceName: "rdv2-test", ServiceNamespace: "rdv2.test", ServiceVersion: "test",
+	p, err := Start(ctx, Identity{ServiceName: "wslab-test", ServiceNamespace: "wslab.test", ServiceVersion: "test",
 		DeploymentTier: "development", EnvironmentID: "test", RuntimeTarget: "local", ReleaseID: "test"},
 		Config{Endpoint: "http://127.0.0.1:1", ExportTimeout: 200 * time.Millisecond, MaxRetry: 500 * time.Millisecond})
 	if err != nil {

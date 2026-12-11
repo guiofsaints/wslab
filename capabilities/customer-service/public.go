@@ -1,6 +1,6 @@
 // Package customerservice is the public facade of the customer-service
-// reference capability (RDV2-WS-P02). Adapters depend on this facade only;
-// its application package never imports it. RDV2-WS-P04 adds the durable
+// reference capability (WSLAB-P02). Adapters depend on this facade only;
+// its application package never imports it. WSLAB-P04 adds the durable
 // follow-up journey: RequestFollowup, GetExecution and DecideFollowup for the
 // HTTP/MCP adapters, and the Worker operations used only by trusted workflow
 // activities and the outbox dispatcher (never public operations).
@@ -10,10 +10,10 @@ import (
 	"context"
 	"errors"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/application"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/application"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
 // AuthContext is the trusted, server-constructed invocation context.
@@ -40,7 +40,7 @@ type (
 	ExecutionView     = application.ExecutionView
 	ProposalView      = application.ProposalView
 	DecisionView      = application.DecisionView
-	// RDV2-WS-P05 usage read.
+	// WSLAB-P05 usage read.
 	UsageFilter    = application.UsageFilter
 	UsageSummary   = application.UsageSummary
 	UsageExecution = application.UsageExecution
@@ -55,7 +55,7 @@ type (
 	Execution = ports.Execution
 	// Recovery is an execution with its start command's delivery status.
 	Recovery = ports.Recovery
-	// Live permit recovery (RDV2-WS-P05-CORRECTIONS).
+	// Live permit recovery (WSLAB-P05-CORRECTIONS).
 	PermitCase       = ports.PermitCase
 	Dispatch         = ports.Dispatch
 	PermitResolution = ports.PermitResolution
@@ -104,7 +104,7 @@ const (
 // Terminal reports whether an execution state is final.
 func Terminal(state string) bool { return domain.Terminal(state) }
 
-// WorkflowID derives rdv2:<env>:followup:<execution>.
+// WorkflowID derives wslab:<env>:followup:<execution>.
 func WorkflowID(env, executionID string) string { return application.WorkflowID(env, executionID) }
 
 // Errors returned by Service.

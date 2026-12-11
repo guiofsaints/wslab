@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { CONTACT_A_VIEWER, signIn, watchConsole } from "./fixtures";
 
-// RDV2-WS-P08 P08-C33/C36: the one bounded live execution on main (owner
+// WSLAB-P08 P08-C33/C36: the one bounded live execution on main (owner
 // decision D3). Only `ops/gcp/remote-journeys.sh main live` selects this
-// file and sets RDV2_E2E_MODEL_MODE=vertex, so no other run can cause a paid
+// file and sets WSLAB_E2E_MODEL_MODE=vertex, so no other run can cause a paid
 // model call. One execution and no retry (the config keeps retries at 0):
 // the durable budget bounds it to three model calls of at most 512 output
 // tokens each. The model only proposes; the operator approves.
 
 test.skip(
-  process.env.RDV2_E2E_MODEL_MODE !== "vertex",
+  process.env.WSLAB_E2E_MODEL_MODE !== "vertex",
   "the live model run is selected only by remote-journeys.sh main live",
 );
 

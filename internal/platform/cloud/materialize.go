@@ -1,6 +1,6 @@
 package cloud
 
-// Materialization of ephemeral application environments (RDV2-WS-P08,
+// Materialization of ephemeral application environments (WSLAB-P08,
 // ADR-0015 A5). For one accepted generation the engine, in order and
 // resumably (every step is idempotent and checked against ownership):
 //
@@ -10,10 +10,10 @@ package cloud
 //  2. creates the environment's Secret Manager secrets with its owner
 //     labels, a first value only on create (random, or the entry TLS leaf
 //     from the operator-held CA), and one accessor grant per secret for the
-//     namespace's rdv2-secrets identity;
+//     namespace's wslab-secrets identity;
 //  3. commits the render to the state branch;
 //  4. creates or updates the environment's Argo CD Application (project
-//     rdv2-environments; the render at that commit, plus the namespace
+//     wslab-environments; the render at that commit, plus the namespace
 //     limits at main, applied first);
 //  5. waits until Argo CD reports that exact commit Synced and Healthy and
 //     every ExternalSecret Ready;
@@ -34,9 +34,9 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/deployment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 // Materializer holds what an application environment's materialization
@@ -117,7 +117,7 @@ func (m *Materializer) desired(st *lifecycle.State, real *lifecycle.Realization)
 		Images: deployment.InputImages{Status: deployment.ImagesPublished, API: images["api"], Web: images["web"],
 			Entry: images["entry"], Worker: images["worker"]},
 		Cloud: deployment.Cloud{GCPProject: m.Secrets.Project, Region: m.Region, Registry: strings.TrimSuffix(registry, "/"),
-			PostgresHost: "rdv2-postgres.rdv2-" + st.ID + ".svc.cluster.local", ScalerPrincipal: "rdv2_keda_scaler",
+			PostgresHost: "wslab-postgres.wslab-" + st.ID + ".svc.cluster.local", ScalerPrincipal: "wslab_keda_scaler",
 			ClusterDNS: m.ClusterDNS, Zone: m.Zone, Cluster: m.Cluster},
 	}
 	raw, err := yaml.Marshal(in)
@@ -161,7 +161,7 @@ func (m *Materializer) secrets(st *lifecycle.State, kind lifecycle.OpKind, now t
 		}
 		counts[id] = n
 	}
-	crt, key := "rdv2-"+st.ID+"-entry-tls-crt", "rdv2-"+st.ID+"-entry-tls-key"
+	crt, key := "wslab-"+st.ID+"-entry-tls-crt", "wslab-"+st.ID+"-entry-tls-key"
 	for _, id := range ids {
 		if counts[id] > 0 || id == crt || id == key {
 			continue
@@ -194,7 +194,7 @@ func (m *Materializer) secrets(st *lifecycle.State, kind lifecycle.OpKind, now t
 			return fmt.Errorf("entry TLS certificate: %w", err)
 		}
 	}
-	member := m.Secrets.KSAPrincipal("rdv2-"+st.ID, "rdv2-secrets")
+	member := m.Secrets.KSAPrincipal("wslab-"+st.ID, "wslab-secrets")
 	for _, id := range ids {
 		if err := m.Secrets.GrantAccessor(id, member); err != nil {
 			return err
@@ -205,13 +205,13 @@ func (m *Materializer) secrets(st *lifecycle.State, kind lifecycle.OpKind, now t
 
 // application is the environment's Argo CD Application at a state commit.
 func (m *Materializer) application(st *lifecycle.State, revision string) map[string]any {
-	ns := "rdv2-" + st.ID
+	ns := "wslab-" + st.ID
 	return map[string]any{
 		"apiVersion": "argoproj.io/v1alpha1", "kind": "Application",
 		"metadata": map[string]any{"name": ns, "namespace": "argocd",
-			"labels": map[string]any{envLabel: st.ID, "rdv2.dev/kind": string(st.Kind), ownerLabel: strings.ToLower(st.OwnerToken)}},
+			"labels": map[string]any{envLabel: st.ID, "wslab.dev/kind": string(st.Kind), ownerLabel: strings.ToLower(st.OwnerToken)}},
 		"spec": map[string]any{
-			"project": "rdv2-environments",
+			"project": "wslab-environments",
 			"sources": []any{
 				map[string]any{"repoURL": m.RepoURL, "targetRevision": revision, "path": "environments/" + st.ID},
 				// The namespace limits follow main and are applied before
@@ -230,7 +230,7 @@ func (m *Materializer) application(st *lifecycle.State, revision string) map[str
 }
 
 // ownerLabel binds an Application to the incarnation that created it.
-const ownerLabel = "rdv2.dev/owner"
+const ownerLabel = "wslab.dev/owner"
 
 func (x *EnvEffects) applyApplication(m *Materializer, st *lifecycle.State, revision string) error {
 	app := m.application(st, revision)
@@ -243,7 +243,7 @@ func (x *EnvEffects) applyApplication(m *Materializer, st *lifecycle.State, revi
 	case err != nil:
 		return err
 	case cur.Metadata.Labels[envLabel] != st.ID || cur.Metadata.Labels[ownerLabel] != strings.ToLower(st.OwnerToken):
-		return fmt.Errorf("application rdv2-%s belongs to another owner: refused", st.ID)
+		return fmt.Errorf("application wslab-%s belongs to another owner: refused", st.ID)
 	}
 	patch, _ := json.Marshal(map[string]any{"spec": app["spec"]})
 	return x.Kube.do(http.MethodPatch, appPath(st.ID), "application/merge-patch+json", patch, nil)
@@ -289,12 +289,12 @@ func (x *EnvEffects) waitReady(st *lifecycle.State, revision string, timeout tim
 					return err
 				}
 				if failed != "" {
-					return fmt.Errorf("%w: application rdv2-%s at %s: %s", lifecycle.ErrRolloutFailed, st.ID, revision[:12], failed)
+					return fmt.Errorf("%w: application wslab-%s at %s: %s", lifecycle.ErrRolloutFailed, st.ID, revision[:12], failed)
 				}
 			}
 		}
 		if x.Now().After(deadline) {
-			return fmt.Errorf("application rdv2-%s not synced and healthy at %s within %s (%s)", st.ID, revision[:12], timeout, last)
+			return fmt.Errorf("application wslab-%s not synced and healthy at %s within %s (%s)", st.ID, revision[:12], timeout, last)
 		}
 		time.Sleep(x.Poll)
 	}
@@ -425,7 +425,7 @@ func (x *EnvEffects) materialize(st *lifecycle.State, real *lifecycle.Realizatio
 		}
 	}
 	if err := x.applyApplication(m, st, rev); err != nil {
-		return fmt.Errorf("application rdv2-%s: %w", st.ID, err)
+		return fmt.Errorf("application wslab-%s: %w", st.ID, err)
 	}
 	if err := x.waitReady(st, rev, m.Timeout); err != nil {
 		return err

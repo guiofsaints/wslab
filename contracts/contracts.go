@@ -4,7 +4,7 @@
 // their mapping to the OpenAPI schemas and the shared semantic fixtures.
 //
 // The MCP adapter registers exactly these embedded schemas, so the files a
-// reader sees are the schemas the server publishes (RDV2-WS-P03).
+// reader sees are the schemas the server publishes (WSLAB-P03).
 package contracts
 
 import (

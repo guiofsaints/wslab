@@ -1,11 +1,11 @@
 {
-  "$comment": "Single machine-readable source for RDV2 branch, commit, changelog and release conventions (ADR-0014, CONTRIBUTING.md). commitlint.config.mjs, ops/conventions/conventions.mjs, the hooks and CI read this file; change it only through a reviewed governance change that updates the fixtures together.",
-  "schemaVersion": "rdv2.conventions/v1",
+  "$comment": "Single machine-readable source for WSLAB branch, commit, changelog and release conventions (ADR-0014, CONTRIBUTING.md). commitlint.config.mjs, ops/conventions/conventions.mjs, the hooks and CI read this file; change it only through a reviewed governance change that updates the fixtures together.",
+  "schemaVersion": "wslab.conventions/v1",
   "integrationBranch": "main",
   "adoption": {
-    "baseline": "304864cefbc0a9138ed7a353f62e09048b1359ef",
-    "recorded": "2026-12-06",
-    "prompt": "RDV2-WS-P02",
+    "baseline": "cfce6c5265578c116c96f07722130cac87f556e0",
+    "recorded": "2026-12-11",
+    "prompt": "WSLAB-P09",
     "note": "Commits reachable from the baseline are pre-adoption history and are not validated; every commit after it must comply."
   },
   "historicalExceptions": [
@@ -51,11 +51,11 @@
     ],
     "headerMaxLength": 100,
     "refsTrailer": "Refs",
-    "refsPattern": "^RDV2-WS-P[0-9]{2}(-[A-Z])?$"
+    "refsPattern": "^WSLAB-P[0-9]{2}(-[A-Z])?$"
   },
   "branch": {
     "maxLength": 100,
-    "pattern": "^(main|(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/rdv2-ws-p[0-9]{2}(-[a-z])?-[a-z0-9]+(-[a-z0-9]+)*)$"
+    "pattern": "^(main|(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/wslab-p[0-9]{2}(-[a-z])?-[a-z0-9]+(-[a-z0-9]+)*)$"
   },
   "changelog": {
     "path": "CHANGELOG.md",
@@ -66,7 +66,7 @@
       "config/environments/",
       "platform/",
       "Makefile",
-      "ops/rdv2.sh"
+      "ops/wslab.sh"
     ],
     "sections": ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]
   },

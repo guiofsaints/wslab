@@ -15,17 +15,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	enumspb "go.temporal.io/api/enums/v1"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	temporaladapter "github.com/guiofsaints/wslab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
 )
 
-// RDV2-WS-P05-CORRECTIONS F01 step 5 and F04: the permit-recovery
+// WSLAB-P05-CORRECTIONS F01 step 5 and F04: the permit-recovery
 // procedure on deterministic fixtures. Owners are claimant OS processes;
 // the engine is the fixture engine; retirement is read from /proc. The
 // provider evidence of these fixtures is labelled `fixture:` and comes from
@@ -44,8 +44,8 @@ func (f journeyFx) attemptSnapshot(t *testing.T, execID string) attemptSnapshot 
 	var s attemptSnapshot
 	if err := f.admin.QueryRow(context.Background(), `SELECT a.reserved_input_units, a.reserved_output_tokens, e.input_units_reserved,
 		e.output_tokens_reserved, a.deadline::text, a.reserved_at::text,
-		(SELECT count(*) FROM rdv2_customer_service.usage_events u WHERE u.execution_id = a.execution_id AND u.attempt_kind = 'model')
-		FROM rdv2_customer_service.attempts a JOIN rdv2_customer_service.executions e ON e.execution_id = a.execution_id
+		(SELECT count(*) FROM wslab_customer_service.usage_events u WHERE u.execution_id = a.execution_id AND u.attempt_kind = 'model')
+		FROM wslab_customer_service.attempts a JOIN wslab_customer_service.executions e ON e.execution_id = a.execution_id
 		WHERE a.execution_id = $1 AND a.kind = 'model' AND a.ordinal = 1`, execID).
 		Scan(&s.reservedIn, &s.reservedOut, &s.execIn, &s.execOut, &s.deadline, &s.reservedAt, &s.usage); err != nil {
 		t.Fatal(err)
@@ -113,12 +113,12 @@ func TestStaleOwnerRecovery(t *testing.T) {
 		after.execOut != before.execOut || after.deadline != before.deadline || after.reservedAt != before.reservedAt {
 		t.Fatalf("resolution changed the reservation: %+v -> %+v", before, after)
 	}
-	if after.usage != before.usage+1 || f.count(t, `SELECT count(*) FROM rdv2_customer_service.usage_events WHERE execution_id = $1
+	if after.usage != before.usage+1 || f.count(t, `SELECT count(*) FROM wslab_customer_service.usage_events WHERE execution_id = $1
 		AND attempt_kind = 'model' AND observation = 'completed' AND outcome = 'unknown' AND quantity_source = 'not_reported'
 		AND cost_status = 'unknown'`, e1) != 1 {
 		t.Fatalf("the fenced attempt must add exactly one unknown completed observation (usage %d -> %d)", before.usage, after.usage)
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' AND state = 'unknown'`,
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' AND state = 'unknown'`,
 		e1) != 1 {
 		t.Fatal("the unresolved attempt must stay unknown")
 	}
@@ -141,7 +141,7 @@ func TestStaleOwnerRecovery(t *testing.T) {
 	var raw []byte
 	var resolution, by string
 	if err := f.admin.QueryRow(context.Background(), `SELECT resolution, resolved_by, resolution_evidence::text
-		FROM rdv2_customer_service.live_permits WHERE execution_id = $1`, e1).Scan(&resolution, &by, &raw); err != nil {
+		FROM wslab_customer_service.live_permits WHERE execution_id = $1`, e1).Scan(&resolution, &by, &raw); err != nil {
 		t.Fatal(err)
 	}
 	if err := json.Unmarshal(raw, &ev); err != nil {
@@ -155,7 +155,7 @@ func TestStaleOwnerRecovery(t *testing.T) {
 		!ev.Retirement.Facts[0].ObservedAt.After(*ev.Machine.BlockedAt) {
 		t.Fatalf("resolution evidence: %s", raw)
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = $1
 		AND action = 'live.permit.resolved' AND actor_kind = 'operator' AND actor_subject = 'it-operator'`, e1) != 1 {
 		t.Fatal("one attributable resolution event")
 	}
@@ -228,7 +228,7 @@ func TestPermitRecoveryProcedure(t *testing.T) {
 	// Its response arrives inside the deadline: the owner records the
 	// attempt; publishing then finds the execution failed (stale).
 	a.await(t, "result", "hold-"+e1, time2m)
-	if s, _ := f.state(t, e1); s != domain.StateFailed || f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts
+	if s, _ := f.state(t, e1); s != domain.StateFailed || f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts
 		WHERE execution_id = $1 AND kind = 'model' AND state = 'succeeded'`, e1) != 1 {
 		t.Fatalf("resumed owner: execution %s", s)
 	}
@@ -258,7 +258,7 @@ func TestPermitRecoveryProcedure(t *testing.T) {
 		o, err = f.resolve(t, eng, e1, res, "fixture:counting-server/requests-from-A=1")
 		refused(t, res, o, err, finding)
 	}
-	if f.permit(t, e1) != "uncertain" || f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1
+	if f.permit(t, e1) != "uncertain" || f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = $1
 		AND action = 'live.permit.resolved'`, e1) != 0 {
 		t.Fatal("refusals changed the permit or the audit")
 	}
@@ -281,7 +281,7 @@ func TestPermitRecoveryProcedure(t *testing.T) {
 	}
 	o, err = f.resolve(t, eng, e1, "known_completion", "fixture:another-reference")
 	refused(t, "different repeat", o, err, "already_resolved_differently")
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = $1 AND action = 'live.permit.resolved'`,
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = $1 AND action = 'live.permit.resolved'`,
 		e1) != 1 {
 		t.Fatal("repeats must not add events")
 	}
@@ -311,7 +311,7 @@ func TestPermitRecoveryProcedure(t *testing.T) {
 		"accepted, different repeat refused, retired-without-send with the unconfirmed owner fenced (0 sends)")
 }
 
-// RDV2-WS-P05-CORRECTIONS F01/F04: 00006 and 00007 on retained rows. A
+// WSLAB-P05-CORRECTIONS F01/F04: 00006 and 00007 on retained rows. A
 // live attempt reserved before 00006 has no recorded dispatch identity: the
 // procedure refuses to treat it as unsent or to name a process for it
 // (dispatch_untracked). After 00007 an attempt is tracked only when the
@@ -333,12 +333,12 @@ func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 	if _, err := f.svc.PrepareProposal(ctx, ref); err == nil || model.calls.Load() != 0 {
 		t.Fatalf("dispatch on schema 5: %v, %d calls", err, model.calls.Load())
 	}
-	if _, err := f.pool.Exec(ctx, `INSERT INTO rdv2_customer_service.attempts
+	if _, err := f.pool.Exec(ctx, `INSERT INTO wslab_customer_service.attempts
 		(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
 		 reserved_input_units)
 		SELECT environment_id, tenant_id, execution_id, 'model', 1, steps + 1, $2, 'reserved', 512, clock_timestamp(),
 		  least(clock_timestamp() + interval '30 seconds', preparation_deadline), 1000
-		FROM rdv2_customer_service.executions WHERE execution_id = $1`, e, uuidN(1301)); err != nil {
+		FROM wslab_customer_service.executions WHERE execution_id = $1`, e, uuidN(1301)); err != nil {
 		t.Fatalf("P05 reservation at schema 5: %v", err)
 	}
 	if _, err := f.svc.RecordFailure(ctx, ref, domain.ErrorPreparationFailed); err != nil {
@@ -354,11 +354,11 @@ func TestDispatchMigrationOnRetainedRows(t *testing.T) {
 		}
 	}
 	migrate("5 -> latest")
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
 		AND dispatch_process IS NULL`, e); n != 1 {
 		t.Fatalf("retained attempts untracked: %d of 1", n)
 	}
-	if n := f.count(t, `SELECT count(*) FROM information_schema.columns WHERE table_schema = 'rdv2_customer_service'
+	if n := f.count(t, `SELECT count(*) FROM information_schema.columns WHERE table_schema = 'wslab_customer_service'
 		AND table_name = 'attempts' AND column_name = 'dispatch_tracked' AND column_default = 'false'`); n != 1 {
 		t.Fatal("an attempt inserted without the flag (a pre-00006 worker) must be untracked")
 	}
@@ -409,31 +409,31 @@ func TestOldWorkerReservationAtSchema6(t *testing.T) {
 	if err != nil {
 		t.Fatalf("current reservation at schema 6: %v", err)
 	}
-	if _, err := f.pool.Exec(ctx, `INSERT INTO rdv2_customer_service.attempts
+	if _, err := f.pool.Exec(ctx, `INSERT INTO wslab_customer_service.attempts
 		(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
 		 reserved_input_units)
 		SELECT environment_id, tenant_id, execution_id, 'model', $3, steps + 1, $2, 'reserved', 512, clock_timestamp(),
 		  least(clock_timestamp() + interval '30 seconds', preparation_deadline), 1000
-		FROM rdv2_customer_service.executions WHERE execution_id = $1`, e, uuidN(1502), cur.Ordinal+1); err != nil {
+		FROM wslab_customer_service.executions WHERE execution_id = $1`, e, uuidN(1502), cur.Ordinal+1); err != nil {
 		t.Fatalf("P05 reservation at schema 6: %v", err)
 	}
 	// A third P05 attempt whose outcome became unknown at schema 6 (P05
 	// fenced a superseded reservation this way). Retained data has such
 	// rows, and the guard of 00003 refuses any update of a non-reserved
 	// attempt.
-	if _, err := f.pool.Exec(ctx, `INSERT INTO rdv2_customer_service.attempts
+	if _, err := f.pool.Exec(ctx, `INSERT INTO wslab_customer_service.attempts
 		(environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token, state, reserved_output_tokens, reserved_at, deadline,
 		 reserved_input_units)
 		SELECT environment_id, tenant_id, execution_id, 'model', $3, steps + 2, $2, 'reserved', 512, clock_timestamp(),
 		  least(clock_timestamp() + interval '30 seconds', preparation_deadline), 1000
-		FROM rdv2_customer_service.executions WHERE execution_id = $1`, e, uuidN(1503), cur.Ordinal+2); err != nil {
+		FROM wslab_customer_service.executions WHERE execution_id = $1`, e, uuidN(1503), cur.Ordinal+2); err != nil {
 		t.Fatalf("second P05 reservation at schema 6: %v", err)
 	}
-	if _, err := f.pool.Exec(ctx, `UPDATE rdv2_customer_service.attempts SET state = 'unknown', completed_at = clock_timestamp(),
+	if _, err := f.pool.Exec(ctx, `UPDATE wslab_customer_service.attempts SET state = 'unknown', completed_at = clock_timestamp(),
 		outcome_code = 'superseded' WHERE execution_id = $1 AND kind = 'model' AND ordinal = $2`, e, cur.Ordinal+2); err != nil {
 		t.Fatalf("P05 unknown outcome at schema 6: %v", err)
 	}
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND dispatch_tracked
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND dispatch_tracked
 		AND dispatch_process IS NULL`, e); n != 3 {
 		t.Fatalf("precondition: at schema 6 the three attempts read as tracked and unconfirmed, got %d", n)
 	}
@@ -444,7 +444,7 @@ func TestOldWorkerReservationAtSchema6(t *testing.T) {
 		}
 	}
 	migrate("6 -> latest")
-	if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
+	if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND NOT dispatch_tracked
 		AND dispatch_process IS NULL`, e); n != 3 {
 		t.Fatalf("attempts of the schema-6 era left tracked: %d of 3 untracked", n)
 	}
@@ -472,7 +472,7 @@ func TestOldWorkerReservationAtSchema6(t *testing.T) {
 	}
 }
 
-// Review of 00006 (RDV2-WS-P05-CORRECTIONS): the database itself refuses a
+// Review of 00006 (WSLAB-P05-CORRECTIONS): the database itself refuses a
 // dispatch identity written at insert, takes the confirmation time from its
 // own clock (a back-dated time cannot satisfy the "restarted after the
 // confirmation" rule), refuses a confirmation after the deadline or a
@@ -492,7 +492,7 @@ func TestDispatchGuards(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model'
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.attempts WHERE execution_id = $1 AND kind = 'model'
 		AND ordinal = $2 AND dispatch_tracked AND dispatch_process IS NULL`, e, a.Ordinal) != 1 {
 		t.Fatal("the current runtime reserves tracked, unconfirmed attempts")
 	}
@@ -508,10 +508,10 @@ func TestDispatchGuards(t *testing.T) {
 			t.Fatalf("%s: %v (want %q)", name, err, want)
 		}
 	}
-	const insert = `INSERT INTO rdv2_customer_service.attempts (environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token,
+	const insert = `INSERT INTO wslab_customer_service.attempts (environment_id, tenant_id, execution_id, kind, ordinal, step, owner_token,
 		state, reserved_output_tokens, reserved_at, deadline, reserved_input_units%s)
 		SELECT environment_id, tenant_id, execution_id, 'tool', 1, 2, owner_token, 'reserved', 0, reserved_at, deadline, 0%s
-		FROM rdv2_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' RETURNING dispatch_tracked`
+		FROM wslab_customer_service.attempts WHERE execution_id = $1 AND kind = 'model' RETURNING dispatch_tracked`
 	probe("identity at insert", "recorded only at confirmation", func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, fmt.Sprintf(insert, ", dispatch_tracked, dispatch_process, dispatch_confirmed_at",
 			", true, '0123456789ab/1/1', clock_timestamp()"), e)
@@ -524,7 +524,7 @@ func TestDispatchGuards(t *testing.T) {
 		}
 		return nil
 	})
-	confirm := `UPDATE rdv2_customer_service.attempts SET dispatch_process = $3, dispatch_confirmed_at = '2000-01-01T00:00:00Z'
+	confirm := `UPDATE wslab_customer_service.attempts SET dispatch_process = $3, dispatch_confirmed_at = '2000-01-01T00:00:00Z'
 		WHERE execution_id = $1 AND kind = 'model' AND ordinal = $2 RETURNING dispatch_confirmed_at > reserved_at`
 	probe("back-dated confirmation", "", func(tx pgx.Tx) error {
 		var clocked bool
@@ -541,7 +541,7 @@ func TestDispatchGuards(t *testing.T) {
 		return err
 	})
 	// Test-only: move the persisted deadline into the past (superuser).
-	f.superExec(t, `UPDATE rdv2_customer_service.attempts SET deadline = clock_timestamp() - interval '1 second'
+	f.superExec(t, `UPDATE wslab_customer_service.attempts SET deadline = clock_timestamp() - interval '1 second'
 		WHERE execution_id = $1 AND kind = 'model'`, e)
 	probe("confirmation after the deadline", "before the attempt deadline", func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, confirm, e, a.Ordinal, "0123456789ab/1/1")
@@ -558,8 +558,8 @@ func TestDispatchGuards(t *testing.T) {
 	if r, err := lf.svc.PrepareProposal(ctx, lf.ref(t, u)); err != nil || r.State != domain.StateFailed || lf.permit(t, u) != "uncertain" {
 		t.Fatalf("unknown outcome: %+v %v permit %s", r, err, lf.permit(t, u))
 	}
-	lf.superExec(t, `UPDATE rdv2_customer_service.live_permits SET state = 'held', blocked_at = NULL WHERE execution_id = $1`, u)
-	if _, err := lf.pool.Exec(ctx, `UPDATE rdv2_customer_service.live_permits SET state = 'released', released_at = clock_timestamp()
+	lf.superExec(t, `UPDATE wslab_customer_service.live_permits SET state = 'held', blocked_at = NULL WHERE execution_id = $1`, u)
+	if _, err := lf.pool.Exec(ctx, `UPDATE wslab_customer_service.live_permits SET state = 'released', released_at = clock_timestamp()
 		WHERE execution_id = $1`, u); !isCode(err, "42501") || !strings.Contains(err.Error(), "resolved only through uncertain") {
 		t.Fatalf("held permit released over an unknown outcome: %v", err)
 	}

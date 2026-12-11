@@ -1,4 +1,4 @@
-// Package lifecycle is the local trusted lifecycle adapter of RDV2-WS-P06
+// Package lifecycle is the local trusted lifecycle adapter of WSLAB-P06
 // (ADR-0013 A3): a process-safe file ledger, the trusted local event
 // contract, the decision function that turns an event into an idempotent
 // transition, and the engine that applies create, update and teardown
@@ -15,11 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // EventSchema is the only accepted event format.
-const EventSchema = "rdv2.lifecycle-event/v1"
+const EventSchema = "wslab.lifecycle-event/v1"
 
 // EventType names a trusted lifecycle event.
 type EventType string
@@ -41,7 +41,7 @@ const (
 	Expire       EventType = "expire"
 )
 
-// Event is the trusted local event contract (rdv2.lifecycle-event/v1).
+// Event is the trusted local event contract (wslab.lifecycle-event/v1).
 // Release names a retained build binding (local-<12 hex>) for events that
 // create or update a runtime. ExpectedGeneration is the generation an update
 // was based on; Incarnation, when set, binds a close/dispose to one
@@ -168,7 +168,7 @@ func (e *Event) Target() (id string, kind environment.Kind, err error) {
 // was applied but a workload's rollout failed terminally (Kubernetes reports
 // ProgressDeadlineExceeded). Kubernetes does not roll back by itself: the
 // engine records the failed generation and reverts the desired state to the
-// environment's last good release (RDV2-WS-P08 T08.6).
+// environment's last good release (WSLAB-P08 T08.6).
 var ErrRolloutFailed = errors.New("rollout failed")
 
 // Teardown reports whether the event type converges on teardown.

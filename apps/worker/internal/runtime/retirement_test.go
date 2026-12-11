@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
-// RDV2-WS-P05-CORRECTIONS F04: the retirement rule on deterministic
+// WSLAB-P05-CORRECTIONS F04: the retirement rule on deterministic
 // `docker inspect` snapshots. Only a removed, stopped or restarted
 // container proves that the confirming process is gone.
 func TestDockerRetirementRule(t *testing.T) {
@@ -74,7 +74,7 @@ func TestReadDockerSnapshot(t *testing.T) {
 	}
 }
 
-// Snapshots recorded on 2026-12-07 by ops/rdv2.sh docker_retirement_snapshot
+// Snapshots recorded on 2026-12-07 by ops/wslab.sh docker_retirement_snapshot
 // from the local Docker engine, for the worker container of
 // local-p05-verify (host 3852b27cba61): running since before the recorded
 // confirmation instant, then paused, restarted, stopped and finally

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible RDV2-WS-P06 local acceptance procedure (`make
+# Reproducible WSLAB-P06 local acceptance procedure (`make
 # test-local-acceptance`). Scenarios live in ops/evidence/p06/*.sh; each
 # acceptance check records pass/fail and a non-empty evidence file in
 # checks.tsv, and the run passes only when every check of the scenario
@@ -14,10 +14,10 @@
 #               then runs every scenario against them.
 #   --retained  upgrade and preservation of a recorded legacy local
 #               environment (scenario retained), then recovery and
-#               isolation on the existing peers RDV2_P06_A and RDV2_P06_B.
-#   neither     development run of every scenario on RDV2_P06_A/B.
+#               isolation on the existing peers WSLAB_P06_A and WSLAB_P06_B.
+#   neither     development run of every scenario on WSLAB_P06_A/B.
 #
-# Output: ${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P06}/run-<utc>/
+# Output: ${WSLAB_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/WSLAB-P06}/run-<utc>/
 # The run starts only from a committed source tree (exit 97 otherwise;
 # artifacts/ excluded); the harness, the revision and the tree are frozen
 # for the run (exit 98 on change, partial output kept). Without --scenario
@@ -26,13 +26,13 @@
 # run is labelled partial.
 #
 # Peers: the recovery, isolation, build-selection and suites scenarios use
-# two real managed previews of this checkout, RDV2_P06_A (the consolidated
-# source) and RDV2_P06_B; build-selection also needs B's checkout
-# (RDV2_P06_B_CHECKOUT, a worktree on B's local-only branch).
+# two real managed previews of this checkout, WSLAB_P06_A (the consolidated
+# source) and WSLAB_P06_B; build-selection also needs B's checkout
+# (WSLAB_P06_B_CHECKOUT, a worktree on B's local-only branch).
 #
 # Fixtures: the lifecycle and candidate scenarios work in a disposable Git
-# fixture (a clone of the frozen source under $RDV2_FIXTURE_ROOT, default
-# /tmp/rdv2-p06-fixture, scope p06fx, repository key github:0). Its
+# fixture (a clone of the frozen source under $WSLAB_FIXTURE_ROOT, default
+# /tmp/wslab-p06-fixture, scope p06fx, repository key github:0). Its
 # inventory is recorded in fixture-inventory.txt; it is removed only by
 # the planned disposal at the end of a run (`--dispose`), never implicitly.
 set -uo pipefail
@@ -91,7 +91,7 @@ if [[ -n "$(git status --porcelain --untracked-files=all -- . ':(exclude)artifac
 fi
 FREEZE="$(fingerprint)"
 RUN="run-$(date -u +%Y%m%dT%H%M%SZ)-$MODE"
-OUT="${RDV2_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/RDV2-WS-P06}/$RUN"
+OUT="${WSLAB_EVIDENCE_ROOT:-artifacts/evidence/v0.1.0/WSLAB-P06}/$RUN"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 : >"$OUT/checks.tsv"; printf 'scenario\tname\tcommand\texit\tseconds\n' >"$OUT/commands.tsv"
 {
@@ -107,10 +107,10 @@ awk -v s=" ${SCENARIOS[*]} " '$0 !~ /^#/ && NF >= 2 && index(s, " " $2 " ")' "$M
 # Finite local admission for this run: two real previews, the fixture main
 # and one fixture preview or staging (P06 §5.4 profile plus the fixture
 # drill slot), recorded with the host headroom.
-export RDV2_MAX_RUNTIMES="${RDV2_MAX_RUNTIMES:-4}"
-echo "admission RDV2_MAX_RUNTIMES=$RDV2_MAX_RUNTIMES; cpus $(nproc); memory total $(awk '/MemTotal/ {print int($2/1024) " MiB"}' /proc/meminfo); disk free $(df -h --output=avail "$ROOT" | tail -1 | tr -d ' ')" >>"$OUT/run.txt"
+export WSLAB_MAX_RUNTIMES="${WSLAB_MAX_RUNTIMES:-4}"
+echo "admission WSLAB_MAX_RUNTIMES=$WSLAB_MAX_RUNTIMES; cpus $(nproc); memory total $(awk '/MemTotal/ {print int($2/1024) " MiB"}' /proc/meminfo); disk free $(df -h --output=avail "$ROOT" | tail -1 | tr -d ' ')" >>"$OUT/run.txt"
 
-FX_ROOT="${RDV2_FIXTURE_ROOT:-/tmp/rdv2-p06-fixture}"
+FX_ROOT="${WSLAB_FIXTURE_ROOT:-/tmp/wslab-p06-fixture}"
 FX_SCOPE=p06fx
 need_fixture() {
   [[ -n "${FX:-}" ]] && return 0
@@ -119,18 +119,18 @@ need_fixture() {
   FX="$FX_ROOT/$RUN"
 }
 
-# The two real managed previews of the run (RDV2_P06_A, RDV2_P06_B): both
+# The two real managed previews of the run (WSLAB_P06_A, WSLAB_P06_B): both
 # must be active lifecycle records of this checkout; missing peers fail.
 P06_KEY="github:1485075807"
 need_peers() {
   [[ -n "${PEERS_OK:-}" ]] && return 0
-  P06_A="${P06_A:-${RDV2_P06_A:-}}" P06_B="${P06_B:-${RDV2_P06_B:-}}"
+  P06_A="${P06_A:-${WSLAB_P06_A:-}}" P06_B="${P06_B:-${WSLAB_P06_B:-}}"
   local e
   for e in "$P06_A" "$P06_B"; do
     [[ -n "$e" && "$(jq -r .phase "artifacts/private/lifecycle/envs/$e.json" 2>/dev/null)" == active ]] ||
-      { echo "RDV2_P06_A and RDV2_P06_B must name two active managed previews (got '${e}')"; return 1; }
+      { echo "WSLAB_P06_A and WSLAB_P06_B must name two active managed previews (got '${e}')"; return 1; }
   done
-  [[ "$P06_A" != "$P06_B" ]] || { echo "RDV2_P06_A and RDV2_P06_B must differ"; return 1; }
+  [[ "$P06_A" != "$P06_B" ]] || { echo "WSLAB_P06_A and WSLAB_P06_B must differ"; return 1; }
   echo "peers A=$P06_A B=$P06_B" >>"$OUT/run.txt"
   PEERS_OK=1
 }

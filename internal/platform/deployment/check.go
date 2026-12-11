@@ -14,7 +14,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // Pinned schemas (see schemas/README.md): Kubernetes v1.35.0 and KEDA v2.21.1.
@@ -61,7 +61,7 @@ var (
 )
 
 // Check validates rendered objects offline against the pinned schemas and the
-// rdv2 policy rules for the plan's environment. It proves structure and
+// wslab policy rules for the plan's environment. It proves structure and
 // policy only: not server admission, controller behavior or a rollout.
 func Check(p *Plan, all []Object) error {
 	schemas, err := compiledSchemas()
@@ -140,13 +140,13 @@ func Check(p *Plan, all []Object) error {
 		"worker":     {"worker": p.Images["worker"]},
 		"dispatcher": {"dispatcher": p.Images["worker"]},
 	} {
-		d := byKey["Deployment/rdv2-"+comp]
+		d := byKey["Deployment/wslab-"+comp]
 		if d == nil {
-			add("Deployment rdv2-%s is missing", comp)
+			add("Deployment wslab-%s is missing", comp)
 			continue
 		}
 		checkDeployment(comp, d, pol[comp], wantLabels, add)
-		checkPod("Deployment rdv2-"+comp, mp(d, "spec", "template", "spec"), imgs, true, add)
+		checkPod("Deployment wslab-"+comp, mp(d, "spec", "template", "spec"), imgs, true, add)
 	}
 	checkMigration(p, objs, add)
 	for _, o := range objs {
@@ -181,7 +181,7 @@ func checkLabels(ref string, got, want map[string]any, add func(string, ...any))
 		}
 	}
 	for _, k := range []string{"app.kubernetes.io/instance", "app.kubernetes.io/version",
-		"dev.rdv2.environment.id", "dev.rdv2.environment.kind", "dev.rdv2.release.id"} {
+		"dev.wslab.environment.id", "dev.wslab.environment.kind", "dev.wslab.release.id"} {
 		if got[k] != want[k] {
 			add("%s: label %s must be %q, got %v", ref, k, want[k], got[k])
 		}
@@ -195,9 +195,9 @@ func checkScope(p *Plan, cm Object, add func(string, ...any)) {
 	}
 	id := p.Inputs.Environment.ID
 	want := map[string]string{
-		"identity.realm":     "rdv2-" + id,
-		"workflow.namespace": "rdv2-" + id,
-		"workflow.taskQueue": "rdv2-" + id + environment.FollowupsQueueSuffix,
+		"identity.realm":     "wslab-" + id,
+		"workflow.namespace": "wslab-" + id,
+		"workflow.taskQueue": "wslab-" + id + environment.FollowupsQueueSuffix,
 		"database.name":      p.Record.Isolation.Database.Name,
 		"render.deployable":  strconv.FormatBool(p.Deployable()),
 		"render.pending":     strings.Join(p.Pending, ","),
@@ -215,7 +215,7 @@ func checkScope(p *Plan, cm Object, add func(string, ...any)) {
 }
 
 func checkDeployment(comp string, d Object, w Workload, labels map[string]any, add func(string, ...any)) {
-	ref := "Deployment rdv2-" + comp
+	ref := "Deployment wslab-" + comp
 	spec := mp(d, "spec")
 	tmplLabels := mp(spec, "template", "metadata", "labels")
 	sel := mp(spec, "selector", "matchLabels")
@@ -417,7 +417,7 @@ func checkService(s Object, byKey map[string]Object, add func(string, ...any)) {
 func checkScaler(p *Plan, objs []Object, byKey map[string]Object, id string, add func(string, ...any)) {
 	var owners []string
 	for _, o := range objs {
-		if str(o, "kind") == "ScaledObject" && str(o, "spec", "scaleTargetRef", "name") == "rdv2-dispatcher" {
+		if str(o, "kind") == "ScaledObject" && str(o, "spec", "scaleTargetRef", "name") == "wslab-dispatcher" {
 			owners = append(owners, str(o, "metadata", "name"))
 		}
 	}

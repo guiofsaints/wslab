@@ -2,14 +2,14 @@
 # refs/heads/feature/contact-search. The ID is derived from the immutable
 # repository key and the ref, never from a commit SHA. TTL/grace values are
 # proposed laboratory defaults, not an owner-approved policy; P06 finalizes them.
-schemaVersion: rdv2.environment/v1
+schemaVersion: wslab.environment/v1
 status: template
 id: pv-feature-contact-search-7259707287
 kind: preview
 configVersion: "2026-12-05.1"
 owner:
   repositoryKey: github:1485075807
-  repository: github.com/guiofsaints/rdv2-lab
+  repository: github.com/guiofsaints/wslab
 source:
   ref: refs/heads/main
   revision: pending
@@ -21,25 +21,25 @@ runtime:
   target: gke
   namespace:
     status: not_implemented
-    value: rdv2-pv-feature-contact-search-7259707287
-  entry: https://pv-feature-contact-search-7259707287.rdv2.tmp.site
+    value: wslab-pv-feature-contact-search-7259707287
+  entry: https://pv-feature-contact-search-7259707287.wslab.tmp.site
   routes: ["/", "/api/", "/health/", "/version", "/mcp", "/auth/", "/.well-known/"]
   resourceProfile: study-preview-small
   deploymentProfile: config/deployment/proposed/preview.yaml
 isolation:
   database:
-    name: rdv2_app
-    runtimePrincipal: rdv2_app_runtime
-    migrationPrincipal: rdv2_migrator
+    name: wslab_app
+    runtimePrincipal: wslab_app_runtime
+    migrationPrincipal: wslab_migrator
     secretRefs:
-      runtimePassword: secretmanager:rdv2-pv-feature-contact-search-7259707287-app-runtime-password
-      migrationPassword: secretmanager:rdv2-pv-feature-contact-search-7259707287-migrator-password
+      runtimePassword: secretmanager:wslab-pv-feature-contact-search-7259707287-app-runtime-password
+      migrationPassword: secretmanager:wslab-pv-feature-contact-search-7259707287-migrator-password
   identity:
     status: not_implemented
-    value: keycloak realm rdv2-pv-feature-contact-search-7259707287
+    value: keycloak realm wslab-pv-feature-contact-search-7259707287
   workflow:
     status: not_implemented
-    value: temporal namespace rdv2-pv-feature-contact-search-7259707287
+    value: temporal namespace wslab-pv-feature-contact-search-7259707287
   outbox:
     status: not_implemented
     value: outbox scope pv-feature-contact-search-7259707287
@@ -55,9 +55,9 @@ lifecycle:
     location: artifacts/evidence/v0.1.0/
     retainFor: 2160h
 observability:
-  serviceNamespace: rdv2.pv-feature-contact-search-7259707287
+  serviceNamespace: wslab.pv-feature-contact-search-7259707287
   deploymentTier: development
-  otlpEndpointRef: http://otel-collector.rdv2-platform:4318
+  otlpEndpointRef: http://otel-collector.wslab-platform:4318
 model:
   mode: none
   status: not_executed

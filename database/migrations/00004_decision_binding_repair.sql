@@ -1,4 +1,4 @@
--- RDV2-WS-P04-CORRECTIONS T06: additive repair of the per-execution decision
+-- WSLAB-P04-CORRECTIONS T06: additive repair of the per-execution decision
 -- binding. An earlier draft of 00003 (applied to a retained local volume)
 -- bound commands.decision_id and followups.decision_id to decisions by
 -- decision_id alone; the final 00003 binds (execution_id, decision_id) to the
@@ -19,7 +19,7 @@
 -- +goose StatementBegin
 DO $$
 DECLARE
-    dec      constant regclass := 'rdv2_customer_service.decisions';
+    dec      constant regclass := 'wslab_customer_service.decisions';
     tbl      text;
     child    regclass;
     fkname   text;
@@ -40,7 +40,7 @@ BEGIN
     INTO has_key;
     IF NOT has_key THEN
         -- decision_id is the primary key, so the pair is unique already.
-        ALTER TABLE rdv2_customer_service.decisions
+        ALTER TABLE wslab_customer_service.decisions
             ADD CONSTRAINT decisions_execution_id_decision_id_key UNIQUE (execution_id, decision_id);
     END IF;
 
@@ -48,7 +48,7 @@ BEGIN
     --    execution: (execution_id, decision_id) -> decisions(execution_id,
     --    decision_id), MATCH SIMPLE, NO ACTION, validated.
     FOREACH tbl IN ARRAY ARRAY['commands', 'followups'] LOOP
-        child  := format('rdv2_customer_service.%I', tbl)::regclass;
+        child  := format('wslab_customer_service.%I', tbl)::regclass;
         fkname := tbl || '_execution_id_decision_id_fkey';
         SELECT c.conname, c.convalidated INTO fk
         FROM pg_constraint c
@@ -67,23 +67,23 @@ BEGIN
         END IF;
 
         EXECUTE format('SELECT count(*), min(x.execution_id::text) FROM %s x
-            WHERE x.decision_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM rdv2_customer_service.decisions d
+            WHERE x.decision_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM wslab_customer_service.decisions d
                 WHERE d.execution_id = x.execution_id AND d.decision_id = x.decision_id)', child)
         INTO bad, first_id;
         IF bad > 0 THEN
-            RAISE EXCEPTION 'rdv2: % has % row(s) bound to a decision of another execution (first execution %); nothing was changed',
+            RAISE EXCEPTION 'wslab: % has % row(s) bound to a decision of another execution (first execution %); nothing was changed',
                 child, bad, first_id USING ERRCODE = 'foreign_key_violation';
         END IF;
 
         IF have_fk THEN
             EXECUTE format('ALTER TABLE %s VALIDATE CONSTRAINT %I', child, fk.conname);
         ELSIF EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = child AND c.conname = fkname) THEN
-            RAISE EXCEPTION 'rdv2: constraint % on % has an unexpected definition: %; nothing was changed', fkname, child,
+            RAISE EXCEPTION 'wslab: constraint % on % has an unexpected definition: %; nothing was changed', fkname, child,
                 (SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c WHERE c.conrelid = child AND c.conname = fkname)
                 USING ERRCODE = 'invalid_table_definition';
         ELSE
             EXECUTE format('ALTER TABLE %s ADD CONSTRAINT %I FOREIGN KEY (execution_id, decision_id)
-                REFERENCES rdv2_customer_service.decisions (execution_id, decision_id)', child, fkname);
+                REFERENCES wslab_customer_service.decisions (execution_id, decision_id)', child, fkname);
         END IF;
     END LOOP;
 END;

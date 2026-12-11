@@ -1,8 +1,8 @@
 # Architecture decision register
 
-**Status:** entries 0001-0012 are selected for study implementation. RDV2-WS-P01 (2026-12-05) added dated **Amendment A1** sections that separate selected, implemented and locally verified behavior; original text and rationale are preserved. ADR-0013 is accepted for the foundation with its validation implemented and lifecycle automation planned. These records are not proof of deployed cloud behavior.
+**Status:** entries 0001-0012 are selected for study implementation. WSLAB-P01 (2026-12-05) added dated **Amendment A1** sections that separate selected, implemented and locally verified behavior; original text and rationale are preserved. ADR-0013 is accepted for the foundation with its validation implemented and lifecycle automation planned. These records are not proof of deployed cloud behavior.
 
-**Reading the amendments.** Dated amendments name the delivery increment that introduced them (`RDV2-WS-PNN`) and cite its acceptance gates, status and evidence. Those construction-phase documents (prompts, acceptance matrix, execution status, evidence index, evidence folders) were removed from the active tree when the repository was consolidated into the Walking Skeleton; they stay retrievable from Git history, at the parent of the commit that removed them (`git log --diff-filter=D -1 -- docs/execution/status.md`). The decisions and constraints themselves are unchanged; the current behavior is described in the [architecture](../overview.md), [development](../../engineering/development.md) and [operations](../../operations/README.md) guides.
+**Reading the amendments.** Dated amendments name the delivery increment that introduced them (`WSLAB-PNN`) and cite its acceptance gates, status and evidence. Those construction-phase documents (prompts, acceptance matrix, execution status, evidence index, evidence folders) were removed from the active tree when the repository was consolidated into the Walking Skeleton; they stay retrievable from Git history, at the parent of the commit that removed them (`git log --diff-filter=D -1 -- docs/execution/status.md`). The decisions and constraints themselves are unchanged; the current behavior is described in the [architecture](../overview.md), [development](../../engineering/development.md) and [operations](../../operations/README.md) guides.
 
 | ADR | Selected decision |
 | --- | --- |
@@ -19,14 +19,14 @@
 | [ADR-0011](0011-bounded-maestro-and-trust.md) | Bound live Vertex execution and preserve independent human approval and trust checks. |
 | [ADR-0012](0012-iac-lifecycle-and-portability.md) | Assign resource ownership, guard lifecycle operations, and defer portability claims until tested. |
 | [ADR-0013](0013-environment-identity-and-lifecycle.md) | Permanent main plus ephemeral preview/staging, stable environment IDs, a validated non-secret environment record and positive database ownership. |
-| [ADR-0014](0014-repository-conventions-and-release-governance.md) | Conventional Commits with required scope and `Refs:` trailer, `<type>/rdv2-ws-pNN-...` branches, Keep a Changelog, one coordinated SemVer product version, linear integration without merge or squash commits (A2: fast-forward keeps SHAs, GitHub rebase merge creates new ones), enforced by commitlint, `make check-conventions` and CI (RDV2-WS-P02). |
-| [ADR-0015](0015-cloud-study-target-topology-and-public-access.md) | Applied (RDV2-WS-P07, 2026-12-09): run the cloud study in the existing project `tmp-site` (`791811745515`) as RDV2-owned resources only, with the fixed one-node GKE envelope, a delegated `rdv2.tmp.site` zone and authenticated public HTTPS for the tool UIs (platform Keycloak SSO; A1: user name and password only and no IAP on the Keycloak admin host, by owner decision), keyless CI and workload identity, a durable admission ledger and guarded RDV2-only disposal. |
+| [ADR-0014](0014-repository-conventions-and-release-governance.md) | Conventional Commits with required scope and `Refs:` trailer, `<type>/wslab-pNN-...` branches, Keep a Changelog, one coordinated SemVer product version, linear integration without merge or squash commits (A2: fast-forward keeps SHAs, GitHub rebase merge creates new ones), enforced by commitlint, `make check-conventions` and CI (WSLAB-P02). |
+| [ADR-0015](0015-cloud-study-target-topology-and-public-access.md) | Applied (WSLAB-P07, 2026-12-09): run the cloud study in the existing project `tmp-site` (`791811745515`) as WSLAB-owned resources only, with the fixed one-node GKE envelope, a delegated `wslab.tmp.site` zone and authenticated public HTTPS for the tool UIs (platform Keycloak SSO; A1: user name and password only and no IAP on the Keycloak admin host, by owner decision), keyless CI and workload identity, a durable admission ledger and guarded WSLAB-only disposal. |
 
 ### P01 amendments (A1, 2026-12-05)
 
 | ADR | Change recorded | Implemented in P01 |
 | --- | --- | --- |
-| 0001 | Existing `rdv2-lab` repository replaces "create `rdv2`"; local-first sequence; personal laboratory ownership and later organizational migration; ephemeral disposal vs study deletion | Local entry and CA only; no GCP |
+| 0001 | Existing `wslab` repository replaces "create `wslab`"; local-first sequence; personal laboratory ownership and later organizational migration; ephemeral disposal vs study deletion | Local entry and CA only; no GCP |
 | 0002 | Actual one-module/one-workspace topology, pins, command layer and enforced package boundaries | Yes (local) |
 | 0004 | Actual mkcert trust path, single selected environment at the canonical origin, planned per-environment issuer convention | Trust path yes; identity no (P02) |
 | 0005 | OAS 3.0.3 kept (owner decision); RFC 9110/9457 profile, generation, runtime validation, reserved routes | Yes for operational endpoints; no MCP |
@@ -40,7 +40,7 @@
 
 | ADR | Change recorded | Implemented in P02 |
 | --- | --- | --- |
-| 0004 | Per-environment Keycloak (realm `rdv2-<env>`, client `rdv2-web-<env>`, audience `rdv2-api-<env>`), own identity database/role, fixed hostname under `/auth`, entry publishes only realm and resource paths, lazy JWKS over verified TLS, keycloak-js in memory | Yes (local `local-dev` and fresh `local-verify`) |
+| 0004 | Per-environment Keycloak (realm `wslab-<env>`, client `wslab-web-<env>`, audience `wslab-api-<env>`), own identity database/role, fixed hostname under `/auth`, entry publishes only realm and resource paths, lazy JWKS over verified TLS, keycloak-js in memory | Yes (local `local-dev` and fresh `local-verify`) |
 | 0005 | Contract 0.2.0 (`/api/v1/auth/config`, `/api/v1/me`, `/api/v1/contacts/{contactId}`), `401`/`503`/`400`/`403`/`404` semantics, omitted sensitive field, shared capability facade | Yes (HTTP only; MCP P03) |
 | 0009 | A2 repository conventions and release governance (see ADR-0014) | Local and CI validation; remote enforcement blocked (plan/permissions) |
 
@@ -78,14 +78,14 @@ ADR-0015 records these changes to earlier decisions; the earlier ADR texts are k
 
 | ADR | Change recorded | Implemented in P07 |
 | --- | --- | --- |
-| 0001 | The owner's existing project `tmp-site` replaces a new dedicated `rdv2` project; disposal removes RDV2-owned resources, never the project, billing or the parent domain | Applied in `tmp-site`; target lock and guards on every command; `destroy-plan` passes its policy, `destroy-study` not run |
+| 0001 | The owner's existing project `tmp-site` replaces a new dedicated `wslab` project; disposal removes WSLAB-owned resources, never the project, billing or the parent domain | Applied in `tmp-site`; target lock and guards on every command; `destroy-plan` passes its policy, `destroy-study` not run |
 | 0003 | Envelope unchanged; public tool access through one external Gateway, certificate map and Cloud Armor policy | Applied (one node `e2-standard-8`, one edge address) |
-| 0004 | Cloud tool identity: platform Keycloak realm `rdv2-ops` (groups; password-only login and a public admin host since ADR-0015 A1), Argo CD/Grafana/Temporal UI by OIDC; the local localhost profile is kept | Applied; IAP on the admin host is off by owner decision |
+| 0004 | Cloud tool identity: platform Keycloak realm `wslab-ops` (groups; password-only login and a public admin host since ADR-0015 A1), Argo CD/Grafana/Temporal UI by OIDC; the local localhost profile is kept | Applied; IAP on the admin host is off by owner decision |
 | 0009 | Keyless main-only candidate publication (immutable `main-<sha12>`, SBOM and provenance, registry read-back); promotion stays P08 | Workflow; first run after integration |
 | 0012 | OpenTofu owns cloud primitives, Argo CD owns Kubernetes desired state, ESO owns secret values, Cloud DNS child zone owned by OpenTofu; review policies for apply and destroy | Code and tests |
 | 0013 | Cloud admission: durable ledger object with generation preconditions; one preview and one staging slot beside main and restore | Code and tests; ledger object readable at generation 0, no reservation yet |
 
-**Numbering:** ADR-0013 took the next free number and stays as is. **Provenance correction (2026-12-05, owner review of `4ade523`):** the claim that ADRs 0013-0016 (API governance), `docs/architecture/api-governance.md` and an OpenAPI 3.1.2 profile are required has no source in this repository, in the owner documents imported as baseline `29afc61`, or in the RDV2-WS-P01 prompt, which assigns API governance to ADR-0005 and the contract documents. It first entered the repository in new text of `6458c5b`, attributed to agent "project instructions" kept outside the repository. It is not an open owner question. This ADR keeps its number; nothing is renumbered and no placeholder is created. If an authentic external source appears, its decisions are reconciled through a new ADR at that time.
+**Numbering:** ADR-0013 took the next free number and stays as is. **Provenance correction (2026-12-05, owner review of `4ade523`):** the claim that ADRs 0013-0016 (API governance), `docs/architecture/api-governance.md` and an OpenAPI 3.1.2 profile are required has no source in this repository, in the owner documents imported as baseline `29afc61`, or in the WSLAB-P01 prompt, which assigns API governance to ADR-0005 and the contract documents. It first entered the repository in new text of `6458c5b`, attributed to agent "project instructions" kept outside the repository. It is not an open owner question. This ADR keeps its number; nothing is renumbered and no placeholder is created. If an authentic external source appears, its decisions are reconciled through a new ADR at that time.
 
 ## Why earlier defaults changed
 

@@ -31,7 +31,7 @@ type ResourceChange struct {
 	} `json:"change"`
 }
 
-// Inventory lists names that existed before RDV2 touched the project,
+// Inventory lists names that existed before WSLAB touched the project,
 // keyed by OpenTofu resource type (from the preflight before-inventory).
 type Inventory map[string][]string
 
@@ -98,14 +98,14 @@ const (
 	PublishWorkflow = ".github/workflows/publish-candidate.yml"
 	PreviewWorkflow = ".github/workflows/publish-preview.yml"
 	// previewProviderID is the only provider that may carry the preview condition.
-	previewProviderID = "rdv2-lab-preview"
+	previewProviderID = "wslab-preview"
 )
 
 // VertexRole is the one model-invocation role; MainWorkerSubject is the only
 // principal the plan may grant it to (live inference runs in main only).
 const (
 	VertexRole        = "roles/aiplatform.user"
-	MainWorkerSubject = "/subject/ns/rdv2-main/sa/rdv2-worker"
+	MainWorkerSubject = "/subject/ns/wslab-main/sa/wslab-worker"
 )
 
 // FederationCondition is the attribute condition of the GitHub workload
@@ -226,8 +226,8 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 				bad(rc, "project role %q is not in the allowlist", str(after, "role"))
 			}
 		case "google_storage_bucket":
-			if n := str(after, "name"); !strings.HasPrefix(n, "rdv2-"+l.ProjectNumber+"-") {
-				bad(rc, "bucket %q must be named rdv2-<projectNumber>-*", n)
+			if n := str(after, "name"); !strings.HasPrefix(n, "wslab-"+l.ProjectNumber+"-") {
+				bad(rc, "bucket %q must be named wslab-<projectNumber>-*", n)
 			}
 			if str(after, "public_access_prevention") != "enforced" {
 				bad(rc, "bucket must enforce public access prevention")
@@ -303,7 +303,7 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 				bad(rc, "attribute_condition %q is not the publication condition of the lock", got)
 			}
 		case "google_storage_bucket_iam_member":
-			if b := str(after, "bucket"); !strings.HasPrefix(b[strings.LastIndex(b, "/")+1:], "rdv2-"+l.ProjectNumber+"-") {
+			if b := str(after, "bucket"); !strings.HasPrefix(b[strings.LastIndex(b, "/")+1:], "wslab-"+l.ProjectNumber+"-") {
 				bad(rc, "grant on bucket %q, which is not a study bucket", b)
 			}
 		case "google_secret_manager_secret_iam_member", "google_artifact_registry_repository_iam_member":
@@ -311,16 +311,16 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 			// A grant on a resource created by the same plan does not know
 			// its id yet; that resource is name-checked on its own.
 			if _, unknown := rc.Change.AfterUnknown[key]; !unknown {
-				if n := str(after, key); !strings.HasPrefix(n[strings.LastIndex(n, "/")+1:], "rdv2") {
-					bad(rc, "grant on %s %q, which lacks the rdv2 prefix", key, n)
+				if n := str(after, key); !strings.HasPrefix(n[strings.LastIndex(n, "/")+1:], "wslab") {
+					bad(rc, "grant on %s %q, which lacks the wslab prefix", key, n)
 				}
 			}
 		case "google_dns_record_set":
 			if n := strings.TrimSuffix(str(after, "name"), "."); n != l.DNSZone && !strings.HasSuffix(n, "."+l.DNSZone) {
 				bad(rc, "record %q is outside the delegated zone %s", n, l.DNSZone)
 			}
-			if _, unknown := rc.Change.AfterUnknown["managed_zone"]; !unknown && !strings.HasPrefix(str(after, "managed_zone"), "rdv2") {
-				bad(rc, "managed zone %q lacks the rdv2 prefix", str(after, "managed_zone"))
+			if _, unknown := rc.Change.AfterUnknown["managed_zone"]; !unknown && !strings.HasPrefix(str(after, "managed_zone"), "wslab") {
+				bad(rc, "managed zone %q lacks the wslab prefix", str(after, "managed_zone"))
 			}
 		}
 		if strings.HasSuffix(rc.Type, "_iam_member") && rc.Type != "google_project_iam_member" && !allowedResourceRoles[str(after, "role")] {
@@ -334,8 +334,8 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 			bad(rc, "the resource has no name the ownership rules can check")
 			continue
 		}
-		if !strings.HasPrefix(n, "rdv2") {
-			bad(rc, "%s %q lacks the rdv2 prefix", k, n)
+		if !strings.HasPrefix(n, "wslab") {
+			bad(rc, "%s %q lacks the wslab prefix", k, n)
 		}
 		if acts == "create" && slices.Contains(inv[rc.Type], n) {
 			bad(rc, "%s %q collides with a pre-existing resource", k, n)
@@ -453,7 +453,7 @@ func CheckUnprotectPlan(l TargetLock, p Plan) []string {
 // CheckDestroyPlan applies the destroy-study policy: every managed resource
 // change is a delete of an allowed type in the locked project, every
 // labelled resource carries this study's owner token, every named resource
-// carries the rdv2 prefix and none of them is in the before-inventory
+// carries the wslab prefix and none of them is in the before-inventory
 // (pre-existing resources are never adopted, so never deleted). The
 // cluster's deletion_protection is left to the provider, which refuses to
 // delete a protected cluster; destroy.sh clears it in a separately reviewed
@@ -504,8 +504,8 @@ func CheckDestroyPlan(l TargetLock, p Plan, inv Inventory) []string {
 			bad(rc, "the resource has no name the ownership rules can check")
 			continue
 		}
-		if !strings.HasPrefix(n, "rdv2") {
-			bad(rc, "%s %q lacks the rdv2 prefix", k, n)
+		if !strings.HasPrefix(n, "wslab") {
+			bad(rc, "%s %q lacks the wslab prefix", k, n)
 		}
 		if slices.Contains(inv[rc.Type], n) {
 			bad(rc, "%s %q is a pre-existing resource", k, n)

@@ -103,7 +103,7 @@ export interface paths {
         /**
          * Verified subject and current active memberships
          * @description Returns the verified subject, every current active membership with
-         *     its effective actions, and the selected tenant: the `X-Rdv2-Tenant`
+         *     its effective actions, and the selected tenant: the `X-Wslab-Tenant`
          *     selector when it names one of the caller's memberships, otherwise
          *     the sole membership, otherwise `null` (zero or several). An
          *     authenticated subject without memberships receives an empty
@@ -133,7 +133,7 @@ export interface paths {
          *     property is omitted (never null or masked). With an `assigned`
          *     record scope only contacts assigned to the caller are visible.
          *     Without a selector the sole active membership is used; several
-         *     memberships require `X-Rdv2-Tenant` (`400
+         *     memberships require `X-Wslab-Tenant` (`400
          *     tenant_selection_required`). A missing contact, a contact of another
          *     tenant, an unassigned record, no active membership and an
          *     unauthorized selector all return the same `404 contact_not_found`.
@@ -326,13 +326,13 @@ export interface components {
             environmentId: components["schemas"]["EnvironmentId"];
             /** @description Public Keycloak base URL, for example `https://localhost:8443/auth`. */
             serverUrl: string;
-            /** @description Environment realm, `rdv2-<environmentId>`. */
+            /** @description Environment realm, `wslab-<environmentId>`. */
             realm: string;
             /** @description Canonical issuer expected in access tokens. */
             issuer: string;
-            /** @description Public browser client, `rdv2-web-<environmentId>`. */
+            /** @description Public browser client, `wslab-web-<environmentId>`. */
             clientId: string;
-            /** @description Audience the API requires, `rdv2-api-<environmentId>`. */
+            /** @description Audience the API requires, `wslab-api-<environmentId>`. */
             apiAudience: string;
         };
         Membership: {
@@ -736,7 +736,7 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Optional selector among the caller's own active memberships. Never grants authority. */
-                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+                "X-Wslab-Tenant"?: components["parameters"]["TenantSelector"];
             };
             path?: never;
             cookie?: never;
@@ -774,7 +774,7 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Optional selector among the caller's own active memberships. Never grants authority. */
-                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+                "X-Wslab-Tenant"?: components["parameters"]["TenantSelector"];
             };
             path: {
                 contactId: components["schemas"]["Uuid"];
@@ -824,7 +824,7 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Optional selector among the caller's own active memberships. Never grants authority. */
-                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+                "X-Wslab-Tenant"?: components["parameters"]["TenantSelector"];
             };
             path?: never;
             cookie?: never;
@@ -860,7 +860,7 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Optional selector among the caller's own active memberships. Never grants authority. */
-                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+                "X-Wslab-Tenant"?: components["parameters"]["TenantSelector"];
             };
             path: {
                 executionId: components["parameters"]["ExecutionId"];
@@ -892,7 +892,7 @@ export interface operations {
             query?: never;
             header?: {
                 /** @description Optional selector among the caller's own active memberships. Never grants authority. */
-                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+                "X-Wslab-Tenant"?: components["parameters"]["TenantSelector"];
             };
             path: {
                 executionId: components["parameters"]["ExecutionId"];
@@ -925,7 +925,7 @@ export interface operations {
             };
             header?: {
                 /** @description Optional selector among the caller's own active memberships. Never grants authority. */
-                "X-Rdv2-Tenant"?: components["parameters"]["TenantSelector"];
+                "X-Wslab-Tenant"?: components["parameters"]["TenantSelector"];
             };
             path?: never;
             cookie?: never;

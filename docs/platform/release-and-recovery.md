@@ -20,7 +20,7 @@ Use startup/readiness/liveness probes with appropriate semantics. Drain HTTP wor
 
 While KEDA owns dispatcher scaling, omit or appropriately ignore its replica field in GitOps reconciliation. Argo self-heal must not overwrite autoscaling decisions. Maintenance temporarily suspends those controls using the procedure below.
 
-These policies are rendered and validated offline since RDV2-WS-P06 ([deployment rendering](deployment-rendering.md): `make render-deployment`, `make check-deployment`); that is not server admission, a dry run or a rollout.
+These policies are rendered and validated offline since WSLAB-P06 ([deployment rendering](deployment-rendering.md): `make render-deployment`, `make check-deployment`); that is not server admission, a dry run or a rollout.
 
 ## Database compatibility
 
@@ -49,9 +49,9 @@ With auto-sync enabled, do not rely on an imperative rollback that conflicts wit
 
 > **Scope note (2026-12-05):** the four-database list in this procedure is superseded by the per-environment database inventory in [ADR-0010](../architecture/adr/0010-data-and-recovery.md) (P01 refinement); the backup must cover the inventory recorded for the environment. The recovery procedure itself is still planned (P06/P08) and is kept as written.
 >
-> **Correction (2026-12-08, RDV2-WS-P06):** the names `rdv2_keycloak`, `rdv2_temporal` and `rdv2_temporal_visibility` used here earlier never existed as databases (`rdv2_keycloak` is the identity role). The actual inventory is below ([ADR-0010 A2](../architecture/adr/0010-data-and-recovery.md#amendment-a2--rdv2-ws-p04-2026-12-06-actual-per-environment-database-inventory)). The local subset of this procedure is implemented in [Local backup and restore check](#local-backup-and-restore-check-rdv2-ws-p06); its controller-aware form for the cloud `main` is [Cloud backup and restore check of main](#cloud-backup-and-restore-check-of-main-rdv2-ws-p08).
+> **Correction (2026-12-08, WSLAB-P06):** the names `wslab_keycloak`, `wslab_temporal` and `wslab_temporal_visibility` used here earlier never existed as databases (`wslab_keycloak` is the identity role). The actual inventory is below ([ADR-0010 A2](../architecture/adr/0010-data-and-recovery.md#amendment-a2--wslab-p04-2026-12-06-actual-per-environment-database-inventory)). The local subset of this procedure is implemented in [Local backup and restore check](#local-backup-and-restore-check-wslab-p06); its controller-aware form for the cloud `main` is [Cloud backup and restore check of main](#cloud-backup-and-restore-check-of-main-wslab-p08).
 
-Each environment's databases are `rdv2_app` and `rdv2_identity` on its application server (PostgreSQL 18.7) and `temporal` and `temporal_visibility` on its engine server (PostgreSQL 16.16); dump and restore each with tools of the matching major version. Independent live dumps are not an atomic multi-database snapshot. Temporal Server itself writes internal state even when application workers have stopped.
+Each environment's databases are `wslab_app` and `wslab_identity` on its application server (PostgreSQL 18.7) and `temporal` and `temporal_visibility` on its engine server (PostgreSQL 16.16); dump and restore each with tools of the matching major version. Independent live dumps are not an atomic multi-database snapshot. Temporal Server itself writes internal state even when application workers have stopped.
 
 Implement this single controller-aware maintenance procedure for `make backup`:
 
@@ -73,9 +73,9 @@ Clean up the temporary restore target after evidence collection. Do not replace 
 
 This is logical backup/restore evidence. It is not HA, point-in-time recovery, a measured production RPO/RTO, or proof that every external side effect can be undone.
 
-### Local backup and restore check (RDV2-WS-P06)
+### Local backup and restore check (WSLAB-P06)
 
-Implemented locally and passed in the final fresh and retained runs on `064735e` (RC-01..07); decision record [ADR-0010 A3](../architecture/adr/0010-data-and-recovery.md#amendment-a3--rdv2-ws-p06-2026-12-08-coordinated-local-backup-and-isolated-restore-check). There is no Argo or KEDA locally; their holds are not applicable here and remain pending remotely.
+Implemented locally and passed in the final fresh and retained runs on `064735e` (RC-01..07); decision record [ADR-0010 A3](../architecture/adr/0010-data-and-recovery.md#amendment-a3--wslab-p06-2026-12-08-coordinated-local-backup-and-isolated-restore-check). There is no Argo or KEDA locally; their holds are not applicable here and remain pending remotely.
 
 ```bash
 make backup ENV=<id>                                                  # coordinated backup of the running environment
@@ -85,29 +85,29 @@ make restore-check BACKUP=artifacts/private/backups/<id>/<bk-id>      # the comp
 - `make backup` takes a durable maintenance record (it fences lifecycle update/teardown/expiry and `make up` of that environment), records the prior service states, stops the entry, drains the outbox, stops web, API, dispatcher, worker, Keycloak and the Temporal server, verifies that `pg_stat_activity` shows no other client session on either server, dumps the four databases above with `pg_dump -Fc` and the roles with `pg_dumpall --roles-only --no-role-passwords`, and writes `expected.txt`, `MANIFEST.json` and `COMPLETE` only after every dump succeeded. The prior service state is restored on success, failure or interruption; after a process death the next `make backup ENV=<id>` recovers first and keeps the incomplete directory as `.failed`.
 - `make restore-check` verifies the manifest and checksums, restores into tmpfs-only PostgreSQL 18 and 16 containers on an `--internal` network (`pg_restore --exit-on-error --create`), compares ownership, schemas, grants and representative records with `expected.txt`, then starts a restored Temporal server (target-only engine writes) and reads the known closed execution with the Temporal CLI. Incomplete, corrupt, missing or foreign backups and existing target names are refused. Disposal removes only the registered restore resources; the record stays in `artifacts/private/restores/<rst-id>/`.
 
-### Cloud backup and restore check of main (RDV2-WS-P08)
+### Cloud backup and restore check of main (WSLAB-P08)
 
-Implemented in `ops/gcp/cloud-recovery.sh`; not yet run against the study cluster (the result is recorded in the P08 evidence when it is). It is the procedure above for `main` on GKE, with the local mechanics of `ops/rdv2-recovery.sh`:
+Implemented in `ops/gcp/cloud-recovery.sh`; not yet run against the study cluster (the result is recorded in the P08 evidence when it is). It is the procedure above for `main` on GKE, with the local mechanics of `ops/wslab-recovery.sh`:
 
 ```bash
-ops/gcp/cloud-recovery.sh backup main          # coordinated backup; upload to gs://rdv2-<number>-backups/backups/main/<bk-id>/
+ops/gcp/cloud-recovery.sh backup main          # coordinated backup; upload to gs://wslab-<number>-backups/backups/main/<bk-id>/
 ops/gcp/cloud-recovery.sh recover main         # finish the recovery of an interrupted backup
 ops/gcp/cloud-recovery.sh restore-check <bk-id>  # isolated restore of the uploaded archive, verification, disposal
 ```
 
-- **Backup.** The durable maintenance record of the engine's ledger (`rdv2ctl lifecycle maintenance -id main`) holds the prior state of everything the backup changes:
-  - the automated sync of `rdv2-platform-root`, `rdv2-main-app` and `rdv2-main-data` (the root is held too, or it would restore its children's sync);
-  - KEDA's `autoscaling.keda.sh/paused-replicas` on `rdv2-dispatcher`;
-  - the replicas of `rdv2-web` (which carries the entry), `rdv2-api`, `rdv2-worker`, `rdv2-keycloak` and the Temporal server `main-workflow`.
+- **Backup.** The durable maintenance record of the engine's ledger (`wslabctl lifecycle maintenance -id main`) holds the prior state of everything the backup changes:
+  - the automated sync of `wslab-platform-root`, `wslab-main-app` and `wslab-main-data` (the root is held too, or it would restore its children's sync);
+  - KEDA's `autoscaling.keda.sh/paused-replicas` on `wslab-dispatcher`;
+  - the replicas of `wslab-web` (which carries the entry), `wslab-api`, `wslab-worker`, `wslab-keycloak` and the Temporal server `main-workflow`.
 
   The steps are:
   1. The entry stops, then the outbox drains (bounded at 3 minutes).
   2. KEDA holds the dispatcher at zero, and the other writers stop.
-  3. `pg_stat_activity` must show no other client session on `rdv2-postgres-0` or `main-workflow-postgres-0`.
-  4. Each database (`rdv2_app` and `rdv2_identity` on PostgreSQL 18, `temporal` and `temporal_visibility` on 16) is dumped by its own server's `pg_dump -Fc`, and the roles without passwords. The representative records go into `expected.txt`.
+  3. `pg_stat_activity` must show no other client session on `wslab-postgres-0` or `main-workflow-postgres-0`.
+  4. Each database (`wslab_app` and `wslab_identity` on PostgreSQL 18, `temporal` and `temporal_visibility` on 16) is dumped by its own server's `pg_dump -Fc`, and the roles without passwords. The representative records go into `expected.txt`.
 
-  Every exit restores the recorded state in dependency order and waits for `https://main.rdv2.tmp.site/health/ready` before it ends the record. Only after that is the archive uploaded without overwriting, under the 90-day `backups/` lifecycle rule of the versioned backups bucket, and read back byte for byte.
-- **Restore check.** The check takes the archive back from Cloud Storage and verifies it against its manifest. It reserves the restore slot of the admission ledger and creates `rdv2-<rst-id>`, a namespace with:
+  Every exit restores the recorded state in dependency order and waits for `https://main.wslab.tmp.site/health/ready` before it ends the record. Only after that is the archive uploaded without overwriting, under the 90-day `backups/` lifecycle rule of the versioned backups bucket, and read back byte for byte.
+- **Restore check.** The check takes the archive back from Cloud Storage and verifies it against its manifest. It reserves the restore slot of the admission ledger and creates `wslab-<rst-id>`, a namespace with:
   - a default-deny policy that allows only in-namespace traffic and DNS;
   - no workload identity binding, so no Vertex AI or Secret Manager access, and no route;
   - the capacity profile's `transient-restore` group as its quota (two 5 GiB claims): the two servers, the restored Temporal server and the Temporal CLI pod fill it exactly, which `TestRestoreQuotaIsTheRestoreEnvelope` holds to the script.
@@ -117,19 +117,19 @@ ops/gcp/cloud-recovery.sh restore-check <bk-id>  # isolated restore of the uploa
   2. Requires the ownership row to name the archive's environment, and compares the records with `expected.txt`.
   3. Starts main's Temporal server image on the restored persistence (the target gets its own runtime password) and reads the known closed execution with the Temporal CLI.
 
-  Disposal deletes the namespace and waits until its claims, volumes and disks are gone. Only then is the slot released (`rdv2infra ledger -op releasing`, then `-op release`, which frees restore slots only; each ledger call takes a fresh operator token); otherwise the slot stays `releasing` and `disposal.txt` names what remains. Incomplete, corrupt, foreign or mismatched archives, and an existing target namespace, are refused before anything is created.
+  Disposal deletes the namespace and waits until its claims, volumes and disks are gone. Only then is the slot released (`wslabinfra ledger -op releasing`, then `-op release`, which frees restore slots only; each ledger call takes a fresh operator token); otherwise the slot stays `releasing` and `disposal.txt` names what remains. Incomplete, corrupt, foreign or mismatched archives, and an existing target namespace, are refused before anything is created.
 
-### Local candidate and promotion eligibility (RDV2-WS-P06)
+### Local candidate and promotion eligibility (WSLAB-P06)
 
-Verified locally (2026-12-08; fixture runs on `064735e` and the genuine main candidate of `e34ea63`); decision record [ADR-0009 A4](../architecture/adr/0009-release-and-gitops.md#amendment-a4--rdv2-ws-p06-2026-12-08-offline-rendering-local-candidate-and-promotion-eligibility). A clean `main`-source build becomes a local candidate (`rdv2.local-candidate/v1`, `artifacts/private/candidates/<release>/`: `candidate.json`, OCI layouts exported with `docker save`, write-once `acceptance.json`, optional `REVOKED`) through `go run ./ops/rdv2ctl candidate create -release <id>`. A `candidate` lifecycle event realizes it as staging `stg-<12 hex>`; after acceptance (`candidate accept`) a `dispose` event removes staging and a `promote` event runs the same images in local main. Staging and main operations verify the candidate's bytes and image IDs first; main also needs the retained passed acceptance, equal contract/schema versions, no schema downgrade and no revocation. The candidate is `publishable: false`; `make check-release … PUBLICATION_READY=1` rejects local-only images and the fixture key `github:0`. So far this path has run only in a disposable fixture; the genuine main-derived candidate follows the authorized integration.
+Verified locally (2026-12-08; fixture runs on `064735e` and the genuine main candidate of `e34ea63`); decision record [ADR-0009 A4](../architecture/adr/0009-release-and-gitops.md#amendment-a4--wslab-p06-2026-12-08-offline-rendering-local-candidate-and-promotion-eligibility). A clean `main`-source build becomes a local candidate (`wslab.local-candidate/v1`, `artifacts/private/candidates/<release>/`: `candidate.json`, OCI layouts exported with `docker save`, write-once `acceptance.json`, optional `REVOKED`) through `go run ./ops/wslabctl candidate create -release <id>`. A `candidate` lifecycle event realizes it as staging `stg-<12 hex>`; after acceptance (`candidate accept`) a `dispose` event removes staging and a `promote` event runs the same images in local main. Staging and main operations verify the candidate's bytes and image IDs first; main also needs the retained passed acceptance, equal contract/schema versions, no schema downgrade and no revocation. The candidate is `publishable: false`; `make check-release … PUBLICATION_READY=1` rejects local-only images and the fixture key `github:0`. So far this path has run only in a disposable fixture; the genuine main-derived candidate follows the authorized integration.
 
-### Cloud candidate publication (RDV2-WS-P07)
+### Cloud candidate publication (WSLAB-P07)
 
-The first candidate `main-5caf451449a4` was published on 2026-12-09 (run 48340472439) after the owner integrated P07; its descriptor predates the image scan and the published facts below and is not publication-ready under the current policy. Decision record: [ADR-0015 A2](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md#amendment-a2--rdv2-ws-p07-2026-12-09-corrections-after-the-independent-review); operator steps in [runbook section 9](../operations/runbooks.md#9-cloud-study-operator-procedure-rdv2-ws-p07). `.github/workflows/publish-candidate.yml` runs `make check` and the increment check, exchanges the GitHub OIDC token without a key (the provider accepts only repository `1485075807`, owner `10600408`, `refs/heads/main`, `push` or `workflow_dispatch`, and that workflow path) and runs `ops/gcp/publish-candidate.sh`: one build of the four images, pushed as `main-<sha12>` with SBOM and max-mode provenance to the study registry (immutable tags), every image read back from the registry (digest, one `linux/amd64` image, attestation manifest, command, required files), the published bytes scanned with the pinned Grype under the policy `block-fixable-critical-high-or-known-exploited`, and an `rdv2.release/v1alpha1` candidate descriptor that records the run, the scanner and these facts ([ADR-0015 A3](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md#amendment-a3--rdv2-ws-p07-2026-12-09-image-scan-and-published-facts-in-the-candidate-descriptor)). `go run ./ops/rdv2ctl publication-ready` (also behind `make check-release … PUBLICATION_READY=1`) accepts that descriptor only for the locked repository, the locked registry, a release id that names its own revision, and complete facts with no blocking finding. `ops/gcp/rehearse-candidate.sh` runs the same steps against a local throwaway registry before an integration. Publication deploys nothing; the path from candidate to staging and `main` is P08.
+The first candidate `main-5caf451449a4` was published on 2026-12-09 (run 48340472439) after the owner integrated P07; its descriptor predates the image scan and the published facts below and is not publication-ready under the current policy. Decision record: [ADR-0015 A2](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md#amendment-a2--wslab-p07-2026-12-09-corrections-after-the-independent-review); operator steps in [runbook section 9](../operations/runbooks.md#9-cloud-study-operator-procedure-wslab-p07). `.github/workflows/publish-candidate.yml` runs `make check` and the increment check, exchanges the GitHub OIDC token without a key (the provider accepts only repository `1485075807`, owner `10600408`, `refs/heads/main`, `push` or `workflow_dispatch`, and that workflow path) and runs `ops/gcp/publish-candidate.sh`: one build of the four images, pushed as `main-<sha12>` with SBOM and max-mode provenance to the study registry (immutable tags), every image read back from the registry (digest, one `linux/amd64` image, attestation manifest, command, required files), the published bytes scanned with the pinned Grype under the policy `block-fixable-critical-high-or-known-exploited`, and an `wslab.release/v1alpha1` candidate descriptor that records the run, the scanner and these facts ([ADR-0015 A3](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md#amendment-a3--wslab-p07-2026-12-09-image-scan-and-published-facts-in-the-candidate-descriptor)). `go run ./ops/wslabctl publication-ready` (also behind `make check-release … PUBLICATION_READY=1`) accepts that descriptor only for the locked repository, the locked registry, a release id that names its own revision, and complete facts with no blocking finding. `ops/gcp/rehearse-candidate.sh` runs the same steps against a local throwaway registry before an integration. Publication deploys nothing; the path from candidate to staging and `main` is P08.
 
 ## Cloud-project teardown
 
-> **Superseded for the cloud study (2026-12-09, [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md)):** the study runs in the pre-existing project `tmp-site`, which is never deleted. `make destroy-plan` and `make destroy-study` remove only the recorded RDV2-owned resources ([runbook section 9](../operations/runbooks.md#9-cloud-study-operator-procedure-rdv2-ws-p07), "Disposal"); the paragraphs below about deleting a generated project describe the earlier plan and do not apply.
+> **Superseded for the cloud study (2026-12-09, [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md)):** the study runs in the pre-existing project `tmp-site`, which is never deleted. `make destroy-plan` and `make destroy-study` remove only the recorded WSLAB-owned resources ([runbook section 9](../operations/runbooks.md#9-cloud-study-operator-procedure-wslab-p07), "Disposal"); the paragraphs below about deleting a generated project describe the earlier plan and do not apply.
 
 The owner asked for the ability to destroy the study after use. Implement `make destroy-plan` and an exact-project guarded `make destroy-study`; do not invoke final deletion during normal implementation verification.
 

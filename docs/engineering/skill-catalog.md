@@ -21,8 +21,8 @@ Two agent-loadable skills live in the repository under `.agents/skills/`. Load t
 
 | Skill | Origin | Purpose |
 | --- | --- | --- |
-| [`rdv2-repository-workflow`](../../.agents/skills/rdv2-repository-workflow/SKILL.md) | Repository-owned wrapper | Points to CONTRIBUTING, ADR-0014, the repository-conventions playbook and the check commands |
-| [`committing-with-commitlint`](../../.agents/skills/committing-with-commitlint/SKILL.md) | Vendored from `conventional-changelog/commitlint@a6c7c59` (MIT), pinned in `skills-lock.json` | Message mechanics; RDV2 rules override its examples. `make check-conventions` verifies its bytes against the lock |
+| [`wslab-repository-workflow`](../../.agents/skills/wslab-repository-workflow/SKILL.md) | Repository-owned wrapper | Points to CONTRIBUTING, ADR-0014, the repository-conventions playbook and the check commands |
+| [`committing-with-commitlint`](../../.agents/skills/committing-with-commitlint/SKILL.md) | Vendored from `conventional-changelog/commitlint@a6c7c59` (MIT), pinned in `skills-lock.json` | Message mechanics; WSLAB rules override its examples. `make check-conventions` verifies its bytes against the lock |
 
 Other `skills-lock.json` entries record the origin of external skills; a lock entry alone does not make a skill available. Read a skill only when its real content is present.
 
@@ -32,4 +32,4 @@ Load only the procedure needed for the active task, plus its referenced contract
 
 Use the [development guide](development.md) for the working loop and commands and the [operations guide](../operations/README.md) for cloud work. A procedure describes how to obtain evidence; it is not itself evidence that the operation happened.
 
-The catalog concerns agents building rdv2. Product tools, authorization policies and Maestro definitions remain separate versioned application assets. Adding a playbook does not expose its shell or infrastructure actions to the product runtime.
+The catalog concerns agents building wslab. Product tools, authorization policies and Maestro definitions remain separate versioned application assets. Adding a playbook does not expose its shell or infrastructure actions to the product runtime.

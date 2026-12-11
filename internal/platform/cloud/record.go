@@ -1,8 +1,8 @@
 package cloud
 
-// Environment records of cloud realizations (RDV2-WS-P08, ADR-0015 A5): the
+// Environment records of cloud realizations (WSLAB-P08, ADR-0015 A5): the
 // lifecycle engine writes one immutable record per accepted generation, the
-// same rdv2.environment/v1 shape as the committed cloud profile records
+// same wslab.environment/v1 shape as the committed cloud profile records
 // (config/environments/cloud/*.yaml), bound to the published release that
 // the event names. Versions come from that release's descriptor, never from
 // the engine's defaults.
@@ -14,23 +14,23 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/release"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/release"
 )
 
 // StudyDomain is the delegated zone every environment host lives in.
-const StudyDomain = "rdv2.tmp.site"
+const StudyDomain = "wslab.tmp.site"
 
 // Records renders cloud environment records.
 type Records struct {
-	Bucket      string                                              // evidence bucket rdv2-<project number>-backups
+	Bucket      string                                              // evidence bucket wslab-<project number>-backups
 	Descriptors func(releaseID string) (*release.Descriptor, error) // verified, bound releases
 }
 
-var cloudRecord = template.Must(template.New("record").Parse(`# Realized by the RDV2 lifecycle engine (RDV2-WS-P08, ADR-0015 A5) for
+var cloudRecord = template.Must(template.New("record").Parse(`# Realized by the WSLAB lifecycle engine (WSLAB-P08, ADR-0015 A5) for
 # release {{.Release}}; immutable.
-schemaVersion: rdv2.environment/v1
+schemaVersion: wslab.environment/v1
 status: materialized
 id: {{.ID}}
 kind: {{.Kind}}
@@ -49,37 +49,37 @@ runtime:
   target: gke
   namespace:
     status: implemented
-    value: rdv2-{{.ID}}
+    value: wslab-{{.ID}}
   entry: https://{{.Host}}
-  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-{{.ID}}"]
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/wslab-{{.ID}}"]
   resourceProfile: study-fixed-node
   deploymentProfile: config/deployment/proposed/{{.Kind}}.yaml
 isolation:
   database:
-    name: rdv2_app
-    runtimePrincipal: rdv2_app_runtime
-    migrationPrincipal: rdv2_migrator
+    name: wslab_app
+    runtimePrincipal: wslab_app_runtime
+    migrationPrincipal: wslab_migrator
     secretRefs:
-      runtimePassword: secretmanager:rdv2-{{.ID}}-app-runtime-password
-      migrationPassword: secretmanager:rdv2-{{.ID}}-migrator-password
+      runtimePassword: secretmanager:wslab-{{.ID}}-app-runtime-password
+      migrationPassword: secretmanager:wslab-{{.ID}}-migrator-password
   identity:
     status: implemented
-    value: keycloak realm rdv2-{{.ID}} of the environment's own Keycloak
-    realm: rdv2-{{.ID}}
-    browserClientId: rdv2-web-{{.ID}}
-    apiAudience: rdv2-api-{{.ID}}
-    issuer: https://{{.Host}}/auth/realms/rdv2-{{.ID}}
-    jwksConnection: https://rdv2-entry.rdv2-{{.ID}}.svc.cluster.local:8443/auth/realms/rdv2-{{.ID}}/protocol/openid-connect/certs
-    database: rdv2_identity
-    databasePrincipal: rdv2_keycloak
-    mcpClientId: rdv2-mcp-cli-{{.ID}}
+    value: keycloak realm wslab-{{.ID}} of the environment's own Keycloak
+    realm: wslab-{{.ID}}
+    browserClientId: wslab-web-{{.ID}}
+    apiAudience: wslab-api-{{.ID}}
+    issuer: https://{{.Host}}/auth/realms/wslab-{{.ID}}
+    jwksConnection: https://wslab-entry.wslab-{{.ID}}.svc.cluster.local:8443/auth/realms/wslab-{{.ID}}/protocol/openid-connect/certs
+    database: wslab_identity
+    databasePrincipal: wslab_keycloak
+    mcpClientId: wslab-mcp-cli-{{.ID}}
     mcpResource: https://{{.Host}}/mcp
     mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
   workflow:
     status: implemented
-    value: temporal namespace rdv2-{{.ID}} on the environment's own engine
-    namespace: rdv2-{{.ID}}
-    taskQueue: rdv2-{{.ID}}-followups-v1
+    value: temporal namespace wslab-{{.ID}} on the environment's own engine
+    namespace: wslab-{{.ID}}
+    taskQueue: wslab-{{.ID}}-followups-v1
     frontend: workflow:7233
     retentionHours: 72
   outbox:
@@ -97,9 +97,9 @@ lifecycle:
     location: gs://{{.Bucket}}/evidence/{{.ID}}/
     retainFor: {{.RetainFor}}
 observability:
-  serviceNamespace: rdv2.{{.ID}}
+  serviceNamespace: wslab.{{.ID}}
   deploymentTier: {{.Tier}}
-  otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
+  otlpEndpointRef: http://otlp.wslab-observability.svc.cluster.local:4318
 model:
   # Deterministic mock provider; live inference only on main.
   mode: mock

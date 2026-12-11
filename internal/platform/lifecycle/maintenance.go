@@ -10,7 +10,7 @@ import (
 )
 
 // Maintenance is the durable, environment-scoped record of a coordinated
-// backup (RDV2-WS-P06 §7.2). While it exists, lifecycle updates, teardown
+// backup (WSLAB-P06 §7.2). While it exists, lifecycle updates, teardown
 // and expiry of the environment are refused, and the next backup must first
 // restore the recorded prior service state. A lock timeout never clears it.
 type Maintenance struct {
@@ -50,7 +50,7 @@ func (l *Ledger) SaveMaintenance(m *Maintenance) error {
 	if err := os.MkdirAll(filepath.Join(l.Dir, "maintenance", "history"), 0o700); err != nil {
 		return err
 	}
-	m.Schema, m.Updated = "rdv2.maintenance/v1", time.Now().UTC()
+	m.Schema, m.Updated = "wslab.maintenance/v1", time.Now().UTC()
 	b, _ := json.MarshalIndent(m, "", "  ")
 	return writeAtomic(l.maintPath(m.ID), append(b, '\n'), 0o600)
 }

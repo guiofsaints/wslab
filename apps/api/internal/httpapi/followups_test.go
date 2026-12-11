@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
 )
 
 const execID = "e0000000-0000-4000-8000-000000000001"

@@ -1,4 +1,4 @@
-// Command rdv2seed idempotently provisions the RDV2-WS-P02 identity fixtures
+// Command wslabseed idempotently provisions the WSLAB-P02 identity fixtures
 // of the selected local environment: the environment realm, its public
 // browser client and audience mapper, three synthetic users, and the
 // matching server-owned tenancy and contact rows.
@@ -10,8 +10,8 @@
 // only when absent (a suspended or edited membership is never reinstated),
 // and a changed identity binding is reported as an incompatible state.
 //
-// RDV2-WS-P03 adds, in the same realm, the public pre-registered MCP client
-// rdv2-mcp-cli-<env> (Authorization Code + PKCE S256, exact loopback
+// WSLAB-P03 adds, in the same realm, the public pre-registered MCP client
+// wslab-mcp-cli-<env> (Authorization Code + PKCE S256, exact loopback
 // redirect, no secret, no other grant, no offline access), its dedicated MCP
 // audience mapper, and the two business client scopes, attached to that
 // client only as optional scopes. The browser client is not touched.
@@ -43,9 +43,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 type fixtures struct {
@@ -61,7 +61,7 @@ type fixtures struct {
 		Actions     []string `json:"actions"`
 	} `json:"memberships"`
 	// GrantSets are additive action sets applied once per membership and
-	// recorded in rdv2_tenancy.seed_grant_sets (RDV2-WS-P04): they reach
+	// recorded in wslab_tenancy.seed_grant_sets (WSLAB-P04): they reach
 	// memberships created by an earlier seed without rewriting them, and a
 	// set already applied (then possibly edited on purpose) is not reapplied.
 	GrantSets []struct {
@@ -105,7 +105,7 @@ func main() {
 }
 
 func run(ctx context.Context, fixturePath string, foreign bool) error {
-	env, err := environment.Load(mustEnv("RDV2_ENVIRONMENT_FILE"))
+	env, err := environment.Load(mustEnv("WSLAB_ENVIRONMENT_FILE"))
 	if err != nil {
 		return err
 	}
@@ -130,7 +130,7 @@ func run(ctx context.Context, fixturePath string, foreign bool) error {
 	if err != nil {
 		return err
 	}
-	pwDir := mustEnv("RDV2_FIXTURE_PASSWORD_DIR")
+	pwDir := mustEnv("WSLAB_FIXTURE_PASSWORD_DIR")
 	origin := env.Runtime.Entry
 
 	if err := kc.ensureRealm(ctx, id.Realm); err != nil {
@@ -160,7 +160,7 @@ func run(ctx context.Context, fixturePath string, foreign bool) error {
 		if fe == "" || fe == env.ID {
 			return errors.New("foreign environment must differ from the selected environment")
 		}
-		realm, client, aud := "rdv2-"+fe, "rdv2-web-"+fe, "rdv2-api-"+fe
+		realm, client, aud := "wslab-"+fe, "wslab-web-"+fe, "wslab-api-"+fe
 		if err := kc.ensureRealm(ctx, realm); err != nil {
 			return err
 		}
@@ -172,7 +172,7 @@ func run(ctx context.Context, fixturePath string, foreign bool) error {
 		}
 		// Same canonical MCP resource URL, different issuer, keys and client:
 		// the selected environment must still refuse these tokens.
-		if err := kc.ensureMCPClient(ctx, realm, "rdv2-mcp-cli-"+fe, id.MCPResource, id.MCPRedirectURI); err != nil {
+		if err := kc.ensureMCPClient(ctx, realm, "wslab-mcp-cli-"+fe, id.MCPResource, id.MCPRedirectURI); err != nil {
 			return err
 		}
 		for _, u := range fx.Foreign.Users {
@@ -203,15 +203,15 @@ type admin struct {
 }
 
 func newAdmin(ctx context.Context) (*admin, error) {
-	base := strings.TrimRight(mustEnv("RDV2_KEYCLOAK_ADMIN_URL"), "/")
-	secret, err := os.ReadFile(mustEnv("RDV2_KEYCLOAK_BOOTSTRAP_SECRET_FILE"))
+	base := strings.TrimRight(mustEnv("WSLAB_KEYCLOAK_ADMIN_URL"), "/")
+	secret, err := os.ReadFile(mustEnv("WSLAB_KEYCLOAK_BOOTSTRAP_SECRET_FILE"))
 	if err != nil {
 		return nil, errors.New("bootstrap client secret not readable")
 	}
 	a := &admin{base: base, http: &http.Client{Timeout: 15 * time.Second}}
 	form := url.Values{
 		"grant_type":    {"client_credentials"},
-		"client_id":     {mustEnv("RDV2_KEYCLOAK_BOOTSTRAP_CLIENT_ID")},
+		"client_id":     {mustEnv("WSLAB_KEYCLOAK_BOOTSTRAP_CLIENT_ID")},
 		"client_secret": {strings.TrimSpace(string(secret))},
 	}
 	var tok struct {
@@ -319,7 +319,7 @@ func (a *admin) ensureRealm(ctx context.Context, realm string) error {
 	}
 }
 
-const audienceMapper = "rdv2-api-audience"
+const audienceMapper = "wslab-api-audience"
 
 func (a *admin) ensureClient(ctx context.Context, realm, clientID, audience, origin string) error {
 	want := map[string]any{
@@ -380,16 +380,16 @@ func (a *admin) ensureClient(ctx context.Context, realm, clientID, audience, ori
 	return fmt.Errorf("incompatible state: client %s exists without the %s mapper", clientID, audienceMapper)
 }
 
-// Business OAuth scopes of the MCP client (RDV2-WS-P03). They bound what the
+// Business OAuth scopes of the MCP client (WSLAB-P03). They bound what the
 // client may request; database memberships still decide every permission.
 var mcpScopes = []string{"contacts:read", "contacts:read-sensitive", "followups:request", "executions:read"}
 
-// additiveMCPScopes (RDV2-WS-P04) are attached as optional scopes to an MCP
+// additiveMCPScopes (WSLAB-P04) are attached as optional scopes to an MCP
 // client created by an earlier seed; every other client property is still
 // verified, never rewritten. followups:approve is never an MCP scope.
 var additiveMCPScopes = []string{"followups:request", "executions:read"}
 
-const mcpAudienceMapper = "rdv2-mcp-audience"
+const mcpAudienceMapper = "wslab-mcp-audience"
 
 // ensureScope creates or verifies a realm client scope that is emitted in
 // the access token's scope claim and is never a realm default.
@@ -421,7 +421,7 @@ func (a *admin) ensureScope(ctx context.Context, realm, name string) (string, er
 	}
 	if got == nil {
 		create := maps(want)
-		create["description"] = "RDV2 MCP business scope (bounds the client; grants no permission)"
+		create["description"] = "WSLAB MCP business scope (bounds the client; grants no permission)"
 		if s, _, err := a.do(ctx, http.MethodPost, path, create, nil); err != nil || s != http.StatusCreated {
 			return "", fmt.Errorf("create client scope %s: status %d %v", name, s, err)
 		}
@@ -709,16 +709,16 @@ func seedDatabase(ctx context.Context, env *environment.Record, fx fixtures, sub
 	// The cloud seed (ops/gcp/env-seed.sh) reaches the environment's
 	// database through a loopback port-forward on another port.
 	port := 5432
-	if v := os.Getenv("RDV2_TEST_DB_PORT"); v != "" {
+	if v := os.Getenv("WSLAB_TEST_DB_PORT"); v != "" {
 		p, err := strconv.Atoi(v)
 		if err != nil || p < 1 || p > 65535 {
-			return fmt.Errorf("RDV2_TEST_DB_PORT %q is not a port", v)
+			return fmt.Errorf("WSLAB_TEST_DB_PORT %q is not a port", v)
 		}
 		port = p
 	}
 	conn := database.ConnConfig{
-		Host: mustEnv("RDV2_TEST_DB_HOST"), Port: port, Database: env.Isolation.Database.Name,
-		User: mustEnv("RDV2_TEST_MIGRATOR_USER"), PasswordFile: mustEnv("RDV2_TEST_MIGRATOR_PASSWORD_FILE"),
+		Host: mustEnv("WSLAB_TEST_DB_HOST"), Port: port, Database: env.Isolation.Database.Name,
+		User: mustEnv("WSLAB_TEST_MIGRATOR_USER"), PasswordFile: mustEnv("WSLAB_TEST_MIGRATOR_PASSWORD_FILE"),
 		StatementTimeout: 10 * time.Second, ConnectTimeout: 3 * time.Second, MaxConns: 2,
 	}
 	pool, err := database.NewPool(ctx, conn)
@@ -746,7 +746,7 @@ func seedDatabase(ctx context.Context, env *environment.Record, fx fixtures, sub
 func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]string) error {
 	var created, verified int
 	for _, t := range fx.Tenants {
-		tag, err := tx.Exec(ctx, `INSERT INTO rdv2_tenancy.tenants (tenant_id, display_name) VALUES ($1, $2) ON CONFLICT (tenant_id) DO NOTHING`, t.ID, t.DisplayName)
+		tag, err := tx.Exec(ctx, `INSERT INTO wslab_tenancy.tenants (tenant_id, display_name) VALUES ($1, $2) ON CONFLICT (tenant_id) DO NOTHING`, t.ID, t.DisplayName)
 		if err != nil {
 			return fmt.Errorf("tenant %s: %w", t.ID, sanitize(err))
 		}
@@ -757,7 +757,7 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 		if sub == "" {
 			return fmt.Errorf("membership for unknown user %s", m.Username)
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO rdv2_tenancy.memberships (tenant_id, subject_id, status, record_scope)
+		tag, err := tx.Exec(ctx, `INSERT INTO wslab_tenancy.memberships (tenant_id, subject_id, status, record_scope)
 			VALUES ($1, $2, 'active', $3) ON CONFLICT (tenant_id, subject_id) DO NOTHING`, m.TenantID, sub, m.RecordScope)
 		if err != nil {
 			return fmt.Errorf("membership %s/%s: %w", m.TenantID, m.Username, sanitize(err))
@@ -766,7 +766,7 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 			// Actions are granted only with a new membership; an existing
 			// membership (possibly edited or suspended on purpose) is kept.
 			for _, act := range m.Actions {
-				if _, err := tx.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions (tenant_id, subject_id, action) VALUES ($1, $2, $3)`, m.TenantID, sub, act); err != nil {
+				if _, err := tx.Exec(ctx, `INSERT INTO wslab_tenancy.membership_actions (tenant_id, subject_id, action) VALUES ($1, $2, $3)`, m.TenantID, sub, act); err != nil {
 					return fmt.Errorf("membership action %s: %w", act, sanitize(err))
 				}
 			}
@@ -777,7 +777,7 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 		var acts []string
 		err = tx.QueryRow(ctx, `SELECT m.status, m.record_scope,
 			coalesce(array_agg(a.action ORDER BY a.action) FILTER (WHERE a.action IS NOT NULL), '{}')
-			FROM rdv2_tenancy.memberships m LEFT JOIN rdv2_tenancy.membership_actions a USING (tenant_id, subject_id)
+			FROM wslab_tenancy.memberships m LEFT JOIN wslab_tenancy.membership_actions a USING (tenant_id, subject_id)
 			WHERE m.tenant_id = $1 AND m.subject_id = $2 GROUP BY m.status, m.record_scope`, m.TenantID, sub).Scan(&status, &scope, &acts)
 		if err != nil {
 			return fmt.Errorf("membership %s/%s: %w", m.TenantID, m.Username, sanitize(err))
@@ -806,7 +806,7 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 			if sub == "" {
 				return fmt.Errorf("grant set %s for unknown user %s", gs.Name, g.Username)
 			}
-			tag, err := tx.Exec(ctx, `INSERT INTO rdv2_tenancy.seed_grant_sets (tenant_id, subject_id, grant_set)
+			tag, err := tx.Exec(ctx, `INSERT INTO wslab_tenancy.seed_grant_sets (tenant_id, subject_id, grant_set)
 				VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, g.TenantID, sub, gs.Name)
 			if err != nil {
 				return fmt.Errorf("grant set %s %s/%s: %w", gs.Name, g.TenantID, g.Username, sanitize(err))
@@ -816,7 +816,7 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 				continue
 			}
 			for _, act := range g.Actions {
-				if _, err := tx.Exec(ctx, `INSERT INTO rdv2_tenancy.membership_actions (tenant_id, subject_id, action)
+				if _, err := tx.Exec(ctx, `INSERT INTO wslab_tenancy.membership_actions (tenant_id, subject_id, action)
 					VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, g.TenantID, sub, act); err != nil {
 					return fmt.Errorf("grant set %s action %s: %w", gs.Name, act, sanitize(err))
 				}
@@ -827,7 +827,7 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 	}
 	for _, c := range fx.Contacts {
 		sub := subjects[c.Assignee]
-		tag, err := tx.Exec(ctx, `INSERT INTO rdv2_customer_service.contacts (tenant_id, contact_id, display_name, email, assigned_subject_id)
+		tag, err := tx.Exec(ctx, `INSERT INTO wslab_customer_service.contacts (tenant_id, contact_id, display_name, email, assigned_subject_id)
 			VALUES ($1, $2, $3, $4, $5) ON CONFLICT (tenant_id, contact_id) DO NOTHING`, c.TenantID, c.ID, c.DisplayName, c.Email, sub)
 		if err != nil {
 			return fmt.Errorf("contact %s: %w", c.ID, sanitize(err))
@@ -837,7 +837,7 @@ func seedTx(ctx context.Context, tx pgx.Tx, fx fixtures, subjects map[string]str
 			continue
 		}
 		var tenant, assignee string
-		if err := tx.QueryRow(ctx, `SELECT tenant_id::text, assigned_subject_id FROM rdv2_customer_service.contacts WHERE contact_id = $1`, c.ID).Scan(&tenant, &assignee); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT tenant_id::text, assigned_subject_id FROM wslab_customer_service.contacts WHERE contact_id = $1`, c.ID).Scan(&tenant, &assignee); err != nil {
 			return fmt.Errorf("contact %s: %w", c.ID, sanitize(err))
 		}
 		if tenant != c.TenantID || assignee != sub {

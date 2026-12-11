@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// RDV2-WS-P04-CORRECTIONS F03: a request created by the real MCP client is
+// WSLAB-P04-CORRECTIONS F03: a request created by the real MCP client is
 // opened by its ID in the real browser interface (tests/e2e/
 // open-execution.spec.ts), reopened after reload and logout/relogin with the
 // same proposal and deadline, and approved there by the human; another
@@ -37,8 +37,8 @@ func TestMCPRequestApprovedInBrowser(t *testing.T) {
 
 	cmd := exec.Command("pnpm", "exec", "playwright", "test", "open-execution.spec.ts")
 	cmd.Dir = filepath.Join("..", "e2e")
-	cmd.Env = append(os.Environ(), "RDV2_OPEN_EXECUTION_ID="+id, "RDV2_OPEN_EXPECT_EXPIRES="+expires,
-		"RDV2_FIXTURE_PASSWORD_DIR="+s.pwDir, "RDV2_ENV_ID="+s.envID, "RDV2_ENTRY_URL="+s.entry)
+	cmd.Env = append(os.Environ(), "WSLAB_OPEN_EXECUTION_ID="+id, "WSLAB_OPEN_EXPECT_EXPIRES="+expires,
+		"WSLAB_FIXTURE_PASSWORD_DIR="+s.pwDir, "WSLAB_ENV_ID="+s.envID, "WSLAB_ENTRY_URL="+s.entry)
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	err := cmd.Run()
@@ -51,12 +51,12 @@ func TestMCPRequestApprovedInBrowser(t *testing.T) {
 	if fid, _ := done["followupId"].(string); fid == "" {
 		t.Fatal("succeeded without a follow-up id")
 	}
-	if n := sql(t, "SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = '"+id+"'"); n != "1" {
+	if n := sql(t, "SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = '"+id+"'"); n != "1" {
 		t.Fatalf("effects for the execution: %s", n)
 	}
-	clients := sql(t, "SELECT e.client_id || ' ' || d.client_id || ' ' || d.outcome FROM rdv2_customer_service.executions e "+
-		"JOIN rdv2_customer_service.decisions d USING (execution_id) WHERE e.execution_id = '"+id+"'")
-	if clients != "rdv2-mcp-cli-"+s.envID+" rdv2-web-"+s.envID+" approve" {
+	clients := sql(t, "SELECT e.client_id || ' ' || d.client_id || ' ' || d.outcome FROM wslab_customer_service.executions e "+
+		"JOIN wslab_customer_service.decisions d USING (execution_id) WHERE e.execution_id = '"+id+"'")
+	if clients != "wslab-mcp-cli-"+s.envID+" wslab-web-"+s.envID+" approve" {
 		t.Fatalf("request/decision clients: %s", clients)
 	}
 	milestone(t, "F03 MCP-created %s opened, reloaded, relogged and approved in the browser -> succeeded with one follow-up; requested by the MCP client, decided by the web client; foreign tenant saw 404", id)

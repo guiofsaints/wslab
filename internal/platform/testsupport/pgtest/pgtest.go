@@ -1,7 +1,7 @@
 // Package pgtest creates task-owned synthetic PostgreSQL databases for
 // integration tests. It mirrors platform/local/postgres/init-environment.sh so
 // tests exercise the same first-bootstrap shape, and drops only the databases
-// it created. Configuration comes from RDV2_TEST_* variables set by the
+// it created. Configuration comes from WSLAB_TEST_* variables set by the
 // Compose `tester` service.
 package pgtest
 
@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/database"
 )
 
 // Env holds connection settings for the test cluster.
@@ -29,24 +29,24 @@ type Env struct {
 	RuntimePasswordFile  string
 }
 
-// Load reads RDV2_TEST_* variables or skips the test when absent.
+// Load reads WSLAB_TEST_* variables or skips the test when absent.
 func Load(t *testing.T) Env {
 	t.Helper()
-	host := os.Getenv("RDV2_TEST_DB_HOST")
+	host := os.Getenv("WSLAB_TEST_DB_HOST")
 	if host == "" {
-		t.Skip("RDV2_TEST_DB_HOST not set: run through `make test-integration ENV=<id>`")
+		t.Skip("WSLAB_TEST_DB_HOST not set: run through `make test-integration ENV=<id>`")
 	}
-	pw, err := os.ReadFile(os.Getenv("RDV2_TEST_SUPERUSER_PASSWORD_FILE"))
+	pw, err := os.ReadFile(os.Getenv("WSLAB_TEST_SUPERUSER_PASSWORD_FILE"))
 	if err != nil {
 		t.Fatalf("superuser password file: %v", err)
 	}
 	return Env{
 		Host:                 host,
 		SuperuserPassword:    strings.TrimSpace(string(pw)),
-		MigratorUser:         os.Getenv("RDV2_TEST_MIGRATOR_USER"),
-		MigratorPasswordFile: os.Getenv("RDV2_TEST_MIGRATOR_PASSWORD_FILE"),
-		RuntimeUser:          os.Getenv("RDV2_TEST_RUNTIME_USER"),
-		RuntimePasswordFile:  os.Getenv("RDV2_TEST_RUNTIME_PASSWORD_FILE"),
+		MigratorUser:         os.Getenv("WSLAB_TEST_MIGRATOR_USER"),
+		MigratorPasswordFile: os.Getenv("WSLAB_TEST_MIGRATOR_PASSWORD_FILE"),
+		RuntimeUser:          os.Getenv("WSLAB_TEST_RUNTIME_USER"),
+		RuntimePasswordFile:  os.Getenv("WSLAB_TEST_RUNTIME_PASSWORD_FILE"),
 	}
 }
 
@@ -65,7 +65,7 @@ func (e Env) Superuser(ctx context.Context, t *testing.T, db string) *pgx.Conn {
 	return conn
 }
 
-// CreateDatabase creates a synthetic database named rdv2_it_<random>. When
+// CreateDatabase creates a synthetic database named wslab_it_<random>. When
 // marker is non-empty it is written as the environment marker comment, as the
 // local init script does for a newly created environment database. The
 // database is dropped at test cleanup.
@@ -75,7 +75,7 @@ func (e Env) CreateDatabase(t *testing.T, marker string) string {
 	defer cancel()
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
-	name := "rdv2_it_" + hex.EncodeToString(b)
+	name := "wslab_it_" + hex.EncodeToString(b)
 	admin := e.Superuser(ctx, t, "postgres")
 	defer func() { _ = admin.Close(ctx) }()
 	ident := pgx.Identifier{name}.Sanitize()

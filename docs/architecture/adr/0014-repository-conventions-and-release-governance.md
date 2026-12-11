@@ -1,6 +1,6 @@
 # ADR-0014: Repository conventions and release governance
 
-**Status:** Accepted (RDV2-WS-P02, 2026-12-06, owner-requested governance correction). Local enforcement (commitlint, branch/range/CHANGELOG/release checker, hooks, fixtures) and the validation-only CI workflow are **implemented**; their verification is recorded in the evidence index. Server-side enforcement (required status check, rebase-only/linear-history protection on `main`) is a separate activation step whose state is recorded there and in execution status; it is not implied by this decision.
+**Status:** Accepted (WSLAB-P02, 2026-12-06, owner-requested governance correction). Local enforcement (commitlint, branch/range/CHANGELOG/release checker, hooks, fixtures) and the validation-only CI workflow are **implemented**; their verification is recorded in the evidence index. Server-side enforcement (required status check, rebase-only/linear-history protection on `main`) is a separate activation step whose state is recorded there and in execution status; it is not implied by this decision.
 
 **Numbering:** next free number after ADR-0013 in the checkout register.
 
@@ -12,12 +12,12 @@ P01 history was published without a commit or branch convention: subjects such a
 
 ### External standards versus local rules
 
-| Concern | External standard | RDV2 rule added on top |
+| Concern | External standard | WSLAB rule added on top |
 | --- | --- | --- |
-| Commit message | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) | Closed type list; required scope from a closed vocabulary; header <= 100 characters; `Refs: RDV2-WS-PNN[-X]` trailer naming the real prompt; breaking changes need **both** `!` and a `BREAKING CHANGE:` footer (the standard allows either); no exemptions for merge/revert/version/fixup/bot messages |
+| Commit message | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) | Closed type list; required scope from a closed vocabulary; header <= 100 characters; `Refs: WSLAB-PNN[-X]` trailer naming the real prompt; breaking changes need **both** `!` and a `BREAKING CHANGE:` footer (the standard allows either); no exemptions for merge/revert/version/fixup/bot messages |
 | Changelog | [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) | `## [Unreleased]` first; only categories Added/Changed/Deprecated/Removed/Fixed/Security, never empty; a released heading needs its existing tag; mechanical rule for when an increment needs an entry (below) |
 | Versions | [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) | One coordinated product version; tags `vX.Y.Z` and candidates `vX.Y.Z-rc.N` (N >= 1), no build metadata; `0.x` mapping below |
-| Branches | Git ref rules ([`git check-ref-format`](https://git-scm.com/docs/git-check-ref-format)) | `main` is the only permanent branch; work branches `<type>/rdv2-ws-pNN[-x]-<kebab-description>` (<= 100 characters) |
+| Branches | Git ref rules ([`git check-ref-format`](https://git-scm.com/docs/git-check-ref-format)) | `main` is the only permanent branch; work branches `<type>/wslab-pNN[-x]-<kebab-description>` (<= 100 characters) |
 
 The vocabulary, limits, adoption baseline and historical exceptions live in one machine-readable file, [`config/repository-conventions.json`](../../../config/repository-conventions.json). `commitlint.config.mjs`, `ops/conventions/conventions.mjs`, the hooks and CI read it; [CONTRIBUTING.md](../../../CONTRIBUTING.md) explains it for people.
 
@@ -44,7 +44,7 @@ Each exception names one exact ref and frozen SHA. The checker accepts that ref 
 
 ### CHANGELOG rule
 
-An increment needs a substantive `## [Unreleased]` change when it contains a `feat`, `fix` or `perf` commit, a breaking marker, or a change under a release-visible path (`contracts/`, `database/migrations/`, `config/environments/`, `platform/`, `Makefile`, `ops/rdv2.sh`). Whitespace-only edits do not satisfy it. Pure test, formatting or editorial increments record a no-entry rationale in the PR or report. Review, not the parser, judges whether the entry is relevant to readers.
+An increment needs a substantive `## [Unreleased]` change when it contains a `feat`, `fix` or `perf` commit, a breaking marker, or a change under a release-visible path (`contracts/`, `database/migrations/`, `config/environments/`, `platform/`, `Makefile`, `ops/wslab.sh`). Whitespace-only edits do not satisfy it. Pure test, formatting or editorial increments record a no-entry rationale in the PR or report. Review, not the parser, judges whether the entry is relevant to readers.
 
 ### Merge policy
 
@@ -52,7 +52,7 @@ Rebase-only integration with linear history: a PR-head check cannot validate a m
 
 ### Version, tag and changelog policy (amends ADR-0009 by reference)
 
-- One coordinated RDV2 product version under SemVer 2.0.0; no independent package releases in this skeleton. `v0.1.0` stays the target until the roadmap gates pass.
+- One coordinated WSLAB product version under SemVer 2.0.0; no independent package releases in this skeleton. `v0.1.0` stays the target until the roadmap gates pass.
 - Before the first release, changes accumulate in `Unreleased`; a `feat` commit does not publish anything or change the target. After an initial `0.x` release, compatible fixes take a patch increment; new functionality and incompatible changes take the next minor with explicit migration notes (project policy for `0.x`). From `1.0.0`, normal SemVer applies. Breaking markers are mandatory before 1.0 as well.
 - Tags are immutable annotated `vX.Y.Z` / `vX.Y.Z-rc.N`, never moved or reused; signed only when a real signing setup exists.
 - Product SemVer, local `releaseId` (`local-<content-digest-prefix>`), source SHA/content digest, contract/config/schema versions, prompt revision and OCI digests are distinct identities; none is replaced by the product version.
@@ -63,7 +63,7 @@ Rebase-only integration with linear history: a PR-head check cannot validate a m
 
 ### Skills
 
-The canonical procedure is [`docs/engineering/playbooks/repository-conventions.md`](../../engineering/playbooks/repository-conventions.md). The repository-owned wrapper `.agents/skills/rdv2-repository-workflow/SKILL.md` points agents to it. The official `committing-with-commitlint` skill is vendored at `.agents/skills/committing-with-commitlint/` from `conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3` (MIT license kept beside it) and pinned in `skills-lock.json`; `make check-conventions` verifies the bytes. Project rules override its more permissive examples (header limit, scope, trailer, `pnpm exec` instead of `npx`).
+The canonical procedure is [`docs/engineering/playbooks/repository-conventions.md`](../../engineering/playbooks/repository-conventions.md). The repository-owned wrapper `.agents/skills/wslab-repository-workflow/SKILL.md` points agents to it. The official `committing-with-commitlint` skill is vendored at `.agents/skills/committing-with-commitlint/` from `conventional-changelog/commitlint@a6c7c59ef4f4849e2af5809d618041e3c0e7efd3` (MIT license kept beside it) and pinned in `skills-lock.json`; `make check-conventions` verifies the bytes. Project rules override its more permissive examples (header limit, scope, trailer, `pnpm exec` instead of `npx`).
 
 ## Alternatives
 
@@ -87,7 +87,7 @@ Contributors install pnpm dependencies to lint messages locally. Every new commi
 - [git check-ref-format](https://git-scm.com/docs/git-check-ref-format), [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
 - [ADR-0009](0009-release-and-gitops.md), [ADR-0013](0013-environment-identity-and-lifecycle.md)
 
-## Amendment A1 — RDV2-WS-P02-A (2026-12-06): release preparation, candidate order, event ranges, remote state
+## Amendment A1 — WSLAB-P02-A (2026-12-06): release preparation, candidate order, event ranges, remote state
 
 The accepted decision above, its adoption baseline `304864c` and its historical exceptions are unchanged. A review of the implemented checker found three rules that contradicted the decision; they are corrected as follows.
 
@@ -99,7 +99,7 @@ The accepted decision above, its adoption baseline `304864c` and its historical 
 
 **Verification:** `make test-conventions` (new fixtures for the three prepared-release states, extra or undeclared sections, the version-precedence matrix, consecutive `main` pushes, first pushes, rebased work branches, pull-request bases and inconsistent inputs, next to the existing ones), `make check-conventions` and the CI run on the corrected branch; see the evidence index.
 
-## Amendment A2 — RDV2-WS-P02 post-verification closeout (2026-12-06): linear integration and evidence identity
+## Amendment A2 — WSLAB-P02 post-verification closeout (2026-12-06): linear integration and evidence identity
 
 **Context.** The merge policy above says "rebase-only". P02 reached `main` on 2026-12-06 through PR #1 (head `471170f`) and PR #2 (head `183a825`) by pushing each reviewed, checked PR head to `main` as a fast-forward without force; GitHub then reported each PR as merged. That route keeps history linear and was not the GitHub "Rebase and merge" button. The two routes bind evidence differently: GitHub's rebase merge always updates the committer information and creates new commit SHAs ([GitHub: pull request merges](https://docs.github.com/en/pull-requests/reference/pull-request-merges)), so a check recorded on the PR head does not name the commits that land on `main`.
 

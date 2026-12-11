@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
 )
 
 // GetUsage of the stub: the execution ID's last two digits choose the

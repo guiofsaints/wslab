@@ -34,7 +34,7 @@ Test another cloud after the skeleton stabilizes; evaluate Crossplane only for r
 
 [OpenTofu sensitive state](https://opentofu.org/docs/language/state/sensitive-data/).
 
-## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+## Amendment A1 — WSLAB-P01 (2026-12-05)
 
 **Refinement (P01):** permanent versus ephemeral ownership, stable environment identity, finite proposed expiry values and evidence retention are defined in [ADR-0013](0013-environment-identity-and-lifecycle.md). Routine automatic disposal applies only to owned ephemeral environments; study-project deletion keeps the guard described here.
 

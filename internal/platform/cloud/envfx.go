@@ -1,7 +1,7 @@
 package cloud
 
 // Cloud realization of the lifecycle effects for page environments
-// (RDV2-WS-P07-A20, ADR-0015 A4). The lifecycle engine and its file ledger
+// (WSLAB-P07-A20, ADR-0015 A4). The lifecycle engine and its file ledger
 // run on the operator device under one lock (the single writer); capacity is
 // the shared, generation-conditional admission ledger in Cloud Storage, and
 // the evidence of every teardown is written once to the backups bucket and
@@ -25,8 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/deployment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 // Kube is a minimal Kubernetes API client.
@@ -163,21 +163,21 @@ type EnvEffects struct {
 	Now      func() time.Time
 	Poll     time.Duration
 	Timeout  time.Duration
-	// App materializes application environments (RDV2-WS-P08); nil keeps
+	// App materializes application environments (WSLAB-P08); nil keeps
 	// the P07 page-only behavior (adopt, never materialize).
 	App *Materializer
 }
 
 var _ lifecycle.Effects = (*EnvEffects)(nil)
 
-const envLabel = "rdv2.dev/environment"
+const envLabel = "wslab.dev/environment"
 
 func appPath(id string) string {
-	return "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/rdv2-" + id
+	return "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/wslab-" + id
 }
-func nsPath(id string) string { return "/api/v1/namespaces/rdv2-" + id }
+func nsPath(id string) string { return "/api/v1/namespaces/wslab-" + id }
 func nsList(id, api, plural string) string {
-	return fmt.Sprintf("%s/namespaces/rdv2-%s/%s", api, id, plural)
+	return fmt.Sprintf("%s/namespaces/wslab-%s/%s", api, id, plural)
 }
 
 const (
@@ -207,8 +207,8 @@ func (x *EnvEffects) Materialize(st *lifecycle.State, real *lifecycle.Realizatio
 func (x *EnvEffects) Inventory(st *lifecycle.State) ([]lifecycle.Resource, error) {
 	var out []lifecycle.Resource
 	for _, r := range []struct{ typ, path, name string }{
-		{"argocd-application", appPath(st.ID), "argocd/rdv2-" + st.ID},
-		{"namespace", nsPath(st.ID), "rdv2-" + st.ID},
+		{"argocd-application", appPath(st.ID), "argocd/wslab-" + st.ID},
+		{"namespace", nsPath(st.ID), "wslab-" + st.ID},
 	} {
 		var o kobj
 		err := x.Kube.do(http.MethodGet, r.path, "", nil, &o)
@@ -347,7 +347,7 @@ func (x *EnvEffects) settleSync(st *lifecycle.State) error {
 			lastErr = x.Kube.do(http.MethodPatch, appPath(st.ID), "application/json-patch+json", []byte(terminateOp), nil)
 		}
 		if x.Now().After(deadline) {
-			msg := fmt.Sprintf("the Argo CD operation of rdv2-%s is still %q after %s: resume with the same event later", st.ID, phase, x.Timeout)
+			msg := fmt.Sprintf("the Argo CD operation of wslab-%s is still %q after %s: resume with the same event later", st.ID, phase, x.Timeout)
 			if lastErr != nil {
 				msg += fmt.Sprintf(" (last terminate request: %v)", lastErr)
 			}
@@ -420,7 +420,7 @@ func (x *EnvEffects) Drain(st *lifecycle.State, until time.Time) (string, error)
 	}
 	app := false
 	for _, d := range deps {
-		app = app || d != "rdv2-page"
+		app = app || d != "wslab-page"
 	}
 	if !app {
 		return "page environment: no dispatch work in flight", nil
@@ -437,7 +437,7 @@ func (x *EnvEffects) Drain(st *lifecycle.State, until time.Time) (string, error)
 			return "", err
 		}
 		if n == "0" || x.Now().After(until) {
-			waiting, err := x.App.Query(st, "select coalesce(string_agg(state || '=' || n, ','), 'none') from (select state, count(*) n from rdv2_customer_service.executions where state not in ('succeeded','rejected','expired','failed') group by state order by state) s")
+			waiting, err := x.App.Query(st, "select coalesce(string_agg(state || '=' || n, ','), 'none') from (select state, count(*) n from wslab_customer_service.executions where state not in ('succeeded','rejected','expired','failed') group by state order by state) s")
 			if err != nil {
 				return "", err
 			}
@@ -450,10 +450,10 @@ func (x *EnvEffects) Drain(st *lifecycle.State, until time.Time) (string, error)
 // appEvidence are the sanitized database exports of an application
 // environment: identities, states and counts, never payloads or secrets.
 var appEvidence = map[string]string{
-	"ownership.json":        "select coalesce(json_agg(o), '[]') from (select environment_id, environment_kind, repository_key, created_by_event, initialized_by_release, created_at from rdv2_foundation.environment_ownership) o",
-	"executions.json":       "select coalesce(json_agg(e order by e.created_at), '[]') from (select execution_id, tenant_id, state, error_code, workflow_id, workflow_run_id, created_at, updated_at, case when state in ('succeeded','rejected','expired','failed') then 'terminal' else 'left_waiting_at_teardown' end as disposition from rdv2_customer_service.executions) e",
-	"execution-events.json": "select coalesce(json_agg(x), '[]') from (select execution_id, sequence, actor_kind, action, from_state, to_state, outcome_code, occurred_at from rdv2_customer_service.execution_events order by execution_id, sequence) x",
-	"usage-events.json":     "select coalesce(json_agg(u), '[]') from (select execution_id, attempt_kind, attempt_ordinal, observation, origin, outcome, model_mode, provider from rdv2_customer_service.usage_events order by execution_id, attempt_kind, attempt_ordinal, observation) u",
+	"ownership.json":        "select coalesce(json_agg(o), '[]') from (select environment_id, environment_kind, repository_key, created_by_event, initialized_by_release, created_at from wslab_foundation.environment_ownership) o",
+	"executions.json":       "select coalesce(json_agg(e order by e.created_at), '[]') from (select execution_id, tenant_id, state, error_code, workflow_id, workflow_run_id, created_at, updated_at, case when state in ('succeeded','rejected','expired','failed') then 'terminal' else 'left_waiting_at_teardown' end as disposition from wslab_customer_service.executions) e",
+	"execution-events.json": "select coalesce(json_agg(x), '[]') from (select execution_id, sequence, actor_kind, action, from_state, to_state, outcome_code, occurred_at from wslab_customer_service.execution_events order by execution_id, sequence) x",
+	"usage-events.json":     "select coalesce(json_agg(u), '[]') from (select execution_id, attempt_kind, attempt_ordinal, observation, origin, outcome, model_mode, provider from wslab_customer_service.usage_events order by execution_id, attempt_kind, attempt_ordinal, observation) u",
 	"outbox.json":           "select coalesce(json_agg(o), '[]') from (select kind, status, count(*) as n from integration.outbox group by kind, status order by kind, status) o",
 }
 
@@ -634,9 +634,9 @@ func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]
 		}
 		path := ""
 		switch {
-		case r.Type == "argocd-application" && r.Name == "argocd/rdv2-"+st.ID:
+		case r.Type == "argocd-application" && r.Name == "argocd/wslab-"+st.ID:
 			path = appPath(st.ID)
-		case r.Type == "namespace" && r.Name == "rdv2-"+st.ID:
+		case r.Type == "namespace" && r.Name == "wslab-"+st.ID:
 			path = nsPath(st.ID)
 		default:
 			residual = append(residual, r)
@@ -680,7 +680,7 @@ func (x *EnvEffects) Remove(st *lifecycle.State, owned []lifecycle.Resource) ([]
 // removeSecret deletes one owned secret (its versions and grants go with
 // it) when it is still the recorded one; absence counts as removed.
 func (x *EnvEffects) removeSecret(st *lifecycle.State, r lifecycle.Resource) bool {
-	if x.App == nil || !strings.HasPrefix(r.Name, "rdv2-"+st.ID+"-") {
+	if x.App == nil || !strings.HasPrefix(r.Name, "wslab-"+st.ID+"-") {
 		return false
 	}
 	s, err := x.App.Secrets.Get(r.Name)

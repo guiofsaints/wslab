@@ -20,7 +20,7 @@ var (
 	// are out of scope until a later prompt changes this list.
 	OpenAPIPaths = []string{"/api/v1/auth/config", "/api/v1/contacts/{contactId}", "/api/v1/executions/{executionId}",
 		"/api/v1/executions/{executionId}/decision", "/api/v1/followups", "/api/v1/me", "/api/v1/usage", "/health/live", "/health/ready", "/version"}
-	// CommandPaths are the only POST operations (RDV2-WS-P04): idempotent
+	// CommandPaths are the only POST operations (WSLAB-P04): idempotent
 	// commands answered with 202 and a Location header.
 	CommandPaths = []string{"/api/v1/executions/{executionId}/decision", "/api/v1/followups"}
 	// PublicPaths are the only operations without the bearer scheme.
@@ -131,7 +131,7 @@ func CheckOpenAPI(doc *openapi3.T) []error {
 	return errs
 }
 
-// The selected MCP profile (ADR-0005 A3, extended by RDV2-WS-P04).
+// The selected MCP profile (ADR-0005 A3, extended by WSLAB-P04).
 const (
 	ProtocolVersion       = "2026-07-28"
 	JSONSchemaDialect     = "https://json-schema.org/draft/2020-12/schema"

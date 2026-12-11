@@ -46,7 +46,7 @@ func (c ConnConfig) DSN() (string, error) {
 	q := url.Values{}
 	q.Set("sslmode", "disable") // private Compose network; TLS terminates at the edge (ADR-0004)
 	q.Set("connect_timeout", strconv.Itoa(max(1, int(c.ConnectTimeout.Seconds()))))
-	q.Set("application_name", "rdv2")
+	q.Set("application_name", "wslab")
 	u.RawQuery = q.Encode()
 	return u.String(), nil
 }

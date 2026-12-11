@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/outbox"
+	"github.com/guiofsaints/wslab/internal/platform/outbox"
 )
 
 // P04-A04: scoped claim, lease expiry reclaim, no send under an expired

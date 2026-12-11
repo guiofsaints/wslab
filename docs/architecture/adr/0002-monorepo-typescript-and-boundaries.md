@@ -44,9 +44,9 @@ Add Go modules, deployment separation or build orchestration only when independe
 - [Official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk)
 - [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen)
 
-## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+## Amendment A1 — WSLAB-P01 (2026-12-05)
 
-**Implemented topology (P01):** one root Go module (`go 1.26.11`, oapi-codegen pinned as a `go tool`) and one pnpm workspace (`apps/web`, `packages/ui`, `packages/api-client`, `tests/e2e`) with `pnpm-lock.yaml` and `packageManager pnpm@10.34.9`; exact versions in `config/versions.lock.yaml`. A Makefile delegates to `ops/rdv2.sh`, which calls native Go, pnpm, Docker Compose and mkcert; no Turborepo/Nx.
+**Implemented topology (P01):** one root Go module (`go 1.26.11`, oapi-codegen pinned as a `go tool`) and one pnpm workspace (`apps/web`, `packages/ui`, `packages/api-client`, `tests/e2e`) with `pnpm-lock.yaml` and `packageManager pnpm@10.34.9`; exact versions in `config/versions.lock.yaml`. A Makefile delegates to `ops/wslab.sh`, which calls native Go, pnpm, Docker Compose and mkcert; no Turborepo/Nx.
 
 Layout: `apps/api` (composition roots `cmd/api`, `cmd/migrate`; inbound adapter `internal/httpapi`; generated `internal/httpgen`), `internal/platform/*` (environment/deployment/release records, buildinfo, telemetry, database adapter, `readiness` port), `database/` (goose SQL, sqlc queries), `contracts/http`, `platform/entry` (Nginx), `platform/local` (Compose). Worker and dispatcher deployables are **not created** in P01 (P04).
 

@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-const module = "github.com/guiofsaints/rdv2-lab"
+const module = "github.com/guiofsaints/wslab"
 
 type pkg struct {
 	ImportPath string
@@ -134,7 +134,7 @@ func TestDependencyRules(t *testing.T) {
 			inModule(prefix("capabilities/customer-service/application", "capabilities/customer-service/domain")),
 		},
 		{
-			"the Temporal SDK is confined to the workflow adapter, the worker/dispatcher commands and tests (RDV2-WS-P04)",
+			"the Temporal SDK is confined to the workflow adapter, the worker/dispatcher commands and tests (WSLAB-P04)",
 			not(prefix("capabilities/customer-service/adapters/temporal", "apps/worker", "tests")),
 			prefix("go.temporal.io"),
 		},
@@ -154,12 +154,12 @@ func TestDependencyRules(t *testing.T) {
 			},
 		},
 		{
-			"the Gen AI SDK and Google credentials are confined to the Vertex model adapter and tests (RDV2-WS-P05)",
+			"the Gen AI SDK and Google credentials are confined to the Vertex model adapter and tests (WSLAB-P05)",
 			not(prefix("internal/platform/maestro/vertex", "tests")),
 			prefix("google.golang.org/genai", "cloud.google.com/go/auth", "golang.org/x/oauth2", "google.golang.org/api"),
 		},
 		{
-			"only the worker composition root selects the live model adapter (RDV2-WS-P05)",
+			"only the worker composition root selects the live model adapter (WSLAB-P05)",
 			not(prefix("apps/worker/internal/runtime", "tests")),
 			inModule(prefix("internal/platform/maestro/vertex")),
 		},

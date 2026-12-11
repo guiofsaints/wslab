@@ -118,74 +118,74 @@ func TestMutationsFail(t *testing.T) {
 		want   string
 	}{
 		{"worker maxSurge 1", func(o []Object) []Object {
-			mp(find(o, "Deployment", "rdv2-worker"), "spec", "strategy", "rollingUpdate")["maxSurge"] = 1
+			mp(find(o, "Deployment", "wslab-worker"), "spec", "strategy", "rollingUpdate")["maxSurge"] = 1
 			return o
 		}, "worker requires RollingUpdate maxSurge 0 / maxUnavailable 1"},
 		{"Recreate with rollingUpdate", func(o []Object) []Object {
-			mp(find(o, "Deployment", "rdv2-api"), "spec", "strategy")["type"] = RecreateStrategy
-			mp(find(o, "Deployment", "rdv2-api"), "spec", "strategy")["rollingUpdate"] = map[string]any{"maxSurge": 1, "maxUnavailable": 0}
+			mp(find(o, "Deployment", "wslab-api"), "spec", "strategy")["type"] = RecreateStrategy
+			mp(find(o, "Deployment", "wslab-api"), "spec", "strategy")["rollingUpdate"] = map[string]any{"maxSurge": 1, "maxUnavailable": 0}
 			return o
 		}, "Recreate cannot set rollingUpdate"},
 		{"maxSurge and maxUnavailable both zero", func(o []Object) []Object {
-			mp(find(o, "Deployment", "rdv2-web"), "spec", "strategy", "rollingUpdate")["maxSurge"] = 0
+			mp(find(o, "Deployment", "wslab-web"), "spec", "strategy", "rollingUpdate")["maxSurge"] = 0
 			return o
 		}, "cannot both be zero"},
 		{"mutable tag image", func(o []Object) []Object {
-			firstContainer(o, "rdv2-api")["image"] = "pending.invalid/rdv2/rdv2-api:latest"
+			firstContainer(o, "wslab-api")["image"] = "pending.invalid/wslab/wslab-api:latest"
 			return o
 		}, "is not an immutable"},
 		{"digest not matching input", func(o []Object) []Object {
-			firstContainer(o, "rdv2-api")["image"] = "pending.invalid/rdv2/rdv2-api@sha256:" + strings.Repeat("e5", 32)
+			firstContainer(o, "wslab-api")["image"] = "pending.invalid/wslab/wslab-api@sha256:" + strings.Repeat("e5", 32)
 			return o
 		}, "does not match the render input"},
 		{"namespace scope mismatch", func(o []Object) []Object {
-			mp(find(o, "Deployment", "rdv2-api"), "metadata")["namespace"] = "rdv2-other"
+			mp(find(o, "Deployment", "wslab-api"), "metadata")["namespace"] = "wslab-other"
 			return o
 		}, "must live in namespace"},
 		{"realm scope mismatch", func(o []Object) []Object {
-			mp(find(o, "ConfigMap", envConfigMap), "data")["identity.realm"] = "rdv2"
+			mp(find(o, "ConfigMap", envConfigMap), "data")["identity.realm"] = "wslab"
 			return o
 		}, "identity.realm must be"},
 		{"task queue scope mismatch", func(o []Object) []Object {
-			mp(find(o, "ConfigMap", envConfigMap), "data")["workflow.taskQueue"] = "rdv2-followups-v1"
+			mp(find(o, "ConfigMap", envConfigMap), "data")["workflow.taskQueue"] = "wslab-followups-v1"
 			return o
 		}, "workflow.taskQueue must be"},
 		{"dispatcher with replicas", func(o []Object) []Object {
-			mp(find(o, "Deployment", "rdv2-dispatcher"), "spec")["replicas"] = 1
+			mp(find(o, "Deployment", "wslab-dispatcher"), "spec")["replicas"] = 1
 			return o
 		}, "replicas must be omitted"},
 		{"dispatcher competing owner", func(o []Object) []Object {
-			so := clone(find(o, "ScaledObject", "rdv2-dispatcher"))
-			mp(so, "metadata")["name"] = "rdv2-dispatcher-2"
+			so := clone(find(o, "ScaledObject", "wslab-dispatcher"))
+			mp(so, "metadata")["name"] = "wslab-dispatcher-2"
 			return append(o, so)
 		}, "exactly one scaling owner"},
 		{"dispatcher max 2", func(o []Object) []Object {
-			mp(find(o, "ScaledObject", "rdv2-dispatcher"), "spec")["maxReplicaCount"] = 2
+			mp(find(o, "ScaledObject", "wslab-dispatcher"), "spec")["maxReplicaCount"] = 2
 			return o
 		}, "maxReplicaCount must be 1"},
 		{"other environment label", func(o []Object) []Object {
-			mp(find(o, "Service", "rdv2-api"), "metadata", "labels")["dev.rdv2.environment.id"] = "other"
+			mp(find(o, "Service", "wslab-api"), "metadata", "labels")["dev.wslab.environment.id"] = "other"
 			return o
-		}, "label dev.rdv2.environment.id must be"},
+		}, "label dev.wslab.environment.id must be"},
 		{"literal secret in env", func(o []Object) []Object {
-			c := firstContainer(o, "rdv2-api")
-			c["env"] = append(list(c, "env"), map[string]any{"name": "RDV2_DB_PASSWORD", "value": "hunter2"})
+			c := firstContainer(o, "wslab-api")
+			c["env"] = append(list(c, "env"), map[string]any{"name": "WSLAB_DB_PASSWORD", "value": "hunter2"})
 			return o
 		}, "literal secret value"},
 		{"LoadBalancer service", func(o []Object) []Object {
-			mp(find(o, "Service", "rdv2-entry"), "spec")["type"] = "LoadBalancer"
+			mp(find(o, "Service", "wslab-entry"), "spec")["type"] = "LoadBalancer"
 			return o
 		}, "exposure is private"},
 		{"NodePort service", func(o []Object) []Object {
-			mp(find(o, "Service", "rdv2-api"), "spec")["type"] = "NodePort"
+			mp(find(o, "Service", "wslab-api"), "spec")["type"] = "NodePort"
 			return o
 		}, "exposure is private"},
 		{"missing resources", func(o []Object) []Object {
-			delete(list(podSpec(o, "rdv2-web"), "containers")[1].(map[string]any), "resources")
+			delete(list(podSpec(o, "wslab-web"), "containers")[1].(map[string]any), "resources")
 			return o
 		}, "resources.limits.memory is required"},
 		{"missing probe", func(o []Object) []Object {
-			delete(firstContainer(o, "rdv2-worker"), "readinessProbe")
+			delete(firstContainer(o, "wslab-worker"), "readinessProbe")
 			return o
 		}, "readinessProbe is required"},
 		{"migration Job missing", func(o []Object) []Object {
@@ -193,7 +193,7 @@ func TestMutationsFail(t *testing.T) {
 		}, "exactly one migration Job is required, found 0"},
 		{"migration Job duplicated", func(o []Object) []Object {
 			j := clone(find(o, "Job", migrationJob))
-			mp(j, "metadata")["name"] = "rdv2-migrate-2"
+			mp(j, "metadata")["name"] = "wslab-migrate-2"
 			return append(o, j)
 		}, "exactly one migration Job is required, found 2"},
 		{"migration after rollout", func(o []Object) []Object {
@@ -201,17 +201,17 @@ func TestMutationsFail(t *testing.T) {
 			return o
 		}, "sync-wave -1"},
 		{"selector does not match template", func(o []Object) []Object {
-			mp(find(o, "Deployment", "rdv2-api"), "spec", "selector", "matchLabels")["app.kubernetes.io/name"] = "rdv2-web"
+			mp(find(o, "Deployment", "wslab-api"), "spec", "selector", "matchLabels")["app.kubernetes.io/name"] = "wslab-web"
 			return o
 		}, "does not match the pod template labels"},
 		{"disallowed kind", func(o []Object) []Object {
 			return append(o, Object{"apiVersion": "networking.k8s.io/v1", "kind": "Ingress", "metadata": map[string]any{"name": "x"}})
 		}, "apiVersion/kind is not allowed"},
 		{"duplicate object", func(o []Object) []Object {
-			return append(o, clone(find(o, "Service", "rdv2-api")))
+			return append(o, clone(find(o, "Service", "wslab-api")))
 		}, "duplicate object"},
 		{"schema: unknown field", func(o []Object) []Object {
-			firstContainer(o, "rdv2-api")["imagePullPolicyy"] = "Always"
+			firstContainer(o, "wslab-api")["imagePullPolicyy"] = "Always"
 			return o
 		}, "schema:"},
 	}
@@ -247,9 +247,9 @@ func writeInputs(t *testing.T, mutate func(string) string) string {
 func TestInputs(t *testing.T) {
 	resolved := func(s string) string {
 		return strings.NewReplacer("releaseId: pending", "releaseId: rel-0001", "status: fixture", "status: published",
-			"gcpProject: pending", "gcpProject: rdv2-study1", "region: pending", "region: southamerica-east1",
-			"registry: pending", "registry: southamerica-east1-docker.pkg.dev/rdv2-study1/rdv2",
-			"postgresHost: pending", "postgresHost: postgres.rdv2-main.svc", "scalerPrincipal: pending", "scalerPrincipal: rdv2_outbox_scaler").Replace(s)
+			"gcpProject: pending", "gcpProject: wslab-study1", "region: pending", "region: southamerica-east1",
+			"registry: pending", "registry: southamerica-east1-docker.pkg.dev/wslab-study1/wslab",
+			"postgresHost: pending", "postgresHost: postgres.wslab-main.svc", "scalerPrincipal: pending", "scalerPrincipal: wslab_outbox_scaler").Replace(s)
 	}
 	p, err := LoadInputs(writeInputs(t, resolved))
 	if err != nil {
@@ -259,7 +259,7 @@ func TestInputs(t *testing.T) {
 	if !slices.Equal(p.Pending, []string{"environmentRecord.status"}) {
 		t.Errorf("pending = %v", p.Pending)
 	}
-	if p.Images["api"] != "southamerica-east1-docker.pkg.dev/rdv2-study1/rdv2/rdv2-api@sha256:"+strings.Repeat("a1", 32) {
+	if p.Images["api"] != "southamerica-east1-docker.pkg.dev/wslab-study1/wslab/wslab-api@sha256:"+strings.Repeat("a1", 32) {
 		t.Errorf("api image = %s", p.Images["api"])
 	}
 	for name, mutate := range map[string]func(string) string{
@@ -268,7 +268,7 @@ func TestInputs(t *testing.T) {
 		"id mismatch":       func(s string) string { return strings.Replace(s, "id: main", "id: other", 1) },
 		"bad digest":        func(s string) string { return strings.Replace(s, "api: sha256:a1", "api: sha256:zz", 1) },
 		"tag instead":       func(s string) string { return strings.Replace(s, "api: sha256:", "api: latest-", 1) },
-		"registry mismatch": func(s string) string { return strings.Replace(resolved(s), "/rdv2-study1/", "/someone-else/", 1) },
+		"registry mismatch": func(s string) string { return strings.Replace(resolved(s), "/wslab-study1/", "/someone-else/", 1) },
 	} {
 		if _, err := LoadInputs(writeInputs(t, mutate)); err == nil {
 			t.Errorf("%s: expected rejection", name)
@@ -280,7 +280,7 @@ func TestInputs(t *testing.T) {
 
 // The KEDA scaler principal reads two columns of the outbox and nothing
 // else, and the rendered backlog query needs no more than those two columns
-// (RDV2-WS-P07-A22): pending plus inflight rows of the environment.
+// (WSLAB-P07-A22): pending plus inflight rows of the environment.
 func TestScalerPrincipalIsReadOnlyBacklogScope(t *testing.T) {
 	raw, err := os.ReadFile("../../../database/provisioning/keda-scaler.sql")
 	if err != nil {
@@ -293,9 +293,9 @@ func TestScalerPrincipalIsReadOnlyBacklogScope(t *testing.T) {
 		}
 	}
 	want := []string{
-		"GRANT CONNECT ON DATABASE rdv2_app TO rdv2_keda_scaler;",
-		"GRANT USAGE ON SCHEMA integration TO rdv2_keda_scaler;",
-		"GRANT SELECT (environment_id, status) ON integration.outbox TO rdv2_keda_scaler;",
+		"GRANT CONNECT ON DATABASE wslab_app TO wslab_keda_scaler;",
+		"GRANT USAGE ON SCHEMA integration TO wslab_keda_scaler;",
+		"GRANT SELECT (environment_id, status) ON integration.outbox TO wslab_keda_scaler;",
 	}
 	if !slices.Equal(grants, want) {
 		t.Errorf("scaler grants are %q, want exactly %q", grants, want)
@@ -314,7 +314,7 @@ func TestScalerPrincipalIsReadOnlyBacklogScope(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if in.Inputs.Cloud.ScalerPrincipal != "rdv2_keda_scaler" {
+		if in.Inputs.Cloud.ScalerPrincipal != "wslab_keda_scaler" {
 			t.Errorf("%s: scaler principal %q is not the provisioned read-only role", p, in.Inputs.Cloud.ScalerPrincipal)
 		}
 	}
@@ -332,7 +332,7 @@ func TestCloudInputsAreDeployable(t *testing.T) {
 			t.Errorf("cloud %s: not deployable, pending=%v", kind, p.Pending)
 		}
 		for comp, ref := range p.Images {
-			if !strings.HasPrefix(ref, "southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-"+comp+"@sha256:") {
+			if !strings.HasPrefix(ref, "southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-"+comp+"@sha256:") {
 				t.Errorf("cloud %s: image %s is %s", kind, comp, ref)
 			}
 		}
@@ -415,13 +415,13 @@ func TestRecordChangeRollsTheRuntimes(t *testing.T) {
 	}
 	sum := sha256.Sum256(p.RecordRaw)
 	before := digests(p)
-	for _, d := range []string{"rdv2-api", "rdv2-worker", "rdv2-dispatcher"} {
+	for _, d := range []string{"wslab-api", "wslab-worker", "wslab-dispatcher"} {
 		if before[d] != hex.EncodeToString(sum[:]) {
 			t.Errorf("%s pod template digest = %q, want the record's sha256", d, before[d])
 		}
 	}
-	if before["rdv2-web"] != "" {
-		t.Errorf("rdv2-web does not mount the record but carries its digest %q", before["rdv2-web"])
+	if before["wslab-web"] != "" {
+		t.Errorf("wslab-web does not mount the record but carries its digest %q", before["wslab-web"])
 	}
 	changed := *p
 	changed.RecordRaw = bytes.Replace(p.RecordRaw, []byte("  mode: mock"), []byte("  mode: vertex"), 1)
@@ -429,7 +429,7 @@ func TestRecordChangeRollsTheRuntimes(t *testing.T) {
 		t.Fatal("main's record has no model mode line to change")
 	}
 	after := digests(&changed)
-	for _, d := range []string{"rdv2-api", "rdv2-worker", "rdv2-dispatcher"} {
+	for _, d := range []string{"wslab-api", "wslab-worker", "wslab-dispatcher"} {
 		if after[d] == before[d] {
 			t.Errorf("%s pod template unchanged after a record change", d)
 		}

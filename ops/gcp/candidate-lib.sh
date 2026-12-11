@@ -1,7 +1,7 @@
 # shellcheck shell=bash disable=SC2154 # registry, release, repo_key and cand_reports are set by the caller
-# Shared steps of candidate publication (RDV2-WS-P07): build the four images
+# Shared steps of candidate publication (WSLAB-P07): build the four images
 # once, read every published fact back from the registry, scan the published
-# bytes and write the rdv2.release/v1alpha1 descriptor. Sourced by
+# bytes and write the wslab.release/v1alpha1 descriptor. Sourced by
 # ops/gcp/publish-candidate.sh (study registry, main only) and
 # ops/gcp/rehearse-candidate.sh (a throwaway local registry, any commit).
 # The caller sets: registry (image prefix without the trailing /), release,
@@ -9,7 +9,7 @@
 # defines die().
 
 # Pinned scanner, built from its checksum-verified Go module (the same
-# mechanism as govulncheck in ops/rdv2.sh). Grype, not Trivy: Trivy releases
+# mechanism as govulncheck in ops/wslab.sh). Grype, not Trivy: Trivy releases
 # and actions were compromised in March 2026 (GHSA-69fq-xp46-6x23).
 GRYPE_MODULE="github.com/anchore/grype/cmd/grype@v0.122.1"
 GRYPE_TOOL="github.com/anchore/grype@v0.122.1"
@@ -19,7 +19,7 @@ GRYPE_TOOL="github.com/anchore/grype@v0.122.1"
 declare -A cand_paths=(
   [api]="usr/local/bin/api usr/local/bin/migrate"
   [web]="usr/local/bin/docker-entrypoint.sh app/apps/web/server.js"
-  [entry]="docker-entrypoint.sh usr/sbin/nginx etc/nginx/nginx.conf etc/nginx/rdv2-upstreams.conf"
+  [entry]="docker-entrypoint.sh usr/sbin/nginx etc/nginx/nginx.conf etc/nginx/wslab-upstreams.conf"
   [worker]="usr/local/bin/worker usr/local/bin/dispatcher"
 )
 declare -A digest provenance command scan
@@ -60,7 +60,7 @@ cand_build() {
   fi
   local meta; meta="$(mktemp)"
   docker buildx build "${common[@]}" \
-    --tag "$registry/rdv2-$name:$release" --metadata-file "$meta" --push . >&2
+    --tag "$registry/wslab-$name:$release" --metadata-file "$meta" --push . >&2
   digest[$name]="$(jq -er '."containerimage.digest"' "$meta")"
   [[ "${digest[$name]}" =~ ^sha256:[0-9a-f]{64}$ ]] || die "no registry digest for $name"
 }
@@ -68,11 +68,11 @@ cand_build() {
 # cand_build_all: both passes for the four images, so a build failure
 # publishes nothing.
 cand_build_all() {
-  cand_labels=(--label "dev.rdv2.release.id=$release" --label "dev.rdv2.source.revision=$SOURCE_REVISION"
-    --label "dev.rdv2.source.ref=refs/heads/main" --label "dev.rdv2.source.state=$SOURCE_STATE"
-    --label "dev.rdv2.source.content-digest=$SOURCE_CONTENT_DIGEST"
+  cand_labels=(--label "dev.wslab.release.id=$release" --label "dev.wslab.source.revision=$SOURCE_REVISION"
+    --label "dev.wslab.source.ref=refs/heads/main" --label "dev.wslab.source.state=$SOURCE_STATE"
+    --label "dev.wslab.source.content-digest=$SOURCE_CONTENT_DIGEST"
     --label "org.opencontainers.image.revision=$SOURCE_REVISION"
-    --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-guiofsaints/rdv2-lab}")
+    --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-guiofsaints/wslab}")
   local args=(--build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION"
     --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST")
   local pass
@@ -95,38 +95,38 @@ cand_kv() { sed -n "s/^$1=//p" <<<"$2"; }
 # the image config gives the command; the pulled filesystem holds every
 # required file; the scanner judges the pulled bytes.
 cand_read_back() {
-  local n="$1" ref="$registry/rdv2-$1" idx pm att cfg got
+  local n="$1" ref="$registry/wslab-$1" idx pm att cfg got
   idx="${digest[$n]}"
   got="$(docker buildx imagetools inspect "$ref:$release" --format '{{json .Manifest}}' | jq -er .digest)"
-  [[ "$got" == "$idx" ]] || die "registry digest of rdv2-$n:$release is $got, build reported $idx"
+  [[ "$got" == "$idx" ]] || die "registry digest of wslab-$n:$release is $got, build reported $idx"
   local index; index="$(docker buildx imagetools inspect --raw "$ref@$idx")"
   pm="$(jq -er '[.manifests[] | select(.platform.os != "unknown")] |
     if length == 1 and .[0].platform.os == "linux" and .[0].platform.architecture == "amd64" and (.[0].platform.variant // "") == ""
     then .[0].digest else error("expected exactly one linux/amd64 image, found \(map(.platform))") end' <<<"$index")" ||
-    die "rdv2-$n: the index is not one linux/amd64 image"
+    die "wslab-$n: the index is not one linux/amd64 image"
   att="$(jq -er --arg pm "$pm" '[.manifests[] | select(.annotations["vnd.docker.reference.type"] == "attestation-manifest"
     and .annotations["vnd.docker.reference.digest"] == $pm)] | if length == 1 then .[0].digest else error("no single attestation manifest") end' <<<"$index")" ||
-    die "rdv2-$n: no attestation manifest for $pm"
+    die "wslab-$n: no attestation manifest for $pm"
   docker buildx imagetools inspect --raw "$ref@$att" | jq -e '[.layers[].annotations["in-toto.io/predicate-type"]] as $t |
     ($t | index("https://spdx.dev/Document")) != null and ($t | map(startswith("https://slsa.dev/provenance/")) | any)' >/dev/null ||
-    die "rdv2-$n: the attestation manifest lacks the SPDX SBOM or the SLSA provenance"
+    die "wslab-$n: the attestation manifest lacks the SPDX SBOM or the SLSA provenance"
   cfg="$(docker buildx imagetools inspect "$ref@$pm" --format '{{json .Image}}')"
   command[$n]="$(jq -ec 'if has("config") then . else .["linux/amd64"] end |
     if .os == "linux" and .architecture == "amd64" then (.config.Entrypoint // []) + (.config.Cmd // []) else error("platform \(.os)/\(.architecture)") end' <<<"$cfg")" ||
-    die "rdv2-$n: image config is not linux/amd64"
+    die "wslab-$n: image config is not linux/amd64"
   provenance[$n]="$att"
 
   docker pull --quiet --platform linux/amd64 "$ref@$idx" >&2
   local cid files p; cid="$(docker create --platform linux/amd64 "$ref@$idx")"
   files="$(docker export "$cid" | tar -tf -)"; docker rm "$cid" >/dev/null
   for p in ${cand_paths[$n]}; do
-    grep -qxF "$p" <<<"$files" || die "rdv2-$n: $p is missing from the published image"
+    grep -qxF "$p" <<<"$files" || die "wslab-$n: $p is missing from the published image"
   done
 
-  local report="$cand_reports/rdv2-$n.grype.json"
-  "$GRYPE" -q -o json "docker:$ref@$idx" >"$report" || die "rdv2-$n: scan failed"
-  echo "--- scan of rdv2-$n@$idx (policy: block fixable Critical/High or known-exploited) ---" >&2
-  local out; out="$(go run ./ops/rdv2ctl scan-result "$report")" || die "rdv2-$n: the scan blocks the publication"
+  local report="$cand_reports/wslab-$n.grype.json"
+  "$GRYPE" -q -o json "docker:$ref@$idx" >"$report" || die "wslab-$n: scan failed"
+  echo "--- scan of wslab-$n@$idx (policy: block fixable Critical/High or known-exploited) ---" >&2
+  local out; out="$(go run ./ops/wslabctl scan-result "$report")" || die "wslab-$n: the scan blocks the publication"
   scan[$n]="{critical: $(cand_kv critical "$out"), high: $(cand_kv high "$out"), medium: $(cand_kv medium "$out"), low: $(cand_kv low "$out"), negligible: $(cand_kv negligible "$out"), unknown: $(cand_kv unknown "$out"), blocking: $(cand_kv blocking "$out"), report: \"$(cand_kv report "$out")\"}"
   cand_db_schema="$(cand_kv databaseSchema "$out")"; cand_db_built="$(cand_kv databaseBuilt "$out")"
 }
@@ -139,7 +139,7 @@ cand_component() {
   cat <<ENTRY
   - name: $n
     implementation: implemented
-    image: $registry/rdv2-$img
+    image: $registry/wslab-$img
     digest: ${digest[$img]}
     platform: linux/amd64
     command: $cmd
@@ -161,7 +161,7 @@ cand_describe() {
   {
     printf '%s\n' "$header"
     cat <<EOF2
-schemaVersion: rdv2.release/v1alpha1
+schemaVersion: wslab.release/v1alpha1
 status: ${CAND_STATUS:-candidate}
 releaseId: $release
 source:
@@ -188,7 +188,7 @@ EOF2
     cand_component dispatcher worker
     cat <<EOF2
 migration:
-  image: $registry/rdv2-api
+  image: $registry/wslab-api
   digest: ${digest[api]}
   command: ["/usr/local/bin/migrate"]
 versions:
@@ -198,12 +198,12 @@ versions:
   agent: $agent
 promotion:
   path: ${CAND_PATH:-[main-revision, immutable-candidate, ephemeral-staging, main-production]}
-  evidence: ${CAND_EVIDENCE:-artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/}
+  evidence: ${CAND_EVIDENCE:-artifacts/evidence/v0.1.0/WSLAB-P07/cloud/candidate/}
 EOF2
   } >"$out"
-  go run ./ops/rdv2ctl validate-release "$out" >&2 || die "descriptor failed validation"
+  go run ./ops/wslabctl validate-release "$out" >&2 || die "descriptor failed validation"
   # The same binding that `make check-release ... PUBLICATION_READY=1`
   # applies, including the observed facts and the scan policy.
-  go run ./ops/rdv2ctl "${CAND_READY:-publication-ready}" -repository-key "$repo_key" -registry "$registry/" "$out" >&2 ||
+  go run ./ops/wslabctl "${CAND_READY:-publication-ready}" -repository-key "$repo_key" -registry "$registry/" "$out" >&2 ||
     die "descriptor is not a published ${CAND_STATUS:-candidate} of $repo_key in $registry"
 }

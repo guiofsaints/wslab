@@ -1,16 +1,16 @@
-// Command rdv2infra applies the RDV2 cloud-study guards (ADR-0015). It never
+// Command wslabinfra applies the WSLAB cloud-study guards (ADR-0015). It never
 // calls a cloud API: ops/gcp/infra.sh passes the identity observed by the
 // operator's gcloud and the JSON of a saved OpenTofu plan.
 //
-//	rdv2infra env             -lock F        print the lock as shell-safe KEY=value lines
-//	rdv2infra guard           -lock F -account A -project-id P -project-number N
-//	rdv2infra tfvars          -lock F -iap-admin user:a@b[,user:c@d] -out FILE
-//	rdv2infra check-plan      -lock F -plan PLAN.json [-inventory INV.json] [-allow-update]
-//	rdv2infra check-destroy   -lock F -plan PLAN.json -inventory INV.json
-//	rdv2infra check-unprotect -lock F -plan PLAN.json
-//	rdv2infra ledger          -lock F -op show|init|reserve|releasing [-env ID -kind K -incarnation N]
-//	rdv2infra realm           -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
-//	rdv2infra evidence        -lock F -manifest FILE -checks FILE   account an acceptance run's results against its manifest
+//	wslabinfra env             -lock F        print the lock as shell-safe KEY=value lines
+//	wslabinfra guard           -lock F -account A -project-id P -project-number N
+//	wslabinfra tfvars          -lock F -iap-admin user:a@b[,user:c@d] -out FILE
+//	wslabinfra check-plan      -lock F -plan PLAN.json [-inventory INV.json] [-allow-update]
+//	wslabinfra check-destroy   -lock F -plan PLAN.json -inventory INV.json
+//	wslabinfra check-unprotect -lock F -plan PLAN.json
+//	wslabinfra ledger          -lock F -op show|init|reserve|releasing [-env ID -kind K -incarnation N]
+//	wslabinfra realm           -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
+//	wslabinfra evidence        -lock F -manifest FILE -checks FILE   account an acceptance run's results against its manifest
 //	                          [-releases FILE [-exclude-gate G]]    hold every remote check to the run that observed it
 //
 // Exit status: 0 done, 75 an admission request is queued (no free slot,
@@ -31,15 +31,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/cloud"
+	"github.com/guiofsaints/wslab/internal/platform/deployment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "rdv2infra:", err)
+		fmt.Fprintln(os.Stderr, "wslabinfra:", err)
 		if errors.Is(err, cloud.ErrQueued) {
 			os.Exit(75)
 		}
@@ -47,7 +47,7 @@ func main() {
 	}
 }
 
-const usage = "usage: rdv2infra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|lifecycle|realm|evidence|preview-id -lock <file> [flags]"
+const usage = "usage: wslabinfra env|guard|tfvars|check-plan|check-destroy|check-unprotect|ledger|lifecycle|realm|evidence|preview-id -lock <file> [flags]"
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -100,11 +100,11 @@ func run(args []string) error {
 	switch args[0] {
 	case "env":
 		for _, kv := range [][2]string{
-			{"RDV2_PROJECT_ID", lock.ProjectID}, {"RDV2_PROJECT_NUMBER", lock.ProjectNumber},
-			{"RDV2_OPERATOR", lock.OperatorAccount}, {"RDV2_REGION", lock.Region}, {"RDV2_ZONE", lock.Zone},
-			{"RDV2_OWNER_TOKEN", lock.StudyOwnerToken}, {"RDV2_STATE_BUCKET", lock.StateBucket},
-			{"RDV2_STATE_PREFIX", lock.StatePrefix}, {"RDV2_DNS_ZONE", lock.DNSZone}, {"RDV2_REPOSITORY", lock.Repository},
-			{"RDV2_REPOSITORY_ID", strings.TrimPrefix(lock.RepositoryKey, "github:")}, {"RDV2_REPOSITORY_OWNER_ID", lock.RepositoryOwnerID},
+			{"WSLAB_PROJECT_ID", lock.ProjectID}, {"WSLAB_PROJECT_NUMBER", lock.ProjectNumber},
+			{"WSLAB_OPERATOR", lock.OperatorAccount}, {"WSLAB_REGION", lock.Region}, {"WSLAB_ZONE", lock.Zone},
+			{"WSLAB_OWNER_TOKEN", lock.StudyOwnerToken}, {"WSLAB_STATE_BUCKET", lock.StateBucket},
+			{"WSLAB_STATE_PREFIX", lock.StatePrefix}, {"WSLAB_DNS_ZONE", lock.DNSZone}, {"WSLAB_REPOSITORY", lock.Repository},
+			{"WSLAB_REPOSITORY_ID", strings.TrimPrefix(lock.RepositoryKey, "github:")}, {"WSLAB_REPOSITORY_OWNER_ID", lock.RepositoryOwnerID},
 		} {
 			fmt.Printf("%s=%s\n", kv[0], kv[1])
 		}
@@ -257,13 +257,13 @@ func runEvidence(m, c io.Reader, root, releasesPath, excludeGate string) (cloud.
 }
 
 // ledger operates the durable admission ledger object
-// gs://rdv2-<projectNumber>-backups/control/admission-ledger.json with the
+// gs://wslab-<projectNumber>-backups/control/admission-ledger.json with the
 // caller's short-lived token (GOOGLE_OAUTH_ACCESS_TOKEN). Release needs
 // verified cleanup and belongs to the lifecycle teardown path (P08), not
 // to this operator command.
 func ledger(lock cloud.TargetLock, op, profilePath string, r cloud.Reservation) error {
 	store := cloud.GCSLedgerStore{
-		Bucket: "rdv2-" + lock.ProjectNumber + "-backups", Object: "control/admission-ledger.json",
+		Bucket: "wslab-" + lock.ProjectNumber + "-backups", Object: "control/admission-ledger.json",
 		Token: func() (string, error) {
 			t := os.Getenv("GOOGLE_OAUTH_ACCESS_TOKEN")
 			if t == "" {
@@ -337,7 +337,7 @@ type lifecycleArgs struct {
 }
 
 // testPolicy validates an explicit test TTL and grace for an event that
-// creates an incarnation (RDV2-WS-P08 T08.3): both are set together, only on
+// creates an incarnation (WSLAB-P08 T08.3): both are set together, only on
 // open, reopen or candidate, at least ten and one minutes, and never longer
 // than the kind's policy; the engine records them in the incarnation's
 // state, and the actual expiry runner applies them. Zero keeps the policy.
@@ -428,7 +428,7 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 	if err := p.Fits(); err != nil {
 		return err
 	}
-	bucket := "rdv2-" + lock.ProjectNumber + "-backups"
+	bucket := "wslab-" + lock.ProjectNumber + "-backups"
 	kube := cloud.Kube{Server: a.server, Token: token}
 	if a.ca != "" {
 		pem, err := os.ReadFile(a.ca) //nolint:gosec // operator-supplied CA file
@@ -450,8 +450,8 @@ func lifecycleCmd(lock cloud.TargetLock, a lifecycleArgs) error {
 		Bucket:   bucket, Now: time.Now, Poll: 5 * time.Second, Timeout: 10 * time.Minute,
 	}
 	rel := &cloud.Releases{Dir: filepath.Join(a.dir, "releases"), BuildDir: filepath.Join(a.dir, "builds"),
-		RepositoryKey: lock.RepositoryKey, Registry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/rdv2/",
-		PreviewRegistry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/rdv2-preview/", Acceptance: fx.Evidence}
+		RepositoryKey: lock.RepositoryKey, Registry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/wslab/",
+		PreviewRegistry: lock.Region + "-docker.pkg.dev/" + lock.ProjectID + "/wslab-preview/", Acceptance: fx.Evidence}
 	if a.op == "accept" {
 		d, err := rel.Descriptor(a.release)
 		if err != nil {
@@ -607,7 +607,7 @@ func materializer(lock cloud.TargetLock, a lifecycleArgs, en *lifecycle.Engine, 
 				return "", errors.New("GH_TOKEN is not set (the operator's GitHub token, for the state branch)")
 			}
 			return t, nil
-		}, Author: struct{ Name, Email string }{"rdv2 lifecycle engine", "rdv2-lifecycle@users.noreply.github.com"}},
+		}, Author: struct{ Name, Email string }{"wslab lifecycle engine", "wslab-lifecycle@users.noreply.github.com"}},
 		RepoURL: "git@github.com:" + lock.Repository + ".git", Region: lock.Region, Zone: c.Zone, Cluster: c.Cluster,
 		ClusterDNS: c.ClusterDNS, Timeout: 20 * time.Minute,
 		Seed: op.seed, Query: op.query,
