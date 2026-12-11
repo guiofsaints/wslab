@@ -7,7 +7,7 @@ import { CONTACT_A_VIEWER, signIn, watchConsole } from "./fixtures";
 // so the API honors it and exports no request trace; the durable audit,
 // usage and effect of the execution must not depend on that. The run prints
 // the execution and trace IDs; the telemetry harness
-// (artifacts/evidence/v0.1.0/RDV2-WS-P08/harness/obs.sh) then shows the
+// (ops/evidence/p08/harness/obs.sh) then shows the
 // trace absent from Tempo and the durable record complete. Selected only
 // with RDV2_E2E_UNSAMPLED=1 (the deterministic mock model, no paid call).
 
