@@ -85,7 +85,7 @@ What persists: Docker volumes `rdv2-<env>_*`, images, and everything under the i
 | Concern | Tool |
 | --- | --- |
 | JS/TS packages and dependencies | pnpm workspaces (`pnpm-workspace.yaml`), one root `pnpm-lock.yaml` |
-| Go packages and dependencies | One root Go module `github.com/guiofsaints/rdv2-lab` (`go.mod`, `go.sum`); no `go.work` |
+| Go packages and dependencies | One root Go module `github.com/guiofsaints/rdv2-lab` (`go.mod`, `go.sum`; the module path predates the repository rename to `guiofsaints/wslab` and is kept); no `go.work` |
 | Cross-language commands | Root `Makefile` → `ops/rdv2.sh` → native Go, pnpm, Docker Compose and mkcert |
 | Local service orchestration | Docker Compose |
 | CI, image publication | GitHub Actions (`.github/workflows/`) |
@@ -97,7 +97,7 @@ pnpm does not manage Go dependencies, and Go does not see JS packages. Workspace
 
 | Package | Path | Depends on |
 | --- | --- | --- |
-| `rdv2-lab` (root, private) | `.` | Prettier, TypeScript, commitlint |
+| `rdv2-lab` (root package name, private) | `.` | Prettier, TypeScript, commitlint |
 | `@rdv2/web` | `apps/web` | `@rdv2/ui`, `@rdv2/api-client` (`workspace:*`) |
 | `@rdv2/ui` | `packages/ui` | — |
 | `@rdv2/api-client` | `packages/api-client` | generated from `contracts/http/openapi.yaml` |
