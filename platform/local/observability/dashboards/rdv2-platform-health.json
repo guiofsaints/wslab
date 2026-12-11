@@ -102,7 +102,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "",
+      "description": "The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
       "gridPos": {
         "x": 0,
         "y": 8,
@@ -111,7 +111,7 @@
       },
       "targets": [
         {
-          "expr": "max(rdv2_outbox_oldest_open_age_seconds{service_namespace=\"$namespace\"})",
+          "expr": "max(last_over_time(rdv2_outbox_oldest_open_age_seconds{service_namespace=\"$namespace\"}[$__range]))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -137,7 +137,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "",
+      "description": "The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
       "gridPos": {
         "x": 6,
         "y": 8,
@@ -146,7 +146,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rdv2_outbox_commands{service_namespace=\"$namespace\", rdv2_outbox_status=\"dead\"})",
+          "expr": "sum(last_over_time(rdv2_outbox_commands{service_namespace=\"$namespace\", rdv2_outbox_status=\"dead\"}[$__range]))",
           "legendFormat": "",
           "instant": true,
           "range": false,
