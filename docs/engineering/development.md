@@ -1,6 +1,6 @@
 # Development guide
 
-Everything needed to run, change and verify WSLAB on one machine. Local development needs no cloud account or credential and uses the deterministic `mock` model. For the system boundaries read the [architecture](../architecture/overview.md); for cloud delivery read the [operations guide](../operations/README.md).
+Everything needed to run, change and verify wslab on one machine. Local development needs no cloud account or credential and uses the deterministic `mock` model. For the system boundaries read the [architecture](../architecture/overview.md); for cloud delivery read the [operations guide](../operations/README.md).
 
 ## Prerequisites
 
@@ -204,7 +204,7 @@ Decisions: [ADR-0013](../architecture/adr/0013-environment-identity-and-lifecycl
 
 | Symptom | Action |
 | --- | --- |
-| `127.0.0.1:8443 is already in use by …` | Another process holds the port. Stop it yourself; WSLAB never kills foreign listeners. |
+| `127.0.0.1:8443 is already in use by …` | Another process holds the port. Stop it yourself; wslab never kills foreign listeners. |
 | `https://localhost:8443 is not selected for <id>` | `make access ENV=<id>`. |
 | `admission refused` (exit 75) | Too many runtimes or less than 2 GiB free: `make down ENV=<other>` and retry. |
 | `<id> is lifecycle-managed` | `up`, `migrate` and `seed` do not act on previews/staging/local main; send a lifecycle event. |

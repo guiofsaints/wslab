@@ -12,7 +12,7 @@ P01 history was published without a commit or branch convention: subjects such a
 
 ### External standards versus local rules
 
-| Concern | External standard | WSLAB rule added on top |
+| Concern | External standard | wslab rule added on top |
 | --- | --- | --- |
 | Commit message | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) | Closed type list; required scope from a closed vocabulary; header <= 100 characters; `Refs: WSLAB-PNN[-X]` trailer naming the real prompt; breaking changes need **both** `!` and a `BREAKING CHANGE:` footer (the standard allows either); no exemptions for merge/revert/version/fixup/bot messages |
 | Changelog | [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) | `## [Unreleased]` first; only categories Added/Changed/Deprecated/Removed/Fixed/Security, never empty; a released heading needs its existing tag; mechanical rule for when an increment needs an entry (below) |
@@ -52,7 +52,7 @@ Rebase-only integration with linear history: a PR-head check cannot validate a m
 
 ### Version, tag and changelog policy (amends ADR-0009 by reference)
 
-- One coordinated WSLAB product version under SemVer 2.0.0; no independent package releases in this skeleton. `v0.1.0` stays the target until the roadmap gates pass.
+- One coordinated wslab product version under SemVer 2.0.0; no independent package releases in this skeleton. `v0.1.0` stays the target until the roadmap gates pass.
 - Before the first release, changes accumulate in `Unreleased`; a `feat` commit does not publish anything or change the target. After an initial `0.x` release, compatible fixes take a patch increment; new functionality and incompatible changes take the next minor with explicit migration notes (project policy for `0.x`). From `1.0.0`, normal SemVer applies. Breaking markers are mandatory before 1.0 as well.
 - Tags are immutable annotated `vX.Y.Z` / `vX.Y.Z-rc.N`, never moved or reused; signed only when a real signing setup exists.
 - Product SemVer, local `releaseId` (`local-<content-digest-prefix>`), source SHA/content digest, contract/config/schema versions, prompt revision and OCI digests are distinct identities; none is replaced by the product version.

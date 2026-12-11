@@ -22,7 +22,7 @@ Preflight facts (2026-12-09, read-only, preflight record): the project has no co
 ### Target and ownership
 
 - Target lock: project ID `tmp-site` **and** number `791811745515`, operator `super@platform.rocks`, repository `github:1485075807`, region `southamerica-east1`, zone `southamerica-east1-a`. Every command and module checks both project identifiers; CLI defaults are never trusted.
-- Ownership: every WSLAB cloud resource is named `wslab-*` (buckets `wslab-791811745515-*`), labelled `study=wslab`, `owner=wslab`, and recorded in OpenTofu state plus the ownership ledger. Labels are a check, not proof. Pre-existing resources are inventoried as `pre-existing` and are never adopted, changed or deleted. Project-wide API enablements are additive and are never disabled at disposal, because other consumers of `tmp-site` may use them. The module's own project-level IAM members (the four logging and monitoring roles of the node service account and the Identity-Aware Proxy allowlist member, unused since Amendment A1) are additive, held in state and removed by `destroy-study`; no other project IAM binding is read into state or changed.
+- Ownership: every wslab cloud resource is named `wslab-*` (buckets `wslab-791811745515-*`), labelled `study=wslab`, `owner=wslab`, and recorded in OpenTofu state plus the ownership ledger. Labels are a check, not proof. Pre-existing resources are inventoried as `pre-existing` and are never adopted, changed or deleted. Project-wide API enablements are additive and are never disabled at disposal, because other consumers of `tmp-site` may use them. The module's own project-level IAM members (the four logging and monitoring roles of the node service account and the Identity-Aware Proxy allowlist member, unused since Amendment A1) are additive, held in state and removed by `destroy-study`; no other project IAM binding is read into state or changed.
 
 ### Fixed envelope (unchanged from ADR-0003)
 
@@ -82,7 +82,7 @@ No paid inference in P07. The P08 live path keeps the single study-wide permit a
 - Standing cost rises from the private profile by the load balancer forwarding rule, Cloud Armor and DNS (see the estimate).
 - Internet exposure of login pages invites credential attacks: MFA for operators, Cloud Armor rate limits and Keycloak brute-force detection are mandatory, and routes stay unrouted until their auth checks pass. Amendment A1 drops MFA by owner decision and records the accepted risk; the rate limit and the lockout stay.
 - Two ephemeral slots (one preview, one staging) bound P08 demonstrations; a second concurrent preview queues.
-- `tmp-site` hosts other non-WSLAB consumers of APIs and billing; disposal is resource-scoped.
+- `tmp-site` hosts other non-wslab consumers of APIs and billing; disposal is resource-scoped.
 
 ## Verification
 
@@ -111,7 +111,7 @@ P07 gates P07-A01..A29 (acceptance); actual application realization, promotion a
 - The `master` login page is on the internet behind one unshared random password, the rate limit and the lockout.
 - A holder of the shared password can lock the others out (change the `demo` password, remove users). The master administrator and the script restore it. Anyone on the internet who knows the user name can also keep `demo` locked for up to five minutes at a time by failing its login ten times; the edge rate limit slows that down and does not prevent it.
 - Changing the password or the group of `demo` does not end what already exists: open Keycloak, Argo CD and Grafana sessions last until they expire or are signed out, and anything an operator created while holding the role (users, clients, Argo CD tokens, Grafana service accounts) stays until it is removed.
-- Limits that remain: the study holds synthetic data only; the repository, registry, state and backups stay private. `tmp-site` also hosts non-WSLAB consumers, so this exposure is meant for the test period, not as a standing posture.
+- Limits that remain: the study holds synthetic data only; the repository, registry, state and backups stay private. `tmp-site` also hosts non-wslab consumers, so this exposure is meant for the test period, not as a standing posture.
 
 **Reversal.** Each part is a Git change followed by `ops/gcp/identity-admin.sh`: `iap.enabled: true` in `platform/gcp-study/components/identity-admin/admin.yaml` (order in runbook step 10); `defaultAction: true` for the required actions and the removal of the `clientRoles` of `wslab-operators` in the realm file (an existing grant is removed in the console); `USER=demo GROUP=wslab-viewers` to make the shared account read-only, or deleting the user in the console. After any of these, sign the user's sessions out in the realm console (Users, Sessions) and review what was created under the shared account, because neither is undone by the change itself; the end of the test period should also rotate the three OIDC client secrets and the master administrator's password (runbook, "Secret rotation").
 
@@ -137,12 +137,12 @@ P07 gates P07-A01..A29 (acceptance); actual application realization, promotion a
 - Argo CD accepts Git webhooks without a secret unless one is configured. None is used (the root application polls), so the endpoint is closed at the edge.
 - Every backend logs every request (`sampleRate: 1000000`). The client address in those logs is the load balancer's view; an `X-Forwarded-For` value sent by a client is not trusted by any rule here.
 - Grafana serves no internal metrics, public dashboards or snapshots (`GF_METRICS_ENABLED`, `GF_PUBLIC_DASHBOARDS_ENABLED`, `GF_SNAPSHOTS_ENABLED`, `GF_SNAPSHOTS_EXTERNAL_ENABLED` = `false`): each of them is a route that Grafana answers before its login.
-- The cluster holds one NodePort Service, `kube-system/default-http-backend`, created by GKE's load balancing add-on. It is not an WSLAB backend, no route names it and the private node has no public address; "no NodePort" above is about WSLAB Services (pinned by `TestPublicBackendsAreTheAccessMatrix`).
+- The cluster holds one NodePort Service, `kube-system/default-http-backend`, created by GKE's load balancing add-on. It is not an wslab backend, no route names it and the private node has no public address; "no NodePort" above is about wslab Services (pinned by `TestPublicBackendsAreTheAccessMatrix`).
 
 **Argo CD and stateful objects.**
 
 - Every project names the namespaces it may own: a destination pattern binds namespaced objects only, so an unnamed `Namespace` entry would let an application of one project create or delete any namespace. Previews are `wslab-pv-*` and staging is `wslab-stg-*`, the names `internal/platform/environment` renders.
-- The built-in `default` project allows no source and no destination. No WSLAB application uses it.
+- The built-in `default` project allows no source and no destination. No wslab application uses it.
 - Namespaces and persistent volume claims carry `argocd.argoproj.io/sync-options: Prune=false,Delete=false`. Removing a manifest, an application or the root application never deletes data; disposal is an explicit step of `ops/gcp/destroy.sh`.
 - Applications follow one Git ref. It was the P07 work branch until the owner integrated P07, and is `main` from the commit that follows that integration (`TestArgoProjectsAndApplications` accepts no mixture).
 

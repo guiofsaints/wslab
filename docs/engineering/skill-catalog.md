@@ -22,7 +22,7 @@ Two agent-loadable skills live in the repository under `.agents/skills/`. Load t
 | Skill | Origin | Purpose |
 | --- | --- | --- |
 | [`wslab-repository-workflow`](../../.agents/skills/wslab-repository-workflow/SKILL.md) | Repository-owned wrapper | Points to CONTRIBUTING, ADR-0014, the repository-conventions playbook and the check commands |
-| [`committing-with-commitlint`](../../.agents/skills/committing-with-commitlint/SKILL.md) | Vendored from `conventional-changelog/commitlint@a6c7c59` (MIT), pinned in `skills-lock.json` | Message mechanics; WSLAB rules override its examples. `make check-conventions` verifies its bytes against the lock |
+| [`committing-with-commitlint`](../../.agents/skills/committing-with-commitlint/SKILL.md) | Vendored from `conventional-changelog/commitlint@a6c7c59` (MIT), pinned in `skills-lock.json` | Message mechanics; wslab rules override its examples. `make check-conventions` verifies its bytes against the lock |
 
 Other `skills-lock.json` entries record the origin of external skills; a lock entry alone does not make a skill available. Read a skill only when its real content is present.
 

@@ -1,6 +1,6 @@
 # Architecture
 
-WSLAB is a Walking Skeleton: the thinnest end-to-end slice that exercises every architectural layer of a product, from the browser and an MCP client to durable workflows, data, delivery and operations. One synthetic reference journey (request, approve and record a customer-service follow-up) demonstrates the layers. It is not a commercial product, a full CRM or a builder platform, and nothing here carries an availability commitment.
+wslab is a Walking Skeleton: the thinnest end-to-end slice that exercises every architectural layer of a product, from the browser and an MCP client to durable workflows, data, delivery and operations. One synthetic reference journey (request, approve and record a customer-service follow-up) demonstrates the layers. It is not a commercial product, a full CRM or a builder platform, and nothing here carries an availability commitment.
 
 This guide defines the boundaries. Decisions and their rationale are in the [ADRs](adr/README.md); detailed references are [contracts](contracts.md), [identity and security](identity-and-security.md), [Maestro and workflows](maestro-and-workflows.md) and the [technology stack](technology-stack.md).
 

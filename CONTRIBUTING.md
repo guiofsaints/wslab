@@ -1,6 +1,6 @@
-# Contributing to WSLAB (`wslab`)
+# Contributing to ws-lab (`wslab`)
 
-This is the authoritative contributor policy for people and agents. The decision record is [ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md); the step-by-step procedure is the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md). Machine-readable rules live in [`config/repository-conventions.json`](config/repository-conventions.json) and are enforced by `make check-conventions`. Conventional Commits 1.0.0, Keep a Changelog 1.1.0 and SemVer 2.0.0 are the external standards; the required scope, `Refs:` trailer, branch format, double breaking marker and adoption rules are WSLAB choices.
+This is the authoritative contributor policy for people and agents. The decision record is [ADR-0014](docs/architecture/adr/0014-repository-conventions-and-release-governance.md); the step-by-step procedure is the [repository-conventions playbook](docs/engineering/playbooks/repository-conventions.md). Machine-readable rules live in [`config/repository-conventions.json`](config/repository-conventions.json) and are enforced by `make check-conventions`. Conventional Commits 1.0.0, Keep a Changelog 1.1.0 and SemVer 2.0.0 are the external standards; the required scope, `Refs:` trailer, branch format, double breaking marker and adoption rules are wslab choices.
 
 ## Setup
 

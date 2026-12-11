@@ -2,7 +2,7 @@
 
 ## Mission and authority
 
-WSLAB is a Walking Skeleton and engineering reference ([README.md](README.md)): keep it working, coherent and extensible. The owner authorizes reversible implementation, tests and documentation in this repository without repeated permission questions. Ask only for a genuinely missing input, a real access or approval gate, destructive work on existing resources, a change to `main`, tags or cloud state, or scope expansion. Functional scope is frozen: do not add product features, frameworks or speculative extension points without an owner request.
+wslab is a Walking Skeleton and engineering reference ([README.md](README.md)): keep it working, coherent and extensible. The owner authorizes reversible implementation, tests and documentation in this repository without repeated permission questions. Ask only for a genuinely missing input, a real access or approval gate, destructive work on existing resources, a change to `main`, tags or cloud state, or scope expansion. Functional scope is frozen: do not add product features, frameworks or speculative extension points without an owner request.
 
 The owner's latest instruction prevails over these documents. ADRs select implementation defaults; never present a proposed default as a historical business decision.
 
