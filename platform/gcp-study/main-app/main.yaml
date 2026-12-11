@@ -1,4 +1,4 @@
-# Rendered by ops/wslabdeploy for environment main (main), release main-b05e881c4e15.
+# Rendered by ops/wslabdeploy for environment main (main), release main-76e3443506f5.
 # deployable: true
 # Offline render only: not applied, admitted or rolled out.
 apiVersion: v1
@@ -20,11 +20,11 @@ data:
       repository: github.com/guiofsaints/wslab
     source:
       ref: refs/heads/main
-      revision: b05e881c4e153bba9307da13d2e933602944a30e
+      revision: 76e3443506f5876b04e012d2a083e39ae0a7a8d4
     release:
-      # Candidate main-b05e881c4e15 (Artifact Registry tmp-site/wslab, scanned,
-      # published 2026-12-11), accepted by staging stg-b05e881c4e15.
-      releaseId: main-b05e881c4e15
+      # Candidate main-76e3443506f5 (Artifact Registry tmp-site/wslab, scanned,
+      # published 2026-12-11), accepted by staging stg-76e3443506f5.
+      releaseId: main-76e3443506f5
       contractVersion: "0.4.0"
       schemaVersion: "8"
     runtime:
@@ -106,10 +106,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-environment
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-environment
   namespace: wslab-main
 ---
@@ -124,10 +124,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-dispatcher
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-dispatcher-scaler
   namespace: wslab-main
 spec:
@@ -150,10 +150,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-migration
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-migrate
   namespace: wslab-main
 spec:
@@ -166,10 +166,10 @@ spec:
         app.kubernetes.io/managed-by: wslabdeploy
         app.kubernetes.io/name: wslab-migration
         app.kubernetes.io/part-of: wslab
-        app.kubernetes.io/version: main-b05e881c4e15
+        app.kubernetes.io/version: main-76e3443506f5
         dev.wslab.environment.id: main
         dev.wslab.environment.kind: main
-        dev.wslab.release.id: main-b05e881c4e15
+        dev.wslab.release.id: main-76e3443506f5
     spec:
       automountServiceAccountToken: false
       containers:
@@ -188,7 +188,7 @@ spec:
               value: p07-main-foundation
             - name: WSLAB_MIGRATION_LOCK_WAIT
               value: 60s
-          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-api@sha256:0066581f1834153b21e961cdc5514e83c415ab17bcd0134c764e1dd835bff8ac
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-api@sha256:561500d9a1cb3a38862fd4e90aec8ecfd77ed67ff0a46adb31ccc98b0b931b54
           name: migrate
           resources:
             limits:
@@ -231,10 +231,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-api
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-api
   namespace: wslab-main
 spec:
@@ -252,17 +252,17 @@ spec:
   template:
     metadata:
       annotations:
-        dev.wslab.environment/record-sha256: 50f1f001793e738c531cda48fecc84e4c13874aa0607f62b9fd9d2a205e57102
+        dev.wslab.environment/record-sha256: 5118cc620afe2aec5e5de24723d7b41feda1355d4ac723430f6403a4199d8851
       labels:
         app.kubernetes.io/component: api
         app.kubernetes.io/instance: main
         app.kubernetes.io/managed-by: wslabdeploy
         app.kubernetes.io/name: wslab-api
         app.kubernetes.io/part-of: wslab
-        app.kubernetes.io/version: main-b05e881c4e15
+        app.kubernetes.io/version: main-76e3443506f5
         dev.wslab.environment.id: main
         dev.wslab.environment.kind: main
-        dev.wslab.release.id: main-b05e881c4e15
+        dev.wslab.release.id: main-76e3443506f5
     spec:
       automountServiceAccountToken: false
       containers:
@@ -279,7 +279,7 @@ spec:
               value: :8080
             - name: WSLAB_IDENTITY_CA_FILE
               value: /etc/wslab-ca/ca.pem
-          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-api@sha256:0066581f1834153b21e961cdc5514e83c415ab17bcd0134c764e1dd835bff8ac
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-api@sha256:561500d9a1cb3a38862fd4e90aec8ecfd77ed67ff0a46adb31ccc98b0b931b54
           livenessProbe:
             failureThreshold: 3
             httpGet:
@@ -345,10 +345,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-web
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-web
   namespace: wslab-main
 spec:
@@ -371,10 +371,10 @@ spec:
         app.kubernetes.io/managed-by: wslabdeploy
         app.kubernetes.io/name: wslab-web
         app.kubernetes.io/part-of: wslab
-        app.kubernetes.io/version: main-b05e881c4e15
+        app.kubernetes.io/version: main-76e3443506f5
         dev.wslab.environment.id: main
         dev.wslab.environment.kind: main
-        dev.wslab.release.id: main-b05e881c4e15
+        dev.wslab.release.id: main-76e3443506f5
     spec:
       automountServiceAccountToken: false
       containers:
@@ -390,8 +390,8 @@ spec:
             - name: WSLAB_OTLP_ENDPOINT
               value: http://otlp.wslab-observability.svc.cluster.local:4318
             - name: WSLAB_RELEASE_ID
-              value: main-b05e881c4e15
-          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-web@sha256:3b7e17eb4df14456560bd612ed0a2b3dccbdafa1ac94ae1d06d672b6568d62ed
+              value: main-76e3443506f5
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-web@sha256:43012a7062fd4239a9d17e70ba3d5e1408b157b7c0b1e8483e00d6185953f786
           livenessProbe:
             failureThreshold: 3
             periodSeconds: 5
@@ -415,7 +415,7 @@ spec:
             requests:
               cpu: 100m
               memory: 192Mi
-        - image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-entry@sha256:6797efe05855eba2878a7e45efaa645a4c5e8aa919eeda0bcd1548d1a9065ed1
+        - image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-entry@sha256:73df60f8b6e2e6c8f404135add26efd765e80393d31fbaccb9a779c079e32249
           livenessProbe:
             exec:
               command:
@@ -482,10 +482,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-worker
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-worker
   namespace: wslab-main
 spec:
@@ -502,7 +502,7 @@ spec:
   template:
     metadata:
       annotations:
-        dev.wslab.environment/record-sha256: 50f1f001793e738c531cda48fecc84e4c13874aa0607f62b9fd9d2a205e57102
+        dev.wslab.environment/record-sha256: 5118cc620afe2aec5e5de24723d7b41feda1355d4ac723430f6403a4199d8851
         dev.wslab.worker/max-concurrent-activities: "1"
       labels:
         app.kubernetes.io/component: worker
@@ -510,10 +510,10 @@ spec:
         app.kubernetes.io/managed-by: wslabdeploy
         app.kubernetes.io/name: wslab-worker
         app.kubernetes.io/part-of: wslab
-        app.kubernetes.io/version: main-b05e881c4e15
+        app.kubernetes.io/version: main-76e3443506f5
         dev.wslab.environment.id: main
         dev.wslab.environment.kind: main
-        dev.wslab.release.id: main-b05e881c4e15
+        dev.wslab.release.id: main-76e3443506f5
     spec:
       automountServiceAccountToken: false
       containers:
@@ -526,7 +526,7 @@ spec:
               value: "5432"
             - name: WSLAB_DB_RUNTIME_PASSWORD_FILE
               value: /run/secrets/wslab/password
-          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-worker@sha256:692d09b1f03988978bfb3c6831c6f4be817c215d32722397b91eccce5adcc9fc
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-worker@sha256:21de20ad3940fed637719acbbefe8863069ed98eaca9b205367002ff49087d44
           livenessProbe:
             exec:
               command:
@@ -583,10 +583,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-dispatcher
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-dispatcher
   namespace: wslab-main
 spec:
@@ -597,17 +597,17 @@ spec:
   template:
     metadata:
       annotations:
-        dev.wslab.environment/record-sha256: 50f1f001793e738c531cda48fecc84e4c13874aa0607f62b9fd9d2a205e57102
+        dev.wslab.environment/record-sha256: 5118cc620afe2aec5e5de24723d7b41feda1355d4ac723430f6403a4199d8851
       labels:
         app.kubernetes.io/component: dispatcher
         app.kubernetes.io/instance: main
         app.kubernetes.io/managed-by: wslabdeploy
         app.kubernetes.io/name: wslab-dispatcher
         app.kubernetes.io/part-of: wslab
-        app.kubernetes.io/version: main-b05e881c4e15
+        app.kubernetes.io/version: main-76e3443506f5
         dev.wslab.environment.id: main
         dev.wslab.environment.kind: main
-        dev.wslab.release.id: main-b05e881c4e15
+        dev.wslab.release.id: main-76e3443506f5
     spec:
       automountServiceAccountToken: false
       containers:
@@ -622,7 +622,7 @@ spec:
               value: "5432"
             - name: WSLAB_DB_RUNTIME_PASSWORD_FILE
               value: /run/secrets/wslab/password
-          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-worker@sha256:692d09b1f03988978bfb3c6831c6f4be817c215d32722397b91eccce5adcc9fc
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-worker@sha256:21de20ad3940fed637719acbbefe8863069ed98eaca9b205367002ff49087d44
           livenessProbe:
             exec:
               command:
@@ -678,10 +678,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-api
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-api
   namespace: wslab-main
 spec:
@@ -706,10 +706,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-web
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-entry
   namespace: wslab-main
 spec:
@@ -735,10 +735,10 @@ metadata:
     app.kubernetes.io/managed-by: wslabdeploy
     app.kubernetes.io/name: wslab-dispatcher
     app.kubernetes.io/part-of: wslab
-    app.kubernetes.io/version: main-b05e881c4e15
+    app.kubernetes.io/version: main-76e3443506f5
     dev.wslab.environment.id: main
     dev.wslab.environment.kind: main
-    dev.wslab.release.id: main-b05e881c4e15
+    dev.wslab.release.id: main-76e3443506f5
   name: wslab-dispatcher
   namespace: wslab-main
 spec:
