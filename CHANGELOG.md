@@ -9,6 +9,10 @@ All notable changes to the wslab laboratory foundation are documented here. The 
 - **BREAKING:** the operator account and the study owner token leave the committed target lock (WSLAB-P09, ADR-0015): `wslabinfra` and every `ops/gcp` command read them from the untracked `infra/gcp/study/target.private.json` (template `target.private.example.json`) and refuse to run without it; the committed lock refuses to carry them.
 - **BREAKING:** the project is renamed to wslab (ws-lab, Walking Skeleton Lab) (WSLAB-P09): repository `guiofsaints/wslab`, Go module `github.com/guiofsaints/wslab`, commands `wslabctl`, `wslabinfra`, `wslabdeploy`, `wslabseed`, `ops/wslab.sh`, `WSLAB_*` variables, database schemas and roles `wslab_*`, Keycloak realms `wslab-*`, header `X-Wslab-Tenant`, problem types `urn:wslab:*`, telemetry attributes `dev.wslab.*`, hosts `*.wslab.tmp.site`, branch references `wslab-pNN` and `Refs: WSLAB-PNN`. Migrations 00001-00008 are a new baseline: a database created before the rename is not upgraded in place; recreate the environment. The conventions adoption baseline moves to the last commit before the rename.
 
+### Fixed
+
+- `ops/gcp/destroy.sh study` no longer refuses an unchanged destroy plan on Windows: the address list is compared without carriage returns, which `jq.exe` writes (WSLAB-P09).
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

@@ -84,7 +84,7 @@ check() { # mode binary-plan
 addresses() {
   local json
   json=$(tofu_ show -json "$1") || return 1
-  jq -r '.resource_changes[] | select(.mode=="managed") | .address' <<<"$json" | sort
+  jq -r '.resource_changes[] | select(.mode=="managed") | .address' <<<"$json" | tr -d '\r' | sort
 }
 
 # Study objects created by controllers or scripts, not by OpenTofu. Returns
