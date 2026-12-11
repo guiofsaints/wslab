@@ -1,25 +1,11 @@
 # RDV2 version lock record (docs/reference/version-policy.md).
-# Selected 2026-12-05 for RDV2-WS-P01. Exact pins live in their native files
-# (go.mod/go.sum, package.json/pnpm-lock.yaml, Dockerfiles, compose.yaml,
-# ops/rdv2.sh); this record explains role, source and how each was checked.
-# `check` names the P01 evidence step (artifacts/evidence/v0.1.0/RDV2-WS-P01/
-# <env>/<step>.log) that exercised it. RDV2-WS-P02 (2026-12-06) added
-# Keycloak, keycloak-js, the JWT/JWKS libraries, commitlint and the GitHub
-# Actions used by the validation-only conventions workflow; `check` for those
-# names artifacts/evidence/v0.1.0/RDV2-WS-P02/<env>/<step>.log or
-# .../repository/<file>. RDV2-WS-P03 (2026-12-06) added the official MCP Go
-# SDK and jsonschema-go; `check` for those names
-# artifacts/evidence/v0.1.0/RDV2-WS-P03/<env>/<step>.log. RDV2-WS-P04
-# (2026-12-06) added the Temporal server, admin-tools, Go SDK/API and the
-# engine's PostgreSQL 16; `check` for those names
-# artifacts/evidence/v0.1.0/RDV2-WS-P04/<env>/<step>.log. RDV2-WS-P05
-# (2026-12-07) added the Google GenAI SDK (adapter verified against local
-# transport fixtures only; no live Vertex call), the OTel metric/log
-# exporters, SDKs and slog bridge, and the official grafana/otel-lgtm
-# bundle that replaces the debug collector; `check` for those names
-# artifacts/evidence/v0.1.0/RDV2-WS-P05/<env>/<step>.log. Components owned
-# by later prompts (OpenTofu, GKE, Argo CD, KEDA, ESO) are deliberately
-# absent until those prompts pin them.
+# Exact pins live in their native files (go.mod/go.sum,
+# package.json/pnpm-lock.yaml, Dockerfiles, compose.yaml, ops/rdv2.sh,
+# infra and platform manifests); this record explains the role and source of
+# each pin and how it was checked. `check` names the verification that
+# exercised a pin when it was selected; that run output is not kept in the
+# repository (it is retrievable from Git history before the repository
+# consolidation).
 schemaVersion: rdv2.versions/v1
 selected: "2026-12-07"
 toolchains:

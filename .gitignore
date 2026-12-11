@@ -24,3 +24,7 @@ out/
 *.tfstate.*
 *.tfplan
 crash.log
+
+# Local acceptance and operator harness output (run directories, logs, screenshots).
+# Results are reported in pull requests or external handoffs, not committed.
+/artifacts/evidence/

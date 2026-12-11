@@ -1,5 +1,0 @@
-run run-20261208T141517Z started 2026-12-08T14:15:17Z (2026-12-08T11:15:17-0300)
-source 79bae3f502ee4d3719f1d635667d7a812d665682 (feat/rdv2-ws-p06-local-acceptance-lifecycle); harness digest edd129b6251a622e3342992f088d6d3c842ae01c346779f290b8e1a7a96da01c
-scenarios lifecycle (partial run)
-docker 29.9.3; compose 5.7.1
-memory available 12332 MiB

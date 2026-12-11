@@ -1,8 +1,0 @@
-ownership pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 github:1485075807
-goose 8
-schemas integration,rdv2_customer_service,rdv2_foundation,rdv2_tenancy
-grants rdv2_app_runtime:26,rdv2_migrator:126
-counts 45 29 176 202
-execution ac673987-cd4c-4efb-8bc2-0405e5674379 succeeded rdv2:pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4:followup:ac673987-cd4c-4efb-8bc2-0405e5674379
-realm rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4
-temporal-namespace rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4

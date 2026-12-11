@@ -1,8 +1,0 @@
-21a22
-> kc client rdv2-local-dev rdv2-mcp-cli-local-dev enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=http://127.0.0.1:8765/oauth/callback attrs_md5=eafabb447b4618dc78d58dde02d9fc2b
-28a30
-> kc client rdv2-local-foreign rdv2-mcp-cli-local-foreign enabled=true public=true standard=true implicit=false direct=false serviceAccount=false redirects=http://127.0.0.1:8765/oauth/callback attrs_md5=eafabb447b4618dc78d58dde02d9fc2b
-31a34
-> kc client-scopes rdv2-local-dev rdv2-mcp-cli-local-dev acr(default),address(optional),basic(default),contacts:read(optional),contacts:read-sensitive(optional),email(default),microprofile-jwt(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)
-32a36
-> kc client-scopes rdv2-local-foreign rdv2-mcp-cli-local-foreign acr(default),address(optional),basic(default),contacts:read(optional),contacts:read-sensitive(optional),email(default),microprofile-jwt(optional),organization(optional),phone(optional),profile(default),roles(default),web-origins(default)

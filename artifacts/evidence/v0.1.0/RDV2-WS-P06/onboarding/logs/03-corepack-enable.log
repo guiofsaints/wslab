@@ -1,9 +1,0 @@
-# label: 03-corepack-enable
-# start: 2026-12-08T12:57:52-0300 (America/Sao_Paulo)
-# cwd: /tmp/rdv2-onboarding
-# command: corepack enable
-# ---- output ----
-# ---- end ----
-# end: 2026-12-08T12:57:52-0300
-# exit: 0
-# duration_s: 0.1

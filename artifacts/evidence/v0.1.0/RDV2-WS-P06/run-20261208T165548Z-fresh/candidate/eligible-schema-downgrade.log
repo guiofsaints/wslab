@@ -1,4 +1,0 @@
-### 2026-12-08T14:48:42-0300 $ fx_ctl candidate eligible -release local-382b2caeade9 -dir /tmp/rdv2-p06-fixture/run-20261208T165548Z-fresh/artifacts/private/candidate-copies/downgrade -main-schema 8
-rdv2ctl: event rejected: candidate schema 7 cannot replace main schema 8 (no downgrade)
-### exit=4
-expected exit 4, observed 4

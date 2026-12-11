@@ -1,2 +1,0 @@
-2026-12-08T17:05:26Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: own web and MCP tokens accepted (GET /api/v1/me 200, tools/list non-empty)
-2026-12-08T17:05:28Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: exported its tokens privately with sentinel execution 41650fe6-d4c6-4e4c-858a-4d7eb42ba810

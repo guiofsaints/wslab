@@ -1,6 +1,0 @@
-# disposal 2026-12-08T14:41:22Z of restore rst-20261208-144112-9b9ff6
-removed container rdv2-restore-rst-20261208-144112-9b9ff6-temporal
-removed container rdv2-restore-rst-20261208-144112-9b9ff6-pg16
-removed container rdv2-restore-rst-20261208-144112-9b9ff6-pg18
-removed network rdv2-restore-rst-20261208-144112-9b9ff6
-residual: 0 containers, 0 networks

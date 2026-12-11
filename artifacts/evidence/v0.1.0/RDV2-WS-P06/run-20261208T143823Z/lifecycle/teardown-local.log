@@ -1,4 +1,0 @@
-### 2026-12-08T11:51:33-0300 $ fx env ENV=local-dev REASON=p06 refusal drill bash ops/rdv2.sh env-teardown
-rdv2ctl: event rejected: local-dev is not owned by this ledger (workspace 9ac2bbbaeca94993c639fbaa90eadd77); nothing changed
-### exit=4
-expected exit 4, observed 4

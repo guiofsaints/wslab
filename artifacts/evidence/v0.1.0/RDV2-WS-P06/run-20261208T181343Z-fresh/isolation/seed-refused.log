@@ -1,4 +1,0 @@
-### 2026-12-08T15:24:00-0300 $ iso pv-feat-rdv2-ws-p06-peer-preview-787f6682dc seed
-error: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc is lifecycle-managed: it is seeded once by its lifecycle create
-### exit=1
-expected exit 1, observed 1

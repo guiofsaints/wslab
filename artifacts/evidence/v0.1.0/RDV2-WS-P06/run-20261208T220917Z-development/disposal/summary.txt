@@ -1,1 +1,0 @@
-fixture environments not deleted before the disposal: 0; daemon objects removed: 0; added: 0

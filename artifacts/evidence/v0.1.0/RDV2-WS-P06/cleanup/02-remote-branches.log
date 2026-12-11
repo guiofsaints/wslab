@@ -1,6 +1,0 @@
-== 2026-12-08T22:45:16Z remote branches after deletion through Remote Control on C3P0 (clone C:\Workspace\RDV2\rdv2-lab; git push --force-with-lease=refs/heads/<b>:<sha> origin :refs/heads/<b>, each exit 0)
-deleted: ci/rdv2-ws-p06-source-check 5fe72dfa5eda0aecad4ee5439a8c3619a56876ae; feat/rdv2-ws-p06-local-acceptance-lifecycle e34ea638c03026c84cc73be8dffe7c110c4b7f2b; fix/rdv2-ws-p06-expiry-runner-and-main-evidence cd22c8f0905085bfe02ac777824ce8e977e1d119
-read-back from the agent:
-main cd22c8f0905085bfe02ac777824ce8e977e1d119
-== final disk
-/dev/vda        252G   64G  5.7G  92% /

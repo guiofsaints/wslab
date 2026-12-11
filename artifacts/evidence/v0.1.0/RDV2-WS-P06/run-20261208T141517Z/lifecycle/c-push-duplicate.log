@@ -1,4 +1,0 @@
-### 2026-12-08T11:20:55-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T141517Z/lifecycle/events/c-push.json bash ops/rdv2.sh env-reconcile
-event fx-c-push (push) -> none: duplicate event fx-c-push: already accepted, no effect
-decision: none (duplicate event fx-c-push: already accepted, no effect)
-### exit=0

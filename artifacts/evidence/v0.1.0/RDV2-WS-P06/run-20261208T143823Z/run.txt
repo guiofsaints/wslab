@@ -1,6 +1,0 @@
-run run-20261208T143823Z started 2026-12-08T14:38:23Z (2026-12-08T11:38:23-0300)
-source b9872189a8a77be70fbee54a2cbe0ac6a75b6ea9 (feat/rdv2-ws-p06-local-acceptance-lifecycle); harness digest 133dcae6183da6dea047a7efdb8d8c61051c4cb1d1990c7c199470f6cba57da5
-scenarios recovery lifecycle (partial run)
-docker 29.9.3; compose 5.7.1
-memory available 12349 MiB
-peers A=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 B=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc

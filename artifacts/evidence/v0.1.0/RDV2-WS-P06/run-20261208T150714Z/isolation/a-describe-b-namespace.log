@@ -1,6 +1,0 @@
-### 2026-12-08T12:08:45-0300 $ iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli operator namespace describe -n rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
- Container rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-cli-run-5a03d269ac6b Creating 
- Container rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-cli-run-5a03d269ac6b Created 
-Error: unable to describe namespace rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: Namespace rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc is not found.
-
-### exit=1

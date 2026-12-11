@@ -1,2 +1,0 @@
-build: release local-32bfd7aa22a7 from refs/heads/feat/rdv2-ws-p04-durable-journey at 24511fbdf1229e1d402b41a64f16e41cc16f08ae (clean)
-{"journey":{"outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"open":2,"findings":{"unbound_closed_run":1,"active_run":1},"actions":[{"executionId":"0cf1a036-240c-4d42-81ab-a29b85017618","finding":"unbound_closed_run","action":"reconcile"}]}}

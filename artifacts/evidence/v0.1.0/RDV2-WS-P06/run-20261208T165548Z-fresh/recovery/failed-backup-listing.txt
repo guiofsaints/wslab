@@ -1,4 +1,0 @@
-new: bk-20261208T170214Z.failed
-total 8
--rw------- 1 root root 378 Dec  8 17:02 expected.txt
--rw------- 1 root root 165 Dec  8 17:02 prior-states.json

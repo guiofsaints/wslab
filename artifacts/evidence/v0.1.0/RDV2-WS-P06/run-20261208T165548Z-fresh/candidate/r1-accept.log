@@ -1,2 +1,0 @@
-### 2026-12-08T14:47:28-0300 $ fx_ctl candidate accept -release local-382b2caeade9 -staging stg-964f0ce25c98 -incarnation 1 -result passed -checks 11 -evidence /home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/candidate/r1-staging-smoke.log
-### exit=0

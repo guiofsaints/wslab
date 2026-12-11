@@ -1,3 +1,0 @@
-subject=O = mkcert development CA, OU = root@vm, CN = mkcert root@vm
-serial=60A5F3EA4C73C93CA5E4B3111D7BC38E
-sha256 Fingerprint=3A:17:FB:61:E7:25:9B:CF:D1:A6:0C:5B:84:5C:8E:F0:96:36:35:E1:D2:D6:90:C4:B6:CE:56:DA:18:86:85:00

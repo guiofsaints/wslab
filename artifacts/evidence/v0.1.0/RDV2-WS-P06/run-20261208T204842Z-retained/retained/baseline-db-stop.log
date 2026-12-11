@@ -1,6 +1,0 @@
-### 2026-12-08T17:48:46-0300 $ docker compose -p rdv2-local-p05-verify --project-directory /home/user/rdv2-baseline -f /home/user/rdv2-baseline/platform/local/compose.yaml --env-file /home/user/rdv2-lab/artifacts/private/environments/local-p05-verify/compose.env stop postgres temporal-postgres
- Container rdv2-local-p05-verify-temporal-postgres-1 Stopping 
- Container rdv2-local-p05-verify-postgres-1 Stopping 
- Container rdv2-local-p05-verify-temporal-postgres-1 Stopped 
- Container rdv2-local-p05-verify-postgres-1 Stopped 
-### exit=0

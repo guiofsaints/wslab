@@ -1,5 +1,0 @@
-negative backup copies in /home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T143823Z at 2026-12-08T14:41:23Z
-decoy network rdv2-restore-rst-p06-decoy-20261208t143823z at 2026-12-08T14:41:28Z
-fixture /tmp/rdv2-p06-fixture/run-20261208T143823Z scope p06fx from /home/user/rdv2-lab at 2026-12-08T14:41:31Z (fixture-main b9872189a8a77be70fbee54a2cbe0ac6a75b6ea9)
-competing fixture /tmp/rdv2-p06-fixture/run-20261208T143823Z-competing at 2026-12-08T14:44:10Z
-obstacle container rdv2-p06-obstacle-p06fx at 2026-12-08T14:48:02Z

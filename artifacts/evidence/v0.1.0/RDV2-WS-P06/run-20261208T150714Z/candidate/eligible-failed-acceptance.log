@@ -1,4 +1,0 @@
-### 2026-12-08T12:20:55-0300 $ fx_ctl candidate eligible -release local-10385718ae92 -dir /tmp/rdv2-p06-fixture/run-20261208T150714Z/artifacts/private/candidate-copies/failed
-rdv2ctl: event rejected: staging acceptance of local-10385718ae92 is "failed" (11 checks)
-### exit=4
-expected exit 4, observed 4

@@ -1,4 +1,0 @@
-### 2026-12-08T19:16:05-0300 $ fx bash ops/rdv2.sh env-reconcile
-resuming teardown fx-c-merge of pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3
-teardown pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3: deleted incarnation 2 (1 resources), evidence retained in artifacts/private/lifecycle/retained/pv-feat-rdv2-ws-p06-fixture-preview-9e041abcb3/i2
-### exit=0

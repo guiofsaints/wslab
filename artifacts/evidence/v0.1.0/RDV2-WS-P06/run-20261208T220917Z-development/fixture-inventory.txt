@@ -1,4 +1,0 @@
-fixture /tmp/rdv2-p06-fixture/run-20261208T220917Z-development scope p06fx from /home/user/rdv2-lab at 2026-12-08T22:09:19Z (fixture-main 40e5aaac6a327cfe66e9c44018e3364fc51b37cd = frozen 711deb8277303f119a6173267d3b65d7789d22cc + marker)
-competing fixture /tmp/rdv2-p06-fixture/run-20261208T220917Z-development-competing at 2026-12-08T22:11:59Z
-obstacle container rdv2-p06-obstacle-p06fx at 2026-12-08T22:15:56Z
-fixture /tmp/rdv2-p06-fixture/run-20261208T220917Z-development disposed at 2026-12-08T22:19:30Z: 0 daemon objects removed

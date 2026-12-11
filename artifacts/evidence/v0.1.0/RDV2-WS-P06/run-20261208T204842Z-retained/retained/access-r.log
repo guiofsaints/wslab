@@ -1,4 +1,0 @@
-### 2026-12-08T17:49:34-0300 $ env ENV=local-p05-verify make access
-==> edge readiness: 200 (TLS verified)
-==> access: https://localhost:8443 -> local-p05-verify (local, target local, release local-5eddcefb7d89, source 064735ecb5a38b4f07c5606f6acfc3ad8c1135f8)
-### exit=0

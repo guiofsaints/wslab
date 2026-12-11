@@ -1,4 +1,0 @@
-### 2026-12-08T21:55:24Z $ env ENV=stg-e34ea638c030 make access
-[1m==>[0m edge readiness: 200 (TLS verified)
-[1m==>[0m access: https://localhost:8443 -> stg-e34ea638c030 (staging, target local, release local-d04ea03cc35c, source e34ea638c03026c84cc73be8dffe7c110c4b7f2b)
-### exit=0

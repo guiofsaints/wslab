@@ -1,3 +1,0 @@
-20a21
-> b3f9b3841f906079c115a9d349b9d35472b38910dbfd9c60c067943f215076b2 
-exit=1 (0: identical names, ids and ledger digests)

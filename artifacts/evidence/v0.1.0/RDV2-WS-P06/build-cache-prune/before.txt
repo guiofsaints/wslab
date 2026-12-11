@@ -1,9 +1,0 @@
-dockerd restarted at 2026-12-08T19:37:46Z after a container reboot (uptime 0 min at 19:35:19Z)
-2026-12-08T19:37:46Z
-/dev/vda        252G   57G   12G  83% /
-TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
-Images          127       0         12.34GB   11.75GB (95%)
-Containers      0         0         0B        0B
-Local Volumes   6         0         479.6MB   479.6MB (100%)
-Build Cache     275       0         36.04GB   1.155GB
-images 127 volumes 6 containers 0

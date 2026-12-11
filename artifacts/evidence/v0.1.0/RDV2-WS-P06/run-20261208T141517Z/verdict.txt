@@ -1,5 +1,0 @@
-required check P06-LC-01: missing (skipped) or failed
-required check P06-LC-12: missing (skipped) or failed
-failed check: P06-LC-01 (lifecycle): interrupted create resumed to active from the persisted step (no second create)
-failed check: P06-LC-12 (lifecycle): no real environment, volume or ledger record changed during the fixture lifecycle
-FAIL 2026-12-08T14:26:00Z

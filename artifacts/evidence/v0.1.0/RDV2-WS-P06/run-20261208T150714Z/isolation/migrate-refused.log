@@ -1,4 +1,0 @@
-### 2026-12-08T12:08:52-0300 $ iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 migrate
-error: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 is lifecycle-managed: migrations run through make env-reconcile
-### exit=1
-expected exit 1, observed 1

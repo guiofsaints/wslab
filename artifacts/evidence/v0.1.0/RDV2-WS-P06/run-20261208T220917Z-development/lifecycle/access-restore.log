@@ -1,4 +1,0 @@
-### 2026-12-08T19:19:25-0300 $ env ENV=main bash /home/user/rdv2-lab/ops/rdv2.sh access
-==> edge readiness: 200 (TLS verified)
-==> access: https://localhost:8443 -> main (main, target local, release local-d04ea03cc35c, source e34ea638c03026c84cc73be8dffe7c110c4b7f2b)
-### exit=0

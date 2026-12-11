@@ -1,4 +1,0 @@
-### 2026-12-08T21:56:53Z $ env ENV=main make env-teardown-plan
-rdv2ctl: event rejected: main is main and protected
-make: *** [Makefile:130: env-teardown-plan] Error 4
-### exit=2

@@ -1,8 +1,0 @@
-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc record: deleted
-absent: docker container ls -a --filter label=com.docker.compose.project=rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
-absent: docker container ls -a --filter label=dev.rdv2.environment.id=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
-absent: docker volume ls --filter label=com.docker.compose.project=rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
-absent: docker volume ls --filter label=dev.rdv2.environment.id=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
-absent: docker network ls --filter label=com.docker.compose.project=rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
-absent: docker network ls --filter label=dev.rdv2.environment.id=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
-absent: private directory

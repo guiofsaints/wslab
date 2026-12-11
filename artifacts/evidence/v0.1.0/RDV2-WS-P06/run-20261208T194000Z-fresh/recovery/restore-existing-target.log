@@ -1,4 +1,0 @@
-### 2026-12-08T16:50:55-0300 $ env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4/bk-20261208T194749Z RESTORE_ID=rst-p06-decoy-20261208t194000z-fresh bash /home/user/rdv2-lab/ops/rdv2.sh restore-check
-error: refused: network rdv2-restore-rst-p06-decoy-20261208t194000z-fresh already exists (not adopted)
-### exit=1
-expected exit 1, observed 1

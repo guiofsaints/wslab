@@ -148,7 +148,7 @@ check-deployment: ## Render in memory and validate with the pinned Kubernetes/KE
 test-lifecycle: ## Lifecycle boundary regressions (deterministic clock, fake effects), shell-boundary tests, then the real Docker lifecycle drills (harness scenario lifecycle; needs a committed tree)
 	@$(RUN) test-lifecycle
 
-test-local-acceptance: ## [MODE=fresh|retained] Consolidated P06 local acceptance (ops/evidence/p06-evidence.sh; peers RDV2_P06_A/B, see the harness guide): every required scenario, skips fail
+test-local-acceptance: ## [MODE=fresh|retained] Consolidated local acceptance (ops/evidence/p06-evidence.sh; peers RDV2_P06_A/B, see docs/engineering/development.md): every required scenario, skips fail
 	@$(RUN) test-local-acceptance
 
 # --- Cloud study (RDV2-WS-P07, ADR-0015). Every target positively identifies

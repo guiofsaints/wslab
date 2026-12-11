@@ -1,8 +1,0 @@
-### 2026-12-05T22:19:27-0300 $ telemetry
---- trace e71689db5a82ba0d071651b8e430271f (expected outcome allowed)
-{"resource":{"service.name":"rdv2-api","rdv2.environment.id":"local-dev","rdv2.release.id":"local-99be1dfe1b71","deployment.environment.name":"development"},"spans":[{"name":"GET /api/v1/contacts/{contactId}","kind":2,"attributes":{"rdv2.auth.outcome":"authenticated","http.route":"/api/v1/contacts/{contactId}","http.response.status_code":"200"}},{"name":"db.customer_service.get_contact","kind":1,"attributes":{"db.system.name":"postgresql","db.operation.name":"SELECT"}},{"name":"customer_service.GetContact","kind":1,"attributes":{"rdv2.authz.outcome":"allowed"}}]}
-PASS allowed read correlated (environment local-dev, release local-99be1dfe1b71)
---- trace 780f8fcf24589082d7c1d963d86e50aa (expected outcome not_found)
-{"resource":{"service.name":"rdv2-api","rdv2.environment.id":"local-dev","rdv2.release.id":"local-99be1dfe1b71","deployment.environment.name":"development"},"spans":[{"name":"GET /api/v1/contacts/{contactId}","kind":2,"attributes":{"rdv2.auth.outcome":"authenticated","http.route":"/api/v1/contacts/{contactId}","http.response.status_code":"404"}},{"name":"db.customer_service.get_contact","kind":1,"attributes":{"db.system.name":"postgresql","db.operation.name":"SELECT"}},{"name":"customer_service.GetContact","kind":1,"attributes":{"rdv2.authz.outcome":"not_found"}}]}
-PASS not_found read correlated (environment local-dev, release local-99be1dfe1b71)
-### exit=0

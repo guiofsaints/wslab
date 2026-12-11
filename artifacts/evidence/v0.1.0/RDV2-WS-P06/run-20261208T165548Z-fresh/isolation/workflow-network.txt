@@ -1,7 +1,0 @@
-A networks: rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_default rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_workflow rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4_workflow-db
-B networks: rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_default rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_workflow rdv2-pv-feat-rdv2-ws-p06-peer-preview-787f6682dc_workflow-db
-B workflow id of execution 41650fe6-d4c6-4e4c-858a-4d7eb42ba810: rdv2:pv-feat-rdv2-ws-p06-peer-preview-787f6682dc:followup:41650fe6-d4c6-4e4c-858a-4d7eb42ba810
-B temporal addresses: 172.24.0.2 172.23.0.3 
-control: A temporal reaches its own frontend
-unreachable from A temporal: 172.24.0.2:7233
-unreachable from A temporal: 172.23.0.3:7233

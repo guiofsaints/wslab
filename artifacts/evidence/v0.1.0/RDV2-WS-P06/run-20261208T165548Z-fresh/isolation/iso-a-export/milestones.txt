@@ -1,2 +1,0 @@
-2026-12-08T17:05:13Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4: own web and MCP tokens accepted (GET /api/v1/me 200, tools/list non-empty)
-2026-12-08T17:05:14Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4: exported its tokens privately with sentinel execution f5ebbe9c-3101-4d15-b45d-59c9797878fb

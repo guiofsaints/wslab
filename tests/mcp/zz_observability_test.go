@@ -121,7 +121,7 @@ func TestTelemetryCorrelation(t *testing.T) {
 // again after recovery. Keycloak is always restarted.
 func TestIdentityOutage(t *testing.T) {
 	if os.Getenv("RDV2_MCP_OUTAGE") != "1" {
-		t.Skip("run through ops/evidence/p03-evidence.sh (stops Keycloak and restarts the API)")
+		t.Skip("run through make test-local-acceptance (stops Keycloak and restarts the API)")
 	}
 	s := load(t)
 	f := s.fixtures(t)

@@ -1,5 +1,0 @@
-### 2026-12-08T15:22:19-0300 $ env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T181343Z-fresh/corrupt bash /home/user/rdv2-lab/ops/rdv2.sh restore-check
-==> backup file postgres--rdv2_app.dump does not match its manifest checksum
-error: refused: /home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T181343Z-fresh/corrupt is not a verified complete backup
-### exit=1
-expected exit 1, observed 1

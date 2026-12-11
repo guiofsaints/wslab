@@ -1,2 +1,0 @@
-planned disposal of the validation run fixture at 2026-12-08T15:54:00Z with rdv2ctl from 970417289518a047a9ee83cf5351b2da04ed4ea1
-exit 0

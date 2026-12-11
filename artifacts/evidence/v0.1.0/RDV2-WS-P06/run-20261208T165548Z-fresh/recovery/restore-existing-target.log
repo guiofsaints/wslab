@@ -1,5 +1,0 @@
-### 2026-12-08T14:04:04-0300 $ env BACKUP=/home/user/rdv2-lab/artifacts/private/backups/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4/ RESTORE_ID=rst-p06-decoy-20261208t165548z-fresh bash /home/user/rdv2-lab/ops/rdv2.sh restore-check
-==> backup /home/user/rdv2-lab/artifacts/private/backups/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 has no COMPLETE marker (incomplete or failed backup)
-error: refused: /home/user/rdv2-lab/artifacts/private/backups/pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 is not a verified complete backup
-### exit=1
-expected exit 1, observed 1

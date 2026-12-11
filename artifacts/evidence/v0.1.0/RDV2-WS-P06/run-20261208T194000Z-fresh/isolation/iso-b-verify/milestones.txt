@@ -1,3 +1,0 @@
-2026-12-08T19:51:57Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: own web and MCP tokens accepted (GET /api/v1/me 200, tools/list non-empty)
-2026-12-08T19:51:57Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: tokens of pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 refused over HTTP (me, contact) and MCP (tools/list) with 401
-2026-12-08T19:51:58Z TestIsolationPeerTokens: pv-feat-rdv2-ws-p06-peer-preview-787f6682dc: the peer's execution 9f02a596-10c4-43a4-ab21-e3bb567e879b is absent (API 404, no row)

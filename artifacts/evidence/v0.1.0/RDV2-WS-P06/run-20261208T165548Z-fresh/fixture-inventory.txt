@@ -1,6 +1,0 @@
-negative backup copies in /home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T165548Z-fresh at 2026-12-08T17:04:04Z
-decoy network rdv2-restore-rst-p06-decoy-20261208t165548z-fresh at 2026-12-08T17:04:04Z
-fixture /tmp/rdv2-p06-fixture/run-20261208T165548Z-fresh scope p06fx from /home/user/rdv2-lab at 2026-12-08T17:40:42Z (fixture-main 2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e)
-competing fixture /tmp/rdv2-p06-fixture/run-20261208T165548Z-fresh-competing at 2026-12-08T17:51:56Z
-obstacle container rdv2-p06-obstacle-p06fx at 2026-12-08T17:56:40Z
-fixture /tmp/rdv2-p06-fixture/run-20261208T165548Z-fresh disposed at 2026-12-08T18:00:35Z: 14 daemon objects removed

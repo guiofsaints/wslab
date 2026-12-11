@@ -1,5 +1,0 @@
-### 2026-12-08T21:50:00Z $ make build
-[1m==>[0m building release local-d04ea03cc35c (source refs/heads/main clean e34ea638c03026c84cc73be8dffe7c110c4b7f2b, 429 inputs)
-ERROR: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
-make: *** [Makefile:67: build] Error 1
-### exit=2

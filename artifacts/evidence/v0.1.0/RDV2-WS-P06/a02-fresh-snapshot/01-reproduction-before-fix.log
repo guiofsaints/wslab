@@ -1,4 +1,0 @@
-# 2026-12-08T09:51:56-03:00 base 07b0c4a + added self-test cases only (before the fix)
-$ ops/evidence/p05-evidence.sh local-dev --self-test
-self-test FAIL: redaction, fresh start, empty before-snapshot after absent inspection (expected pass): after-up logs of api: 1 lines
-exit=1

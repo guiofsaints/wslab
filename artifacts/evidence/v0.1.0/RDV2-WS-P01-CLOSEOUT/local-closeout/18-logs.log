@@ -1,7 +1,0 @@
-### 2026-12-05T19:46:38-0300 $ env TAIL=5 SERVICE=entry make logs
-entry-1  | 2026-12-05T22:46:37.321025652Z {"time":"2026-12-05T22:46:37+00:00","method":"GET","path":"/health/ready","status":200,"upstream":"172.18.0.5:8080","request_time":0.001,"traceparent_present":""}
-entry-1  | 2026-12-05T22:46:37.436805320Z {"time":"2026-12-05T22:46:37+00:00","method":"GET","path":"/version","status":200,"upstream":"172.18.0.5:8080","request_time":0.001,"traceparent_present":""}
-entry-1  | 2026-12-05T22:46:37.447012536Z {"time":"2026-12-05T22:46:37+00:00","method":"GET","path":"/health/ready","status":200,"upstream":"172.18.0.5:8080","request_time":0.001,"traceparent_present":""}
-entry-1  | 2026-12-05T22:46:37.848898830Z {"time":"2026-12-05T22:46:37+00:00","method":"GET","path":"/version","status":200,"upstream":"172.18.0.5:8080","request_time":0.001,"traceparent_present":""}
-entry-1  | 2026-12-05T22:46:37.860948496Z {"time":"2026-12-05T22:46:37+00:00","method":"GET","path":"/health/ready","status":200,"upstream":"172.18.0.5:8080","request_time":0.001,"traceparent_present":""}
-### exit=0

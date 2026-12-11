@@ -1,6 +1,0 @@
-### 2026-12-08T14:45:52-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/candidate/events/r1-promote.json bash ops/rdv2.sh env-reconcile
-event fx-r1-promote (promote) -> reject: no retained staging acceptance: open artifacts/private/candidates/local-382b2caeade9/acceptance.json: no such file or directory
-decision: reject (no retained staging acceptance: open artifacts/private/candidates/local-382b2caeade9/acceptance.json: no such file or directory)
-rdv2ctl: event rejected: no retained staging acceptance: open artifacts/private/candidates/local-382b2caeade9/acceptance.json: no such file or directory
-### exit=4
-expected exit 4, observed 4

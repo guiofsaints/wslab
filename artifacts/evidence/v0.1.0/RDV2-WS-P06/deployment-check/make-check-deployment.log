@@ -1,7 +1,0 @@
-# source: 2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e (tree identical to 2e2238a apart from artifacts/)
-# date: 2026-12-08T16:57:05Z
-# command: make check-deployment
-ok pv-feature-contact-search-7259707287.yaml: 11 objects valid (deployable: false, pending: [cloud.gcpProject cloud.postgresHost cloud.region cloud.registry cloud.scalerPrincipal environmentRecord.status images.status releaseId])
-ok stg-pending.yaml: 11 objects valid (deployable: false, pending: [cloud.gcpProject cloud.postgresHost cloud.region cloud.registry cloud.scalerPrincipal environmentRecord.status images.status releaseId])
-ok main.yaml: 11 objects valid (deployable: false, pending: [cloud.gcpProject cloud.postgresHost cloud.region cloud.registry cloud.scalerPrincipal environmentRecord.status images.status releaseId])
-exit=0

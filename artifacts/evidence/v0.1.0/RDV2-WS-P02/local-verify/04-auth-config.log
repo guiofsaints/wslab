@@ -1,4 +1,0 @@
-### 2026-12-05T22:21:08-0300 $ auth_config
-/api/v1/auth/config -> 200 | content-type: application/json;cache-control: no-store;strict-transport-security: max-age=31536000;x-content-type-options: nosniff; | {"apiAudience":"rdv2-api-local-verify","clientId":"rdv2-web-local-verify","environmentId":"local-verify","issuer":"https://localhost:8443/auth/realms/rdv2-local-verify","realm":"rdv2-local-verify","serverUrl":"https://localhost:8443/auth"}
-PASS /api/v1/auth/config agrees with /version (environment, contract 0.2.0)
-### exit=0

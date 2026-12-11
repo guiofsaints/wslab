@@ -1,4 +1,0 @@
-### 2026-12-07T17:54:11-0300 $ diagnose
-{"environmentId":"local-p05c-fresh2","outboxOpen":0,"outboxDead":0,"limit":200,"truncated":false,"executions":[{"executionId":"36ce94b5-19f5-4cd1-b68b-7bf955e4a866","state":"awaiting_approval","workflowRunId":"01a25243-9e77-7e92-86b3-1d1c2f0afb5f","engine":"WORKFLOW_EXECUTION_STATUS_RUNNING","finding":"active_run"}]}
-PASS: no open/dead outbox command; every open execution has a running engine run
-### exit=0

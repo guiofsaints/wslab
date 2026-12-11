@@ -1,1 +1,0 @@
-fixture /tmp/rdv2-p06-fixture/run-20261208T150714Z scope p06fx from /home/user/rdv2-lab at 2026-12-08T15:11:57Z (fixture-main 46243b0c59bd01ec68a005a6e8b506e0e95fe182)

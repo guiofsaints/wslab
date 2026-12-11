@@ -1,8 +1,0 @@
-run run-20261208T194000Z-fresh started 2026-12-08T19:40:00Z (2026-12-08T16:40:00-0300)
-source 064735ecb5a38b4f07c5606f6acfc3ad8c1135f8 (feat/rdv2-ws-p06-local-acceptance-lifecycle); harness digest 08c4625af1f537a543a26bc9bc5534fc19abc99c2162ddfb10ff0a5fc0abfd80
-mode fresh; scenarios fresh recovery isolation build-selection suites candidate lifecycle main-protection
-docker 29.9.3; compose 5.7.1
-memory available 15578 MiB
-admission RDV2_MAX_RUNTIMES=4; cpus 4; memory total 16087 MiB; disk free 13G
-fresh peers A=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 B=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc
-peers A=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 B=pv-feat-rdv2-ws-p06-peer-preview-787f6682dc

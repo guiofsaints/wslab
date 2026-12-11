@@ -1,6 +1,0 @@
-### 2026-12-08T14:45:52-0300 $ fx env EVENT=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/run-20261208T165548Z-fresh/candidate/events/r1-promote-wrong-source.json bash ops/rdv2.sh env-reconcile
-event fx-r1-promote-wrong (promote) -> reject: candidate local-382b2caeade9 was built from github:0 964f0ce25c98c35331ab64e99eff924a9c7958a5, not the event's 2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e
-decision: reject (candidate local-382b2caeade9 was built from github:0 964f0ce25c98c35331ab64e99eff924a9c7958a5, not the event's 2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e)
-rdv2ctl: event rejected: candidate local-382b2caeade9 was built from github:0 964f0ce25c98c35331ab64e99eff924a9c7958a5, not the event's 2e2238a7f26ee322bdf665f32e4d44e9d6e69d3e
-### exit=4
-expected exit 4, observed 4

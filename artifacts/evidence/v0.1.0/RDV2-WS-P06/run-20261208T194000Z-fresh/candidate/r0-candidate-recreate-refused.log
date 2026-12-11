@@ -1,3 +1,0 @@
-### 2026-12-08T17:25:22-0300 $ fx_ctl candidate create -release local-ac14e6f20ac8
-rdv2ctl: event rejected: candidate local-ac14e6f20ac8 already exists; it is never rebuilt or replaced
-### exit=4

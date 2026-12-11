@@ -1,9 +1,0 @@
-[1m==>[0m installing the project-local CA into the OS/NSS trust stores of THIS machine
-The local CA is now installed in the system trust store! ⚡️
-The local CA is now installed in the Firefox and/or Chrome/Chromium trust store (requires browser restart)! 🦊
-The local CA is already installed in Java's trust store! 👍
-
-Public CA certificate: /tmp/p05-base/artifacts/private/ca/rootCA.pem (share only this file with clients).
-Windows host browsers with WSL: import rootCA.pem into the Windows "Trusted Root
-Certification Authorities" store (see docs/engineering/local-foundation.md).
-Node clients: NODE_EXTRA_CA_CERTS=/tmp/p05-base/artifacts/private/ca/rootCA.pem (does not affect browsers).

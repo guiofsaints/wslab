@@ -1,3 +1,0 @@
-### 2026-12-08T14:48:43-0300 $ env ENV=pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 bash /home/user/rdv2-lab/ops/rdv2.sh access
-error: image rdv2-api:local-d1099d9ff2d8 is sha256:7fef54abb33fa60c8c65c096459874677639586f8494d3d98540b0e63bf5275b, not the bound sha256:723b4a31c343b2aba3a954bbd5b0960473177ff8b1ae0ff64952964476e2788f (retagged or rebuilt)
-### exit=1

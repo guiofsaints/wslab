@@ -1,1 +1,0 @@
-temporal workflow rdv2:pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4:followup:01300c7f-6971-42d4-8204-9bb769a68658 namespace rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 status WORKFLOW_EXECUTION_STATUS_COMPLETED history-events 50 visibility-rows 1

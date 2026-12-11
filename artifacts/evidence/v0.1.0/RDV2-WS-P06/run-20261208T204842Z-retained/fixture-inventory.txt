@@ -1,2 +1,0 @@
-negative backup copies in /home/user/rdv2-lab/artifacts/private/backups/p06-negative-run-20261208T204842Z-retained at 2026-12-08T20:52:57Z
-decoy network rdv2-restore-rst-p06-decoy-20261208t204842z-retained at 2026-12-08T20:53:03Z

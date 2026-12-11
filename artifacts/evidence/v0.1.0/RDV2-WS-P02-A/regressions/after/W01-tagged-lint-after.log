@@ -1,4 +1,0 @@
-### 2026-12-06T08:37:56+0000 W01 tagged test code at corrected source 1b6d40c5bb585321fed3554502ec690ad125ec2a
-$ golangci-lint run --build-tags entry,integration,smoke ./tests/...   (golangci/golangci-lint:v2.15.0-alpine@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf)
-0 issues.
-### exit=0

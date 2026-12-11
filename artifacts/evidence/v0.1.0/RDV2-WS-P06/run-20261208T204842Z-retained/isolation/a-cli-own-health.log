@@ -1,5 +1,0 @@
-### 2026-12-08T17:54:22-0300 $ iso pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4 compose --profile tools run --rm --no-deps -T temporal-cli operator cluster health --command-timeout 10s
- Container rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-cli-run-eae51105bcce Creating 
- Container rdv2-pv-feat-rdv2-ws-p06-local-acceptance-lifecy-c20a61d7f4-temporal-cli-run-eae51105bcce Created 
-SERVING
-### exit=0

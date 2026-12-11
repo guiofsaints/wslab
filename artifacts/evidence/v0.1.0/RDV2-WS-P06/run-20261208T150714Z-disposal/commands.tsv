@@ -1,3 +1,0 @@
-scenario	name	command	exit	seconds
-disposal	dispose-main	fx_ctl lifecycle dispose-fixture -id main	0	4
-disposal	remove-clone	rm -rf -- /tmp/rdv2-p06-fixture/run-20261208T150714Z	0	1

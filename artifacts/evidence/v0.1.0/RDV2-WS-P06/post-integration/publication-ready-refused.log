@@ -1,3 +1,0 @@
-### 2026-12-08T21:54:14Z $ env RELEASE_VERSION=v0.1.0-rc.1 RELEASE_DESCRIPTOR=/home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/post-integration/local-descriptor.yaml PUBLICATION_READY=1 bash ops/rdv2.sh check-release
-conventions: release descriptor /home/user/rdv2-lab/artifacts/evidence/v0.1.0/RDV2-WS-P06/post-integration/local-descriptor.yaml is not publication-ready: local-only images or fixture repository (rdv2-api, rdv2-web, rdv2-entry, rdv2-worker, rdv2-worker)
-### exit=1

@@ -1,4 +1,0 @@
-2026-12-08T20:49:47Z TestRealClientFollowupJourney: P04 tools/list with followups scopes: [contacts_get executions_get followups_request]; published schemas equal contracts/mcp; no approval tool
-2026-12-08T20:49:48Z TestRealClientFollowupJourney: P04 MCP followups_request accepted (state=requested) and exact replay returned the same execution; one start command
-2026-12-08T20:49:50Z TestRealClientFollowupJourney: P04 awaiting_approval with proposal revision 1 (hash and expiry identical over HTTP and MCP); MCP allowedActions=[]
-2026-12-08T20:49:52Z TestRealClientFollowupJourney: P04 MCP request + human API decision -> succeeded with exactly one follow-up bound to revision 1; MCP token decision -> 401

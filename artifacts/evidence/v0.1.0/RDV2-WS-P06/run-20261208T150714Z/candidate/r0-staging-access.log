@@ -1,4 +1,0 @@
-### 2026-12-08T12:14:50-0300 $ fx env ENV=stg-46243b0c59bd bash ops/rdv2.sh access
-==> edge readiness: 200 (TLS verified)
-==> access: https://localhost:8443 -> stg-46243b0c59bd (staging, target local, release local-5b1fe897e8db, source 46243b0c59bd01ec68a005a6e8b506e0e95fe182)
-### exit=0

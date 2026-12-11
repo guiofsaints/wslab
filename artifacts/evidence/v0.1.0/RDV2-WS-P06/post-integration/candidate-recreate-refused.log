@@ -1,4 +1,0 @@
-### 2026-12-08T21:54:14Z $ ctl candidate create -release local-d04ea03cc35c
-rdv2ctl: event rejected: candidate local-d04ea03cc35c already exists; it is never rebuilt or replaced
-### exit=4
-expected exit 4, observed 4
