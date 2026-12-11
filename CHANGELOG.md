@@ -6,6 +6,7 @@ All notable changes to the wslab laboratory foundation are documented here. The 
 
 ### Changed
 
+- The home page names the laboratory (ws-lab · Walking Skeleton Lab) and, on the example branch `feat/wslab-p09-home-preview-example`, shows a banner that only its branch preview environment serves (WSLAB-P09).
 - Main is promoted to candidate main-b05e881c4e15 (publish run 48815930840, accepted by staging stg-b05e881c4e15), the first wslab release on the recreated study: `config/deployment/render-inputs/cloud/main.yaml`, `config/environments/cloud/main.yaml` and the committed render `platform/gcp-study/main-app/main.yaml` (WSLAB-P09, ADR-0015 A5, A7).
 - The cloud study's internal CA is re-issued for the wslab study (`O=WSLAB study`, SHA-256 74:C8:6F:C6:…:F0:D4, valid to 2029-03-15); `config/cloud/internal-ca.pem` and main's render carry the new public certificate, and entry leaves of the earlier CA are no longer trusted (WSLAB-P09, ADR-0015 A7).
 - **BREAKING:** the operator account and the study owner token leave the committed target lock (WSLAB-P09, ADR-0015): `wslabinfra` and every `ops/gcp` command read them from the untracked `infra/gcp/study/target.private.json` (template `target.private.example.json`) and refuse to run without it; the committed lock refuses to carry them.
