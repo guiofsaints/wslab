@@ -92,7 +92,7 @@ Persist `approval_expires_at` with that revision. Decision acceptance and expiry
 
 ## HTTP surface
 
-> **Implemented (contract 0.2.0, RDV2-WS-P02):** `GET /api/v1/auth/config` (public runtime identity configuration), `GET /api/v1/me` and `GET /api/v1/contacts/{contactId}`, plus the P01 operational endpoints. The other rows remain planned for P04/P05. The decided `401`/`503`/`400`/`403`/`404` semantics, the `tenant_selection_required` rule and field omission are recorded in [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md); the canonical definition is [`contracts/http/openapi.yaml`](../../contracts/http/openapi.yaml).
+> **Implemented (contract 0.2.0):** `GET /api/v1/auth/config` (public runtime identity configuration), `GET /api/v1/me` and `GET /api/v1/contacts/{contactId}`, plus the P01 operational endpoints. The other rows remain planned for P04/P05. The decided `401`/`503`/`400`/`403`/`404` semantics, the `tenant_selection_required` rule and field omission are recorded in [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md); the canonical definition is [`contracts/http/openapi.yaml`](../../contracts/http/openapi.yaml).
 
 All business endpoints require an access token for the API resource and a validated tenant selection. The optional `X-Rdv2-Tenant` header selects a membership; it never grants membership.
 
@@ -114,9 +114,9 @@ Use `401` for missing/invalid authentication, `403` for insufficient action perm
 
 ## MCP surface
 
-> **Origin (RDV2-WS-P08, [ADR-0005 A6](adr/0005-shared-api-mcp-contracts.md)):** the profile's endpoint, audience and protected-resource metadata are relative to the serving environment's origin; the local values below are that origin's instance.
+> **Origin ([ADR-0005 A6](adr/0005-shared-api-mcp-contracts.md)):** the profile's endpoint, audience and protected-resource metadata are relative to the serving environment's origin; the local values below are that origin's instance.
 
-> **Implemented (RDV2-WS-P03):** `contacts_get` only, at `https://localhost:8443/mcp`, with the official Go SDK v1.9.0, protocol `2026-07-28` (stateless Streamable HTTP, JSON responses, `server/discover`), the pre-registered public client `rdv2-mcp-cli-<env>` (Code + PKCE S256, loopback redirect `http://127.0.0.1:8765/oauth/callback`), audience `https://localhost:8443/mcp`, scopes `contacts:read` (required) and `contacts:read-sensitive` (optional). The authorization server is the selected environment's realm `https://localhost:8443/auth/realms/rdv2-<env>`, with the RFC 8414 alias `/.well-known/oauth-authorization-server/auth/realms/rdv2-<env>`. The canonical tool contract, mapping and error object are in [`contracts/mcp/`](../../contracts/mcp/README.md); decisions in [ADR-0005 A3](adr/0005-shared-api-mcp-contracts.md) and [ADR-0004 A3](adr/0004-local-tls-and-identity.md). `followups_request` and `executions_get` below remain planned (P04+). The text below is the original target; where it names the single `rdv2` realm, the per-environment realm applies.
+> **Implemented:** `contacts_get` only, at `https://localhost:8443/mcp`, with the official Go SDK v1.9.0, protocol `2026-07-28` (stateless Streamable HTTP, JSON responses, `server/discover`), the pre-registered public client `rdv2-mcp-cli-<env>` (Code + PKCE S256, loopback redirect `http://127.0.0.1:8765/oauth/callback`), audience `https://localhost:8443/mcp`, scopes `contacts:read` (required) and `contacts:read-sensitive` (optional). The authorization server is the selected environment's realm `https://localhost:8443/auth/realms/rdv2-<env>`, with the RFC 8414 alias `/.well-known/oauth-authorization-server/auth/realms/rdv2-<env>`. The canonical tool contract, mapping and error object are in [`contracts/mcp/`](../../contracts/mcp/README.md); decisions in [ADR-0005 A3](adr/0005-shared-api-mcp-contracts.md) and [ADR-0004 A3](adr/0004-local-tls-and-identity.md). `followups_request` and `executions_get` below remain planned (P04+). The text below is the original target; where it names the single `rdv2` realm, the per-environment realm applies.
 
 Mount the selected released official MCP Go SDK's Streamable HTTP implementation at `/mcp`. Publish OAuth protected-resource metadata with the correct authorization server and resource identifier. Support a pre-registered study client with Authorization Code + PKCE. Record the supported server/client protocol profile and prove version agreement; run initialization/negotiation only as specified by that selected profile. Do not combine SDK examples or lifecycle assumptions from different protocol revisions.
 
@@ -175,11 +175,11 @@ The signal is a notification to load and validate the recorded decision, not pro
 
 The capability/runtime layer also exports an internal `ResolveDecisionOrExpire(ctx, executionID)` operation for the workflow activity. It atomically returns the accepted decision or establishes expiry according to the persisted deadline; it is not a public unauthenticated API.
 
-### Implemented in RDV2-WS-P04
+### Follow-up journey contract (0.3.0)
 
 Contract `0.3.0` (`contracts/http/openapi.yaml`) adds `POST /api/v1/followups`, `GET /api/v1/executions/{executionId}` and `POST /api/v1/executions/{executionId}/decision`; the MCP profile (`contracts/mcp/profile.json`) adds `followups_request` and `executions_get`, each bound to one action, with canonical schemas and fixtures. Outbox rows are `workflow.start` (dedup `start:<execution>`) and `workflow.decision` (dedup `decision:<decision>`), payload version 1, at most 2,048 bytes, carrying only the execution reference (environment, tenant, execution, subject, request hash) and workflow identity. The workflow contract is `FollowupWorkflow@1` with signal `followup.decision.v1`; history carries references and step results only. See [ADR-0005 A4](adr/0005-shared-api-mcp-contracts.md) and [ADR-0006 A2](adr/0006-durable-workflow-and-outbox.md).
 
-### Implemented in RDV2-WS-P05
+### Usage contract (0.4.0)
 
 Contract `0.4.0` adds `GET /api/v1/usage` (`getUsage`, action `usage:read`) with the schemas `UsageSummary`, `UsageExecution`, `UsageAttempt`, `UsageTotal`, `UsageCost`, `CostPerSuccess`, `CostStatus`, `QuantitySource` and `ModelMode` (`mock`, `vertex`, also used by `AgentInfo.modelMode` and the MCP `executions_get` output). The read is tenant- and record-scope-bound like `executions:read`; unknown quantities and amounts are absent, never zero; modes are never summed. See [ADR-0005 A5](adr/0005-shared-api-mcp-contracts.md).
 
@@ -189,7 +189,7 @@ Audit records include tenant, actor, delegated agent/client, action, resource re
 
 Persist audit and consumption independently of trace sampling. Retried provider calls may incur additional real cost; record actual attempts without duplicating the same provider response record.
 
-Implemented by RDV2-WS-P05 as `rdv2_customer_service.execution_events` (transition, denial, decision and permit events with actor, client, release and agent identity, written in the protecting transaction) and the append-only `rdv2_customer_service.usage_events` ledger keyed by `(execution, attempt kind, ordinal, observation)`; see [ADR-0011 A3](adr/0011-bounded-maestro-and-trust.md).
+Implemented as `rdv2_customer_service.execution_events` (transition, denial, decision and permit events with actor, client, release and agent identity, written in the protecting transaction) and the append-only `rdv2_customer_service.usage_events` ledger keyed by `(execution, attempt kind, ordinal, observation)`; see [ADR-0011 A3](adr/0011-bounded-maestro-and-trust.md).
 
 ## Sources
 

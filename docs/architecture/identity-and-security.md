@@ -6,7 +6,7 @@ Keycloak authenticates product users and registered application clients. GCP IAM
 
 Use one Keycloak realm, `rdv2`, for the study. Do not create a realm or infrastructure stack per tenant. Store product tenant membership and resource policy in the application database.
 
-> **Implemented locally by RDV2-WS-P02 (2026-12-06), superseding the single `rdv2` realm for local environments:** one Keycloak per *environment* (not per tenant) with realm `rdv2-<env>`, browser client `rdv2-web-<env>`, API audience `rdv2-api-<env>` and issuer `https://localhost:8443/auth/realms/rdv2-<env>`; its storage is a separate `rdv2_identity` database owned by `rdv2_keycloak`. Product tenancy lives in `rdv2_tenancy` (memberships, actions, record scope) in the application database. The tables below keep the original study values for reference; the per-environment values and the decided error semantics are in [ADR-0004 A2](adr/0004-local-tls-and-identity.md) and [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md). `rdv2-mcp-cli` and MCP metadata remain P03; cloud values remain P07/P08.
+> **Implemented, superseding the single `rdv2` realm:** one Keycloak per *environment* (not per tenant) with realm `rdv2-<env>`, browser client `rdv2-web-<env>`, API audience `rdv2-api-<env>` and issuer `https://localhost:8443/auth/realms/rdv2-<env>`; its storage is a separate `rdv2_identity` database owned by `rdv2_keycloak`. Product tenancy lives in `rdv2_tenancy` (memberships, actions, record scope) in the application database. The tables below keep the original study values for reference; the per-environment values and the decided error semantics are in [ADR-0004 A2](adr/0004-local-tls-and-identity.md) and [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md). `rdv2-mcp-cli` and MCP metadata remain P03; cloud values remain P07/P08.
 
 ## Exact URL and TLS contract
 
@@ -38,12 +38,12 @@ The MCP authorization specification requires HTTPS authorization-server endpoint
 | Client | Flow and limits |
 | --- | --- |
 | `rdv2-web` | Public browser client, Authorization Code + PKCE S256, exact redirect/origin, API audience |
-| `rdv2-mcp-cli` | Pre-registered public MCP test client, Authorization Code + PKCE S256, exact loopback redirect, MCP resource audience. **Implemented by RDV2-WS-P03** as `rdv2-mcp-cli-<env>` per environment realm with redirect `http://127.0.0.1:8765/oauth/callback`, a dedicated audience mapper for `https://localhost:8443/mcp`, optional client scopes `contacts:read` / `contacts:read-sensitive`, no offline access ([ADR-0004 A3](adr/0004-local-tls-and-identity.md)) |
+| `rdv2-mcp-cli` | Pre-registered public MCP test client, Authorization Code + PKCE S256, exact loopback redirect, MCP resource audience. **Implemented** as `rdv2-mcp-cli-<env>` per environment realm with redirect `http://127.0.0.1:8765/oauth/callback`, a dedicated audience mapper for `https://localhost:8443/mcp`, optional client scopes `contacts:read` / `contacts:read-sensitive`, no offline access ([ADR-0004 A3](adr/0004-local-tls-and-identity.md)) |
 | Bootstrap administration | Temporary/private administrative access for realm/client/seed creation; not available to the product agent |
 
 Disable password-grant shortcuts for the application flows. Do not use wildcard redirect URIs or dynamic client registration as a shortcut. Wrap the official `keycloak-js` adapter behind a small browser-auth interface in a Next Client Component boundary. Initialize it once and verify callback, refresh, logout and reload behavior with the actual App Router. Store browser access/refresh tokens in memory; do not place them in localStorage, application logs, URLs or model context. A page reload may require re-authentication.
 
-**Browser session lifecycle (RDV2-WS-P02-A, 2026-12-06).** `apps/web/app/auth/session.ts` wraps keycloak-js 26.2.5; `apps/web/app/auth/lifecycle.ts` gives every adapter instance an explicit lifetime:
+**Browser session lifecycle.** `apps/web/app/auth/session.ts` wraps keycloak-js 26.2.5; `apps/web/app/auth/lifecycle.ts` gives every adapter instance an explicit lifetime:
 
 - *Logout* first ends the local session (identity, private data and new protected calls) and then sends an RP-initiated logout as a **POST** (`logoutMethod: "POST"`): `id_token_hint`, `client_id` and `post_logout_redirect_uri` travel in the form body, never in a URL that the entry's access or error logs, browser history or proxies could record. The retiring adapter keeps its tokens only until it has prepared and submitted that request; they are removed afterwards and on failure. If the page survives (for example a `204` answer or an aborted request), the temporary form and its field values are removed. A resolved adapter promise means the request was submitted, not that Keycloak ended the SSO session.
 - *Retirement* (logout, failed refresh, API `401`, environment replacement) changes the authentication epoch, neutralizes the instance's callbacks and removes its tokens. Because keycloak-js installs refreshed tokens on the instance before `updateToken()` resolves, a refresh or initialization that completes after retirement is scrubbed again when it settles; it can never install an identity on, or end, a newer instance. A later sign-in uses a fresh adapter.
@@ -66,7 +66,7 @@ Use `assigned_subject_id` or an equally explicit field for the example record po
 
 Required tests include wrong signature, expired token, wrong issuer, wrong audience, missing action, unassigned record, hidden sensitive field, foreign tenant, and tenant-context reuse across pooled database connections.
 
-P02 status (local): the three identities above exist as `tenant-a-operator` (`all`, `contacts:read` + `contacts:read-sensitive`), `tenant-a-viewer` (`assigned`, `contacts:read`) and `tenant-b-operator`, plus `multi-tenant-operator` (RDV2-WS-P02-A: `contacts:read` in tenant A, `contacts:read` + `contacts:read-sensitive` in tenant B) for the tenant selector, bound to their real Keycloak subject IDs by `make seed`; only the contact-read actions exist so far (follow-up, execution and approval actions arrive with P04/P05). The listed token and isolation tests are implemented in `internal/platform/identity`, `capabilities/customer-service/application`, `apps/api/internal/httpapi`, `tests/integration` and `tests/e2e`; see the evidence index.
+Synthetic fixture identities: the three identities above exist as `tenant-a-operator` (`all`, `contacts:read` + `contacts:read-sensitive`), `tenant-a-viewer` (`assigned`, `contacts:read`) and `tenant-b-operator`, plus `multi-tenant-operator` (RDV2-WS-P02-A: `contacts:read` in tenant A, `contacts:read` + `contacts:read-sensitive` in tenant B) for the tenant selector, bound to their real Keycloak subject IDs by `make seed`; only the contact-read actions exist so far (follow-up, execution and approval actions arrive with P04/P05). The listed token and isolation tests are implemented in `internal/platform/identity`, `capabilities/customer-service/application`, `apps/api/internal/httpapi`, `tests/integration` and `tests/e2e`; see the evidence index.
 
 ## Durable delegation
 
@@ -74,7 +74,7 @@ Persist the initiating subject, tenant, delegated action upper bound, execution,
 
 Never place bearer/refresh tokens, provider keys or full documents in workflow inputs, signals, logs or traces. The model cannot approve its proposal, mint authorization context, access arbitrary URLs or execute shell commands.
 
-### Implemented in RDV2-WS-P04
+### Delegated authority of the durable journey
 
 The delegation recorded at acceptance holds the requester's actions and record scope (`delegated_actions`, `delegated_record_scope`). The preparation contact read uses that delegation intersected with the agent's tool allowlist, and its record scope can only narrow the current one. Before the effect, the initiator's and approver's current memberships are re-read and intersected with the recorded ceiling; a revocation blocks the effect (`authority_revoked`). Decisions are accepted only from the browser client `rdv2-web-<env>` by a subject holding `followups:approve`; MCP has no decision tool or scope. See [ADR-0004 A4](adr/0004-local-tls-and-identity.md).
 

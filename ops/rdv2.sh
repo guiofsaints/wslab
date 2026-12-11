@@ -381,7 +381,7 @@ cmd_trust() {
   cat <<EOF
 Public CA certificate: $CAROOT_DIR/rootCA.pem (share only this file with clients).
 Windows host browsers with WSL: import rootCA.pem into the Windows "Trusted Root
-Certification Authorities" store (see docs/engineering/local-foundation.md).
+Certification Authorities" store (see docs/engineering/development.md).
 Node clients: NODE_EXTRA_CA_CERTS=$CAROOT_DIR/rootCA.pem (does not affect browsers).
 EOF
 }

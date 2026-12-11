@@ -112,7 +112,7 @@ pnpm --filter @rdv2/web test                   # web unit tests (node --test)
 pnpm --filter @rdv2/web lint
 pnpm -r --if-present typecheck                 # every package
 go list ./...                                  # every Go package of the module
-go test ./capabilities/... ./internal/platform/outbox/   # targeted Go tests
+go test ./capabilities/... ./internal/platform/maestro/   # targeted Go tests
 go test ./...                                  # all Go unit and architecture tests
 ```
 

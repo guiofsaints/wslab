@@ -37,7 +37,7 @@ Replace local trust before external users or public endpoints are introduced.
 
 ## Amendment A1 — RDV2-WS-P01 (2026-12-05)
 
-**Implemented local trust path (P01):** `make bootstrap` creates a project-local CA with `go run filippo.io/mkcert@v1.4.4` under ignored `artifacts/private/ca/` (root key mode 0600, never copied into an image) and a leaf certificate for `localhost`, `127.0.0.1`, `::1`, `rdv2-entry.rdv2.svc.cluster.local` and `entry`. Only the leaf key/certificate is mounted into Nginx. `make trust` installs the public root into the OS/NSS stores of the machine that runs the browser; on Windows with WSL the owner imports `rootCA.pem` into the Windows user's Trusted Root store (see `docs/engineering/local-foundation.md`). Node clients use `NODE_EXTRA_CA_CERTS`; Go tests load the root explicitly. No acceptance step disables verification.
+**Implemented local trust path (P01):** `make bootstrap` creates a project-local CA with `go run filippo.io/mkcert@v1.4.4` under ignored `artifacts/private/ca/` (root key mode 0600, never copied into an image) and a leaf certificate for `localhost`, `127.0.0.1`, `::1`, `rdv2-entry.rdv2.svc.cluster.local` and `entry`. Only the leaf key/certificate is mounted into Nginx. `make trust` installs the public root into the OS/NSS stores of the machine that runs the browser; on Windows with WSL the owner imports `rootCA.pem` into the Windows user's Trusted Root store (see `docs/engineering/development.md`). Node clients use `NODE_EXTRA_CA_CERTS`; Go tests load the root explicitly. No acceptance step disables verification.
 
 P01 runs one selected environment at the canonical origin; `make up` refuses to reuse port 8443 for a second environment and never terminates a foreign listener.
 
