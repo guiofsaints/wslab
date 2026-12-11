@@ -44,6 +44,14 @@ var stackScripts = map[string]string{
 	"namespace.sh":          "platform/local/temporal/namespace.sh",
 	"dynamicconfig.yaml":    "platform/local/temporal/dynamicconfig.yaml",
 	"ca.pem":                "config/cloud/internal-ca.pem",
+	// The wslab Keycloak theme (presentation only), mounted as a directory.
+	"theme-login.properties":   "platform/identity/themes/wslab/login/theme.properties",
+	"theme-login-wslab.css":    "platform/identity/themes/wslab/login/resources/css/wslab.css",
+	"theme-login-mark.svg":     "platform/identity/themes/wslab/login/resources/img/mark.svg",
+	"theme-account.properties": "platform/identity/themes/wslab/account/theme.properties",
+	"theme-admin.properties":   "platform/identity/themes/wslab/admin/theme.properties",
+	"theme-email.properties":   "platform/identity/themes/wslab/email/theme.properties",
+	"theme-welcome.properties": "platform/identity/themes/wslab/welcome/theme.properties",
 }
 
 type stackKey struct{ Key, Remote string }

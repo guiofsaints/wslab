@@ -205,7 +205,12 @@ services:
       # private network (client credentials; never a user password grant).
       KC_BOOTSTRAP_ADMIN_CLIENT_ID: wslab-bootstrap
       KC_LOG_LEVEL: info
+      # Server default theme: the presentation-only wslab login theme
+      # (platform/identity/themes/wslab); realms keep their stored settings.
+      KC_SPI_THEME__DEFAULT: wslab
       JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=50
+    volumes:
+      - ./platform/identity/themes/wslab:/opt/keycloak/themes/wslab:ro
     secrets: [keycloak_db_password, keycloak_bootstrap_secret]
     depends_on:
       postgres: { condition: service_healthy }

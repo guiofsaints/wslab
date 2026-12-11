@@ -106,6 +106,27 @@ func TestWorkflowScriptsMatchLocal(t *testing.T) {
 	}
 }
 
+// The platform Keycloak must serve the exact repository theme.
+func TestKeycloakThemeMatchesSource(t *testing.T) {
+	root := repoRoot(t)
+	docs := loadDocs(t, filepath.Join(root, "platform/gcp-study/components/identity/theme.yaml"))
+	data := get(docs[0], "data").(obj)
+	for key, src := range map[string]string{
+		"login.properties": "login/theme.properties", "login-wslab.css": "login/resources/css/wslab.css",
+		"login-mark.svg": "login/resources/img/mark.svg", "account.properties": "account/theme.properties",
+		"admin.properties": "admin/theme.properties", "email.properties": "email/theme.properties",
+		"welcome.properties": "welcome/theme.properties",
+	} {
+		want, err := os.ReadFile(filepath.Join(root, "platform/identity/themes/wslab", src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if data[key] != string(want) {
+			t.Errorf("%s drifted from platform/identity/themes/wslab/%s", key, src)
+		}
+	}
+}
+
 var allowedHosts = map[string]bool{
 	"argocd.wslab.tmp.site": true, "grafana.wslab.tmp.site": true, "temporal.wslab.tmp.site": true,
 	"sso.wslab.tmp.site": true, "keycloak-admin.wslab.tmp.site": true, "main.wslab.tmp.site": true,

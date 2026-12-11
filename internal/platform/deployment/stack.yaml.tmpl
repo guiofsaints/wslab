@@ -89,6 +89,27 @@ data:
 {{ indent 4 (index .Scripts "dynamicconfig.yaml") }}
 {{- end }}
 ---
+# The wslab Keycloak theme (platform/identity/themes/wslab): presentation of
+# the login pages only; the other theme types inherit the stock themes.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: wslab-keycloak-theme, namespace: {{ .NS }}, annotations: {argocd.argoproj.io/sync-wave: "-9"}}
+data:
+  login.properties: |
+{{ indent 4 (index .Scripts "theme-login.properties") }}
+  login-wslab.css: |
+{{ indent 4 (index .Scripts "theme-login-wslab.css") }}
+  login-mark.svg: |
+{{ indent 4 (index .Scripts "theme-login-mark.svg") }}
+  account.properties: |
+{{ indent 4 (index .Scripts "theme-account.properties") }}
+  admin.properties: |
+{{ indent 4 (index .Scripts "theme-admin.properties") }}
+  email.properties: |
+{{ indent 4 (index .Scripts "theme-email.properties") }}
+  welcome.properties: |
+{{ indent 4 (index .Scripts "theme-welcome.properties") }}
+---
 {{- range $s := .Secrets }}
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -327,10 +348,15 @@ spec:
             - {name: KC_BOOTSTRAP_ADMIN_CLIENT_ID, value: wslab-bootstrap}
             - name: KC_BOOTSTRAP_ADMIN_CLIENT_SECRET
               valueFrom: {secretKeyRef: {name: wslab-keycloak, key: bootstrap-secret}}
+            # Server default theme: the wslab theme mounted below; realms keep
+            # their stored settings.
+            - {name: KC_SPI_THEME__DEFAULT, value: wslab}
             - {name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=50"}
           ports:
             - {name: http, containerPort: 8080}
             - {name: management, containerPort: 9000}
+          volumeMounts:
+            - {name: theme, mountPath: /opt/keycloak/themes/wslab, readOnly: true}
           readinessProbe:
             httpGet: {path: /auth/health/ready, port: management}
             periodSeconds: 10
@@ -342,6 +368,18 @@ spec:
             requests: {cpu: {{ .KCCPU }}, memory: {{ .KCMem }}}
             limits: {cpu: "1", memory: {{ .KCMemLimit }}}
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      volumes:
+        - name: theme
+          configMap:
+            name: wslab-keycloak-theme
+            items:
+              - {key: login.properties, path: login/theme.properties}
+              - {key: login-wslab.css, path: login/resources/css/wslab.css}
+              - {key: login-mark.svg, path: login/resources/img/mark.svg}
+              - {key: account.properties, path: account/theme.properties}
+              - {key: admin.properties, path: admin/theme.properties}
+              - {key: email.properties, path: email/theme.properties}
+              - {key: welcome.properties, path: welcome/theme.properties}
 ---
 apiVersion: v1
 kind: Service

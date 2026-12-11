@@ -164,6 +164,9 @@ spec:
               valueFrom: {secretKeyRef: {name: platform-identity, key: grafana-client-secret}}
             - name: WSLAB_TEMPORAL_UI_CLIENT_SECRET
               valueFrom: {secretKeyRef: {name: platform-identity, key: temporal-ui-client-secret}}
+            # Server default theme: the wslab theme of theme.yaml; the realm
+            # import keeps its own settings.
+            - {name: KC_SPI_THEME__DEFAULT, value: wslab}
             - {name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=65"}
           ports:
             - {name: http, containerPort: 8080}
@@ -179,10 +182,23 @@ spec:
             requests: {cpu: 250m, memory: 768Mi}
             limits: {cpu: "1", memory: 1Gi}
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
-          volumeMounts: [{name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}]
+          volumeMounts:
+            - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
+            - {name: theme, mountPath: /opt/keycloak/themes/wslab, readOnly: true}
       volumes:
         - name: realm
           configMap: {name: wslab-ops-realm}
+        - name: theme
+          configMap:
+            name: wslab-keycloak-theme
+            items:
+              - {key: login.properties, path: login/theme.properties}
+              - {key: login-wslab.css, path: login/resources/css/wslab.css}
+              - {key: login-mark.svg, path: login/resources/img/mark.svg}
+              - {key: account.properties, path: account/theme.properties}
+              - {key: admin.properties, path: admin/theme.properties}
+              - {key: email.properties, path: email/theme.properties}
+              - {key: welcome.properties, path: welcome/theme.properties}
 ---
 # Public product-facing service: only the wslab-ops realm paths are routed to it.
 apiVersion: v1
