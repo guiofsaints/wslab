@@ -119,7 +119,7 @@ Implemented for the local Compose runtime; passed in the final fresh and retaine
 
 ## 9. Cloud study operator procedure (WSLAB-P07)
 
-Applied on 2026-12-09 with this procedure (sanitized evidence in `artifacts/evidence/v0.1.0/WSLAB-P07/cloud/SUMMARY.md`). Decision record: [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md). Every command loads `infra/gcp/study/target.lock.json` and refuses to act unless the active gcloud account is `super@platform.rocks` and the API reports project ID `tmp-site` **and** number `791811745515`; the CLI default project is never used. Plans, tfvars, kubeconfig and records stay in `artifacts/private/gcp/` (ignored). Pinned tools: OpenTofu 1.13.11 (provider `hashicorp/google` 8.12.0), Helm 4.3.3, `gke-gcloud-auth-plugin`.
+Applied on 2026-12-09 with this procedure (sanitized evidence in `artifacts/evidence/v0.1.0/WSLAB-P07/cloud/SUMMARY.md`). Decision record: [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md). Every command loads `infra/gcp/study/target.lock.json` and refuses to act unless the active gcloud account is the operator account of `infra/gcp/study/target.private.json` and the API reports project ID `tmp-site` **and** number `791811745515`; the CLI default project is never used. Plans, tfvars, kubeconfig and records stay in `artifacts/private/gcp/` (ignored). Pinned tools: OpenTofu 1.13.11 (provider `hashicorp/google` 8.12.0), Helm 4.3.3, `gke-gcloud-auth-plugin`.
 
 | Step | Command | Effect |
 |---|---|---|

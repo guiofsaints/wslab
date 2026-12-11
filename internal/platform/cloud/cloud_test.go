@@ -1,6 +1,7 @@
 package cloud
 
 import (
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -10,11 +11,46 @@ import (
 func repoLock(t *testing.T) TargetLock {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)
-	l, err := LoadTargetLock(filepath.Join(filepath.Dir(file), "..", "..", "..", "infra", "gcp", "study", "target.lock.json"))
+	l, err := loadPublicLock(filepath.Join(filepath.Dir(file), "..", "..", "..", "infra", "gcp", "study", "target.lock.json"))
 	if err != nil {
 		t.Fatalf("committed target lock: %v", err)
 	}
+	// The operator fields are private (PrivateTargetFile); tests use synthetic ones.
+	l.OperatorAccount, l.StudyOwnerToken = "operator@example.test", "00000000-0000-4000-8000-000000000001"
+	if err := l.Validate(); err != nil {
+		t.Fatalf("committed target lock: %v", err)
+	}
 	return l
+}
+
+func TestLoadTargetLockNeedsThePrivateFile(t *testing.T) {
+	_, file, _, _ := runtime.Caller(0)
+	dir := t.TempDir()
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "infra", "gcp", "study", "target.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock := filepath.Join(dir, "target.lock.json")
+	if err := os.WriteFile(lock, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadTargetLock(lock); err == nil {
+		t.Fatal("lock without the private file accepted")
+	}
+	private := filepath.Join(dir, PrivateTargetFile)
+	for body, ok := range map[string]bool{
+		`{"operatorAccount":"operator@example.test","studyOwnerToken":"00000000-0000-4000-8000-000000000001"}`:              true,
+		`{"operatorAccount":"operator@example.test","studyOwnerToken":"x"}`:                                                 false,
+		`{"operatorAccount":"operator@example.test","studyOwnerToken":"00000000-0000-4000-8000-000000000001","region":"x"}`: false,
+	} {
+		if err := os.WriteFile(private, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		l, err := LoadTargetLock(lock)
+		if (err == nil) != ok || (ok && l.OperatorAccount != "operator@example.test") {
+			t.Errorf("%s: err=%v", body, err)
+		}
+	}
 }
 
 func TestCommittedLockIsTheOwnerTarget(t *testing.T) {

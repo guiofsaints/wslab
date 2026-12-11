@@ -21,7 +21,7 @@ Preflight facts (2026-12-09, read-only, preflight record): the project has no co
 
 ### Target and ownership
 
-- Target lock: project ID `tmp-site` **and** number `791811745515`, operator `super@platform.rocks`, repository `github:1485075807`, region `southamerica-east1`, zone `southamerica-east1-a`. Every command and module checks both project identifiers; CLI defaults are never trusted.
+- Target lock: project ID `tmp-site` **and** number `791811745515`, the operator account (in the untracked `target.private.json` next to the lock, with the study owner token, so neither is published), repository `github:1485075807`, region `southamerica-east1`, zone `southamerica-east1-a`. Every command and module checks both project identifiers; CLI defaults are never trusted.
 - Ownership: every wslab cloud resource is named `wslab-*` (buckets `wslab-791811745515-*`), labelled `study=wslab`, `owner=wslab`, and recorded in OpenTofu state plus the ownership ledger. Labels are a check, not proof. Pre-existing resources are inventoried as `pre-existing` and are never adopted, changed or deleted. Project-wide API enablements are additive and are never disabled at disposal, because other consumers of `tmp-site` may use them. The module's own project-level IAM members (the four logging and monitoring roles of the node service account and the Identity-Aware Proxy allowlist member, unused since Amendment A1) are additive, held in state and removed by `destroy-study`; no other project IAM binding is read into state or changed.
 
 ### Fixed envelope (unchanged from ADR-0003)

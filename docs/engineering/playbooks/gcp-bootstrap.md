@@ -4,7 +4,7 @@
 
 **Read:** [operations guide](../../operations/README.md), [study profile](../../platform/gcp-study-profile.md), [runbooks](../../operations/runbooks.md), [ADR-0015](../../architecture/adr/0015-cloud-study-target-topology-and-public-access.md).
 
-1. Read `infra/gcp/study/target.lock.json`. Verify the active account, project ID and number, and repository against it; every `make preflight|infra-*|destroy-*` target does the same and refuses a mismatch.
+1. Read `infra/gcp/study/target.lock.json` and create the untracked `target.private.json` next to it from `target.private.example.json` (operator account, study owner token). Verify the active account, project ID and number, and repository against it; every `make preflight|infra-*|destroy-*` target does the same and refuses a mismatch.
 2. Resolve only the inputs the next operation needs. Record a bounded cost estimate; do not invent an approved budget.
 3. Run `make preflight` (read-only), `make infra-bootstrap`, then `make infra-plan`. Inspect target IDs, resource counts, replacements, deletions and public exposure; the plan policy refuses most of them.
 4. Apply only the reviewed saved plan (`make infra-apply PLAN=<file>`), one writer per state. Record outputs without secrets.
