@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WSLAB foundation status",
-  description: "Local foundation status for the WSLAB walking skeleton (synthetic data only).",
+  title: "ws-lab",
+  description: "ws-lab, the Walking Skeleton Lab (synthetic data only).",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -70,6 +70,10 @@ test("status page shows environment and release identity over trusted HTTPS", as
   else expect(security?.issuer ?? "").not.toMatch(/^$|mkcert/);
   expect(security?.protocol ?? "").toMatch(/^TLS 1\.[23]$/);
 
+  // Runtime and build identity sit behind the footer's "System info" dialog.
+  await page.getByRole("button", { name: "System info" }).click();
+  await expect(page.getByRole("dialog", { name: "System info" })).toBeVisible();
+
   const readiness = page.getByTestId("readiness");
   if (expectReason) {
     await expect(readiness.locator("[data-state]")).toHaveAttribute("data-state", "degraded");

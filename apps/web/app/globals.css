@@ -4,6 +4,6 @@
 @source "../../../packages/ui/src";
 
 body {
-  background: var(--color-muted);
+  background: var(--color-background);
   color: var(--color-foreground);
 }
