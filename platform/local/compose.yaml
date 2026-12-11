@@ -256,6 +256,7 @@ services:
       - ./platform/local/observability/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
       - ./platform/local/observability/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
       - ./platform/local/observability/loki-config.yaml:/otel-lgtm/loki-config.yaml:ro
+      - ./platform/local/observability/tempo-config.yaml:/otel-lgtm/tempo-config.yaml:ro
       - ./platform/local/observability/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml:ro
       - ./platform/local/observability/dashboards:/otel-lgtm/rdv2-dashboards:ro
       - ${RDV2_OTEL_DIR:?}:/otel-data
