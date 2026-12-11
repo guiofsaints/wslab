@@ -39,23 +39,23 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 - [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 - [Official Go SDK](https://github.com/modelcontextprotocol/go-sdk)
 
-## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+## Amendment A1 (2026-12-05): OpenAPI 3.0.3 and the minimal HTTP profile
 
-**Contract profile (owner decision 2026-12-05):** canonical HTTP contracts stay **OpenAPI 3.0.3**, as written in this ADR and ADR-0002, although agent project instructions kept outside the repository mention 3.1.2; that mention has no source in the owner documents or the P01 prompt (provenance correction 2026-12-05, see [ADR register](README.md)). Moving to 3.1.x requires a future ADR covering generator support (oapi-codegen, openapi-typescript), JSON Schema dialect differences and drift checks.
+**Contract profile (owner decision 2026-12-05):** canonical HTTP contracts stay **OpenAPI 3.0.3**, as written in this ADR and ADR-0002, although agent project instructions kept outside the repository mention 3.1.2; that mention has no source in the owner documents or the first implementation prompt (provenance correction 2026-12-05, see [ADR register](README.md)). Moving to 3.1.x requires a future ADR covering generator support (oapi-codegen, openapi-typescript), JSON Schema dialect differences and drift checks.
 
-**Minimal normative HTTP profile (implemented in P01 for `/health/live`, `/health/ready`, `/version`):**
+**Minimal normative HTTP profile (implemented for `/health/live`, `/health/ready`, `/version`):**
 
 - Semantics per RFC 9110. Operations are `GET` only; other methods return `405` with `Allow: GET`. No request body or `415` plumbing is added without an operation that accepts a body.
 - Errors use RFC 9457 `application/problem+json` with `type` (`urn:rdv2:problem:<code>`), `title`, `status` and a stable machine `code`; internal errors, SQL, hosts and credentials never appear. Readiness failure is `503` with a bounded `reason` enum shared with the Go `readiness` port.
 - Success bodies are `application/json`; dynamic operational responses carry `Cache-Control: no-store`; objects other than the open `Problem` set `additionalProperties: false`.
 - Generation: oapi-codegen v2.9.0 (models, chi server, strict server, embedded spec) and openapi-typescript 7.13.0 + openapi-fetch 0.17.0. Requests are validated at runtime by kin-openapi middleware. `make check-generated` compares declared outputs with two isolated regenerations and detects modified, extra and missing files; a test checks that the embedded spec equals the canonical file.
-- Reserved routes `/mcp`, `/mcp/…`, `/auth`, `/auth/…` and `/.well-known/…` are routed by exact/prefix rules to the Go API before Next and return a `404` `reserved_route_not_implemented` problem until P02/P03 implement them; they never return Next HTML. `/mcpx` is not reserved. No MCP behavior is implemented or claimed. Verified in P01 evidence.
+- Reserved routes `/mcp`, `/mcp/…`, `/auth`, `/auth/…` and `/.well-known/…` are routed by exact/prefix rules to the Go API before Next and return a `404` `reserved_route_not_implemented` problem until identity (A2) and MCP (A3) implement them; they never return Next HTML. `/mcpx` is not reserved. No MCP behavior is implemented or claimed by this amendment.
 
-## Amendment A2 — RDV2-WS-P02 (2026-12-06)
+## Amendment A2 (2026-12-06): identity and contact contracts
 
 **Contract 0.2.0 (implemented and locally verified):** `GET /api/v1/auth/config` (public, `security: []`, closed schema of six non-secret fields), `GET /api/v1/me` and `GET /api/v1/contacts/{contactId}` (bearer). There is no global security default; the HTTP adapter derives its authentication boundary from each operation's declared security, and authentication runs before request validation.
 
-**Error semantics decided for P02** (previously underspecified):
+**Error semantics decided for identity and contact reads** (previously underspecified):
 
 - `401` `unauthenticated` without bearer credentials, `401` `invalid_token` with `WWW-Authenticate: Bearer realm="rdv2-<env>", error="invalid_token"` for any presented but invalid token (including a token from another environment realm); tokens in query strings or cookies are ignored.
 - `503` `identity_unavailable` only when the trusted key source cannot be reached for an unknown key; no data is returned. A known cached key keeps working (bounded staleness).
@@ -64,11 +64,11 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 - `404` `contact_not_found`, one byte-identical representation for a missing contact, a foreign-tenant contact, an unassigned record, no membership and an unauthorized selector (content non-disclosure, not constant time).
 - `email` is present only with `contacts:read-sensitive`; otherwise the property is omitted (never `null` or masked). Every response carries `Cache-Control: no-store`.
 
-**Shared capability:** HTTP calls `capabilities/customer-service` through its public facade; the same `GetContact(ctx, AuthContext, contactID)` enforces current membership, action, record scope and field policy for every future adapter. MCP remains P03; no MCP method is stubbed.
+**Shared capability:** HTTP calls `capabilities/customer-service` through its public facade; the same `GetContact(ctx, AuthContext, contactID)` enforces current membership, action, record scope and field policy for every future adapter. MCP follows in A3; no MCP method is stubbed.
 
-## Amendment A3 — RDV2-WS-P03 (2026-12-06)
+## Amendment A3 (2026-12-06): MCP profile
 
-**Implemented MCP profile** (verification state: status):
+**Implemented and verified MCP profile:**
 
 - **SDK and protocol:** `github.com/modelcontextprotocol/go-sdk` v1.9.0 (server and test client), protocol `2026-07-28` only, stateless Streamable HTTP with JSON responses, `server/discover` lifecycle. A legacy `initialize`, an unsupported modern version (`-32022`), mismatched `MCP-Protocol-Version`/`Mcp-Method`/`Mcp-Name` headers (`-32020`), unknown methods (`404`, `-32601`) and unknown tools (`-32602`) are rejected by the SDK; `GET`/`DELETE` return `405 Allow: POST`; no session ID is issued. `server/discover` and `tools/list` carry `ttlMs: 0`, `cacheScope: "private"`.
 - **Boundary:** `/mcp` is mounted on the API router outside the OpenAPI validator. Before the SDK runs, each request passes the exact-`Origin` check (`403 origin_forbidden` when present and not `https://localhost:8443`), bearer authentication with the MCP verifier (RFC 6750 challenges naming `resource_metadata` and `scope="contacts:read"`, `invalid_token`, `insufficient_scope`, `503 identity_unavailable`), and the `X-Rdv2-Tenant` selector check; an immutable per-request authorization context is passed to the tool through the request context. Request bodies are bounded (64 KiB at the SDK, 1 MiB at the edge, which answers `/mcp` with a problem document) and tool results are bounded (16 KiB).
@@ -76,15 +76,15 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 - **Tool and contract:** one read-only tool, `contacts_get`, over the same `customer-service` facade and persistence adapter as `GET /api/v1/contacts/{contactId}`. Its canonical contract is in [`contracts/mcp/`](../../../contracts/mcp/README.md): JSON Schema 2020-12 input/output/error schemas mapped from OAS `Uuid`/`ContactView`, a safe error object (`action_forbidden`, `contact_not_found`, `internal_error`, `invalid_request`, `tenant_selection_required`) returned as `isError: true` text content, and shared fixtures. The server embeds these files as the published schemas; `make check-contracts` checks the profile, mapping, fixtures and representative violations, and `make test-mcp` compares the schemas a real `tools/list` returns with the files. Tool listing is filtered per caller with `Authority.Resolve` (empty list without effective read authority); every call re-evaluates policy.
 - **Not claimed:** compatibility with every MCP host, SSE streaming, resumability, sessions, more tools, approvals (none exist), RFC 8707 enforcement by Keycloak, cloud deployment.
 
-## Amendment A4 — RDV2-WS-P04 (2026-12-06): durable journey contracts
+## Amendment A4 (2026-12-06): durable journey contracts
 
-Contract `0.3.0` adds `POST /api/v1/followups` (`202` + `Location` for first acceptance and exact replay), `GET /api/v1/executions/{executionId}` and `POST /api/v1/executions/{executionId}/decision`, with the errors `due_at_out_of_range`, `execution_not_found`, `idempotency_conflict`, `decision_conflict`, `revision_conflict`, `approval_expired`, `execution_not_awaiting_decision`, `approval_client_required` and `service_unavailable`. The MCP profile adds `followups_request` and `executions_get` (canonical schemas and fixtures under `contracts/mcp/`, each tool bound to one action in `profile.json`; `allowedActions` is always empty over MCP). Request bodies are limited to 65,536 bytes of valid UTF-8 on both surfaces. Request identity is `(environment, tenant, operation, requestId)` with a canonical request hash; replay with different content is `409`. The inherited P03 profile (protocol, discovery, `contacts_get`) is unchanged.
+Contract `0.3.0` adds `POST /api/v1/followups` (`202` + `Location` for first acceptance and exact replay), `GET /api/v1/executions/{executionId}` and `POST /api/v1/executions/{executionId}/decision`, with the errors `due_at_out_of_range`, `execution_not_found`, `idempotency_conflict`, `decision_conflict`, `revision_conflict`, `approval_expired`, `execution_not_awaiting_decision`, `approval_client_required` and `service_unavailable`. The MCP profile adds `followups_request` and `executions_get` (canonical schemas and fixtures under `contracts/mcp/`, each tool bound to one action in `profile.json`; `allowedActions` is always empty over MCP). Request bodies are limited to 65,536 bytes of valid UTF-8 on both surfaces. Request identity is `(environment, tenant, operation, requestId)` with a canonical request hash; replay with different content is `409`. The inherited A3 profile (protocol, discovery, `contacts_get`) is unchanged.
 
-## Amendment A5 — RDV2-WS-P05 (2026-12-07): usage read
+## Amendment A5 (2026-12-07): usage read
 
 Contract `0.4.0` adds `GET /api/v1/usage` (action `usage:read`; exactly one selector: `executionId`, or a `from`/`to` creation window of at most 31 days; `limit` 1–200, default 50) returning the caller's tenant ledger within its record scope: per-execution attempts with quantity source, reservations, known quantities and cost status, and per-mode totals with cost and `costPerSuccess` (`undefined` when nothing succeeded). Mock and live modes are never summed. `ModelMode` gains `vertex`, also in the MCP `executions_get` output schema. No MCP usage tool is added.
 
-## Amendment A6 — RDV2-WS-P08 (2026-12-10): origin-relative MCP profile URLs
+## Amendment A6 (2026-12-10): origin-relative MCP profile URLs
 
 **Context.** The profile pinned its endpoint, OAuth audience and protected-resource metadata to the local origin `https://localhost:8443`, and the API refused to start unless the environment's MCP resource equalled that literal. Every cloud environment has its own origin (`https://<environment id>.rdv2.tmp.site`, [ADR-0015 A4](0015-cloud-study-target-topology-and-public-access.md)), so the first cloud staging (`stg-1dae51e8ba8c`) crash-looped with `mcpapi: profile endpoint/version https://localhost:8443/mcp 2026-07-28 do not match the environment`. The same would hold for every preview and for `main`.
 

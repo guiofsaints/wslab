@@ -32,6 +32,6 @@ Optimize sizing after measurement; reconsider managed PostgreSQL and redundancy 
 
 [GKE operating modes](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/choose-cluster-mode).
 
-## Amendment A1 — RDV2-WS-P01 (2026-12-05)
+## Amendment A1 (2026-12-05): shared capacity of ephemeral environments
 
-Consequence noted in P01: additional ephemeral previews and staging candidates share the fixed single-node envelope. Their capacity, admission limits and shared-service failure boundaries must be accounted for before P07/P08 enable them ([ADR-0013](0013-environment-identity-and-lifecycle.md)). Nothing in this ADR was implemented in P01.
+Consequence: additional ephemeral previews and staging candidates share the fixed single-node envelope. Their capacity, admission limits and shared-service failure boundaries must be accounted for before the cloud study enables them ([ADR-0013](0013-environment-identity-and-lifecycle.md)). Nothing in this ADR was implemented by this amendment; [ADR-0015](0015-cloud-study-target-topology-and-public-access.md) records the applied cloud envelope.

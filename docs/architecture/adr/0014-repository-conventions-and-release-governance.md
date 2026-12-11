@@ -1,12 +1,12 @@
 # ADR-0014: Repository conventions and release governance
 
-**Status:** Accepted (RDV2-WS-P02, 2026-12-06, owner-requested governance correction). Local enforcement (commitlint, branch/range/CHANGELOG/release checker, hooks, fixtures) and the validation-only CI workflow are **implemented**; their verification is recorded in the evidence index. Server-side enforcement (required status check, rebase-only/linear-history protection on `main`) is a separate activation step whose state is recorded there and in execution status; it is not implied by this decision.
+**Status:** Accepted (2026-12-06, owner-requested governance correction). Local enforcement (commitlint, branch/range/CHANGELOG/release checker, hooks, fixtures) and the validation-only CI workflow are **implemented** and verified. Server-side enforcement (required status check, rebase-only/linear-history protection on `main`) is a separate activation step, not implied by this decision; A1 records its observed state.
 
 **Numbering:** next free number after ADR-0013 in the checkout register.
 
 ## Context
 
-P01 history was published without a commit or branch convention: subjects such as `P01 closeout: ...` are not Conventional Commits, the working branch is `p01/local-foundation`, and an owner helper branch is `verification/p01-check-4ade523`. There was no `CONTRIBUTING.md`, `CHANGELOG.md`, commit linting, versioned hook or baseline CI workflow. [ADR-0009](0009-release-and-gitops.md) fixed artifact immutability and promotion but no product version, tag or changelog rule. Humans and agents now need one enforceable standard before more increments land.
+The first increment's history was published without a commit or branch convention: its subjects are not Conventional Commits, and its work branch and an owner helper branch have free-form names (listed below). There was no `CONTRIBUTING.md`, `CHANGELOG.md`, commit linting, versioned hook or baseline CI workflow. [ADR-0009](0009-release-and-gitops.md) fixed artifact immutability and promotion but no product version, tag or changelog rule. Humans and agents now need one enforceable standard before more increments land.
 
 ## Decision
 
@@ -14,7 +14,7 @@ P01 history was published without a commit or branch convention: subjects such a
 
 | Concern | External standard | RDV2 rule added on top |
 | --- | --- | --- |
-| Commit message | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) | Closed type list; required scope from a closed vocabulary; header <= 100 characters; `Refs: RDV2-WS-PNN[-X]` trailer naming the real prompt; breaking changes need **both** `!` and a `BREAKING CHANGE:` footer (the standard allows either); no exemptions for merge/revert/version/fixup/bot messages |
+| Commit message | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) | Closed type list; required scope from a closed vocabulary; header <= 100 characters; `Refs: RDV2-WS-PNN[-X]` trailer naming the real task reference; breaking changes need **both** `!` and a `BREAKING CHANGE:` footer (the standard allows either); no exemptions for merge/revert/version/fixup/bot messages |
 | Changelog | [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) | `## [Unreleased]` first; only categories Added/Changed/Deprecated/Removed/Fixed/Security, never empty; a released heading needs its existing tag; mechanical rule for when an increment needs an entry (below) |
 | Versions | [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) | One coordinated product version; tags `vX.Y.Z` and candidates `vX.Y.Z-rc.N` (N >= 1), no build metadata; `0.x` mapping below |
 | Branches | Git ref rules ([`git check-ref-format`](https://git-scm.com/docs/git-check-ref-format)) | `main` is the only permanent branch; work branches `<type>/rdv2-ws-pNN[-x]-<kebab-description>` (<= 100 characters) |
@@ -23,17 +23,17 @@ The vocabulary, limits, adoption baseline and historical exceptions live in one 
 
 ### Adoption baseline and historical deviations
 
-The adoption baseline is `304864cefbc0a9138ed7a353f62e09048b1359ef` (final verified P01 head). Commits reachable from it are pre-adoption history: they keep their published OIDs and are **not** compliant. Every commit after it, including the commit that introduces this policy, must comply. Exact nonconformities:
+The adoption baseline is `304864cefbc0a9138ed7a353f62e09048b1359ef` (the final verified head of the first increment). Commits reachable from it are pre-adoption history: they keep their published OIDs and are **not** compliant. Every commit after it, including the commit that introduces this policy, must comply. Exact nonconformities:
 
 | Ref / commit | Deviation |
 | --- | --- |
 | `29afc61`, `6458c5b`, `eeacb1d`, `1f96e31`, `ef1da3d`, `4ade523`, `304864c` | Subjects are not `type(scope): description`; no `Refs:` trailer |
 | `refs/heads/p01/local-foundation` @ `304864c` | Name does not follow the branch rule; currently the GitHub default branch because `main` does not exist |
-| `refs/heads/verification/p01-check-4ade523` @ `06bf3ce` | Name does not follow the branch rule; subject `Run one-off P01 check against fixed source 4ade523` is nonconforming; holds the one-off P01 scanner workflow |
+| `refs/heads/verification/p01-check-4ade523` @ `06bf3ce` | Name does not follow the branch rule; subject `Run one-off P01 check against fixed source 4ade523` is nonconforming; holds a one-off scanner workflow |
 
 Each exception names one exact ref and frozen SHA. The checker accepts that ref only at that SHA; any new commit on it fails. There is no prefix-wide or permanent bypass. Published history is never amended, rebased, filtered or force-pushed to change subjects.
 
-**Ref migration map (pending owner authorization):** create `main` at `304864c` (or at the reviewed P02 head after review), make it the default branch, then freeze `p01/local-foundation` and `verification/p01-check-4ade523` as historical refs (or replace them with annotated tags `archive/p01-local-foundation` → `304864c` and `archive/p01-check-4ade523` → `06bf3ce` before any deletion). No branch, workflow or evidence is deleted because its name is old.
+**Ref migration:** `main` was created at `304864c` and made the default branch on 2026-12-06 (A1 records the observed state). The two historical branches no longer exist on the remote (checked 2026-12-11); their exceptions stay in `config/repository-conventions.json`, which accepts each only at its frozen SHA.
 
 ### Enforcement layers
 
@@ -59,7 +59,7 @@ Rebase-only integration with linear history: a PR-head check cannot validate a m
 - Build once from an attributable `main` revision, validate the immutable candidate in ephemeral staging, promote the same digests (ADR-0009 A1 unchanged). Freeze version/changelog text and source commit before building; assemble the final descriptor from observed digests after building; the stable tag points to the accepted artifact-source commit. Any later change to version, changelog or source creates a new candidate.
 - Rollback restores a known compatible descriptor/digest; it does not rewind data, rewrite a release or delete a changelog entry.
 - Prepared (declared, untagged) and published (tagged) sections, and candidate precedence: Amendment A1.
-- `make check-release RELEASE_VERSION=...` is read-only; a template with `pending` digests is valid but fails `PUBLICATION_READY=1`. Publication, staging and promotion remain P07/P08 work under existing owner authority.
+- `make check-release RELEASE_VERSION=...` is read-only; a template with `pending` digests is valid but fails `PUBLICATION_READY=1`. Publication, staging and promotion are cloud work ([ADR-0015](0015-cloud-study-target-topology-and-public-access.md)) under existing owner authority.
 
 ### Skills
 
@@ -69,7 +69,7 @@ The canonical procedure is [`docs/engineering/playbooks/repository-conventions.m
 
 - **semantic-release or Changesets:** automate versioning/publishing, but would add a release engine before any release exists and would conflict with build-once candidate promotion. Rejected for now.
 - **Squash merging with PR-title linting:** simpler history, but the final message is editable after the check ran. Rejected until enforceable final-message verification exists.
-- **Rewriting P01 history:** would make every commit conform, but changes published OIDs referenced by evidence. Rejected.
+- **Rewriting the pre-adoption history:** would make every commit conform, but changes published OIDs referenced by evidence. Rejected.
 - **Hooks only:** easy to bypass (`--no-verify`). Kept as feedback, not as the gate.
 
 ## Consequences
@@ -78,7 +78,7 @@ Contributors install pnpm dependencies to lint messages locally. Every new commi
 
 ## Verification
 
-`make test-conventions` (positive and negative fixtures in isolated temporary repositories), `make check-conventions` on the real P02 range, `make check-release` fixtures, the `repository-conventions` workflow run on the pushed branch, and an inspection of the remote protection state. Results: evidence index.
+`make test-conventions` (positive and negative fixtures in isolated temporary repositories), `make check-conventions` on the real range after the adoption baseline, `make check-release` fixtures, the `repository-conventions` workflow run on the pushed branch, and an inspection of the remote protection state (A1).
 
 ## References
 
@@ -87,7 +87,7 @@ Contributors install pnpm dependencies to lint messages locally. Every new commi
 - [git check-ref-format](https://git-scm.com/docs/git-check-ref-format), [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
 - [ADR-0009](0009-release-and-gitops.md), [ADR-0013](0013-environment-identity-and-lifecycle.md)
 
-## Amendment A1 — RDV2-WS-P02-A (2026-12-06): release preparation, candidate order, event ranges, remote state
+## Amendment A1 (2026-12-06): release preparation, candidate order, event ranges, remote state
 
 The accepted decision above, its adoption baseline `304864c` and its historical exceptions are unchanged. A review of the implemented checker found three rules that contradicted the decision; they are corrected as follows.
 
@@ -95,13 +95,13 @@ The accepted decision above, its adoption baseline `304864c` and its historical 
 2. **Candidate order.** Versions are compared with SemVer 2.0.0 precedence for the closed syntax `vX.Y.Z[-rc.N]`: core version, then a candidate before its stable version, then the numeric `N` (`rc.9` < `rc.10`). A proposed version must have higher precedence than every existing version tag. Previously the `-rc.N` part was ignored, so `rc.1` after `rc.2`, or a candidate after its stable release, was accepted.
 3. **CHANGELOG increment per trusted event.** The commit range stays `<baseline>..HEAD_REF`. The CHANGELOG increment is now the change of the current event: a pull request uses the merge base with its trusted target-branch commit (`EVENT_NAME=pull_request`, `BASE_REF`); a push uses the SHA the ref had before (`EVENT_NAME=push`, `BEFORE_REF`; all zeros for a new branch selects everything `main` lacks). A push that rewrites `main` fails; a rebased work branch is checked against `main` again. Missing, malformed, unknown, unrelated or conflicting inputs fail instead of narrowing the gate. Local runs without an event use the merge base with `main`. Previously every `main` push was checked against the adoption baseline, so an old entry satisfied a later `feat`/`fix` without one, and the workflow did not pass the push's previous SHA.
 
-**Remote state observed 2026-12-06 (read back through the GitHub API):** `main` exists at `304864c` and is the default branch; merge commits and squash merging are disabled and rebase merging is enabled; the repository is private. The `main` branch is **not** protected: the rulesets API answers `403 Upgrade to GitHub Pro or make this repository public`, and the branch-protection API is not available to the integration (`403 Resource not accessible by integration`). The required `repository-conventions` status check, linear-history enforcement, the agreed PR path and force-push/deletion protection therefore remain **unavailable server-side**; the policy, the checker, its fixtures and the CI workflow are implemented and pass, and rebase-only merge settings alone do not prevent direct pushes. Enabling protection needs an eligible plan (owner decision) and is not implied by this amendment. **Owner decision 2026-12-06:** the eligible plan is deferred; P02 was integrated into `main` without server-side protection, following the CONTRIBUTING rule that the integrating person confirms the green check on the PR head and on the resulting `main` push.
+**Remote state observed 2026-12-06 (read back through the GitHub API):** `main` exists at `304864c` and is the default branch; merge commits and squash merging are disabled and rebase merging is enabled; the repository is private. The `main` branch is **not** protected: the rulesets API answers `403 Upgrade to GitHub Pro or make this repository public`, and the branch-protection API is not available to the integration (`403 Resource not accessible by integration`). The required `repository-conventions` status check, linear-history enforcement, the agreed PR path and force-push/deletion protection therefore remain **unavailable server-side**; the policy, the checker, its fixtures and the CI workflow are implemented and pass, and rebase-only merge settings alone do not prevent direct pushes. Enabling protection needs an eligible plan (owner decision) and is not implied by this amendment. **Owner decision 2026-12-06:** the eligible plan is deferred; the work was integrated into `main` without server-side protection, following the CONTRIBUTING rule that the integrating person confirms the green check on the PR head and on the resulting `main` push.
 
-**Verification:** `make test-conventions` (new fixtures for the three prepared-release states, extra or undeclared sections, the version-precedence matrix, consecutive `main` pushes, first pushes, rebased work branches, pull-request bases and inconsistent inputs, next to the existing ones), `make check-conventions` and the CI run on the corrected branch; see the evidence index.
+**Verification:** `make test-conventions` (new fixtures for the three prepared-release states, extra or undeclared sections, the version-precedence matrix, consecutive `main` pushes, first pushes, rebased work branches, pull-request bases and inconsistent inputs, next to the existing ones), `make check-conventions` and the CI run on the corrected branch.
 
-## Amendment A2 — RDV2-WS-P02 post-verification closeout (2026-12-06): linear integration and evidence identity
+## Amendment A2 (2026-12-06): linear integration and evidence identity
 
-**Context.** The merge policy above says "rebase-only". P02 reached `main` on 2026-12-06 through PR #1 (head `471170f`) and PR #2 (head `183a825`) by pushing each reviewed, checked PR head to `main` as a fast-forward without force; GitHub then reported each PR as merged. That route keeps history linear and was not the GitHub "Rebase and merge" button. The two routes bind evidence differently: GitHub's rebase merge always updates the committer information and creates new commit SHAs ([GitHub: pull request merges](https://docs.github.com/en/pull-requests/reference/pull-request-merges)), so a check recorded on the PR head does not name the commits that land on `main`.
+**Context.** The merge policy above says "rebase-only". The conventions work reached `main` on 2026-12-06 through PR #1 (head `471170f`) and PR #2 (head `183a825`) by pushing each reviewed, checked PR head to `main` as a fast-forward without force; GitHub then reported each PR as merged. That route keeps history linear and was not the GitHub "Rebase and merge" button. The two routes bind evidence differently: GitHub's rebase merge always updates the committer information and creates new commit SHAs ([GitHub: pull request merges](https://docs.github.com/en/pull-requests/reference/pull-request-merges)), so a check recorded on the PR head does not name the commits that land on `main`.
 
 **Clarification (amends the merge policy; the decision is unchanged).**
 
@@ -109,6 +109,6 @@ The accepted decision above, its adoption baseline `304864c` and its historical 
 2. **Fast-forward to a reviewed and tested descendant** keeps the SHAs, messages and evidence identical and is the preferred route when it is available. Before pushing, the integrator fetches and verifies that `origin/main` is still the expected head and is an ancestor of the PR head (`git merge-base --is-ancestor origin/main <head>`), and that the `repository-conventions` check passed on that exact PR-head SHA; then pushes `git push origin <head-sha>:refs/heads/main`. Never force. If `main` moved, the fast-forward is not available: use item 3, or bring the work up to date as CONTRIBUTING describes and validate it again.
 3. **GitHub "Rebase and merge"** is allowed and creates new SHAs. Checks and evidence are then bound to the new identities: record the new SHAs, confirm the `main` push check on them, and rerun or explicitly mark as not run any validation that the PR head had; PR-head evidence is never attributed to the rewritten commits.
 4. **Never use a fast-forward to evade active protection.** When server-side protection is active, integration follows the protected path; a direct push that skips a required check, review or PR path is not allowed even when it is a fast-forward.
-5. **While server-side enforcement is deferred** (P02 acceptance A03, owner decision 2026-12-06), the integrating person manually verifies the green `repository-conventions` check on the PR head and on the resulting `main` push, and records both run IDs. This is a manual verification, not server enforcement.
+5. **While server-side enforcement is deferred** (owner decision 2026-12-06), the integrating person manually verifies the green `repository-conventions` check on the PR head and on the resulting `main` push, and records both run IDs. This is a manual verification, not server enforcement.
 
-**Verification:** documentation change; the integration events it describes are recorded in the evidence index (PR #1 runs 47631348094 and 47631528809; PR #2 runs 47631855015 and 47632004868).
+**Verification:** documentation change; the integration events it describes were checked in GitHub Actions (PR #1 runs 47631348094 and 47631528809; PR #2 runs 47631855015 and 47632004868).
