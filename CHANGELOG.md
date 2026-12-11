@@ -6,6 +6,7 @@ All notable changes to the wslab laboratory foundation are documented here. The 
 
 ### Changed
 
+- The operations runbook documents how to pause and resume the environment poller (`wslab-env-poller`) and what keeps running while it is paused (WSLAB-P09).
 - The Keycloak sign-in pages use the wslab look of the web app (neutral tokens, the ws-lab mark, rounded card, inputs and buttons): a presentation-only theme in `platform/identity/themes/wslab`, set as the server default theme of every Keycloak (local Compose, the rendered environment stack including main's committed render, and the platform `sso` Keycloak). Realms, flows, clients and form fields are unchanged (WSLAB-P09).
 - Main is promoted to candidate main-0385c69cad41 (publish run 48863157864, accepted by staging stg-0385c69cad41), which serves the redesigned home and the signed-in area at `/app` on `main.wslab.tmp.site` (WSLAB-P09, ADR-0015 A5).
 - The remote logout end-to-end cases (F01) expect the in-place sign-out on `/app` that the signed-in area uses, instead of a navigation to `/` (WSLAB-P09).
