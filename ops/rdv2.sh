@@ -352,9 +352,20 @@ cmd_doctor() {
   else check "docker engine" "UNAVAILABLE"; ok=0; fi
   check "compose" "$(docker compose version --short 2>/dev/null || echo missing)"
   docker compose version >/dev/null 2>&1 || ok=0
+  local tool
+  for tool in curl jq openssl git; do
+    check "$tool" "$(command -v "$tool" >/dev/null && echo present || echo MISSING)"
+    command -v "$tool" >/dev/null || ok=0
+  done
   check "mkcert" "$MKCERT_MODULE via go run"
   check "local CA" "$([[ -s "$CAROOT_DIR/rootCA.pem" ]] && echo "present ($CAROOT_DIR)" || echo 'absent (make bootstrap)')"
   check "NSS certutil" "$(command -v certutil >/dev/null && echo present || echo 'absent (browser trust on Linux needs libnss3-tools)')"
+  # The browser suites (make test-e2e, make test-mcp) use Playwright channel
+  # chrome: Google Chrome itself, not a bundled Chromium. Not needed for up.
+  local chrome=absent
+  [[ -x /opt/google/chrome/chrome || -d "/Applications/Google Chrome.app" ]] && chrome=present
+  command -v google-chrome >/dev/null && chrome=present
+  check "Google Chrome" "$([[ $chrome == present ]] && echo present || echo 'absent (make test-e2e and make test-mcp need it)')"
   if (exec 3<>/dev/tcp/127.0.0.1/8443) 2>/dev/null; then
     check "127.0.0.1:8443" "IN USE: $(docker ps --filter publish=8443 --format '{{.Names}} -> {{.Label "dev.rdv2.access.target"}}' | head -1)"
   else check "127.0.0.1:8443" "free"; fi

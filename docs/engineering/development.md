@@ -14,12 +14,13 @@ Linux, macOS or Windows with WSL 2, with:
 | Docker Engine + Compose plugin | Engine 29.x, Compose 5.x (`docker compose`) | `config/versions.lock.yaml` records the checked versions |
 | GNU Make, `curl`, `jq`, `openssl`, `git` | any current | — |
 | `certutil` (`libnss3-tools`) | Linux only, for `make trust` with Chrome/Firefox | — |
+| Google Chrome | any current; for `make test-e2e` and `make test-mcp` (Playwright channel `chrome`, not a bundled Chromium) | — |
 
-`make doctor` checks all of them, the Docker context, the local CA, port `127.0.0.1:8443` and available memory, without network calls to any cloud. A full environment needs about 6 GiB of memory; `make up` refuses to start when less than 2 GiB is available.
+`make doctor` checks all of them (Google Chrome and `certutil` are reported, not required), the Docker context, the local CA, port `127.0.0.1:8443` and available memory, without network calls to any cloud. A full environment needs about 6 GiB of memory; `make up` refuses to start when less than 2 GiB is available.
 
 ## First run
 
-From the repository root:
+The repository is private: authenticate Git before cloning (for example `gh auth login` and `gh auth setup-git`), otherwise a terminal without a credential prompt, such as WSL with the Windows credential manager, waits forever. From the repository root:
 
 ```bash
 corepack enable                          # provides the pinned pnpm
@@ -45,11 +46,11 @@ Open <https://localhost:8443>, choose *Sign in* and log in as `tenant-a-operator
 
 **Reference journey.** Read the suggested contact, set *Due in minutes*, press **Request follow-up**. The execution moves `requested` → `awaiting_approval` (immutable proposal, 300-second approval deadline) → **Approve** → `scheduled` → `succeeded` at the due time. Without a decision it ends `expired`. An MCP client with `followups:request executions:read` can request the same follow-up through `followups_request` and poll `executions_get`; the decision is always made by a person in the web app.
 
-`make down ENV=local-dev` stops containers and keeps volumes, secrets, certificates and the CA. `make up ENV=local-dev` resumes with the same data.
+`make down ENV=local-dev` stops containers and keeps volumes, secrets, certificates and the CA. `make up ENV=local-dev` resumes with the same data. `make down` does not stop the shared access selector `rdv2-access`: it keeps `127.0.0.1:8443` for the stopped environment until `make access ENV=<id>` selects another one or you stop it with `docker stop rdv2-access`.
 
 ### Trusting the local CA
 
-`make bootstrap` runs mkcert through `go run` with `CAROOT=artifacts/private/ca`. Trust only `rootCA.pem`; `rootCA-key.pem` never leaves that directory. `make trust` changes the trust stores of the machine that runs it. To undo it for this CA only:
+`make bootstrap` runs mkcert through `go run` with `CAROOT=artifacts/private/ca`. Trust only `rootCA.pem`; `rootCA-key.pem` never leaves that directory. `make trust` changes the trust stores of the machine that runs it; on Linux and WSL it asks for `sudo`, and browser trust needs `libnss3-tools`. The test suites do not need it: they pass the project CA explicitly. To undo it for this CA only:
 
 ```bash
 openssl x509 -in artifacts/private/ca/rootCA.pem -noout -subject -fingerprint -sha256
