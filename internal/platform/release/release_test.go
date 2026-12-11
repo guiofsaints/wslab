@@ -140,7 +140,7 @@ func TestCheckPublication(t *testing.T) {
 // the observed publication facts: its descriptor stays a valid record, but
 // it is not publication-ready under the current policy.
 func TestFirstCandidateLacksObservedFacts(t *testing.T) {
-	d, err := Load("../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/candidate/main-5caf451449a4.yaml")
+	d, err := Load("testdata/candidates/main-5caf451449a4.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

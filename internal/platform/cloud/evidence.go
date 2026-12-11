@@ -21,7 +21,7 @@ const (
 	EvidenceBlocked       = "blocked"
 	EvidenceNotApplicable = "n/a"
 	// EvidenceDeferred is a check the owner removed from the gate's scope
-	// (RDV2-WS-P08: the remote MCP journey, ROADMAP section 8). It closes
+	// (for example the remote MCP journey of the v0.1.0 cloud acceptance). It closes
 	// nothing by itself: the reason must name the decision, and the verdict
 	// reports the count so the claim can say what was left out.
 	EvidenceDeferred = "deferred"

@@ -81,31 +81,3 @@ func TestVerifyEvidence(t *testing.T) {
 		}
 	}
 }
-
-// TestCommittedP07EvidenceIsAccounted: the committed P07 result file accounts
-// for every check of its manifest, and every passed check has its artifact in
-// the repository. Blocked checks are allowed here; they keep the gate open.
-func TestCommittedP07EvidenceIsAccounted(t *testing.T) {
-	root := filepath.Join(repoRoot(t), "artifacts/evidence/v0.1.0/RDV2-WS-P07")
-	m, err := os.Open(filepath.Join(repoRoot(t), "ops/evidence/p07/manifest.txt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = m.Close() }()
-	r, err := os.Open(filepath.Join(root, "checks.tsv"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = r.Close() }()
-	v, err := VerifyEvidence(m, r, root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range v.Problems {
-		t.Error(p)
-	}
-	if v.Fail > 0 {
-		t.Errorf("the committed evidence records %d failed check(s)", v.Fail)
-	}
-	t.Log(v)
-}

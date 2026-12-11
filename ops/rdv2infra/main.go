@@ -10,8 +10,8 @@
 //	rdv2infra check-unprotect -lock F -plan PLAN.json
 //	rdv2infra ledger          -lock F -op show|init|reserve|releasing [-env ID -kind K -incarnation N]
 //	rdv2infra realm           -lock F -realm-file FILE   print the realm login settings for identity-admin.sh
-//	rdv2infra evidence        -lock F [-manifest FILE -checks FILE]   account the P07 evidence against its manifest
-//	                          [-releases FILE [-exclude-gate G]]      P08: hold every remote check to the run that observed it
+//	rdv2infra evidence        -lock F -manifest FILE -checks FILE   account an acceptance run's results against its manifest
+//	                          [-releases FILE [-exclude-gate G]]    hold every remote check to the run that observed it
 //
 // Exit status: 0 done, 75 an admission request is queued (no free slot,
 // retry later), 1 anything else.
@@ -69,7 +69,7 @@ func run(args []string) error {
 	incarnation := fs.Int("incarnation", 0, "ledger: environment incarnation")
 	profile := fs.String("profile", "config/cloud/gcp-study-capacity.yaml", "ledger: capacity profile (slots)")
 	realmFile := fs.String("realm-file", "platform/gcp-study/components/identity/realm.yaml", "realm: operator realm ConfigMap")
-	manifestPath := fs.String("manifest", "ops/evidence/p07/manifest.txt", "evidence: required checks")
+	manifestPath := fs.String("manifest", "", "evidence: required checks (e.g. ops/evidence/p08/manifest.txt)")
 	ref := fs.String("ref", "", "preview-id, lifecycle: git ref, e.g. refs/heads/feature/x")
 	revision := fs.String("revision", "", "lifecycle: 40-hex source revision")
 	release := fs.String("release", "", "lifecycle adopt: page-<12 hex>; event: the bound release (main-|preview-<12 hex>)")
@@ -84,7 +84,7 @@ func run(args []string) error {
 	kubeServer := fs.String("kube-server", "", "lifecycle: https URL of the cluster's control plane")
 	kubeCA := fs.String("kube-ca", "", "lifecycle: PEM file of the control plane's CA when it is not publicly trusted")
 	ledgerDir := fs.String("ledger-dir", "artifacts/private/gcp/lifecycle", "lifecycle: operator ledger directory")
-	checksPath := fs.String("checks", "artifacts/evidence/v0.1.0/RDV2-WS-P07/checks.tsv", "evidence: results, artifacts relative to its directory")
+	checksPath := fs.String("checks", "", "evidence: results (checks.tsv), artifacts relative to its directory")
 	releasesPath := fs.String("releases", "", "evidence (P08): releases under acceptance; enables the run-bound accounting")
 	excludeGate := fs.String("exclude-gate", "", "evidence (P08): a gate left out, e.g. P08-A30 before the owner's approval")
 	if err := fs.Parse(args[1:]); err != nil {
@@ -207,6 +207,9 @@ func run(args []string) error {
 // applicable, succeeds; a partial run prints its verdict and fails. With a
 // releases file (P08) every passed remote check is also held to its run.
 func evidence(manifestPath, checksPath, releasesPath, excludeGate string) error {
+	if manifestPath == "" || checksPath == "" {
+		return errors.New("evidence: -manifest and -checks are required")
+	}
 	m, err := os.Open(manifestPath) //nolint:gosec // operator-selected path
 	if err != nil {
 		return err
