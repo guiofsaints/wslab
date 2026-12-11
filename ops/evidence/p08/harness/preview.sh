@@ -29,7 +29,7 @@ BRANCH=test/rdv2-ws-p08-rollout-drill
 PR=36
 PV=pv-test-rdv2-ws-p08-rollout-drill-8a6bf036c9
 ns=rdv2-$PV host=https://$PV.$H_DOMAIN
-REPO=guiofsaints/rdv2-lab
+REPO=guiofsaints/wslab
 REGISTRY=southamerica-east1-docker.pkg.dev/$H_PROJECT/rdv2-preview/
 export RDV2_PROJECT_ID=$H_PROJECT P08_NAMESPACE=$ns
 

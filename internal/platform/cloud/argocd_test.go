@@ -4,6 +4,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,10 +12,14 @@ import (
 	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
 )
 
-const (
-	studyRepo  = "git@github.com:guiofsaints/rdv2-lab.git"
-	keepOption = "Prune=false,Delete=false"
-)
+const keepOption = "Prune=false,Delete=false"
+
+// studyRepo is the Argo CD source of every platform Application: the
+// repository the target lock names, so a rename changes one file.
+func studyRepo(t *testing.T) string {
+	t.Helper()
+	return "git@github.com:" + repoLock(t).Repository + ".git"
+}
 
 func argoObjects(t *testing.T) (projects map[string]obj, apps []obj) {
 	t.Helper()
@@ -50,9 +55,13 @@ func stringsOf(v any) []string {
 // environment or a data volume away because a manifest moved.
 func TestArgoProjectsAndApplications(t *testing.T) {
 	projects, apps := argoObjects(t)
+	repo := studyRepo(t)
 	for _, want := range []string{"default", "rdv2-platform", "rdv2-keda", "rdv2-environments", "rdv2-main"} {
 		if projects[want] == nil {
 			t.Fatalf("project %s is missing", want)
+		}
+		if want != "default" && !slices.Contains(stringsOf(get(projects[want], "spec", "sourceRepos")), repo) {
+			t.Errorf("project %s does not allow %s", want, repo)
 		}
 	}
 	// The built-in project allows nothing.
@@ -184,7 +193,7 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 			sources = append(sources, s)
 		}
 		for _, s := range sources {
-			if get(s, "repoURL") == studyRepo {
+			if get(s, "repoURL") == repo {
 				revisions[asString(get(s, "targetRevision"))] = true
 			} else if !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(asString(get(s, "targetRevision"))) {
 				t.Errorf("%s: chart %v is not pinned to an exact version", name, get(s, "chart"))

@@ -9,7 +9,7 @@ metadata:
 spec:
   project: rdv2-platform
   source:
-    repoURL: git@github.com:guiofsaints/rdv2-lab.git
+    repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main
     path: platform/gcp-study/argocd/apps
   destination: {server: https://kubernetes.default.svc, namespace: argocd}

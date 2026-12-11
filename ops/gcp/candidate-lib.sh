@@ -72,7 +72,7 @@ cand_build_all() {
     --label "dev.rdv2.source.ref=refs/heads/main" --label "dev.rdv2.source.state=$SOURCE_STATE"
     --label "dev.rdv2.source.content-digest=$SOURCE_CONTENT_DIGEST"
     --label "org.opencontainers.image.revision=$SOURCE_REVISION"
-    --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-guiofsaints/rdv2-lab}")
+    --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-guiofsaints/wslab}")
   local args=(--build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$SOURCE_REVISION"
     --build-arg "SOURCE_STATE=$SOURCE_STATE" --build-arg "SOURCE_CONTENT_DIGEST=$SOURCE_CONTENT_DIGEST")
   local pass

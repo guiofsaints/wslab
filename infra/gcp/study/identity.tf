@@ -6,7 +6,7 @@ resource "google_iam_workload_identity_pool" "github" {
   project                   = data.google_project.target.project_id
   workload_identity_pool_id = "rdv2-github"
   display_name              = "RDV2 GitHub Actions"
-  description               = "RDV2 study: GitHub OIDC for guiofsaints/rdv2-lab only"
+  description               = "RDV2 study: GitHub OIDC for repository github:${var.repository_id} only"
 
   depends_on = [google_project_service.required]
 }
@@ -57,7 +57,7 @@ resource "google_iam_workload_identity_pool" "github_preview" {
   project                   = data.google_project.target.project_id
   workload_identity_pool_id = "rdv2-github-preview"
   display_name              = "RDV2 GitHub preview"
-  description               = "RDV2 study: branch preview publication for guiofsaints/rdv2-lab only"
+  description               = "RDV2 study: branch preview publication for repository github:${var.repository_id} only"
 
   depends_on = [google_project_service.required]
 }

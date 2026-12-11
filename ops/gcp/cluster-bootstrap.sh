@@ -55,7 +55,9 @@ read -r ro registered < <(gh api "repos/$RDV2_REPOSITORY/keys/$existing" --jq '"
 fp=$(ssh-keygen -lf "$key.pub" | awk '{print $2}')
 printf 'deploy_key_id=%s\ndeploy_key_title=%s\ndeploy_key_fingerprint=%s\n' "$existing" "$title" "$fp" >"$RDV2_PRIVATE/deploy-key.record"
 
-kubectl -n argocd create secret generic rdv2-lab-repo \
+# The credential's name does not carry the repository's name, which can
+# change (ADR-0015 A6); its URL comes from the target lock.
+kubectl -n argocd create secret generic rdv2-repo \
   --from-literal=type=git --from-literal=url="git@github.com:$RDV2_REPOSITORY.git" \
   --from-file=sshPrivateKey="$key" --dry-run=client -o yaml |
   kubectl label --local -f - argocd.argoproj.io/secret-type=repository -o yaml |

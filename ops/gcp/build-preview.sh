@@ -23,7 +23,7 @@ mkdir -p "$out"
 labels=(--label "dev.rdv2.release.id=$release" --label "dev.rdv2.source.revision=$sha"
   --label "dev.rdv2.source.ref=refs/heads/$branch" --label "dev.rdv2.source.state=clean"
   --label "dev.rdv2.source.content-digest=$digest" --label "org.opencontainers.image.revision=$sha"
-  --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-guiofsaints/rdv2-lab}")
+  --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY:-guiofsaints/wslab}")
 args=(--build-arg "RELEASE_ID=$release" --build-arg "SOURCE_REVISION=$sha"
   --build-arg "SOURCE_STATE=clean" --build-arg "SOURCE_CONTENT_DIGEST=$digest")
 build() { # <name> <dockerfile> [build-args...]

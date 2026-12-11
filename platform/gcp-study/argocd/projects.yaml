@@ -4,6 +4,12 @@
 # other than their own Namespace. Destination patterns bind namespaced
 # objects only, so every Namespace entry of a cluster allow list carries the
 # names that project may own (Argo CD matches `name` as a glob).
+#
+# The repository was renamed from guiofsaints/rdv2-lab to guiofsaints/wslab
+# on 2026-12-11 (same immutable key github:1485075807; ADR-0015 A6). GitHub
+# redirects the former name, and Applications created before the rename
+# (the bootstrap-owned root until it is re-applied, and staging environments
+# materialized before it) still name it, so it stays allowed until none does.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -13,7 +19,8 @@ metadata:
 spec:
   description: RDV2 platform tools (owner-reviewed main or bootstrap ref only)
   sourceRepos:
-    - git@github.com:guiofsaints/rdv2-lab.git
+    - git@github.com:guiofsaints/wslab.git
+    - git@github.com:guiofsaints/rdv2-lab.git # former name, see the header
     - https://argoproj.github.io/argo-helm
     - https://charts.external-secrets.io
   destinations:
@@ -46,6 +53,8 @@ spec:
       - {kind: ConfigMap, name: kube-root-ca.crt}
       - {kind: ServiceAccount, name: default}
       - {kind: Secret, name: "sh.helm.release.v1.argocd.*"}
+      - {kind: Secret, name: rdv2-repo}
+      # The former name's credential, kept while an Application names it.
       - {kind: Secret, name: rdv2-lab-repo}
       - {kind: Secret, name: argocd-redis}
       # Created by cluster-bootstrap.sh.
@@ -84,7 +93,8 @@ metadata:
 spec:
   description: KEDA controller (pinned chart) with its kube-system auth-reader binding
   sourceRepos:
-    - git@github.com:guiofsaints/rdv2-lab.git
+    - git@github.com:guiofsaints/wslab.git
+    - git@github.com:guiofsaints/rdv2-lab.git # former name, see the header
     - https://kedacore.github.io/charts
   destinations:
     - {server: https://kubernetes.default.svc, namespace: keda}
@@ -110,7 +120,7 @@ metadata:
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
   description: RDV2 preview and staging environments (P08); main is a separate project
-  sourceRepos: [git@github.com:guiofsaints/rdv2-lab.git]
+  sourceRepos: [git@github.com:guiofsaints/wslab.git, git@github.com:guiofsaints/rdv2-lab.git] # former name, see the header
   # Namespaces are rdv2-<environment id>: pv-<slug>-<hash> for a preview and
   # stg-<revision> for staging (internal/platform/environment).
   destinations:
@@ -148,7 +158,7 @@ metadata:
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
   description: RDV2 permanent main environment (data tier and the promoted application)
-  sourceRepos: [git@github.com:guiofsaints/rdv2-lab.git]
+  sourceRepos: [git@github.com:guiofsaints/wslab.git, git@github.com:guiofsaints/rdv2-lab.git] # former name, see the header
   destinations:
     - {server: https://kubernetes.default.svc, namespace: rdv2-main}
   clusterResourceWhitelist:
