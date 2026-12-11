@@ -4,6 +4,11 @@ All notable changes to the wslab laboratory foundation are documented here. The 
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING:** the operator account and the study owner token leave the committed target lock (WSLAB-P09, ADR-0015): `wslabinfra` and every `ops/gcp` command read them from the untracked `infra/gcp/study/target.private.json` (template `target.private.example.json`) and refuse to run without it; the committed lock refuses to carry them.
+- **BREAKING:** the project is renamed to wslab (ws-lab, Walking Skeleton Lab) (WSLAB-P09): repository `guiofsaints/wslab`, Go module `github.com/guiofsaints/wslab`, commands `wslabctl`, `wslabinfra`, `wslabdeploy`, `wslabseed`, `ops/wslab.sh`, `WSLAB_*` variables, database schemas and roles `wslab_*`, Keycloak realms `wslab-*`, header `X-Wslab-Tenant`, problem types `urn:wslab:*`, telemetry attributes `dev.wslab.*`, hosts `*.wslab.tmp.site`, branch references `wslab-pNN` and `Refs: WSLAB-PNN`. Migrations 00001-00008 are a new baseline: a database created before the rename is not upgraded in place; recreate the environment. The conventions adoption baseline moves to the last commit before the rename.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
@@ -84,8 +89,6 @@ All notable changes to the wslab laboratory foundation are documented here. The 
 
 ### Changed
 
-- **BREAKING:** the project is renamed to wslab (ws-lab, Walking Skeleton Lab) (WSLAB-P09): repository `guiofsaints/wslab`, Go module `github.com/guiofsaints/wslab`, commands `wslabctl`, `wslabinfra`, `wslabdeploy`, `wslabseed`, `ops/wslab.sh`, `WSLAB_*` variables, database schemas and roles `wslab_*`, Keycloak realms `wslab-*`, header `X-Wslab-Tenant`, problem types `urn:wslab:*`, telemetry attributes `dev.wslab.*`, hosts `*.wslab.tmp.site`, branch references `wslab-pNN` and `Refs: WSLAB-PNN`. Migrations 00001-00008 are a new baseline: a database created before the rename is not upgraded in place; recreate the environment. The conventions adoption baseline moves to the last commit before the rename.
-- **BREAKING:** the operator account and the study owner token leave the committed target lock (WSLAB-P09, ADR-0015): `wslabinfra` and every `ops/gcp` command read them from the untracked `infra/gcp/study/target.private.json` (template `target.private.example.json`) and refuse to run without it; the committed lock refuses to carry them.
 - Documentation is reorganized around three guides: [architecture](docs/architecture/overview.md) (absorbs the monorepo rules), [development](docs/engineering/development.md) (replaces the local foundation guide and the agent harness specification) and [operations](docs/operations/README.md); README, AGENTS.md and CONTRIBUTING.md describe the living repository instead of the delivery phases, and contributions report their checks in pull requests instead of committed evidence.
 - The MCP profile's endpoint, OAuth audience and protected-resource metadata are origin-relative (`{origin}/mcp`, `{origin}/.well-known/oauth-protected-resource/mcp`), resolved with the serving environment's public entry origin; local values are unchanged (ADR-0005 A6, WSLAB-P08).
 - Environment page fails closed (WSLAB-P07-A14): `components/page` serves only `/` and `/healthz`; every other path on `main.wslab.tmp.site` and the branch page hosts, including the application routes `/api/`, `/mcp`, `/auth/` and `/.well-known/`, answers 404 until a promoted release serves it
