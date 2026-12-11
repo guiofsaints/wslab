@@ -210,10 +210,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
   );
 
   return (
-    <section
-      className="mt-6 flex flex-col gap-3 border-t border-border pt-6"
-      data-testid="followup-panel"
-    >
+    <section className="flex flex-col gap-3" data-testid="followup-panel">
       <h2 className="font-semibold">Follow-up proposal</h2>
       <p className="text-sm text-muted-foreground">
         A deterministic mock provider drafts a synthetic proposal for the contact above. Nothing is
@@ -255,7 +252,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
         </div>
       </form>
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="flex flex-wrap items-end gap-2 border-t border-border pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           openExecution();
@@ -264,7 +261,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
         <label className="flex flex-col gap-1 text-sm font-medium">
           Open an execution by ID
           <Input
-            className="w-96 max-w-full font-mono"
+            className="w-full font-mono sm:w-96"
             value={openId}
             onChange={(e) => setOpenId(e.target.value)}
             autoComplete="off"

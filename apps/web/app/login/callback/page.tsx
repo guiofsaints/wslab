@@ -9,7 +9,7 @@ import { useSession } from "../../auth/use-session";
 
 // keycloak-js processes the authorization response on this exact redirect
 // URI (state, nonce and the PKCE code exchange) and removes the consumed
-// parameters. Success continues to the home page by client-side navigation,
+// parameters. Success continues to the signed-in area by client-side navigation,
 // so the in-memory session survives.
 export default function LoginCallback() {
   const session = useSession();
@@ -21,14 +21,14 @@ export default function LoginCallback() {
     if (window.location.hash || window.location.search) {
       window.history.replaceState(null, "", CALLBACK_PATH);
     }
-    if (session.status === "authenticated") router.replace("/");
+    if (session.status === "authenticated") router.replace("/app");
   }, [session, router]);
 
   const failed = session.status === "unavailable" || session.status === "anonymous";
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6 sm:p-10">
-      <Card>
+    <main className="grid min-h-screen place-items-center p-6">
+      <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Signing in</CardTitle>
         </CardHeader>

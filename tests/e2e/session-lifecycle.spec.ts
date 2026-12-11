@@ -168,7 +168,7 @@ test("F02 a held refresh of the old page cannot disturb a new login", async ({ p
   // New login: a full navigation through Keycloak (SSO still active there
   // because the remote logout was intercepted) creates a new document.
   await page.getByTestId("login").click();
-  await page.waitForURL((u) => u.pathname === "/" && u.hash === "");
+  await page.waitForURL((u) => u.pathname === "/app" && u.hash === "");
   await expect(page.getByTestId("subject")).toHaveText(/^[0-9a-f-]{36}$/);
   refresh.release(); // the old document is gone; its result has nowhere to land
   await expect(page.getByTestId("tenant")).toHaveText(TENANT_A);

@@ -47,7 +47,7 @@ test("operator: Code+PKCE S256 login, /me and sensitive contact read; tokens onl
   // The authorization response is in the fragment (never sent to a server)
   // and was removed from the address bar after processing.
   expect(callback?.search).toBe("");
-  expect(page.url()).toBe(`${ORIGIN}/`);
+  expect(page.url()).toBe(`${ORIGIN}/app`);
 
   await expect(page.getByTestId("tenant")).toHaveText(TENANT_A);
   await expect(page.getByTestId("actions")).toContainText("contacts:read-sensitive");
@@ -121,7 +121,7 @@ test("reload drops the in-memory session; sign-in again uses Keycloak SSO withou
   await expect(page.getByTestId("subject")).toHaveCount(0);
   await page.getByTestId("login").click();
   // SSO session cookie at Keycloak: no login form, straight back.
-  await page.waitForURL((u) => u.pathname === "/" && u.hash === "");
+  await page.waitForURL((u) => u.pathname === "/app" && u.hash === "");
   await expect(page.getByTestId("subject")).toBeVisible();
 });
 

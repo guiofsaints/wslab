@@ -77,12 +77,12 @@ export function watchConsole(page: Page) {
   return errors;
 }
 
-/** Signs in from the home page through the real browser flow. */
+/** Signs in from the home page through the real browser flow; lands in /app. */
 export async function signIn(page: Page, persona: Persona) {
   await page.goto("/");
   await page.getByTestId("login").click();
   await submitLogin(page, persona);
-  await page.waitForURL((u) => u.pathname === "/" && u.hash === "");
+  await page.waitForURL((u) => u.pathname === "/app" && u.hash === "");
   await expect(page.getByTestId("subject")).toHaveText(/^[0-9a-f-]{36}$/);
 }
 

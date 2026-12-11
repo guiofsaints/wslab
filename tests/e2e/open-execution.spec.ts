@@ -22,7 +22,7 @@ async function signInAs(page: Page, persona: Persona) {
   const form = page.locator("#kc-form-login");
   await expect(form.or(page.getByTestId("subject"))).toBeVisible();
   if (await form.isVisible()) await submitLogin(page, persona);
-  await page.waitForURL((u) => u.pathname === "/" && u.hash === "");
+  await page.waitForURL((u) => u.pathname === "/app" && u.hash === "");
   await expect(page.getByTestId("subject")).toHaveText(/^[0-9a-f-]{36}$/);
 }
 
