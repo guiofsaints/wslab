@@ -1,6 +1,6 @@
 ---
 name: rdv2-repository-workflow
-description: Use before creating a branch, writing or validating a commit message, pushing, merging, tagging or preparing a release in the rdv2-lab repository. Points to the authoritative policy and the exact check commands; never bypass them.
+description: Use before creating a branch, writing or validating a commit message, pushing, merging, tagging or preparing a release in the RDV2 repository (`guiofsaints/wslab`). Points to the authoritative policy and the exact check commands; never bypass them.
 ---
 
 # RDV2 repository workflow

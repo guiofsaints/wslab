@@ -26,7 +26,7 @@
 
 | ADR | Change recorded | Implemented in P01 |
 | --- | --- | --- |
-| 0001 | Existing `rdv2-lab` repository replaces "create `rdv2`"; local-first sequence; personal laboratory ownership and later organizational migration; ephemeral disposal vs study deletion | Local entry and CA only; no GCP |
+| 0001 | Existing `rdv2-lab` repository (renamed `guiofsaints/wslab` on 2026-12-11) replaces "create `rdv2`"; local-first sequence; personal laboratory ownership and later organizational migration; ephemeral disposal vs study deletion | Local entry and CA only; no GCP |
 | 0002 | Actual one-module/one-workspace topology, pins, command layer and enforced package boundaries | Yes (local) |
 | 0004 | Actual mkcert trust path, single selected environment at the canonical origin, planned per-environment issuer convention | Trust path yes; identity no (P02) |
 | 0005 | OAS 3.0.3 kept (owner decision); RFC 9110/9457 profile, generation, runtime validation, reserved routes | Yes for operational endpoints; no MCP |
