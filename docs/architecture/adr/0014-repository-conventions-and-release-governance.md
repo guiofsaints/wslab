@@ -1,6 +1,6 @@
 # ADR-0014: Repository conventions and release governance
 
-**Status:** Accepted (RDV2-WS-P02, 2026-12-06, owner-requested governance correction). Local enforcement (commitlint, branch/range/CHANGELOG/release checker, hooks, fixtures) and the validation-only CI workflow are **implemented**; their verification is recorded in the [evidence index](../../execution/evidence-index.md). Server-side enforcement (required status check, rebase-only/linear-history protection on `main`) is a separate activation step whose state is recorded there and in [execution status](../../execution/status.md); it is not implied by this decision.
+**Status:** Accepted (RDV2-WS-P02, 2026-12-06, owner-requested governance correction). Local enforcement (commitlint, branch/range/CHANGELOG/release checker, hooks, fixtures) and the validation-only CI workflow are **implemented**; their verification is recorded in the evidence index. Server-side enforcement (required status check, rebase-only/linear-history protection on `main`) is a separate activation step whose state is recorded there and in execution status; it is not implied by this decision.
 
 **Numbering:** next free number after ADR-0013 in the checkout register.
 
@@ -78,7 +78,7 @@ Contributors install pnpm dependencies to lint messages locally. Every new commi
 
 ## Verification
 
-`make test-conventions` (positive and negative fixtures in isolated temporary repositories), `make check-conventions` on the real P02 range, `make check-release` fixtures, the `repository-conventions` workflow run on the pushed branch, and an inspection of the remote protection state. Results: [evidence index](../../execution/evidence-index.md).
+`make test-conventions` (positive and negative fixtures in isolated temporary repositories), `make check-conventions` on the real P02 range, `make check-release` fixtures, the `repository-conventions` workflow run on the pushed branch, and an inspection of the remote protection state. Results: evidence index.
 
 ## References
 
@@ -97,7 +97,7 @@ The accepted decision above, its adoption baseline `304864c` and its historical 
 
 **Remote state observed 2026-12-06 (read back through the GitHub API):** `main` exists at `304864c` and is the default branch; merge commits and squash merging are disabled and rebase merging is enabled; the repository is private. The `main` branch is **not** protected: the rulesets API answers `403 Upgrade to GitHub Pro or make this repository public`, and the branch-protection API is not available to the integration (`403 Resource not accessible by integration`). The required `repository-conventions` status check, linear-history enforcement, the agreed PR path and force-push/deletion protection therefore remain **unavailable server-side**; the policy, the checker, its fixtures and the CI workflow are implemented and pass, and rebase-only merge settings alone do not prevent direct pushes. Enabling protection needs an eligible plan (owner decision) and is not implied by this amendment. **Owner decision 2026-12-06:** the eligible plan is deferred; P02 was integrated into `main` without server-side protection, following the CONTRIBUTING rule that the integrating person confirms the green check on the PR head and on the resulting `main` push.
 
-**Verification:** `make test-conventions` (new fixtures for the three prepared-release states, extra or undeclared sections, the version-precedence matrix, consecutive `main` pushes, first pushes, rebased work branches, pull-request bases and inconsistent inputs, next to the existing ones), `make check-conventions` and the CI run on the corrected branch; see the [evidence index](../../execution/evidence-index.md#rdv2-ws-p02-a-local-2026-12-06).
+**Verification:** `make test-conventions` (new fixtures for the three prepared-release states, extra or undeclared sections, the version-precedence matrix, consecutive `main` pushes, first pushes, rebased work branches, pull-request bases and inconsistent inputs, next to the existing ones), `make check-conventions` and the CI run on the corrected branch; see the evidence index.
 
 ## Amendment A2 — RDV2-WS-P02 post-verification closeout (2026-12-06): linear integration and evidence identity
 
@@ -111,4 +111,4 @@ The accepted decision above, its adoption baseline `304864c` and its historical 
 4. **Never use a fast-forward to evade active protection.** When server-side protection is active, integration follows the protected path; a direct push that skips a required check, review or PR path is not allowed even when it is a fast-forward.
 5. **While server-side enforcement is deferred** (P02 acceptance A03, owner decision 2026-12-06), the integrating person manually verifies the green `repository-conventions` check on the PR head and on the resulting `main` push, and records both run IDs. This is a manual verification, not server enforcement.
 
-**Verification:** documentation change; the integration events it describes are recorded in the [evidence index](../../execution/evidence-index.md) (PR #1 runs 47631348094 and 47631528809; PR #2 runs 47631855015 and 47632004868).
+**Verification:** documentation change; the integration events it describes are recorded in the evidence index (PR #1 runs 47631348094 and 47631528809; PR #2 runs 47631855015 and 47632004868).

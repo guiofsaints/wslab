@@ -30,7 +30,7 @@ Next adds a Node runtime to the resource inventory, while the TLS entry remains 
 
 ## Verification
 
-Use [acceptance](../../delivery/acceptance.md) and the [monorepo rules](../monorepo.md): reproducible Go/pnpm builds, contract generation without drift, package-boundary checks, local and remote web/API/MCP journeys, and the unchanged authorization, workflow, telemetry, release and recovery gates. Check explicit metadata routing ahead of Next pages and actual PKCE interoperability.
+Use acceptance and the [monorepo rules](../overview.md#dependency-rules): reproducible Go/pnpm builds, contract generation without drift, package-boundary checks, local and remote web/API/MCP journeys, and the unchanged authorization, workflow, telemetry, release and recovery gates. Check explicit metadata routing ahead of Next pages and actual PKCE interoperability.
 
 ## Revisit
 
@@ -52,4 +52,4 @@ Layout: `apps/api` (composition roots `cmd/api`, `cmd/migrate`; inbound adapter 
 
 Boundaries actually enforced by `tests/architecture`: platform packages never import applications; the HTTP adapter depends on the `readiness` port, not on the database adapter or drivers; sqlc output is private to the database adapter; telemetry exporters are wired only in the telemetry package; test support never links into commands; out-of-scope infrastructure modules are absent. Capability boundaries do not exist yet and are **not** claimed as verified. The web boundary check forbids database clients, Server Actions, `app/api` route handlers and `NEXT_PUBLIC_*` environment values.
 
-TypeScript `packages/api-client` is pinned to TypeScript 5.9.3 because openapi-typescript 7.13.0 declares a `^5` peer range; the rest of the workspace uses 6.0.3. Verified in [P01 evidence](../../execution/evidence-index.md).
+TypeScript `packages/api-client` is pinned to TypeScript 5.9.3 because openapi-typescript 7.13.0 declares a `^5` peer range; the rest of the workspace uses 6.0.3. Verified in P01 evidence.

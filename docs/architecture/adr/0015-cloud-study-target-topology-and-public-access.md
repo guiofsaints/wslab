@@ -1,6 +1,6 @@
 # ADR-0015: Cloud study target, topology and authenticated public access
 
-Status: **Applied (RDV2-WS-P07, 2026-12-09)**, amended the same day by [A1](#amendment-a1--rdv2-ws-p07-2026-12-09-password-only-operator-login-and-a-public-keycloak-admin-host), [A2](#amendment-a2--rdv2-ws-p07-2026-12-09-corrections-after-the-independent-review), [A3](#amendment-a3--rdv2-ws-p07-2026-12-09-image-scan-and-published-facts-in-the-candidate-descriptor) and [A4](#amendment-a4--rdv2-ws-p07-2026-12-09-cloud-environment-profile-page-environments-cloud-lifecycle-and-live-model-selection). Selected for the P07 cloud foundation in the [decision record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/preflight/decision-record.md); the owner authorized every step of the P07 prompt on 2026-12-09 and the foundation was provisioned that day ([cloud evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md)). The gate states are in the [acceptance table](../../delivery/acceptance.md#rdv2-ws-p07-cloud-foundation-gates-p07-a01a29); application rollout, promotion and remote restore remain P08.
+Status: **Applied (RDV2-WS-P07, 2026-12-09)**, amended the same day by [A1](#amendment-a1--rdv2-ws-p07-2026-12-09-password-only-operator-login-and-a-public-keycloak-admin-host), [A2](#amendment-a2--rdv2-ws-p07-2026-12-09-corrections-after-the-independent-review), [A3](#amendment-a3--rdv2-ws-p07-2026-12-09-image-scan-and-published-facts-in-the-candidate-descriptor) and [A4](#amendment-a4--rdv2-ws-p07-2026-12-09-cloud-environment-profile-page-environments-cloud-lifecycle-and-live-model-selection). Selected for the P07 cloud foundation in the decision record; the owner authorized every step of the P07 prompt on 2026-12-09 and the foundation was provisioned that day (cloud evidence). The gate states are in the acceptance table; application rollout, promotion and remote restore remain P08.
 
 ## Context
 
@@ -15,7 +15,7 @@ The owner's instruction of 2026-12-08 (recorded verbatim in the RDV2-WS-P07 prom
 
 The repository remains private. Public demonstration does not make source, registry, state, backups or secrets public. The local profile (`https://localhost:8443`, mkcert CA, per-environment Compose) is unchanged.
 
-Preflight facts (2026-12-09, read-only, [preflight record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/preflight/SUMMARY.md)): the project has no compute, network, cluster, bucket, registry or workload-identity resource; organization policies skip default-network creation and forbid service-account key creation; `E2_CPUS` quota in `southamerica-east1` is 24; the authoritative DNS of `tmp.site` is Vercel DNS (not Namecheap), with a wildcard `*.tmp.site` record; its billing account was closed at preflight time (blocker).
+Preflight facts (2026-12-09, read-only, preflight record): the project has no compute, network, cluster, bucket, registry or workload-identity resource; organization policies skip default-network creation and forbid service-account key creation; `E2_CPUS` quota in `southamerica-east1` is 24; the authoritative DNS of `tmp.site` is Vercel DNS (not Namecheap), with a wildcard `*.tmp.site` record; its billing account was closed at preflight time (blocker).
 
 ## Decision
 
@@ -79,14 +79,14 @@ No paid inference in P07. The P08 live path keeps the single study-wide permit a
 
 ## Consequences
 
-- Standing cost rises from the private profile by the load balancer forwarding rule, Cloud Armor and DNS (see the [estimate](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/preflight/cost-estimate.md)).
+- Standing cost rises from the private profile by the load balancer forwarding rule, Cloud Armor and DNS (see the estimate).
 - Internet exposure of login pages invites credential attacks: MFA for operators, Cloud Armor rate limits and Keycloak brute-force detection are mandatory, and routes stay unrouted until their auth checks pass. Amendment A1 drops MFA by owner decision and records the accepted risk; the rate limit and the lockout stay.
 - Two ephemeral slots (one preview, one staging) bound P08 demonstrations; a second concurrent preview queues.
 - `tmp-site` hosts other non-RDV2 consumers of APIs and billing; disposal is resource-scoped.
 
 ## Verification
 
-P07 gates P07-A01..A29 ([acceptance](../../delivery/acceptance.md)); actual application realization, promotion and remote restore remain P08.
+P07 gates P07-A01..A29 (acceptance); actual application realization, promotion and remote restore remain P08.
 
 ## Sources
 
@@ -115,11 +115,11 @@ P07 gates P07-A01..A29 ([acceptance](../../delivery/acceptance.md)); actual appl
 
 **Reversal.** Each part is a Git change followed by `ops/gcp/identity-admin.sh`: `iap.enabled: true` in `platform/gcp-study/components/identity-admin/admin.yaml` (order in runbook step 10); `defaultAction: true` for the required actions and the removal of the `clientRoles` of `rdv2-operators` in the realm file (an existing grant is removed in the console); `USER=demo GROUP=rdv2-viewers` to make the shared account read-only, or deleting the user in the console. After any of these, sign the user's sessions out in the realm console (Users, Sessions) and review what was created under the shared account, because neither is undone by the change itself; the end of the test period should also rotate the three OIDC client secrets and the master administrator's password (runbook, "Secret rotation").
 
-**Verification.** `TestOperatorRealmLogin` and `TestKeycloakAdminRoutesStayOnAdminHost` (`internal/platform/cloud`); the script's read-back (`CHECK=1`) and its password-only login as the created user, exercised against Keycloak 26.8.2 locally and on the study cluster ([evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md)).
+**Verification.** `TestOperatorRealmLogin` and `TestKeycloakAdminRoutesStayOnAdminHost` (`internal/platform/cloud`); the script's read-back (`CHECK=1`) and its password-only login as the created user, exercised against Keycloak 26.8.2 locally and on the study cluster (evidence).
 
 ## Amendment A2 — RDV2-WS-P07 (2026-12-09): corrections after the independent review
 
-**Context.** The P07 prompt requires an independent review of target ownership and capacity, of internet exposure and access, and of release integrity and lifecycle safety. Three reviewers read the applied foundation on 2026-12-09. Two findings were checked live first: the Temporal UI API refuses requests without a valid operator token (the finding was disproved), and Grafana answered `/metrics` without a login (confirmed and fixed). The [review record](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/review/README.md) lists every finding with its disposition. This amendment records the corrections that change what the decision above describes; it changes no choice the owner made.
+**Context.** The P07 prompt requires an independent review of target ownership and capacity, of internet exposure and access, and of release integrity and lifecycle safety. Three reviewers read the applied foundation on 2026-12-09. Two findings were checked live first: the Temporal UI API refuses requests without a valid operator token (the finding was disproved), and Grafana answered `/metrics` without a login (confirmed and fixed). The review record lists every finding with its disposition. This amendment records the corrections that change what the decision above describes; it changes no choice the owner made.
 
 **Public edge.**
 
@@ -157,9 +157,9 @@ P07 gates P07-A01..A29 ([acceptance](../../delivery/acceptance.md)); actual appl
 - `publication-ready` means: status `candidate`, the locked repository key, release id `main-<first 12 characters of the revision>`, all five components implemented with images in the locked study registry, and the dispatcher on the worker image at the worker digest. The publish script applies it before it reports success, and `make check-release … PUBLICATION_READY=1` applies it to any descriptor.
 - The workflow validates the pushed increment (`make check-conventions`) before the publish job, and builds all four images before the first push. If a push still fails midway, that revision is abandoned: immutable tags cannot be reused, no descriptor names them, and the next `main` revision publishes a complete candidate.
 
-**Residual risks recorded for P08** (also in [risks and decisions](../../delivery/risks-and-decisions.md)): the Temporal UI admits any user of `rdv2-ops` without a group check (write actions are off for everyone); the `rdv2-edge` namespace label lets any labelled namespace attach a route for any host of the zone, so the P08 environment reconciler must own that label; `external-secrets` and `keda` have no NetworkPolicy; the tools' own logs take the client address from `X-Forwarded-For`, which a client can prefix, so the load balancer log is the reference; the BuildKit and SBOM scanner images of the publication workflow are the action's defaults (the vulnerability scanner itself is pinned, amendment A3); the registry cleanup stays a dry run until the first candidate shows that no child of a kept index is listed; `main` on GitHub is not a protected branch (plan limit), so fast-forward only is a convention checked in CI, not enforced by the host.
+**Residual risks recorded for P08** (also in risks and decisions): the Temporal UI admits any user of `rdv2-ops` without a group check (write actions are off for everyone); the `rdv2-edge` namespace label lets any labelled namespace attach a route for any host of the zone, so the P08 environment reconciler must own that label; `external-secrets` and `keda` have no NetworkPolicy; the tools' own logs take the client address from `X-Forwarded-For`, which a client can prefix, so the load balancer log is the reference; the BuildKit and SBOM scanner images of the publication workflow are the action's defaults (the vulnerability scanner itself is pinned, amendment A3); the registry cleanup stays a dry run until the first candidate shows that no child of a kept index is listed; `main` on GitHub is not a protected branch (plan limit), so fast-forward only is a convention checked in CI, not enforced by the host.
 
-**Verification.** `TestCheckPlan`, `TestCheckDestroyPlan`, `TestArgoProjectsAndApplications`, `TestStatefulObjectsAreNeverPruned`, `TestPublicBackendsAreTheAccessMatrix`, `TestToolsRefuseAnonymousAccess`, `TestOperatorRealmLogin`, `TestPublishWorkflowMatchesFederation`, `TestSlotsMatchTheSizedWorstCase` (`internal/platform/cloud`), `TestCheckPublication` (`internal/platform/release`); the live read-back after the apply is in the [cloud evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md).
+**Verification.** `TestCheckPlan`, `TestCheckDestroyPlan`, `TestArgoProjectsAndApplications`, `TestStatefulObjectsAreNeverPruned`, `TestPublicBackendsAreTheAccessMatrix`, `TestToolsRefuseAnonymousAccess`, `TestOperatorRealmLogin`, `TestPublishWorkflowMatchesFederation`, `TestSlotsMatchTheSizedWorstCase` (`internal/platform/cloud`), `TestCheckPublication` (`internal/platform/release`); the live read-back after the apply is in the cloud evidence.
 
 ## Amendment A3 — RDV2-WS-P07 (2026-12-09): image scan and published facts in the candidate descriptor
 

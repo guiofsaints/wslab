@@ -24,7 +24,7 @@ Browser and client trust setup is required. Internal connection addresses and ca
 
 ## Verification
 
-Verify browser login, trusted certificates, internal JWKS retrieval and denial of invalid tokens and unauthorized access through [acceptance](../../delivery/acceptance.md).
+Verify browser login, trusted certificates, internal JWKS retrieval and denial of invalid tokens and unauthorized access through acceptance.
 
 ## Revisit
 
@@ -41,7 +41,7 @@ Replace local trust before external users or public endpoints are introduced.
 
 P01 runs one selected environment at the canonical origin; `make up` refuses to reuse port 8443 for a second environment and never terminates a foreign listener.
 
-**Future per-environment identity convention (planned, P02):** one Keycloak realm/client/audience per environment (for example realm `rdv2-<env-id>`), issuer `https://localhost:8443/auth/realms/rdv2-<env-id>` for local access, with internal JWKS resolution through the entry over validated TLS. A token issued for another environment must be rejected. These are environment scopes, not product tenants. `/auth`, `/auth/` and `/.well-known/` are reserved at the entry and return a deliberate `404` problem until P02. Verified in [P01 evidence](../../execution/evidence-index.md).
+**Future per-environment identity convention (planned, P02):** one Keycloak realm/client/audience per environment (for example realm `rdv2-<env-id>`), issuer `https://localhost:8443/auth/realms/rdv2-<env-id>` for local access, with internal JWKS resolution through the entry over validated TLS. A token issued for another environment must be rejected. These are environment scopes, not product tenants. `/auth`, `/auth/` and `/.well-known/` are reserved at the entry and return a deliberate `404` problem until P02. Verified in P01 evidence.
 
 ## Amendment A2 — RDV2-WS-P02 (2026-12-06)
 
@@ -57,7 +57,7 @@ P01 runs one selected environment at the canonical origin; `make up` refuses to 
 
 ## Amendment A3 — RDV2-WS-P03 (2026-12-06)
 
-**Implemented for the local MCP endpoint** (verification state and evidence: [status](../../execution/status.md), [evidence index](../../execution/evidence-index.md)).
+**Implemented for the local MCP endpoint** (verification state and evidence: status, evidence index).
 
 - **MCP client per environment:** public client `rdv2-mcp-cli-<env>` in realm `rdv2-<env>`: Authorization Code only, PKCE S256 enforced (`pkce.code.challenge.method`), no secret, no implicit/direct-access/service-account/device/CIBA/token-exchange grant, no web origins, exact redirect `http://127.0.0.1:8765/oauth/callback` (HTTP loopback exception for the callback only; issuer, metadata, token and MCP endpoints stay HTTPS). `offline_access` is detached from it, so it cannot request offline tokens. The redirect port is a bounded study choice; the test client binds `127.0.0.1` only for one authorization and stops on a collision instead of killing a listener.
 - **Audience:** a dedicated `oidc-audience-mapper` on the MCP client only adds `https://localhost:8443/mcp` to access tokens. Every environment uses this same resource URL; issuer, keys and client differ, and the API's MCP verifier pins issuer, audience and the environment's MCP client (`azp`), so a token from another environment realm is refused although its `aud` matches. Browser tokens never carry the MCP audience and MCP tokens never carry `rdv2-api-<env>`; both substitutions are tested with real tokens.

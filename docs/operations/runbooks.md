@@ -1,6 +1,6 @@
 # Study operations runbooks
 
-These are **implementation contracts**, not implemented commands. Attach timestamped execution evidence. Exception: the local subsets marked **RDV2-WS-P06** below (access selection, ephemeral lifecycle and teardown, backup and restore check) are implemented for the local Compose runtime; their final acceptance runs are pending, so they are not yet verified. Follow the [study profile](../platform/gcp-study-profile.md), [architecture](../architecture/overview.md), [acceptance](../delivery/acceptance.md), and [sources](../reference/sources.md).
+These are **implementation contracts**, not implemented commands. Attach timestamped execution evidence. Exception: the local subsets marked **RDV2-WS-P06** below (access selection, ephemeral lifecycle and teardown, backup and restore check) are implemented for the local Compose runtime; their final acceptance runs are pending, so they are not yet verified. Follow the [study profile](../platform/gcp-study-profile.md), [architecture](../architecture/overview.md), acceptance, and sources.
 
 ## Command surface
 
@@ -107,7 +107,7 @@ Preserve the private GitHub repository, local source, local evidence and unrelat
 
 ## 8. Local ephemeral lifecycle and teardown (RDV2-WS-P06)
 
-Implemented for the local Compose runtime; passed in the final fresh and retained runs on `064735e`. Decision record: [ADR-0013 A3](../architecture/adr/0013-environment-identity-and-lifecycle.md#amendment-a3--rdv2-ws-p06-2026-12-08-local-lifecycle-ledger-access-and-teardown); command details in the [local foundation guide](../engineering/local-foundation.md#lifecycle-access-and-recovery-p06). Routine preview/staging disposal needs no new approval; it never applies to `main`, committed `local` records, unowned resources, the CA, source, ledger, retained evidence, images or candidates.
+Implemented for the local Compose runtime; passed in the final fresh and retained runs on `064735e`. Decision record: [ADR-0013 A3](../architecture/adr/0013-environment-identity-and-lifecycle.md#amendment-a3--rdv2-ws-p06-2026-12-08-local-lifecycle-ledger-access-and-teardown); command details in the [local foundation guide](../engineering/development.md#local-lifecycle-backup-and-restore). Routine preview/staging disposal needs no new approval; it never applies to `main`, committed `local` records, unowned resources, the CA, source, ledger, retained evidence, images or candidates.
 
 - **Create or update:** commit, `make build` on the clean checkout, then `make env-reconcile EVENT=<event.json>`. A refusal by the finite admission exits 75 and creates nothing (`RDV2_MAX_RUNTIMES`, default 3, and 2 GiB available memory); a rejected event exits 4 and is recorded with its reason.
 - **Interrupted operation:** `make env-reconcile` without `EVENT` resumes every pending operation from its last persisted step; `go run ./ops/rdv2ctl lifecycle status -id <id>` shows the phase, the operation and its `lastError`.

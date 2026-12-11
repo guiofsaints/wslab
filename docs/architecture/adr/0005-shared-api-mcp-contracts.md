@@ -14,7 +14,7 @@ Use a released official MCP Go SDK, pin the supported protocol/client profile an
 
 Serve protected-resource metadata at `/.well-known/oauth-protected-resource/mcp`. Route this path, OAuth discovery and `/mcp` before Next page routing; metadata requests must never receive the web application's HTML. Advertise the canonical trusted localhost resource and authorization-server URLs consistently.
 
-Use [the OpenAPI/MCP contract mapping](../monorepo.md#contract-source-of-truth) and shared validation fixtures; generated Go types alone do not preserve every wire-schema constraint. Test the selected protocol lifecycle rather than unconditionally requiring an initialize handshake.
+Use [the OpenAPI/MCP contract mapping](../overview.md#contracts) and shared validation fixtures; generated Go types alone do not preserve every wire-schema constraint. Test the selected protocol lifecycle rather than unconditionally requiring an initialize handshake.
 
 Maestro may invoke trusted use cases through an in-process `DomainToolInvoker`. Independent API and MCP interoperability checks still exercise the actual remote interfaces over trusted localhost TLS.
 
@@ -28,7 +28,7 @@ Transport and business releases require contract compatibility. Tools retain exp
 
 ## Verification
 
-Follow [acceptance](../../delivery/acceptance.md): a real client must discover and parse protected-resource metadata through the edge, complete the registered PKCE flow and invoke a tool over trusted localhost TLS. Also verify API/MCP behavioral parity, duplicate-request handling and negative tenant/scope tests. A direct backend request or pre-injected token alone does not prove discovery interoperability.
+Follow acceptance: a real client must discover and parse protected-resource metadata through the edge, complete the registered PKCE flow and invoke a tool over trusted localhost TLS. Also verify API/MCP behavioral parity, duplicate-request handling and negative tenant/scope tests. A direct backend request or pre-injected token alone does not prove discovery interoperability.
 
 ## Revisit
 
@@ -49,7 +49,7 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 - Errors use RFC 9457 `application/problem+json` with `type` (`urn:rdv2:problem:<code>`), `title`, `status` and a stable machine `code`; internal errors, SQL, hosts and credentials never appear. Readiness failure is `503` with a bounded `reason` enum shared with the Go `readiness` port.
 - Success bodies are `application/json`; dynamic operational responses carry `Cache-Control: no-store`; objects other than the open `Problem` set `additionalProperties: false`.
 - Generation: oapi-codegen v2.9.0 (models, chi server, strict server, embedded spec) and openapi-typescript 7.13.0 + openapi-fetch 0.17.0. Requests are validated at runtime by kin-openapi middleware. `make check-generated` compares declared outputs with two isolated regenerations and detects modified, extra and missing files; a test checks that the embedded spec equals the canonical file.
-- Reserved routes `/mcp`, `/mcp/…`, `/auth`, `/auth/…` and `/.well-known/…` are routed by exact/prefix rules to the Go API before Next and return a `404` `reserved_route_not_implemented` problem until P02/P03 implement them; they never return Next HTML. `/mcpx` is not reserved. No MCP behavior is implemented or claimed. Verified in [P01 evidence](../../execution/evidence-index.md).
+- Reserved routes `/mcp`, `/mcp/…`, `/auth`, `/auth/…` and `/.well-known/…` are routed by exact/prefix rules to the Go API before Next and return a `404` `reserved_route_not_implemented` problem until P02/P03 implement them; they never return Next HTML. `/mcpx` is not reserved. No MCP behavior is implemented or claimed. Verified in P01 evidence.
 
 ## Amendment A2 — RDV2-WS-P02 (2026-12-06)
 
@@ -68,7 +68,7 @@ Introduce a separate MCP deployment when lifecycle, trust or scaling requirement
 
 ## Amendment A3 — RDV2-WS-P03 (2026-12-06)
 
-**Implemented MCP profile** (verification state: [status](../../execution/status.md)):
+**Implemented MCP profile** (verification state: status):
 
 - **SDK and protocol:** `github.com/modelcontextprotocol/go-sdk` v1.9.0 (server and test client), protocol `2026-07-28` only, stateless Streamable HTTP with JSON responses, `server/discover` lifecycle. A legacy `initialize`, an unsupported modern version (`-32022`), mismatched `MCP-Protocol-Version`/`Mcp-Method`/`Mcp-Name` headers (`-32020`), unknown methods (`404`, `-32601`) and unknown tools (`-32602`) are rejected by the SDK; `GET`/`DELETE` return `405 Allow: POST`; no session ID is issued. `server/discover` and `tools/list` carry `ttlMs: 0`, `cacheScope: "private"`.
 - **Boundary:** `/mcp` is mounted on the API router outside the OpenAPI validator. Before the SDK runs, each request passes the exact-`Origin` check (`403 origin_forbidden` when present and not `https://localhost:8443`), bearer authentication with the MCP verifier (RFC 6750 challenges naming `resource_metadata` and `scope="contacts:read"`, `invalid_token`, `insufficient_scope`, `503 identity_unavailable`), and the `X-Rdv2-Tenant` selector check; an immutable per-request authorization context is passed to the tool through the request context. Request bodies are bounded (64 KiB at the SDK, 1 MiB at the edge, which answers `/mcp` with a problem document) and tool results are bounded (16 KiB).

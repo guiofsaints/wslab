@@ -22,7 +22,7 @@ No customer availability commitment, public demonstration URL or automatic expir
 
 ## Verification
 
-Capture project/repository identity, private Services, loopback bindings, trusted HTTPS and teardown-plan evidence against [acceptance](../../delivery/acceptance.md).
+Capture project/repository identity, private Services, loopback bindings, trusted HTTPS and teardown-plan evidence against acceptance.
 
 ## Revisit
 
@@ -40,4 +40,4 @@ Ownership is explicit: this is a personal laboratory owned by Gui; an eventual m
 
 The "no automatic deletion" rule targets the study project, main, shared infrastructure, source and retained evidence. It coexists with routine automatic disposal of owned ephemeral preview/staging resources ([ADR-0013](0013-environment-identity-and-lifecycle.md)).
 
-**Implemented and verified locally (P01):** loopback-only `https://localhost:8443` with a project-local mkcert CA whose root key stays in ignored owner storage. See [P01 evidence](../../execution/evidence-index.md).
+**Implemented and verified locally (P01):** loopback-only `https://localhost:8443` with a project-local mkcert CA whose root key stays in ignored owner storage. See P01 evidence.

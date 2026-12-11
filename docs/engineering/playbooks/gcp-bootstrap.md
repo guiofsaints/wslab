@@ -1,15 +1,14 @@
 # Playbook — Bootstrap and Inspect the GCP Study
 
-**Use when:** creating, inspecting, changing, or preparing to destroy the dedicated study infrastructure.
+**Use when:** creating, inspecting, changing, or preparing to destroy the study infrastructure.
 
-**Read:** [inputs](../../../PROJECT_INPUTS.md), [study profile](../../platform/gcp-study-profile.md), [runbooks](../../operations/runbooks.md).
+**Read:** [operations guide](../../operations/README.md), [study profile](../../platform/gcp-study-profile.md), [runbooks](../../operations/runbooks.md), [ADR-0015](../../architecture/adr/0015-cloud-study-target-topology-and-public-access.md).
 
-1. Read execution status and the exact ownership record. Verify account, generated project ID/number, repository and environment.
-2. Resolve only inputs needed by the next operation. Record the bounded regional cost estimate; do not invent a numeric approval.
-3. Run preflight and the explicit bootstrap/foundation plan. Separate project/backend bootstrap from cluster-dependent tool installation.
-4. Inspect target IDs, resource counts, destructive changes and public exposure. Use one writer/apply for the state.
-5. Apply only within the scoped new study. Record outputs without secrets.
-6. Verify private IAM access, workload identity, resource limits and a repeat plan.
-7. Link evidence to acceptance IDs and record the next task.
+1. Read `infra/gcp/study/target.lock.json`. Verify the active account, project ID and number, and repository against it; every `make preflight|infra-*|destroy-*` target does the same and refuses a mismatch.
+2. Resolve only the inputs the next operation needs. Record a bounded cost estimate; do not invent an approved budget.
+3. Run `make preflight` (read-only), `make infra-bootstrap`, then `make infra-plan`. Inspect target IDs, resource counts, replacements, deletions and public exposure; the plan policy refuses most of them.
+4. Apply only the reviewed saved plan (`make infra-apply PLAN=<file>`), one writer per state. Record outputs without secrets.
+5. Verify with `make infra-verify` (no changes), then the cluster, workload identity and access steps of the runbook.
+6. Report the result in the pull request or the external handoff.
 
-Do not use the CLI's default project as authority, bypass organization policy, create commitments, or expand nodes/services automatically. Do not delete the project just because the build finished. Destruction is a later exact-target operation with an external evidence export.
+Do not use a CLI default project as authority, bypass organization policy, create commitments, or expand nodes or services automatically. Destruction is a separate, owner-requested operation (`make destroy-plan`, `make destroy-study`) after retained evidence is exported.

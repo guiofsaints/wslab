@@ -1,12 +1,12 @@
 # Reference experience and design
 
-**Status:** specification for the disposable `rdv2` study. See the [business context](business-context.md), [GCP study profile](../platform/gcp-study-profile.md), and [acceptance matrix](../delivery/acceptance.md).
+**Status:** the experience of the reference journey. See the [business context](business-context.md) and the [development guide](../engineering/development.md#first-run) to run it.
 
 ## Reference journey
 
 > An authenticated person asks the assistant to inspect a synthetic contact, propose a customer-service follow-up, wait for human approval, and record the approved action.
 
-This technical slice follows the architecture's “Customer service first” direction without committing commercial MVP scope. It demonstrates the foundation and extension path that teams and agents will use later; it is not an implementation of the business product. The other source journeys retain their qualifications. [SRC-A](../reference/sources.md)
+This technical slice follows the architecture's “Customer service first” direction without committing commercial MVP scope. It demonstrates the foundation and extension path that teams and agents will use later; it is not an implementation of the business product. The other source journeys retain their qualifications. SRC-A
 
 ## Minimum screen flow
 
@@ -52,7 +52,7 @@ Display business outcomes first and diagnostics separately. Exclude secrets, tok
 
 ## Evidence
 
-Capture the successful mock and live paths, rejection, forbidden access, cross-tenant denial, repeated submission, and resume after interruption. Store sanitized evidence using the [acceptance process](../delivery/acceptance.md). Screenshots alone do not establish server-side enforcement.
+Capture the successful mock and live paths, rejection, forbidden access, cross-tenant denial, repeated submission, and resume after interruption. Store sanitized evidence using the acceptance process. Screenshots alone do not establish server-side enforcement.
 
 Also verify the adoption path: another person or agent can start the local environment, access the private cloud example, reuse a UI building block and follow the documented path to add a capability. Code, comments and technical design documentation are English. Reviews and reports delivered to Gui are pt-BR, including Markdown report files; retain quoted commands and identifiers unchanged.
 

@@ -22,7 +22,7 @@ The fixed node is billable while idle. One failure interrupts the environment. P
 
 ## Verification
 
-Record quotas, region pricing, rendered resource requests, node count, upgrade settings and [acceptance evidence](../../delivery/acceptance.md).
+Record quotas, region pricing, rendered resource requests, node count, upgrade settings and acceptance evidence.
 
 ## Revisit
 

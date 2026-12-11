@@ -1,6 +1,8 @@
 # Architecture decision register
 
-**Status:** entries 0001-0012 are selected for study implementation. RDV2-WS-P01 (2026-12-05) added dated **Amendment A1** sections that separate selected, implemented and locally verified behavior; original text and rationale are preserved. ADR-0013 is accepted for the foundation with its validation implemented and lifecycle automation planned. These records are not proof of deployed cloud behavior. Verification is governed by [acceptance](../../delivery/acceptance.md) and the [evidence index](../../execution/evidence-index.md).
+**Status:** entries 0001-0012 are selected for study implementation. RDV2-WS-P01 (2026-12-05) added dated **Amendment A1** sections that separate selected, implemented and locally verified behavior; original text and rationale are preserved. ADR-0013 is accepted for the foundation with its validation implemented and lifecycle automation planned. These records are not proof of deployed cloud behavior.
+
+**Reading the amendments.** Dated amendments name the delivery increment that introduced them (`RDV2-WS-PNN`) and cite its acceptance gates, status and evidence. Those construction-phase documents (prompts, acceptance matrix, execution status, evidence index, evidence folders) were removed from the active tree when the repository was consolidated into the Walking Skeleton; they stay retrievable from Git history, at the parent of the commit that removed them (`git log --diff-filter=D -1 -- docs/execution/status.md`). The decisions and constraints themselves are unchanged; the current behavior is described in the [architecture](../overview.md), [development](../../engineering/development.md) and [operations](../../operations/README.md) guides.
 
 | ADR | Selected decision |
 | --- | --- |
@@ -91,4 +93,4 @@ The later owner-only, disposable scope supersedes the broader production-oriente
 
 Dapr and Crossplane remain deferred implementation alternatives, not unmet business requirements. Temporal covers the selected durable workflow; explicit bootstrap/OpenTofu covers the selected infrastructure. Revisit those tools only when a documented need justifies them.
 
-Record subsequent changes in an ADR with rationale, consequences, affected gates, and supersession links. Preserve this decision history and update the [study profile](../../platform/gcp-study-profile.md) and [traceability](../../delivery/traceability.md) consistently.
+Record subsequent changes in an ADR with rationale, consequences, affected gates, and supersession links. Preserve this decision history and update the [study profile](../../platform/gcp-study-profile.md) and traceability consistently.

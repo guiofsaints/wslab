@@ -82,6 +82,7 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ### Changed
 
+- Documentation is reorganized around three guides: [architecture](docs/architecture/overview.md) (absorbs the monorepo rules), [development](docs/engineering/development.md) (replaces the local foundation guide and the agent harness specification) and [operations](docs/operations/README.md); README, AGENTS.md and CONTRIBUTING.md describe the living repository instead of the delivery phases, and contributions report their checks in pull requests instead of committed evidence.
 - The MCP profile's endpoint, OAuth audience and protected-resource metadata are origin-relative (`{origin}/mcp`, `{origin}/.well-known/oauth-protected-resource/mcp`), resolved with the serving environment's public entry origin; local values are unchanged (ADR-0005 A6, RDV2-WS-P08).
 - Environment page fails closed (RDV2-WS-P07-A14): `components/page` serves only `/` and `/healthz`; every other path on `main.rdv2.tmp.site` and the branch page hosts, including the application routes `/api/`, `/mcp`, `/auth/` and `/.well-known/`, answers 404 until a promoted release serves it
 - Cloud study Git ref (RDV2-WS-P07): every study Application, the root Application and the cluster-bootstrap default follow `main` after the owner integrated P07, instead of the P07 work branch; `TestArgoProjectsAndApplications` accepts `main` only.
@@ -99,6 +100,10 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 - `make seed` applies the `p04-journey` grant set (`followups:request`, `executions:read`, `followups:approve`) once and attaches the new optional MCP scopes to existing clients (RDV2-WS-P04).
 - Environment records gain `identity.mcpClientId`, `mcpResource` and `mcpRedirectUri` (validated; required for implemented local records) and the `/mcp` and discovery routes replace the reserved MCP placeholders (RDV2-WS-P03).
 - Operator login (RDV2-WS-P07, owner decision, ADR-0015 A1): the `rdv2-ops` realm signs in with user name and password only. No required action is a realm default (no TOTP setup, no forced password change), the temporary lockout starts after 10 failures and lasts at most 5 minutes, and `rdv2-operators` administer the realm through its own console at `keycloak-admin.rdv2.tmp.site/auth/admin/rdv2-ops/console/`. `ops/gcp/identity-admin.sh` carries the lockout values, required-action defaults and group roles of the Git realm file to the running realm (`rdv2infra realm` reads the file) and creates or updates password-only users with `USER=`, `GROUP=` and `PASSWORD_FILE=`.
+
+### Removed
+
+- The repository is consolidated into the Walking Skeleton reference: construction prompts (`prompts/`), tracked evidence and phase reports (`artifacts/evidence/`), `ROADMAP.md`, execution status, evidence index, delivery plan, acceptance and traceability matrices, the superseded per-phase evidence scripts (`ops/evidence/p01`–`p05-evidence.sh`, `p03-snapshot.sh`, the P07 manifest) and eight one-off local verification records (`config/environments/local-{closeout,verify,p03-verify,p04-verify,p05-fresh,p05-verify,p05c-fresh,p05c-fresh2}.yaml`) leave the active tree. They remain in Git history. `local-dev`, the cloud records and the local (`ops/evidence/p06`) and remote (`ops/evidence/p08`) acceptance harnesses stay. Local harness output now goes to the ignored `artifacts/evidence/`. `rdv2infra evidence` requires explicit `-manifest` and `-checks`.
 
 ### Fixed
 

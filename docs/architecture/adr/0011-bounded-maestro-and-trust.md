@@ -18,7 +18,7 @@ Before each provider/tool call, atomically reserve an attempt and validate/decre
 
 Configure one application-worker replica, `maxSurge: 0`, `maxUnavailable: 1` and at most one concurrent activity. Use a durable claim/semaphore wherever parallel paths, retries or replacement overlap could bypass serialization; replica count is not a distributed lock.
 
-Allow only registered tools. Trusted use cases may execute through `DomainToolInvoker`; no mandatory internal HTTP hop is required. The model cannot approve its own action, execute arbitrary tenant code or receive infrastructure administration credentials. Follow the separate [engineering harness](../../engineering/agent-harness.md).
+Allow only registered tools. Trusted use cases may execute through `DomainToolInvoker`; no mandatory internal HTTP hop is required. The model cannot approve its own action, execute arbitrary tenant code or receive infrastructure administration credentials. Follow the separate [engineering harness](../../engineering/development.md).
 
 ## Alternatives
 
@@ -30,7 +30,7 @@ Budget exhaustion and approval expiry are explicit terminal outcomes. Model outp
 
 ## Verification
 
-Demonstrate live inference, bounded failure, denied self-approval and separate mock evidence under [acceptance](../../delivery/acceptance.md). Crash after reserving an attempt, inject provider/activity retries and verify aggregate limits remain enforced. Verify that backoff and restarts cannot extend the preparation deadline or refund unknown paid attempts.
+Demonstrate live inference, bounded failure, denied self-approval and separate mock evidence under acceptance. Crash after reserving an attempt, inject provider/activity retries and verify aggregate limits remain enforced. Verify that backoff and restarts cannot extend the preparation deadline or refund unknown paid attempts.
 
 ## Revisit
 
@@ -60,7 +60,7 @@ The `followup-assistant@1` definition (`agents/followup-assistant/`) runs a fixe
 
 **Vertex adapter.** `internal/platform/maestro/vertex` uses `google.golang.org/genai` v1.80.0 with backend, project, location, API version and base URL set explicitly (environment variables cannot redirect it), one request per attempt (no SDK retries, no automatic function calling or continuation, redirects refused) and the output limit as `MaxOutputTokens`. Thinking is held to the least the model allows and thoughts are never returned: a zero thinking budget for Gemini 2.x, and from Gemini 3 the provider's recommended `thinkingLevel: MINIMAL` (RDV2-WS-P08, for `gemini-3.5-flash-lite`; the API refuses a budget and a level together, and MINIMAL does not promise zero thinking, so its tokens stay inside the output limit and are recorded as reasoning units). Only `apps/worker/internal/runtime` may import it (architecture test). It is verified against a controlled local transport with a fake token source: success, 429/5xx, malformed output, timeout and cancellation, with exact send counts. **Live Vertex was not executed**; no GCP project exists.
 
-Implemented and verified locally in deterministic mode; see the [P05 evidence](../../execution/evidence-index.md). Verification of the live-admission and recovery claims (P05-A09/A10) was reopened on 2026-12-07 by the P05 review (findings F01, F02, F04).
+Implemented and verified locally in deterministic mode; see the P05 evidence. Verification of the live-admission and recovery claims (P05-A09/A10) was reopened on 2026-12-07 by the P05 review (findings F01, F02, F04).
 
 ## Amendment A4 — RDV2-WS-P05-CORRECTIONS (2026-12-07): retirement before release
 

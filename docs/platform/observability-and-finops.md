@@ -79,7 +79,7 @@ Technical instrumentation configuration, dashboard definitions and code comments
 
 ## Implemented locally in RDV2-WS-P05 (2026-12-07)
 
-Decision record: [ADR-0008 A3](../architecture/adr/0008-otel-audit-and-usage.md); usage and budgets: [ADR-0011 A3](../architecture/adr/0011-bounded-maestro-and-trust.md). Evidence: [P05 evidence](../execution/evidence-index.md). Local Docker; the cloud study stack follows in [its own section](#cloud-study-stack-rdv2-ws-p08).
+Decision record: [ADR-0008 A3](../architecture/adr/0008-otel-audit-and-usage.md); usage and budgets: [ADR-0011 A3](../architecture/adr/0011-bounded-maestro-and-trust.md). Evidence: P05 evidence. Local Docker; the cloud study stack follows in [its own section](#cloud-study-stack-rdv2-ws-p08).
 
 **Bundle and settings.** `grafana/otel-lgtm:0.42.0` (digest in `config/versions.lock.yaml`) runs as the `otel-collector` service with the configuration in `platform/local/observability/`:
 

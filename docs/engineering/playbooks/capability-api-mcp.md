@@ -2,7 +2,7 @@
 
 **Use when:** adding or changing a capability, business operation, tool, or its authorization.
 
-**Read:** [contracts](../../architecture/contracts.md), [monorepo rules](../../architecture/monorepo.md), [identity](../../architecture/identity-and-security.md).
+**Read:** [contracts](../../architecture/contracts.md), [monorepo rules](../../architecture/overview.md#dependency-rules), [identity](../../architecture/identity-and-security.md).
 
 1. Identify the capability owner, public operation, input/output schemas, actions and resource ownership.
 2. Define one canonical contract and a server-created authorization context. Never accept model-supplied tenant identity as authority.

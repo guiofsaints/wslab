@@ -1,18 +1,10 @@
 # GCP study profile
 
-Status: disposable, owner-only `rdv2` baseline. This walking skeleton has no fixed delivery timeline or production availability commitment. Complete the agreed scope promptly, with all mandatory verification intact. See [architecture](../architecture/overview.md), [acceptance](../delivery/acceptance.md), and [sources](../reference/sources.md).
+Status: applied. The private, owner-only cloud study of the Walking Skeleton. It has no production availability commitment. See the [architecture](../architecture/overview.md) and the [operations guide](../operations/README.md).
 
 ## Ownership and prerequisites
 
-> **Current state (2026-12-09, RDV2-WS-P07):** by the owner's latest instructions the cloud study runs in the **existing** project `tmp-site` (`791811745515`, operator `super@platform.rocks`) as RDV2-owned resources only, and the tool UIs are reachable over **authenticated public HTTPS** under `rdv2.tmp.site` (delegated from the owner's `tmp.site` zone at Vercel DNS). This supersedes "create a new project" and "no public domain/entry" below; [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md) holds the decision and the [operator procedure](../operations/runbooks.md#9-cloud-study-operator-procedure-rdv2-ws-p07) the commands. The fixed envelope (one `e2-standard-8` node, private nodes, DNS endpoint) is unchanged. State: applied on 2026-12-09 ([cloud evidence](../../artifacts/evidence/v0.1.0/RDV2-WS-P07/cloud/SUMMARY.md)); operator login is user name and password and the Keycloak admin host has no IAP by owner decision (ADR-0015 A1); application rollout is RDV2-WS-P08.
-
-> **Current state (2026-12-05):** the implementation repository already exists as the private `guiofsaints/rdv2-lab` (`github:1485075807`); do not create another repository. The GCP project below is created only in RDV2-WS-P07, after the P06 local acceptance gate (see the [roadmap](../../ROADMAP.md)). The original instruction is kept as written.
-
-Create a **new** GCP project with display name `rdv2`. Its actual ID must be globally unique and valid, for example `rdv2-<suffix>`; `rdv2` alone is not a valid project ID. Create a **private** GitHub repository named `rdv2` under the owner's authenticated account using `gh`. Do not reuse or alter unrelated projects, repositories, networks, credentials, or billing settings.
-
-The owner supplies or selects the billing account and authenticates the local Docker, GitHub and GCP CLIs. Record the exact project ID, project number, billing association, repository identity and selected region in a generated, non-secret environment lock. A display name is never sufficient for mutation or deletion.
-
-Proposed location: `southamerica-east1`, zone `southamerica-east1-a`. Verify availability, quotas, organization policies, GKE versions and prices in preflight. This is not a user-selected price commitment. Missing permissions never authorize switching to an existing project.
+The study runs in the owner's existing GCP project `tmp-site` (`791811745515`) as RDV2-owned resources only, in `southamerica-east1` (zone `southamerica-east1-a`), with tool UIs and environment hosts under the delegated zone `rdv2.tmp.site` behind authenticated public HTTPS ([ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md)). The exact target (account, project ID and number, region, repository identity, owner token) is locked in `infra/gcp/study/target.lock.json`; every cloud command refuses to act on anything else, and a display name or CLI default is never sufficient for mutation or deletion. The repository is the private `guiofsaints/rdv2-lab` (`github:1485075807`). The owner supplies billing and authenticates the operator device; missing permissions never authorize switching to another project. The original plan for a dedicated new project is superseded by ADR-0015; the decisions below describe the envelope that was applied.
 
 ## Finite resource envelope
 

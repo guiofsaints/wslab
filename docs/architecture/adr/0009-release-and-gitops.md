@@ -22,7 +22,7 @@ Code rollback cannot reverse committed data or external effects. Migration compa
 
 ## Verification
 
-Record build/publish identity, deployed digest, Git revision and a successful prior-release restoration under [acceptance](../../delivery/acceptance.md).
+Record build/publish identity, deployed digest, Git revision and a successful prior-release restoration under acceptance.
 
 ## Revisit
 
@@ -40,7 +40,7 @@ Proposed deployment configuration (`rdv2.deployment/v1alpha1`, `config/deploymen
 
 **Amendment A2 — RDV2-WS-P02 (2026-12-06):** product version, tag, changelog and merge conventions are decided in [ADR-0014](0014-repository-conventions-and-release-governance.md), which amends this ADR by reference. Build-once promotion, immutable digests, migration compatibility and GitOps ownership above are unchanged; the product SemVer never replaces `releaseId`, source or OCI digest identities.
 
-**Implemented locally:** descriptor/proposal validation and local build identity (`releaseId = local-<12 hex of the source content digest>`, local Docker image IDs labelled as such). **Not implemented:** CI publication, registry digests, Argo CD, rendering and controller behavior (P06-P08). Verified in [P01 evidence](../../execution/evidence-index.md).
+**Implemented locally:** descriptor/proposal validation and local build identity (`releaseId = local-<12 hex of the source content digest>`, local Docker image IDs labelled as such). **Not implemented:** CI publication, registry digests, Argo CD, rendering and controller behavior (P06-P08). Verified in P01 evidence.
 
 **Amendment A3 — RDV2-WS-P02-A (2026-12-06):** release preparation is made checkable without an early tag ([ADR-0014 A1](0014-repository-conventions-and-release-governance.md#amendment-a1--rdv2-ws-p02-a-2026-12-06-release-preparation-candidate-order-event-ranges-remote-state)). The order is: (1) select the version and freeze the proposed changelog section and source in a release-preparation commit that sets `release.prepared`; (2) validate that exact source (`make check`, `make check-release`); (3) build attributable immutable artifacts from it; (4) assemble the final descriptor from the observed digests in a separate commit; (5) validate and promote those same artifacts; (6) under separate release authority, create the immutable tag on the accepted artifact-source commit. Build-once promotion and digest identities above are unchanged.
 
@@ -55,4 +55,4 @@ Proposed deployment configuration (`rdv2.deployment/v1alpha1`, `config/deploymen
 - **Promotion eligibility.** A staging (`candidate`) or main (`promote`) lifecycle operation re-reads every candidate blob (digest and size), the index → manifest → config chain and the mapping to the bound image IDs before any mutation. Main additionally needs a passed staging acceptance retained outside the runtime with the same contract/schema versions, no schema downgrade against main's current candidate and no revocation. Staging disposal does not invalidate a completed acceptance; promotion runs the same images without a rebuild and copies no database.
 - **Publication policy.** `make check-release RELEASE_VERSION=… RELEASE_DESCRIPTOR=<file> PUBLICATION_READY=1` also rejects a descriptor with local-only images (no registry host) or the fixture repository key `github:0`.
 
-Fixture runs remain machinery evidence; the genuine main-derived candidate was built after the authorized integration (P06 prompt §7.1) and its observations are in the [post-integration evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P06/post-integration/SUMMARY.md).
+Fixture runs remain machinery evidence; the genuine main-derived candidate was built after the authorized integration (P06 prompt §7.1) and its observations are in the post-integration evidence.

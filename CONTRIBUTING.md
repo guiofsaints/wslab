@@ -4,7 +4,7 @@ This is the authoritative contributor policy for people and agents. The decision
 
 ## Setup
 
-Follow the [README onboarding](README.md#onboarding-sequence) (`make doctor`, `make bootstrap`, ...). Then install the local feedback hooks once per clone:
+Follow the [development guide](docs/engineering/development.md#first-run) (`make doctor`, `make bootstrap`, ...). Then install the local feedback hooks once per clone:
 
 ```bash
 make hooks   # repository-local commit-msg + pre-push hooks; keeps existing hooks; no global Git config
@@ -20,7 +20,7 @@ Hooks give early feedback only. The authoritative gate is `make check-convention
 <type>/rdv2-ws-pNN[-child]-<short-kebab-case-description>
 ```
 
-`type` is a commit type (below); the prompt ID is lowercase; `child` is one lowercase letter only when a child prompt exists; at most 100 characters; also valid for `git check-ref-format --branch`. Example: `feat/rdv2-ws-p02-identity-authorization`. No `develop`/`staging`/`production` branches, username-only branches, `p02/...`, `verification/...` or bot exemptions. Release candidates use tags, not branches. A branch name never grants cloud access or environment ownership.
+`type` is a commit type (below); the task reference `rdv2-ws-pNN[-x]` is the lowercase form of the `Refs:` ID of the work; `child` is one lowercase letter only for a child task; at most 100 characters; also valid for `git check-ref-format --branch`. Example: `feat/rdv2-ws-p02-identity-authorization`. No `develop`/`staging`/`production` branches, username-only branches, `p02/...`, `verification/...` or bot exemptions. Release candidates use tags, not branches. A branch name never grants cloud access or environment ownership.
 
 Validate before creating: `node ops/conventions/conventions.mjs branch <name>`.
 
@@ -38,7 +38,7 @@ Refs: RDV2-WS-PNN
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 - Scopes: `repo`, `identity`, `authorization`, `contacts`, `api`, `web`, `contracts`, `database`, `platform`, `observability`, `security`, `docs`, `release`. Change the vocabulary only in `config/repository-conventions.json` together with the fixtures.
 - Header at most 100 characters, lower-case description, no trailing period.
-- `Refs:` names the real Guided Engineering prompt (`RDV2-WS-P02`, child `RDV2-WS-P02-A`). No invented issue numbers.
+- `Refs:` names the real task reference the owner assigned to the work (`RDV2-WS-PNN`, child `RDV2-WS-PNN-A`; for example `RDV2-WS-P08-A`). No invented IDs or issue numbers.
 - Breaking change: `!` in the header **and** a `BREAKING CHANGE:` footer.
 - Every commit qualifies, including merge, revert, release and bot commits. `WIP`, `fixup!` and `squash!` commits are not allowed; prepare coherent commits directly.
 - Keep each commit coherent: include its tests, docs and generated outputs; do not mix unrelated cleanup.
@@ -65,7 +65,7 @@ Published history is never amended, rebased or force-pushed to change subjects. 
 | --- | --- |
 | Every commit | the hook, or `conventions.mjs message` above |
 | Every push / PR | `make check` (includes `check-conventions` and `test-conventions`) |
-| Runtime changes | `make build`, `make up ENV=local-dev`, `make seed ENV=local-dev`, then the affected `make smoke`, `test-integration`, `test-entry`, `test-e2e` |
+| Runtime changes | `make build`, `make up ENV=local-dev`, `make seed ENV=local-dev`, then the affected `make smoke`, `test-integration`, `test-entry`, `test-e2e`, `test-mcp` |
 | A release proposal | `make check-release RELEASE_VERSION=vX.Y.Z[-rc.N]` |
 
 Never bypass a mandatory check; a blocked check (for example `govulncheck` without access to vuln.go.dev) is reported as blocked, not skipped.
@@ -88,8 +88,8 @@ Reviewers check scope, tests, evidence and the relevance of the CHANGELOG entry.
 
 ## Releases
 
-One coordinated product version (SemVer 2.0.0). Tags are immutable annotated `vX.Y.Z`, candidates `vX.Y.Z-rc.N` (N >= 1), ordered by SemVer precedence (`rc.9` < `rc.10` < `vX.Y.Z`); a new version must advance beyond every existing tag. A *prepared* release is one commit that freezes `## [X.Y.Z] - YYYY-MM-DD` directly below `Unreleased` and sets `release.prepared` in `config/repository-conventions.json`; ordinary checks accept that single untagged section so the frozen source can be validated and built before its tag exists. *Published* releases are the tagged sections. Reset `release.prepared` to `null` after publication. Before the first release everything stays in `Unreleased`; `v0.1.0` is the target until the roadmap gates pass. Product version, local `releaseId`, source SHA/content digest, contract/config/schema versions, prompt revision and OCI digests are distinct identities. Build once from `main`, validate the immutable candidate in ephemeral staging, promote the same digests. Rollback restores a compatible descriptor; it does not rewind data or rewrite releases. Details: [release and recovery playbook](docs/engineering/playbooks/release-recovery.md). No release, tag, publication or promotion happens without the owner's release authority.
+One coordinated product version (SemVer 2.0.0). Tags are immutable annotated `vX.Y.Z`, candidates `vX.Y.Z-rc.N` (N >= 1), ordered by SemVer precedence (`rc.9` < `rc.10` < `vX.Y.Z`); a new version must advance beyond every existing tag. A *prepared* release is one commit that freezes `## [X.Y.Z] - YYYY-MM-DD` directly below `Unreleased` and sets `release.prepared` in `config/repository-conventions.json`; ordinary checks accept that single untagged section so the frozen source can be validated and built before its tag exists. *Published* releases are the tagged sections. Reset `release.prepared` to `null` after publication. Before the first release everything stays in `Unreleased`; `v0.1.0` is the target until its acceptance passes. Product version, local `releaseId`, source SHA/content digest, contract/config/schema versions, prompt revision and OCI digests are distinct identities. Build once from `main`, validate the immutable candidate in ephemeral staging, promote the same digests. Rollback restores a compatible descriptor; it does not rewind data or rewrite releases. Details: [release and recovery playbook](docs/engineering/playbooks/release-recovery.md). No release, tag, publication or promotion happens without the owner's release authority.
 
-## Evidence
+## Evidence and reports
 
-Store sanitized evidence under `artifacts/evidence/<version>/<prompt>/<environment>/`; keep credentials, tokens, keys and browser state in ignored `artifacts/private/`. Record commands, exit codes and the tested source identity. See the [evidence and handoff playbook](docs/engineering/playbooks/evidence-handoff.md).
+Checks run in CI and locally; their output is not committed. Put the commands, results and links that support a change in the pull request description, and owner-facing reports outside the repository. Local harness output goes to the ignored `artifacts/evidence/`; credentials, tokens, keys and browser state stay in the ignored `artifacts/private/`. Release identity, digests and compatibility live in the release descriptors and the cloud acceptance records, not in tracked evidence folders. See the [verification and handoff playbook](docs/engineering/playbooks/evidence-handoff.md).

@@ -2,14 +2,9 @@
 
 ## Mission and authority
 
-Deliver the reusable foundation with local and private, disposable GCP walking skeletons in [README.md](README.md). The owner authorized this project work and scoped deployment. Continue reversible implementation and targeted fixes in the existing repository without repeated permission questions; cloud deployment waits for the local acceptance gate (see the note below). Ask only for a genuinely missing target/input, a real access or approval gate, destructive work on existing resources, or expansion outside the documented resource envelope.
+RDV2 is a Walking Skeleton and engineering reference ([README.md](README.md)): keep it working, coherent and extensible. The owner authorizes reversible implementation, tests and documentation in this repository without repeated permission questions. Ask only for a genuinely missing input, a real access or approval gate, destructive work on existing resources, a change to `main`, tags or cloud state, or scope expansion. Functional scope is frozen: do not add product features, frameworks or speculative extension points without an owner request.
 
-Complete the agreed scope as soon as possible without compromising quality. There is no delivery deadline or fixed duration target. Use dependency-ready parallel work and early verification to reduce avoidable delay; never omit mandatory evidence to finish sooner.
-
-> **Current state (2026-12-05, RDV2-WS-P01 closeout):** the implementation repository already exists: the private <https://github.com/guiofsaints/rdv2-lab> (`github:1485075807`). Do not create a new `rdv2` repository. Work is local-first: the [roadmap gates](ROADMAP.md) put no GCP project, paid provisioning, registry publication or remote deployment before the P06 local acceptance gate and P07; earlier wording about creating a new repository or parallel cloud setup is superseded. Check [execution status](docs/execution/status.md) for the current branch and gate.
-
-The owner's latest instruction prevails over these documents. Business sources express intent; ADRs select study implementation defaults. Never present a proposed default as a historical business decision.
-
+The owner's latest instruction prevails over these documents. ADRs select implementation defaults; never present a proposed default as a historical business decision.
 
 ## Rules
 
@@ -123,7 +118,7 @@ The test: Is the work fully delivered, verifiable, and recoverable before any cl
 
 ## Read and resume
 
-Read [execution status](docs/execution/status.md) first. Then read the current task in [the plan](docs/delivery/implementation-plan.md) and its referenced specifications. Update the current task, observed facts, blockers, next action, and evidence before every handoff. Do not restart completed work after context loss.
+Start from the [architecture](docs/architecture/overview.md), the [development guide](docs/engineering/development.md) and, for cloud work, the [operations guide](docs/operations/README.md). Git history, pull requests and the CHANGELOG are the record of past work; the repository holds no execution diary or status file. Record task progress, commands and evidence in the pull request or the external handoff, not in tracked files.
 
 Use the procedures in [the skill catalog](docs/engineering/skill-catalog.md) by reading their Markdown files directly. No installed plugin or personal skill is required.
 
@@ -131,7 +126,7 @@ Use the procedures in [the skill catalog](docs/engineering/skill-catalog.md) by 
 
 ## Boundaries
 
-- Work only in the existing `rdv2-lab` repository and, from P07, the exact generated study project ID. Never infer the target from the CLI's current project.
+- Work only in this repository and in the cloud target named by `infra/gcp/study/target.lock.json`. Never infer the target from a CLI's current project.
 - Preserve pre-existing user files and changes. Do not overwrite another repository called `rdv2`.
 - Keep all application services private. Bind forwarded ports to `127.0.0.1`.
 - Use synthetic customer data only.
@@ -145,11 +140,11 @@ Use the procedures in [the skill catalog](docs/engineering/skill-catalog.md) by 
 
 Follow [the technology stack](docs/architecture/technology-stack.md): Go with ports and adapters for backend workloads; pnpm for Next.js/React/TypeScript/shadcn/ui/Tailwind and JS/TS tooling; native Go Modules for Go. Demonstration capabilities validate the foundation rather than implementing the commercial product.
 
-Use small dependency-ready tasks. Parallelize independent local work where it does not share mutable state; cloud setup starts only at P07, after the P06 local gate. Assign one writer to shared contracts, dependency lockfiles, and each IaC state. Never run concurrent applies against the same state.
+Use small dependency-ready tasks. Parallelize independent local work where it does not share mutable state. Assign one writer to shared contracts, dependency lockfiles, and each IaC state. Never run concurrent applies against the same state.
 
-Implement the required command contract in [the harness](docs/engineering/agent-harness.md). Keep business rules in capability application services; API, MCP, and trusted worker adapters call those services. Put cloud/provider specifics in adapters and deployment configuration.
+Use the command contract in the `Makefile` (`make help`). Keep business rules in capability application services; API, MCP, and trusted worker adapters call those services. Put cloud/provider specifics in adapters and deployment configuration.
 
-Pin supported released versions before building the first integrated slice. Match documentation to the installed major version, especially MCP Go SDKs, Temporal Go and Next.js. Record the selected versions; do not import examples from an unreleased branch blindly.
+Pin supported released versions in `config/versions.lock.yaml`. Match documentation to the installed major version, especially MCP Go SDKs, Temporal Go and Next.js. Record the selected versions; do not import examples from an unreleased branch blindly.
 
 Use meaningful tests for tenant isolation, approvals, duplicate commands, durable restart, protocol interoperability, telemetry, rollback, and restore. Avoid expanding the suite after the concrete remaining risk has been resolved.
 
@@ -165,8 +160,8 @@ Use meaningful tests for tenant isolation, approvals, duplicate commands, durabl
 - Continue useful local work while an external dependency is blocked. Report the exact missing input instead of fabricating success.
 - Stop optional expansion once mandatory gates pass; finish documentation and handoff.
 
-## Expected final handoff
+## Expected handoff
 
-Write code, comments and technical documentation in English. Write owner-facing conversation, assessments and all report artifacts in pt-BR; preserve quoted code, identifiers and raw evidence. Apply the same rule to delegated work.
+Write code, comments and technical documentation in English. Write owner-facing conversation, assessments and report artifacts in pt-BR, outside the tracked repository; preserve quoted code, identifiers and raw output. Apply the same rule to delegated work.
 
-Provide the private repository URL, exact project ID/number, deployed release digest, access command, live versus mock status, acceptance summary, resource/cost inventory, rollback and restore evidence, and the guarded teardown procedure. State unresolved limitations plainly.
+A handoff states the source SHA, the checks run and their results (local versus cloud, mock versus live), what is deployed if anything changed, remaining limitations and required approvals. Keep raw logs and run output out of Git.

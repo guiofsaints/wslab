@@ -24,7 +24,7 @@ The first implementation has GCP-specific networking and identity. Same-project 
 
 ## Verification
 
-Capture plans, resource ownership, reproducible bootstrap and a non-destructive teardown plan under [acceptance](../../delivery/acceptance.md).
+Capture plans, resource ownership, reproducible bootstrap and a non-destructive teardown plan under acceptance.
 
 ## Revisit
 

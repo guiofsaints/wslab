@@ -1,116 +1,116 @@
-# System Architecture
+# Architecture
 
-## Scope and maturity
+RDV2 is a Walking Skeleton: the thinnest end-to-end slice that exercises every architectural layer of a product, from the browser and an MCP client to durable workflows, data, delivery and operations. One synthetic reference journey (request, approve and record a customer-service follow-up) demonstrates the layers. It is not a commercial product, a full CRM or a builder platform, and nothing here carries an availability commitment.
 
-This is the selected architecture for the private, disposable study with quality-gated completion and no fixed delivery timeline. It delivers the reusable foundation for the Nova RD proposal. The thin business slice is a synthetic reference example for people and agents to extend later; it does not implement the full product or establish production availability or broad interoperability.
+This guide defines the boundaries. Decisions and their rationale are in the [ADRs](adr/README.md); detailed references are [contracts](contracts.md), [identity and security](identity-and-security.md), [Maestro and workflows](maestro-and-workflows.md) and the [technology stack](technology-stack.md).
 
-The three distinct surfaces are:
-
-1. **Engineering harness:** repository instructions, commands, plans, playbooks, checks, and evidence.
-2. **Product harness / Maestro:** bounded agent decisions, context, tools, model invocation, approval, and outcomes.
-3. **Platform interfaces:** deployment and diagnostic operations. Product agents never receive infrastructure-administrator authority.
-
-## Logical topology
+## System topology
 
 ```mermaid
 flowchart TB
-    Owner["Owner browser or MCP client"] --> Tunnel["Authenticated local tunnel"]
-    Tunnel --> Edge["Private HTTPS entry"]
-    Edge --> Web["Next.js web"]
-    Edge --> API["Go API and MCP adapters"]
-    Edge --> IdP["Keycloak"]
-    API --> Cap["Customer-service use cases and policies"]
-    Cap --> PG["PostgreSQL"]
-    PG --> Dispatcher["Outbox dispatcher: zero to one"]
-    Dispatcher --> Temporal["Temporal Server"]
-    Temporal --> Worker["Go workflow worker and Maestro"]
-    Worker --> Cap
-    Worker --> Model["Vertex model adapter"]
-    API -.-> OTel["OTel development backend"]
-    Worker -.-> OTel
-    Dispatcher -.-> OTel
-    Web -.-> OTel
+    Browser["Browser"] --> Entry
+    MCPClient["MCP client"] --> Entry
+    subgraph Env["One environment (local Compose project or Kubernetes namespace)"]
+        Entry["entry: Nginx TLS + routing"]
+        Entry --> Web["web: Next.js (presentation only)"]
+        Entry --> API["api: Go HTTP + MCP adapters"]
+        Entry --> IdP["Keycloak (realm per environment)"]
+        API --> Cap["capability: customer-service (application services)"]
+        Cap --> AppDB[("PostgreSQL rdv2_app")]
+        AppDB -- "transactional outbox" --> Dispatcher["dispatcher (0..1, KEDA in cloud)"]
+        Dispatcher --> Temporal["Temporal server"]
+        Temporal --> Worker["worker: workflows, Maestro"]
+        Worker --> Cap
+        Worker --> Model["model adapter: deterministic mock | Vertex AI"]
+        Temporal --> WfDB[("PostgreSQL temporal, temporal_visibility")]
+    end
+    API -. OTLP .-> LGTM["OpenTelemetry LGTM (Grafana, Tempo, Loki, Prometheus)"]
+    Worker -. OTLP .-> LGTM
+    Web -. OTLP .-> LGTM
 ```
 
-The diagram is a responsibility map. A capability is not automatically an independently deployed service. API and MCP are adapters in the same Go API deployment; a trusted Go worker imports the same public capability application interfaces. Ports and adapters keep transport, persistence, Temporal and model-provider SDKs outside the domain and use-case contracts.
+The same topology runs locally (Docker Compose, `https://localhost:8443`) and in the private cloud study (one GKE node, Argo CD, `https://<env>.rdv2.tmp.site`). Every environment owns its databases, realm, Temporal namespace, secrets and telemetry identity ([ADR-0013](adr/0013-environment-identity-and-lifecycle.md)).
 
-Next.js App Router, React and TypeScript provide presentation; shadcn/ui and Tailwind provide the reusable UI foundation. Next does not own business rules, application database access or authorization decisions. The reference journey uses browser Code + PKCE and client-side authenticated API calls; it adds no Auth.js/BFF, authenticated SSR or Server Actions. pnpm manages the JS/TS workspaces while native Go Modules manage the backend. See [the monorepo](monorepo.md) for the command and package boundaries.
+## Layers
+
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Applications | `apps/` | Composition roots and deployables. They wire capabilities and adapters; they hold no business rules. |
+| Capabilities | `capabilities/<name>/` | Product-domain modules: `domain/` (pure rules), `application/` (use cases, policy orchestration), `ports/` (outbound interfaces), `adapters/` (PostgreSQL/sqlc, Temporal) and `public.go` (the facade other code may import). |
+| Building blocks | `internal/platform/` | Reusable Go mechanisms with no product vocabulary: identity, authorization context, database, outbox, telemetry, Maestro (bounded model/tool runtime), environment/deployment/release records, lifecycle engine, cloud guards. |
+| Shared JS/TS | `packages/` | `@rdv2/ui` (shadcn/ui-style components, Tailwind) and `@rdv2/api-client` (generated OpenAPI types + openapi-fetch). |
+| Runtime agents | `agents/` | Versioned agent definitions: prompt, tool allowlist, budgets (`agents/followup-assistant`). |
+| Contracts | `contracts/` | Canonical, language-neutral interfaces: OpenAPI 3.0.3 for HTTP, JSON Schema 2020-12 tool schemas and the pinned profile for MCP, plus the mapping checks. |
+
+A request flows inward: an inbound adapter (HTTP handler generated from OpenAPI, or MCP tool) authenticates, builds a server-derived authorization context and calls the capability facade. The application service enforces tenant and action authorization, runs the use case and, when durable work is needed, writes the business row and its outbox command in one transaction. The dispatcher delivers the command to Temporal; the worker runs the workflow and calls the same facade in process.
+
+**A capability is not a microservice.** `customer-service` is a module of the single Go module. It is deployed inside `api` and `worker`, and could be split later because its public facade, ports and contracts are already explicit. Splitting is a deployment decision, not a prerequisite for adding a capability.
 
 ## Deployable units
 
-| Unit | Responsibility | Study replicas |
+| Unit | Source | Image | Notes |
+| --- | --- | --- | --- |
+| api | `apps/api/cmd/api` (+ `cmd/migrate`) | `rdv2-api` (distroless) | HTTP and MCP adapters; the migrator is a one-shot job from the same image |
+| web | `apps/web` | `rdv2-web` (Next.js standalone) | Presentation only; calls the API from the browser through `@rdv2/api-client` |
+| entry | `platform/entry` | `rdv2-entry` (Nginx) | TLS and explicit routing of API, MCP, identity and health paths before the web catch-all |
+| worker | `apps/worker/cmd/worker` | `rdv2-worker` | Temporal workflows, activities, Maestro |
+| dispatcher | `apps/worker/cmd/dispatcher` | `rdv2-worker` (other entrypoint) | Leased, fenced outbox delivery; scaled 0..1 by KEDA in the cloud |
+
+Third-party runtimes per environment: PostgreSQL 18.7 (application and identity databases), PostgreSQL 16.16 (Temporal), Keycloak, Temporal server, the `grafana/otel-lgtm` bundle. Exact versions and digests are pinned in [`config/versions.lock.yaml`](../../config/versions.lock.yaml).
+
+## State owners
+
+| State | Owner | Change path |
 | --- | --- | --- |
-| `apps/web` | Next.js standalone Node server; presentation and static assets | 1 web pod |
-| `platform/entry` | Nginx TLS/routing sidecar in the same web pod; service `rdv2-entry` | No additional pod |
-| `apps/api` | Go HTTP/MCP adapters, authenticated context and use-case wiring | 1 |
-| `apps/worker` | Go Temporal workflow registration, activities, Maestro and provider adapters | 1 |
-| `apps/dispatcher` | Go delivery of committed outbox commands to Temporal | 0..1 through KEDA |
-| PostgreSQL | Product, identity, workflow, and visibility databases | 1 |
-| Keycloak | Product login and registered OAuth clients | 1 |
-| Temporal Server | Durable workflow history, timers, task queues | 1 server process |
-| OTel development bundle | Metrics, logs, traces, visualization | 1 |
-| Argo CD / ESO / KEDA | Delivery, secret synchronization, workload activation | Explicit non-HA profiles |
+| Application data (`identity`, `customer_service`, `runtime`, `integration`, `governance` schemas) | Capability migrations in `database/migrations`, applied by one serialized migrator under an advisory lock | Forward-only goose migrations; no automatic down migration |
+| Workflow history | Temporal (environment namespace) | Workflow code versioning; history is the orchestration record, PostgreSQL rows are the read model |
+| Identity (realm, clients, users) | Keycloak per environment | `ops/rdv2seed` / `make seed` (idempotent, synthetic users only) |
+| Audit and usage ledger | `governance` schema, written by application services | Durable, deduplicated; never derived from sampled telemetry |
+| Cloud resources | OpenTofu (`infra/gcp/study`), state in a guarded GCS bucket | Reviewed saved plan, `make infra-plan` / `infra-apply` |
+| Kubernetes desired state | Git (`platform/gcp-study/`), reconciled by Argo CD | Reviewed change on `main`; ephemeral environments on the `rdv2-env-state` branch written by the lifecycle engine |
+| Environment lifecycle (previews, staging, admission) | Lifecycle engine (`internal/platform/lifecycle`, `ops/rdv2infra`) with a single-writer ledger | Trusted events only (local: `make env-reconcile`; cloud: the `env-poller`) |
+| Release identity | Immutable `rdv2.release/v1alpha1` descriptors per candidate | Published by CI from `main`; promotion changes `config/deployment/render-inputs/cloud/main.yaml` |
 
-See [the study profile](../platform/gcp-study-profile.md) for node, storage, egress, and control-plane constraints. Do not inherit multi-replica Helm defaults silently.
+## Dependency rules
 
-The Next and Nginx containers have distinct images, processes and private health probes. Record both immutable digests in the release descriptor. Their aggregate requests and limits must fit the existing single-node envelope. Build Next with standalone output, copy its public/static assets, and trace required workspace dependencies. The sidecar remains the single TLS entry and routes API, MCP, identity, discovery and API health/version paths before the Next catch-all. It must preserve streaming and must not share authenticated responses between tenants.
+1. Composition roots wire capability facades and adapters. Business decisions stay out of process startup.
+2. Domain code imports no HTTP, MCP, Temporal, database driver, OTel exporter, generated DTO or cloud SDK.
+3. Application services depend on domain types and ports; adapters implement ports with manual constructor wiring.
+4. HTTP and MCP map wire data into the same application commands. The worker calls the facade in process, not over HTTP.
+5. Cross-capability access goes through public facades or explicit projections. Deep imports into another capability and writes to its tables are forbidden.
+6. Browser code holds no database, worker, privileged identity or provider credentials. Next.js adds no alternative authorization path (no BFF, authenticated SSR or authorization-bearing Server Actions).
+7. Reusable mechanisms go to `internal/platform` (Go) or `packages/` (JS/TS); neither is a shared business-entity model.
+8. Provider specifics (GCP, Vertex, Kubernetes) stay in adapters, `infra/`, `platform/` and `ops/`.
 
-## Network and trust boundaries
+`tests/architecture` enforces the import rules; `make check-generated` enforces that generated code matches the contracts.
 
-- GCP workload services are `ClusterIP`; no public application load balancer or public DNS is created.
-- GKE administration uses authenticated IAM access. `make access` binds tunnels only to `127.0.0.1`.
-- Browser/MCP canonical origin is `https://localhost:8443` in both local Compose and cloud-tunnel modes.
-- A project-specific locally trusted CA signs the entry certificate. The CA private key stays on the owner's machine. Only the leaf certificate/key enters the study secret store.
-- The entry certificate covers `localhost`, loopback addresses as required, and the selected internal entry-service DNS name. Internal clients trust the public CA certificate.
-- Keycloak uses the canonical public issuer while the Go API retrieves keys through an explicit trusted internal TLS address. Configure Go trust roots for that connection; configure Node CA trust only for Node clients that actually contact the endpoint. Never connect to a pod's own localhost by accidentally reusing the browser address.
-- Private proxy-to-Keycloak HTTP is permitted behind edge TLS termination in this study. It is not a public HTTP authorization-server endpoint. Restrict it through service routing and network policy.
-- PostgreSQL, Temporal RPC, and admin consoles remain private. Network policies permit only required paths, DNS, identity/metadata access, and controlled egress. Verify GKE workload-identity metadata access after applying them.
+## Contracts
 
-## Data ownership
-
-Use one PostgreSQL server for the disposable study, with separate databases and credentials: `rdv2_app`, `rdv2_keycloak`, `rdv2_temporal`, and `rdv2_temporal_visibility`. *P01 refinement ([ADR-0010 A1](adr/0010-data-and-recovery.md#amendment-a1--rdv2-ws-p01-2026-12-05)): this list becomes a versioned inventory per environment and shared service; P01 creates only `rdv2_app` per environment, with separate migrator and runtime principals. Actual local inventory (2026-12-08): `rdv2_app` and `rdv2_identity` on PostgreSQL 18.7, `temporal` and `temporal_visibility` on a separate PostgreSQL 16.16 server.*
-
-Within the product database, use explicit ownership boundaries:
-
-| Schema | Owned data |
-| --- | --- |
-| `identity` | Tenants, memberships, application permissions |
-| `customer_service` | Synthetic contacts, immutable proposals, approved follow-ups |
-| `runtime` | Execution projections, approval decisions, agent configuration references |
-| `integration` | Idempotency records and transactional outbox |
-| `governance` | Audit and consumption records |
-
-Use centrally ordered SQL migrations for this shared-database profile. Each change has a capability owner; a single migration job applies a release. An agent must not invent a shared generic ORM model that allows arbitrary cross-domain writes.
-
-Tenant scope is explicit in queries and uniqueness constraints. Implement application authorization and a targeted database-isolation defense, with tests that reuse connections across tenants. Database row-level security may be added if the chosen session/transaction pattern is tested; it is not a substitute for field/action authorization.
+`contracts/http/openapi.yaml` is authoritative for HTTP payloads, status codes and errors (RFC 9457 problem documents). oapi-codegen generates the Go strict server (`apps/api/internal/httpgen`), openapi-typescript the TypeScript types (`packages/api-client/src/schema.gen.ts`), and sqlc the query layer (`dbgen/`). MCP tools (`contracts/mcp/`) reference canonical JSON Schemas, record explicit transformations from the HTTP operation they share a use case with, and are checked for field, bound, enum and error parity by `contracts/check.go`. Generated files are never edited by hand. Details: [contracts](contracts.md), [ADR-0005](adr/0005-shared-api-mcp-contracts.md).
 
 ## Consistency and failure behavior
 
-Create an execution and its outbox `workflow.start` command in the same SQL transaction. The dispatcher starts Temporal using a stable workflow ID derived from the execution ID. A retry after a crash must recognize the already-started workflow.
+- An execution and its `workflow.start` outbox command are committed in one transaction; the dispatcher starts the workflow with a stable ID derived from the execution and rejects duplicates even after the workflow closed.
+- An approval decision and its `workflow.decision` command are committed together; the persisted deadline and transactional arbitration decide between a late decision and expiry.
+- Model and tool attempts are reserved durably before they run (bounded budgets, one live permit); retries cannot exceed the budget.
+- Delivery is at least once; the business effect is committed once by a unique execution key. Exactly-once external side effects are not claimed.
 
-Configure explicit duplicate-ID rejection even after a workflow closes; verify existing workflow identity and retain product deduplication records beyond workflow-history retention. A stable ID with an engine's default reuse policy is insufficient.
+## Delivery and runtime lifecycle
 
-Persist approval and its `workflow.decision` outbox command together. Temporal signals reference the recorded decision. The final follow-up has a unique execution key and is committed once at the business layer.
+```mermaid
+flowchart LR
+    Dev["Local: make up / checks"] --> PR["Pull request into main"]
+    PR -- "env-poller + publish-preview" --> Preview["Ephemeral preview pv-*"]
+    PR -- "fast-forward integration" --> Main["main commit"]
+    Main -- "publish-candidate (CI)" --> Cand["Immutable candidate main-sha12 (scanned, digests)"]
+    Cand -- "env-poller" --> Stg["Ephemeral staging stg-sha12"]
+    Stg -- "acceptance record" --> Promo["Reviewed promotion change on main"]
+    Promo -- "Argo CD sync, same digests" --> Prod["Permanent main environment"]
+    Prod -- "reviewed change to an earlier accepted descriptor" --> Prod
+```
 
-The proposal's persisted deadline and transactional decision/expiry arbitration are authoritative. A delayed signal cannot invalidate a decision already accepted before expiry. Model/tool attempt reservations and the preparation deadline also persist across activity retries and crashes.
+OpenTofu owns cloud resources (network, cluster, registry, buckets, secrets containers, IAM). Argo CD reconciles Kubernetes desired state from Git. KEDA only scales the dispatcher between zero and one from the outbox backlog; it does not deploy anything. The `env-poller` on the operator device turns GitHub state into lifecycle events for previews and staging; promotion and rollback of `main` are reviewed Git changes. See the [operations guide](../operations/README.md).
 
-The dispatcher lease remains visible in the scaler's backlog while delivery is in progress. Expired leases are recoverable. Repeated delivery is expected; exactly-once external side effects are not claimed.
+## Known limits
 
-Temporal history is the durable orchestration record. PostgreSQL execution rows are the product read model. Activities update that model idempotently; the API must not infer workflow completion from an accepted command alone.
-
-## What remains portable
-
-OCI images, capability contracts, PostgreSQL data, OIDC, MCP, OTLP, and the application topology are portability seams. GCP-specific IAM, networking, storage, billing, registry, and Vertex configuration live in adapters and infrastructure modules. The first GCP deployment does not prove second-cloud portability.
-
-## Deliberate study debt
-
-One node and one database are failure boundaries; local CA trust limits access to configured clients; development observability is not production monitoring; logical restore is not PITR or full disaster recovery. [The ADRs](adr/README.md) and [product roadmap](../product/product-roadmap.md) state the corresponding exit conditions.
-
-## Sources
-
-- [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
-- [Next.js standalone output and monorepo tracing](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)
-- [Next.js server and client boundaries](https://nextjs.org/docs/app/getting-started/server-and-client-components)
-- [Keycloak browser adapter](https://www.keycloak.org/securing-apps/javascript-adapter)
-- [pnpm workspaces](https://pnpm.io/workspaces)
-- [Go dependency management](https://go.dev/doc/modules/managing-dependencies)
+One node and one PostgreSQL server per environment are shared failure boundaries. Logical backup and an isolated restore check are not point-in-time recovery or disaster recovery. The development LGTM bundle is not production monitoring. The first cloud deployment does not prove portability to another provider: OCI images, OIDC, MCP, OTLP, PostgreSQL and the contracts are the portability seams; GCP specifics live in `infra/`, `platform/gcp-study/` and adapters.

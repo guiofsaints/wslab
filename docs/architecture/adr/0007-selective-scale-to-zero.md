@@ -22,7 +22,7 @@ Dispatcher restarts require leases, expiry recovery and idempotent workflow crea
 
 ## Verification
 
-Prove zero-to-one activation, crash after claim, lease recovery, no duplicated business effect and return to zero under [acceptance](../../delivery/acceptance.md).
+Prove zero-to-one activation, crash after claim, lease recovery, no duplicated business effect and return to zero under acceptance.
 
 ## Revisit
 

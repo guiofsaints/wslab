@@ -26,7 +26,7 @@ The always-on coordination layer has a baseline cost. Delivery acknowledgments a
 
 ## Verification
 
-Exercise crash/retry, duplicate signals, worker restart, approval/timer behavior and dispatcher zero-to-one activation under [acceptance](../../delivery/acceptance.md). Redeliver a start and signal after workflow completion and verify no new execution or side effect. Also verify rejection of a reused identifier with another tenant/request hash and persistence of deduplication after Temporal history is unavailable.
+Exercise crash/retry, duplicate signals, worker restart, approval/timer behavior and dispatcher zero-to-one activation under acceptance. Redeliver a start and signal after workflow completion and verify no new execution or side effect. Also verify rejection of a reused identifier with another tenant/request hash and persistence of deduplication after Temporal history is unavailable.
 
 ## Revisit
 
@@ -43,7 +43,7 @@ Consequence noted in P01: workflow namespaces/queues and outbox scopes must be e
 
 ## Amendment A2 — RDV2-WS-P04 (2026-12-06): local durable journey
 
-**Implemented and verified locally** (see [P04 evidence](../../execution/evidence-index.md)); remote/shared-cloud topology is not decided here.
+**Implemented and verified locally** (see P04 evidence); remote/shared-cloud topology is not decided here.
 
 - **Engine and pins.** Temporal Server `1.32.2` (`temporalio/server@sha256:7bf69188…0e670`), matching `temporalio/admin-tools:1.32.2` (`sha256:4a95866e…a754`) for `temporal-sql-tool` and the CLI, Go SDK `go.temporal.io/sdk v1.52.0`. The engine's persistence and visibility use a **separate, environment-owned PostgreSQL `16.16`** (`postgres:16.16-alpine3.23@sha256:9cd3f3bf…adcedfa06`), inside the major versions Temporal documents as tested; the application/Keycloak PostgreSQL `18.7` is unchanged and is not used by the engine. Schemas are set up and updated by a pinned schema job (schema role), separately from goose; the engine runs with a DML-only runtime role.
 - **Topology per local environment.** Engine, worker, dispatcher and scoped tooling share an internal `workflow` network; the engine and its database share an internal `workflow-db` network. The API, web, entry and Keycloak are on neither, so they cannot reach the engine; no engine port is published. gRPC on the internal network is **plaintext**; mTLS and namespace authorization are P07/P08 obligations for any shared engine.
@@ -55,7 +55,7 @@ Consequence noted in P01: workflow namespaces/queues and outbox scopes must be e
 
 ## Amendment A3 — RDV2-WS-P04-CORRECTIONS (2026-12-06): start acknowledgment and recovery
 
-The review of PR #6 reopened A2's verified claim (findings F01, F02, F06). A2 stays as the record of the first implementation; these rules replace the parts they name. Evidence: [P04 corrections](../../execution/evidence-index.md).
+The review of PR #6 reopened A2's verified claim (findings F01, F02, F06). A2 stays as the record of the first implementation; these rules replace the parts they name. Evidence: P04 corrections.
 
 - **Acknowledge a start only after binding its run.** The dispatcher records the run the engine accepted in `executions.workflow_run_id` before acknowledging `workflow.start`: the run of a new start, or the `RunId` of an already-started error after an exact describe of that run matches workflow ID, type, task queue and memo request hash. A recorded run is never overwritten; an execution with a recorded run is never started again. If binding fails, the command is not acknowledged and is retried.
 - **A dead start that already took effect is delivered.** When a start's attempts are spent, the dead handler (still holding the row) looks for the execution's run (a strongly consistent describe of the workflow ID, plus a listing that refuses any second run); if exactly one matching run exists it records that run and the command becomes `delivered` (`outbox.ErrSettled`); only when there is verifiably no run does it record `start_delivery_failed`. An unreachable engine leaves the row for a later claim with no further attempt limit: recording a failure the engine may contradict would be worse than waiting (correctness over liveness), and the open row stays visible as `outboxOpen` in `worker diagnose` and `make status`.

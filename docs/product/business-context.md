@@ -1,8 +1,6 @@
 # Business context and product requirements
 
-**Status:** specification. **Project:** `rdv2`, a new, private, disposable GCP study to complete as soon as possible without sacrificing quality, with no fixed delivery deadline or duration target. The owner operates it with synthetic data. It is not the commercial MVP.
-
-Consult the [source register](../reference/sources.md), [GCP study profile](../platform/gcp-study-profile.md), and [acceptance matrix](../delivery/acceptance.md) for evidence, deployment boundaries, and completion criteria.
+**Status:** product intent behind the Walking Skeleton. The owner operates it with synthetic data. It is not the commercial MVP; the requirements below are the longer-term direction, and only the reference journey is implemented ([architecture](../architecture/overview.md)).
 
 ## Product intent
 

@@ -1,6 +1,6 @@
 # RDV2 Foundation Technology Stack
 
-**Status:** implementation specification, not deployed evidence. The owner selected Go with ports and adapters for the backend, pnpm for the monorepo, and Next.js, React, shadcn/ui and Tailwind CSS for the frontend. The complementary choices below are the proposed implementation defaults for the agreed private study.
+**Status:** selected and implemented. The owner selected Go with ports and adapters for the backend, pnpm for the monorepo, and Next.js, React, shadcn/ui and Tailwind CSS for the frontend; the complementary choices below are the study defaults. Exact versions are in [`config/versions.lock.yaml`](../../config/versions.lock.yaml) and the native manifests.
 
 This foundation enables people and agents to build the product later. The reference capability and UI demonstrate the engineering path; they are not a commercial MVP. There is no fixed delivery timeline. Technical documents, code and comments are English; owner-facing reports and conversation are pt-BR.
 

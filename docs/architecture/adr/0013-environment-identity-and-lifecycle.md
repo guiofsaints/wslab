@@ -1,6 +1,6 @@
 # ADR-0013: Environment identity and lifecycle contract
 
-**Status:** Accepted for the foundation (RDV2-WS-P01, 2026-12-05). The record format, naming rules and validation are **implemented and verified locally** (see [P01 evidence](../../execution/evidence-index.md)). Lifecycle automation (create/update/expire/teardown), cloud realization and the proposed TTL values remain **planned** for P06/P07/P08. **Update 2026-12-08 (RDV2-WS-P06):** the local lifecycle, the kind/runtime-target separation and the P06 local defaults are **implemented locally, not yet verified** ([Amendment A3](#amendment-a3--rdv2-ws-p06-2026-12-08-local-lifecycle-ledger-access-and-teardown)); cloud realization stays with P07/P08. **Update 2026-12-09 (RDV2-WS-P07):** materialized cloud records and the operator-driven cloud realization of the lifecycle for page environments ([Amendment A4](#amendment-a4--rdv2-ws-p07-2026-12-09-materialized-cloud-records-and-the-cloud-realization-of-the-lifecycle)); application environments and automatic events stay with P08.
+**Status:** Accepted for the foundation (RDV2-WS-P01, 2026-12-05). The record format, naming rules and validation are **implemented and verified locally** (see P01 evidence). Lifecycle automation (create/update/expire/teardown), cloud realization and the proposed TTL values remain **planned** for P06/P07/P08. **Update 2026-12-08 (RDV2-WS-P06):** the local lifecycle, the kind/runtime-target separation and the P06 local defaults are **implemented locally, not yet verified** ([Amendment A3](#amendment-a3--rdv2-ws-p06-2026-12-08-local-lifecycle-ledger-access-and-teardown)); cloud realization stays with P07/P08. **Update 2026-12-09 (RDV2-WS-P07):** materialized cloud records and the operator-driven cloud realization of the lifecycle for page environments ([Amendment A4](#amendment-a4--rdv2-ws-p07-2026-12-09-materialized-cloud-records-and-the-cloud-realization-of-the-lifecycle)); application environments and automatic events stay with P08.
 
 **Numbering note:** this is the next free number in the checkout and it is kept.
 
@@ -8,7 +8,7 @@
 
 ## Context
 
-The [roadmap](../../../ROADMAP.md#4-environment-and-branch-lifecycle) requires that `main` is the only permanent environment line, that branch previews and staging candidates are ephemeral, and that every runtime can positively identify its environment, release and data before acting. P01 is the first executable increment and must define this contract before any second environment or cloud target exists. [ADR-0012](0012-iac-lifecycle-and-portability.md) assigns resource ownership but did not distinguish permanent from ephemeral environments.
+The roadmap requires that `main` is the only permanent environment line, that branch previews and staging candidates are ephemeral, and that every runtime can positively identify its environment, release and data before acting. P01 is the first executable increment and must define this contract before any second environment or cloud target exists. [ADR-0012](0012-iac-lifecycle-and-portability.md) assigns resource ownership but did not distinguish permanent from ephemeral environments.
 
 ## Decision
 
@@ -76,7 +76,7 @@ P01: `go test ./internal/platform/environment/...` (valid examples, 13 invalid f
 
 ## Sources
 
-- [ROADMAP §4-5](../../../ROADMAP.md)
+- ROADMAP §4-5
 - [Kubernetes multi-tenancy](https://kubernetes.io/docs/concepts/security/multi-tenancy/)
 - [Temporal namespaces](https://docs.temporal.io/namespaces)
 - [PostgreSQL advisory locks](https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS)
@@ -97,7 +97,7 @@ Each local environment owns its engine database volume (`<project>_temporaldata`
 
 ## Amendment A3 — RDV2-WS-P06 (2026-12-08): local lifecycle, ledger, access and teardown
 
-**Status:** implemented locally on `feat/rdv2-ws-p06-local-acceptance-lifecycle` (`de877db`..`064735e`); the final fresh and retained acceptance runs passed on `064735e`. Every staging/main observation so far comes from a disposable fixture (repository key `github:0`, a fixture-main that is never RDV2 main), until the integration; after the integration of PR #12 (`main` `e34ea63`) the genuine staging `stg-e34ea638c030` and the genuine local main (`github:1485075807`) were realized and main's teardown refused (P06-PI-01..07, [post-integration evidence](../../../artifacts/evidence/v0.1.0/RDV2-WS-P06/post-integration/SUMMARY.md)); verified locally 2026-12-08.
+**Status:** implemented locally on `feat/rdv2-ws-p06-local-acceptance-lifecycle` (`de877db`..`064735e`); the final fresh and retained acceptance runs passed on `064735e`. Every staging/main observation so far comes from a disposable fixture (repository key `github:0`, a fixture-main that is never RDV2 main), until the integration; after the integration of PR #12 (`main` `e34ea63`) the genuine staging `stg-e34ea638c030` and the genuine local main (`github:1485075807`) were realized and main's teardown refused (P06-PI-01..07, post-integration evidence); verified locally 2026-12-08.
 
 **Kind and runtime target are independent.** `runtime.target: local` is valid for `preview`, `staging` and `main` as well as `local`; the Compose project is `rdv2-<id>`, or `rdv2-<scope>--<id>` for an isolated test scope (fixture or onboarding) so its daemon-wide names never coincide with a real environment. Workflow/outbox scopes may be `implemented` on any materialized local-target record. Developer records (`config/environments/<id>.yaml`, `kind: local`, `source.ref: from-build`) keep working unchanged. Preview, staging and main records are not committed: the lifecycle engine writes them as immutable realizations. Local main has ID `main`, kind `main`, protection `permanent`, no expiry and the `production` tier label with `runtime.target: local`; that label is not a remote production claim. Every P06 runtime, local main included, uses the deterministic `mock` provider, and test barriers are ignored on main.
 
@@ -127,7 +127,7 @@ Explicit shorter values (`TTL=`, `GRACE=`) are for tests and are recorded in the
 
 **Limits.** Local event injection proves the local adapter only, not GitHub webhook or ApplicationSet delivery. Separate local services, networks and application checks are not resistance to the Docker administrator and not a shared-engine authorizer; shared-service authorization remains P07/P08.
 
-**Verification (final runs `run-20261208T194000Z-fresh` and `run-20261208T204842Z-retained` on `064735e`).** `make test-lifecycle` (deterministic-clock and fake-effect tests of `internal/platform/lifecycle`, `internal/platform/environment` and `ops/rdv2ctl`, then the harness lifecycle scenario on real Docker resources in the fixture) and `make test-local-acceptance MODE=fresh|retained` map these rules to gates P06-A03..A14 ([acceptance](../../delivery/acceptance.md#rdv2-ws-p06-local-gates-p06-a01a26)).
+**Verification (final runs `run-20261208T194000Z-fresh` and `run-20261208T204842Z-retained` on `064735e`).** `make test-lifecycle` (deterministic-clock and fake-effect tests of `internal/platform/lifecycle`, `internal/platform/environment` and `ops/rdv2ctl`, then the harness lifecycle scenario on real Docker resources in the fixture) and `make test-local-acceptance MODE=fresh|retained` map these rules to gates P06-A03..A14 (acceptance).
 
 ## Amendment A4 — RDV2-WS-P07 (2026-12-09): materialized cloud records and the cloud realization of the lifecycle
 

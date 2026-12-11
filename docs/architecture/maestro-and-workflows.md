@@ -4,7 +4,7 @@
 
 Build one small, bounded Go runtime harness as a reusable foundation example. Keep its definition and prompt versioned under `agents/followup-assistant/`. Its outcome is an approved customer-service follow-up against synthetic data; this validates the platform and does not implement the business product or a general Agent Builder.
 
-Engineering-agent instructions are a separate concern in [the engineering harness](../engineering/agent-harness.md).
+Engineering-agent instructions are a separate concern in [the engineering harness](../engineering/development.md).
 
 ## Required provider modes
 
@@ -101,7 +101,7 @@ Test duplicate start before and after workflow completion, duplicate decision, c
 
 ## Implemented in RDV2-WS-P04 (local, `mock` only)
 
-The sequence above is implemented locally with these differences and limits. Evidence: [P04 evidence](../execution/evidence-index.md).
+The sequence above is implemented locally with these differences and limits. Evidence: P04 evidence.
 
 - **Provider.** Only `mock` exists: `internal/platform/maestro.Deterministic` (`mock-followup@1`) derives the proposal from a hash of the instruction and the contact's display name; it never calls a network. `vertex` remains P05+. The agent definition `agents/followup-assistant/` (`followup-assistant@1`, prompt version, provider, workflow `FollowupWorkflow@1`) is captured per execution at acceptance.
 - **Dispatcher.** A long-running `dispatcher` container per environment (no KEDA yet) polls every second and claims with leases; it acknowledges a start only after recording the accepted run, and settles a spent start the engine had accepted; see [ADR-0006 A2 and A3](adr/0006-durable-workflow-and-outbox.md).
@@ -113,7 +113,7 @@ The sequence above is implemented locally with these differences and limits. Evi
 
 ## Implemented in RDV2-WS-P05 (local; deterministic journey, Vertex adapter locally verified)
 
-Decisions: [ADR-0011 A3](adr/0011-bounded-maestro-and-trust.md), [ADR-0008 A3](adr/0008-otel-audit-and-usage.md). Evidence: [P05 evidence](../execution/evidence-index.md).
+Decisions: [ADR-0011 A3](adr/0011-bounded-maestro-and-trust.md), [ADR-0008 A3](adr/0008-otel-audit-and-usage.md). Evidence: P05 evidence.
 
 - **Modes.** The worker composition root selects the provider from the environment record: `mock` (`mock-followup@1`) everywhere locally, `vertex` only on kind `main` with the operator live binding. Executions pin mode, provider, model ID, prompt version, tool allowlist, budget version (`followup-budget@2`) and rate version at acceptance; a worker serving another configuration refuses the execution instead of swapping it.
 - **Budgets and deadlines.** Output (512 per attempt, 1,536 total) and a conservative input bound (at most 18,432 per attempt, 55,296 total) are reserved with each model attempt; 3 model / 3 tool / 6 step limits are unchanged. The call deadline is the persisted attempt deadline: `min(30 s, remaining preparation time)`. A superseded or fenced attempt stays spent, keeps its identity and owner, and its outcome becomes `unknown`, never a known zero; a late result is recorded and never publishes.
