@@ -6,6 +6,7 @@ All notable changes to the wslab laboratory foundation are documented here. The 
 
 ### Changed
 
+- Main is promoted to candidate main-0385c69cad41 (publish run 48863157864, accepted by staging stg-0385c69cad41), which serves the redesigned home and the signed-in area at `/app` on `main.wslab.tmp.site` (WSLAB-P09, ADR-0015 A5).
 - The remote logout end-to-end cases (F01) expect the in-place sign-out on `/app` that the signed-in area uses, instead of a navigation to `/` (WSLAB-P09).
 - The web has a signed-in area at `/app`: sign-in now lands there, in a workspace shell whose sidebar holds the tenant, realm, subject, granted actions, sign-out and System info, with the contact read and follow-up flow as cards in the main column. The home page stays the public entry and forwards a signed-in session to `/app`; a fresh load or an ended session at `/app` shows the entry in place. The end-to-end sign-in helpers expect `/app` after the callback (WSLAB-P09).
 - The home page is redesigned as a minimal product landing on the shadcn/ui neutral theme: a hero with the sign-in call to action, the signed-in workspace in one card, and the runtime and build identity (readiness, environment, source, release, configuration, contract, schema) moved into a "System info" dialog opened from the footer. `@wslab/ui` adopts the shadcn/ui token names and adds Base UI based `dialog` and `input` components; the status end-to-end test opens the dialog before reading the identity, and the favicon drops the former "R2" mark (WSLAB-P09).

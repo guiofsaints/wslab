@@ -1,6 +1,6 @@
 # DEPLOYABLE render inputs of the main cloud profile: the candidate
-# main-b05e881c4e15 (Artifact Registry tmp-site/wslab, scanned, published by
-# run 48815930840 on 2026-12-11) that staging stg-b05e881c4e15 accepted, and
+# main-0385c69cad41 (Artifact Registry tmp-site/wslab, scanned, published by
+# run 48863157864 on 2026-12-11) that staging stg-0385c69cad41 accepted, and
 # the study's cloud values (WSLAB-P08, ADR-0015 A5). Main runs exactly
 # their render, committed as platform/gcp-study/main-app/main.yaml
 # (Application wslab-main-app); a promotion is one reviewed change of both.
@@ -11,13 +11,13 @@ environment:
   kind: main
 environmentRecord: ../../../environments/cloud/main.yaml
 policy: ../../proposed/main.yaml
-releaseId: main-b05e881c4e15
+releaseId: main-0385c69cad41
 images:
   status: published
-  api: sha256:0066581f1834153b21e961cdc5514e83c415ab17bcd0134c764e1dd835bff8ac
-  web: sha256:3b7e17eb4df14456560bd612ed0a2b3dccbdafa1ac94ae1d06d672b6568d62ed
-  entry: sha256:6797efe05855eba2878a7e45efaa645a4c5e8aa919eeda0bcd1548d1a9065ed1
-  worker: sha256:692d09b1f03988978bfb3c6831c6f4be817c215d32722397b91eccce5adcc9fc
+  api: sha256:0df3bf296286e588ab8bf7b4246f237ba6d462cb751b60bedbbb3dea7fc8448f
+  web: sha256:81bd8cadb9a72c27c018afb72967f7f00f64f4b49e81b6c3d4b9332872538c71
+  entry: sha256:c84a788dac4322de1a04f0b3ee66f9c500ee98da15459abcff5ac5b3e50573ff
+  worker: sha256:f4b09eb383436ce8f7cfb3c571542fdf915c22d0de5ccda5bfd40651a792d8c5
 cloud:
   gcpProject: tmp-site
   region: southamerica-east1
