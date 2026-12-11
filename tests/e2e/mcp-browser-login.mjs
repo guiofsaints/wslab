@@ -12,14 +12,16 @@
 // - intercept=true: the authorization server's redirect (Location header)
 //   is captured from the response and written to file descriptor 3, a
 //   private pipe owned by the caller (used for the web client's https
-//   callback). The web callback page that then loads cannot redeem the code:
+//   callback). On Windows, which cannot pass that descriptor, the caller
+//   names a new file in its own temporary directory instead
+//   (RDV2_BROWSER_CAPTURE_FILE), created exclusively with mode 0600. The web callback page that then loads cannot redeem the code:
 //   it holds no matching state or PKCE verifier.
 //
 // Nothing secret is written to stdout/stderr: the password is read from the
 // environment's private fixture directory and only typed into the form; the
 // authorization URL, code, state and callback query never leave memory except
-// through fd 3. Tracing, screenshots and HAR capture stay off.
-import { readFileSync, writeSync } from "node:fs";
+// through fd 3 or that file. Tracing, screenshots and HAR capture stay off.
+import { readFileSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
@@ -44,7 +46,9 @@ try {
       const loc = r.headers()["location"];
       if (!captured && r.status() >= 300 && r.status() < 400 && loc?.startsWith(req.until)) {
         captured = true;
-        writeSync(3, loc + "\n");
+        const file = process.env.RDV2_BROWSER_CAPTURE_FILE;
+        if (file) writeFileSync(file, loc + "\n", { flag: "wx", mode: 0o600 });
+        else writeSync(3, loc + "\n");
       }
     });
   }

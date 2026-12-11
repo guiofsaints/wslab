@@ -34,6 +34,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -250,14 +251,13 @@ func TestMain(m *testing.M) {
 
 // browser drives the real Keycloak login page through tests/e2e/mcp-browser-login.mjs.
 // With intercept, the redirect to `until` is answered inside the browser and
-// its URL comes back through a private pipe (fd 3), never stdout.
+// its URL comes back through a private pipe (fd 3), never stdout. Windows
+// cannot pass an extra descriptor to a child (os/exec ExtraFiles), so there
+// the helper writes the URL to a new file in the test's own temporary
+// directory instead (RDV2_BROWSER_CAPTURE_FILE), which is read and removed.
 func (s stack) browser(t *testing.T, authURL, persona, pwDir, until string, intercept bool) string {
 	t.Helper()
 	paceLogin()
-	pr, pw, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
 	req, _ := json.Marshal(map[string]any{"url": authURL, "persona": persona, "until": until, "intercept": intercept})
 	cmd := exec.Command("node", "mcp-browser-login.mjs")
 	cmd.Dir = filepath.Join("..", "e2e")
@@ -265,12 +265,32 @@ func (s stack) browser(t *testing.T, authURL, persona, pwDir, until string, inte
 	cmd.Stdin = bytes.NewReader(req)
 	var outBuf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &outBuf, &outBuf
+	var captured []byte
+	if runtime.GOOS == "windows" {
+		capture := filepath.Join(t.TempDir(), "redirect")
+		cmd.Env = append(cmd.Env, "RDV2_BROWSER_CAPTURE_FILE="+capture)
+		if err := cmd.Start(); err != nil {
+			t.Fatalf("browser helper: %v", err)
+		}
+		err := cmd.Wait()
+		t.Logf("browser (%s): %s", persona, strings.TrimSpace(outBuf.String()))
+		if err != nil {
+			t.Fatalf("browser login for %s did not reach the redirect: %v", persona, err)
+		}
+		captured, _ = os.ReadFile(capture) // absent without intercept
+		_ = os.Remove(capture)
+		return strings.TrimSpace(string(captured))
+	}
+	pr, pw, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
 	cmd.ExtraFiles = []*os.File{pw}
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("browser helper: %v", err)
 	}
 	_ = pw.Close() // the child holds its own copy
-	captured, _ := io.ReadAll(pr)
+	captured, _ = io.ReadAll(pr)
 	_ = pr.Close()
 	err = cmd.Wait()
 	t.Logf("browser (%s): %s", persona, strings.TrimSpace(outBuf.String()))
