@@ -316,7 +316,15 @@ func CheckPlan(l TargetLock, p Plan, inv Inventory, allowUpdate bool) []string {
 				}
 			}
 		case "google_dns_record_set":
-			if n := strings.TrimSuffix(str(after, "name"), "."); n != l.DNSZone && !strings.HasSuffix(n, "."+l.DNSZone) {
+			// On a first apply the ACME record's name comes from a DNS
+			// authorization the same plan creates; Google names it inside
+			// that authorization's domain, so it is accepted only when the
+			// plan authorizes exactly the delegated zone.
+			if _, unknown := rc.Change.AfterUnknown["name"]; unknown {
+				if !authorizesZone(p, l.DNSZone) {
+					bad(rc, "record name is unknown and no DNS authorization of this plan covers %s", l.DNSZone)
+				}
+			} else if n := strings.TrimSuffix(str(after, "name"), "."); n != l.DNSZone && !strings.HasSuffix(n, "."+l.DNSZone) {
 				bad(rc, "record %q is outside the delegated zone %s", n, l.DNSZone)
 			}
 			if _, unknown := rc.Change.AfterUnknown["managed_zone"]; !unknown && !strings.HasPrefix(str(after, "managed_zone"), "wslab") {
@@ -516,4 +524,16 @@ func CheckDestroyPlan(l TargetLock, p Plan, inv Inventory) []string {
 	}
 	sort.Strings(v)
 	return v
+}
+
+// authorizesZone reports whether the plan creates a Certificate Manager DNS
+// authorization for exactly zone.
+func authorizesZone(p Plan, zone string) bool {
+	for _, rc := range p.ResourceChanges {
+		if rc.Type == "google_certificate_manager_dns_authorization" && slices.Contains(rc.Change.Actions, "create") &&
+			strings.TrimSuffix(str(rc.Change.After, "domain"), ".") == zone {
+			return true
+		}
+	}
+	return false
 }

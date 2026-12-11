@@ -341,3 +341,25 @@ func TestCheckUnprotectPlan(t *testing.T) {
 		}
 	}
 }
+
+// TestFirstApplyACMERecord covers a plan from scratch: the ACME record's name
+// is unknown until the DNS authorization of the same plan exists.
+func TestFirstApplyACMERecord(t *testing.T) {
+	l := repoLock(t)
+	acme := rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "type": "CNAME"})
+	acme.Change.AfterUnknown = map[string]any{"name": true, "managed_zone": true}
+	auth := func(domain string) ResourceChange {
+		return rc("google_certificate_manager_dns_authorization", "create", map[string]any{"project": "tmp-site", "name": "wslab-dns-auth", "location": "global", "domain": domain})
+	}
+	if v := CheckPlan(l, Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{auth(l.DNSZone), acme}}, nil, false); len(v) != 0 {
+		t.Fatalf("first-apply ACME record refused: %v", v)
+	}
+	for name, p := range map[string]Plan{
+		"no authorization":      {FormatVersion: "1.2", ResourceChanges: []ResourceChange{acme}},
+		"foreign authorization": {FormatVersion: "1.2", ResourceChanges: []ResourceChange{auth("tmp.site"), acme}},
+	} {
+		if v := CheckPlan(l, p, nil, false); !strings.Contains(strings.Join(v, "\n"), "record name is unknown") {
+			t.Errorf("%s: unknown record name accepted: %v", name, v)
+		}
+	}
+}

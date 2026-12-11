@@ -12,6 +12,7 @@ All notable changes to the wslab laboratory foundation are documented here. The 
 
 ### Fixed
 
+- The plan review policy accepts the ACME DNS record of a first apply, whose name is unknown until the plan's own Certificate Manager DNS authorization exists, only when that authorization covers exactly the delegated zone (WSLAB-P09).
 - `ops/gcp/destroy.sh study` no longer refuses an unchanged destroy plan on Windows: the address list is compared without carriage returns, which `jq.exe` writes (WSLAB-P09).
 
 ## [0.1.0] - 2026-12-11
