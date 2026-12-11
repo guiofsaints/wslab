@@ -3,6 +3,7 @@
 import type { Decision, ExecutionView } from "@wslab/api-client";
 import { Badge } from "@wslab/ui/badge";
 import { Button } from "@wslab/ui/button";
+import { Input, Textarea } from "@wslab/ui/input";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SessionEndedError, currentEpoch, protectedApi, rejectedByApi } from "./auth/session";
 import { UsageSection } from "./usage-section";
@@ -209,9 +210,12 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
   );
 
   return (
-    <section className="mt-8 flex flex-col gap-3 border-t pt-6" data-testid="followup-panel">
-      <h2 className="text-lg font-semibold">Follow-up proposal</h2>
-      <p className="text-sm">
+    <section
+      className="mt-6 flex flex-col gap-3 border-t border-border pt-6"
+      data-testid="followup-panel"
+    >
+      <h2 className="font-semibold">Follow-up proposal</h2>
+      <p className="text-sm text-muted-foreground">
         A deterministic mock provider drafts a synthetic proposal for the contact above. Nothing is
         scheduled until you approve it.
       </p>
@@ -224,8 +228,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
       >
         <label className="flex flex-col gap-1 text-sm font-medium">
           Instruction
-          <textarea
-            className="rounded border px-2 py-1"
+          <Textarea
             rows={2}
             maxLength={4000}
             value={instruction}
@@ -235,8 +238,8 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
           Due in minutes (0 to 1440)
-          <input
-            className="w-32 rounded border px-2 py-1"
+          <Input
+            className="w-32"
             type="number"
             min={0}
             max={1440}
@@ -260,8 +263,8 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
       >
         <label className="flex flex-col gap-1 text-sm font-medium">
           Open an execution by ID
-          <input
-            className="w-96 max-w-full rounded border px-2 py-1 font-mono"
+          <Input
+            className="w-96 max-w-full font-mono"
             value={openId}
             onChange={(e) => setOpenId(e.target.value)}
             autoComplete="off"
@@ -274,16 +277,22 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
         </Button>
       </form>
       <div aria-live="polite" data-testid="followup-status">
-        {error && <p data-testid="followup-error">{error}</p>}
-        {target && !view && !error && <p>Waiting for the execution…</p>}
+        {error && (
+          <p className="text-sm text-danger" data-testid="followup-error">
+            {error}
+          </p>
+        )}
+        {target && !view && !error && (
+          <p className="text-sm text-muted-foreground">Waiting for the execution…</p>
+        )}
         {view && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4">
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-              <dt className="font-medium">Execution</dt>
+              <dt className="text-muted-foreground">Execution</dt>
               <dd className="break-all font-mono" data-testid="execution-id">
                 {view.executionId}
               </dd>
-              <dt className="font-medium">State</dt>
+              <dt className="text-muted-foreground">State</dt>
               <dd>
                 <Badge tone={view.state === "succeeded" ? "success" : undefined}>
                   <span data-testid="execution-state">{view.state}</span>
@@ -294,21 +303,21 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
                   </span>
                 )}
               </dd>
-              <dt className="font-medium">Due</dt>
+              <dt className="text-muted-foreground">Due</dt>
               <dd className="font-mono">{view.dueAt}</dd>
-              <dt className="font-medium">Agent</dt>
+              <dt className="text-muted-foreground">Agent</dt>
               <dd className="font-mono">
                 {view.agent.definition} · {view.agent.provider} ({view.agent.modelMode})
               </dd>
               {view.proposal && (
                 <>
-                  <dt className="font-medium">Proposal</dt>
+                  <dt className="text-muted-foreground">Proposal</dt>
                   <dd data-testid="proposal-content">{view.proposal.content}</dd>
-                  <dt className="font-medium">Revision</dt>
+                  <dt className="text-muted-foreground">Revision</dt>
                   <dd className="font-mono">
                     {view.proposal.revision} · {view.proposal.contentHash.slice(0, 19)}…
                   </dd>
-                  <dt className="font-medium">Approval closes</dt>
+                  <dt className="text-muted-foreground">Approval closes</dt>
                   <dd className="font-mono" data-testid="approval-expires">
                     {view.proposal.approvalExpiresAt}
                   </dd>
@@ -316,13 +325,13 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
               )}
               {view.decision && (
                 <>
-                  <dt className="font-medium">Decision</dt>
+                  <dt className="text-muted-foreground">Decision</dt>
                   <dd data-testid="decision">{view.decision.decision}</dd>
                 </>
               )}
               {view.followupId && (
                 <>
-                  <dt className="font-medium">Follow-up</dt>
+                  <dt className="text-muted-foreground">Follow-up</dt>
                   <dd className="break-all font-mono" data-testid="followup-id">
                     {view.followupId}
                   </dd>

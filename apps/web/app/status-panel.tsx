@@ -3,7 +3,14 @@
 import { createApiClient, type VersionInfo } from "@wslab/api-client";
 import { Badge } from "@wslab/ui/badge";
 import { Button } from "@wslab/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@wslab/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@wslab/ui/dialog";
 import { useCallback, useEffect, useState } from "react";
 
 type Readiness =
@@ -42,6 +49,24 @@ async function loadStatus(): Promise<Status> {
   return { phase: "loaded", version, readiness, checkedAt: new Date().toISOString() };
 }
 
+const DOT: Record<Readiness["state"] | "loading", string> = {
+  loading: "bg-muted-foreground/40",
+  ready: "bg-emerald-500",
+  degraded: "bg-amber-500",
+  unreachable: "bg-red-500",
+};
+
+const LABEL: Record<Readiness["state"] | "loading", string> = {
+  loading: "Checking…",
+  ready: "Operational",
+  degraded: "Degraded",
+  unreachable: "Offline",
+};
+
+/**
+ * The runtime and build identity lives behind the footer's "System info"
+ * button: the trigger shows a readiness dot, the dialog shows the details.
+ */
 export function StatusPanel() {
   const [status, setStatus] = useState<Status>({ phase: "loading" });
   const [refreshing, setRefreshing] = useState(false);
@@ -65,24 +90,49 @@ export function StatusPanel() {
     };
   }, []);
 
+  const state = status.phase === "loading" ? "loading" : status.readiness.state;
+
   return (
-    <Card aria-busy={status.phase === "loading" || refreshing}>
-      <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>Environment</CardTitle>
-        <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing}>
-          {refreshing ? "Refreshing…" : "Refresh status"}
-        </Button>
-      </CardHeader>
-      <CardContent>
+    <Dialog>
+      <DialogTrigger
+        render={<Button variant="ghost" size="sm" className="-mr-3 gap-2 text-xs" />}
+        aria-label="System info"
+      >
+        <span className="relative flex size-2">
+          {state === "ready" && (
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" />
+          )}
+          <span className={`relative inline-flex size-2 rounded-full ${DOT[state]}`} />
+        </span>
+        {LABEL[state]}
+        <span className="text-muted-foreground/70">· System info</span>
+      </DialogTrigger>
+      <DialogContent aria-busy={status.phase === "loading" || refreshing}>
+        <DialogHeader>
+          <DialogTitle>System info</DialogTitle>
+          <DialogDescription>
+            Runtime and build identity, read from the Go API at request time.
+          </DialogDescription>
+        </DialogHeader>
         <div role="status" aria-live="polite">
           {status.phase === "loading" ? (
-            <p data-testid="status-loading">Loading status from the API…</p>
+            <p className="text-sm text-muted-foreground" data-testid="status-loading">
+              Loading status from the API…
+            </p>
           ) : (
             <StatusDetails status={status} />
           )}
         </div>
-      </CardContent>
-    </Card>
+        <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground">
+            {status.phase === "loaded" ? `Checked at ${status.checkedAt}` : ""}
+          </p>
+          <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing}>
+            {refreshing ? "Refreshing…" : "Refresh status"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -90,8 +140,8 @@ function StatusDetails({ status }: { status: Extract<Status, { phase: "loaded" }
   const { version, readiness } = status;
   return (
     <div className="flex flex-col gap-4">
-      <p className="flex items-center gap-2" data-testid="readiness">
-        <span className="font-medium">Readiness:</span>
+      <p className="flex items-center gap-2 text-sm" data-testid="readiness">
+        <span className="text-muted-foreground">Readiness</span>
         {readiness.state === "ready" && (
           <Badge tone="success" data-state="ready">
             Ready
@@ -128,9 +178,10 @@ function StatusDetails({ status }: { status: Extract<Status, { phase: "loaded" }
           <Row label="Expected schema" value={String(version.schemaVersion)} id="schema-version" />
         </dl>
       ) : (
-        <p data-testid="version-unavailable">Version information is unavailable.</p>
+        <p className="text-sm text-muted-foreground" data-testid="version-unavailable">
+          Version information is unavailable.
+        </p>
       )}
-      <p className="text-xs">Checked at {status.checkedAt}</p>
     </div>
   );
 }
@@ -138,8 +189,8 @@ function StatusDetails({ status }: { status: Extract<Status, { phase: "loaded" }
 function Row({ label, value, id }: { label: string; value: string; id: string }) {
   return (
     <>
-      <dt className="font-medium">{label}</dt>
-      <dd className="break-all font-mono" data-testid={id}>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-mono text-xs leading-5 break-all" data-testid={id}>
         {value}
       </dd>
     </>

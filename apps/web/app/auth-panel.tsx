@@ -3,7 +3,8 @@
 import type { ContactView, Me } from "@wslab/api-client";
 import { Badge } from "@wslab/ui/badge";
 import { Button } from "@wslab/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@wslab/ui/card";
+import { Card, CardContent } from "@wslab/ui/card";
+import { Input, NativeSelect } from "@wslab/ui/input";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SessionEndedError,
@@ -47,40 +48,71 @@ function problemMessage(code: unknown) {
 
 export function AuthPanel() {
   const session = useSession();
-  return (
-    <Card aria-busy={session.status === "initializing"}>
-      <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>Identity and contacts</CardTitle>
-        {session.status === "authenticated" ? (
+  if (session.status === "authenticated") {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">Workspace</h1>
+            <p className="text-sm text-muted-foreground">
+              Read a contact, let an agent draft a follow-up, then decide.
+            </p>
+          </div>
           <Button variant="outline" size="sm" onClick={() => void logout()} data-testid="logout">
             Sign out
           </Button>
-        ) : session.status === "anonymous" ? (
-          <Button size="sm" onClick={() => void login()} data-testid="login">
-            Sign in
-          </Button>
-        ) : null}
-      </CardHeader>
-      <CardContent>
-        <div role="status" aria-live="polite">
-          {session.status === "initializing" && (
-            <p data-testid="auth-loading">Loading identity configuration…</p>
-          )}
-          {session.status === "unavailable" && (
-            <p data-testid="auth-unavailable">{session.message}</p>
-          )}
-          {session.status === "anonymous" && (
-            <p data-testid="auth-anonymous">
-              {session.notice ? `${session.notice} ` : ""}Not signed in ({session.config.realm}).
-            </p>
-          )}
         </div>
         {/* Keyed by subject: any identity change remounts and drops every private value. */}
-        {session.status === "authenticated" && (
-          <SignedIn key={session.subject} subject={session.subject} realm={session.config.realm} />
+        <Card>
+          <CardContent className="pt-6">
+            <SignedIn
+              key={session.subject}
+              subject={session.subject}
+              realm={session.config.realm}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  return (
+    <section
+      className="flex flex-col items-center gap-6 text-center"
+      aria-busy={session.status === "initializing"}
+    >
+      <Badge className="bg-background/70 backdrop-blur">AI-native walking skeleton</Badge>
+      <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+        Agents draft.
+        <br />
+        <span className="text-muted-foreground">You decide.</span>
+      </h1>
+      <p className="max-w-md text-base text-balance text-muted-foreground">
+        Sign in, pick a contact and let an agent propose a follow-up. Nothing happens until you
+        approve it.
+      </p>
+      <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
+        {session.status === "initializing" && (
+          <p className="text-sm text-muted-foreground" data-testid="auth-loading">
+            Loading identity configuration…
+          </p>
         )}
-      </CardContent>
-    </Card>
+        {session.status === "unavailable" && (
+          <p className="text-sm text-danger" data-testid="auth-unavailable">
+            {session.message}
+          </p>
+        )}
+        {session.status === "anonymous" && (
+          <>
+            <Button size="lg" onClick={() => void login()} data-testid="login">
+              Sign in
+            </Button>
+            <p className="text-xs text-muted-foreground" data-testid="auth-anonymous">
+              {session.notice ? `${session.notice} ` : ""}Not signed in ({session.config.realm}).
+            </p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -164,21 +196,20 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
   return (
     <>
       <div className="flex flex-col gap-4">
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-          <dt className="font-medium">Subject</dt>
-          <dd className="break-all font-mono" data-testid="subject">
+        <dl className="grid grid-cols-1 items-center gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+          <dt className="text-muted-foreground">Subject</dt>
+          <dd className="font-mono text-xs break-all" data-testid="subject">
             {subject}
           </dd>
-          <dt className="font-medium">Realm</dt>
-          <dd className="font-mono" data-testid="realm">
+          <dt className="text-muted-foreground">Realm</dt>
+          <dd className="font-mono text-xs" data-testid="realm">
             {realm}
           </dd>
-          <dt className="font-medium">Tenant</dt>
+          <dt className="text-muted-foreground">Tenant</dt>
           <dd data-testid="tenant">
             {me && me.memberships.length > 1 ? (
-              <select
+              <NativeSelect
                 aria-label="Tenant"
-                className="rounded border px-2 py-1"
                 value={tenant}
                 onChange={(e) => selectTenant(e.target.value)}
               >
@@ -188,12 +219,14 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
                     {m.tenantId}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             ) : (
-              <span className="break-all font-mono">{me ? tenant || "No membership" : "…"}</span>
+              <span className="font-mono text-xs break-all">
+                {me ? tenant || "No membership" : "…"}
+              </span>
             )}
           </dd>
-          <dt className="font-medium">Actions</dt>
+          <dt className="text-muted-foreground">Actions</dt>
           <dd className="flex flex-wrap gap-2" data-testid="actions">
             {selected?.actions.map((a) => (
               <Badge key={a} tone="success">
@@ -202,10 +235,14 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
             )) ?? <span>None</span>}
           </dd>
         </dl>
-        {meError && <p data-testid="me-error">{meError}</p>}
+        {meError && (
+          <p className="text-sm text-danger" data-testid="me-error">
+            {meError}
+          </p>
+        )}
       </div>
       <form
-        className="mt-6 flex flex-col gap-3"
+        className="mt-6 flex flex-col gap-3 border-t border-border pt-6"
         onSubmit={(e) => {
           e.preventDefault();
           void read();
@@ -213,8 +250,8 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
       >
         <label className="flex flex-col gap-1 text-sm font-medium">
           Contact identifier
-          <input
-            className="rounded border px-2 py-1 font-mono"
+          <Input
+            className="font-mono"
             list="fixture-contacts"
             value={contactId}
             onChange={(e) => {
@@ -240,21 +277,25 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
             Read contact
           </Button>
           {profilePending && (
-            <span className="ml-3 text-sm" data-testid="profile-pending">
+            <span className="ml-3 text-sm text-muted-foreground" data-testid="profile-pending">
               Loading your memberships…
             </span>
           )}
         </div>
         <div aria-live="polite" data-testid="contact-result">
-          {result.kind === "loading" && <p>Loading…</p>}
-          {result.kind === "error" && <p data-testid="contact-error">{result.message}</p>}
+          {result.kind === "loading" && <p className="text-sm text-muted-foreground">Loading…</p>}
+          {result.kind === "error" && (
+            <p className="text-sm text-danger" data-testid="contact-error">
+              {result.message}
+            </p>
+          )}
           {result.kind === "contact" && (
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-              <dt className="font-medium">Name</dt>
+              <dt className="text-muted-foreground">Name</dt>
               <dd data-testid="contact-name">{result.contact.displayName}</dd>
               {result.contact.email !== undefined && (
                 <>
-                  <dt className="font-medium">Email</dt>
+                  <dt className="text-muted-foreground">Email</dt>
                   <dd data-testid="contact-email">{result.contact.email}</dd>
                 </>
               )}
