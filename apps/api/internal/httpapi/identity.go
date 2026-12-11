@@ -5,9 +5,9 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
 // MembershipReader lists a caller's current memberships (authz.Authority).
@@ -72,7 +72,7 @@ func (s *Server) GetAuthConfig(context.Context, httpgen.GetAuthConfigRequestObje
 
 // GetMe returns the verified subject and its current memberships.
 func (s *Server) GetMe(ctx context.Context, req httpgen.GetMeRequestObject) (httpgen.GetMeResponseObject, error) {
-	ac, ok := s.authContext(ctx, req.Params.XRdv2Tenant)
+	ac, ok := s.authContext(ctx, req.Params.XWslabTenant)
 	if !ok {
 		return nil, errors.New("unauthenticated request reached a protected handler")
 	}
@@ -102,7 +102,7 @@ func (s *Server) GetMe(ctx context.Context, req httpgen.GetMeRequestObject) (htt
 
 // GetContact maps the shared capability operation to HTTP.
 func (s *Server) GetContact(ctx context.Context, req httpgen.GetContactRequestObject) (httpgen.GetContactResponseObject, error) {
-	ac, ok := s.authContext(ctx, req.Params.XRdv2Tenant)
+	ac, ok := s.authContext(ctx, req.Params.XWslabTenant)
 	if !ok {
 		return nil, errors.New("unauthenticated request reached a protected handler")
 	}

@@ -4,13 +4,13 @@ import (
 	"context"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
 )
 
-// RDV2-WS-P05 bounded, tenant-authorized study usage read.
+// WSLAB-P05 bounded, tenant-authorized study usage read.
 
 // Usage read bounds.
 const (

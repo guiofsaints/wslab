@@ -1,6 +1,6 @@
 # Architecture
 
-RDV2 is a Walking Skeleton: the thinnest end-to-end slice that exercises every architectural layer of a product, from the browser and an MCP client to durable workflows, data, delivery and operations. One synthetic reference journey (request, approve and record a customer-service follow-up) demonstrates the layers. It is not a commercial product, a full CRM or a builder platform, and nothing here carries an availability commitment.
+wslab is a Walking Skeleton: the thinnest end-to-end slice that exercises every architectural layer of a product, from the browser and an MCP client to durable workflows, data, delivery and operations. One synthetic reference journey (request, approve and record a customer-service follow-up) demonstrates the layers. It is not a commercial product, a full CRM or a builder platform, and nothing here carries an availability commitment.
 
 This guide defines the boundaries. Decisions and their rationale are in the [ADRs](adr/README.md); detailed references are [contracts](contracts.md), [identity and security](identity-and-security.md), [Maestro and workflows](maestro-and-workflows.md) and the [technology stack](technology-stack.md).
 
@@ -16,7 +16,7 @@ flowchart TB
         Entry --> API["api: Go HTTP + MCP adapters"]
         Entry --> IdP["Keycloak (realm per environment)"]
         API --> Cap["capability: customer-service (application services)"]
-        Cap --> AppDB[("PostgreSQL rdv2_app")]
+        Cap --> AppDB[("PostgreSQL wslab_app")]
         AppDB -- "transactional outbox" --> Dispatcher["dispatcher (0..1, KEDA in cloud)"]
         Dispatcher --> Temporal["Temporal server"]
         Temporal --> Worker["worker: workflows, Maestro"]
@@ -29,7 +29,7 @@ flowchart TB
     Web -. OTLP .-> LGTM
 ```
 
-The same topology runs locally (Docker Compose, `https://localhost:8443`) and in the private cloud study (one GKE node, Argo CD, `https://<env>.rdv2.tmp.site`). Every environment owns its databases, realm, Temporal namespace, secrets and telemetry identity ([ADR-0013](adr/0013-environment-identity-and-lifecycle.md)).
+The same topology runs locally (Docker Compose, `https://localhost:8443`) and in the private cloud study (one GKE node, Argo CD, `https://<env>.wslab.tmp.site`). Every environment owns its databases, realm, Temporal namespace, secrets and telemetry identity ([ADR-0013](adr/0013-environment-identity-and-lifecycle.md)).
 
 ## Layers
 
@@ -38,7 +38,7 @@ The same topology runs locally (Docker Compose, `https://localhost:8443`) and in
 | Applications | `apps/` | Composition roots and deployables. They wire capabilities and adapters; they hold no business rules. |
 | Capabilities | `capabilities/<name>/` | Product-domain modules: `domain/` (pure rules), `application/` (use cases, policy orchestration), `ports/` (outbound interfaces), `adapters/` (PostgreSQL/sqlc, Temporal) and `public.go` (the facade other code may import). |
 | Building blocks | `internal/platform/` | Reusable Go mechanisms with no product vocabulary: identity, authorization context, database, outbox, telemetry, Maestro (bounded model/tool runtime), environment/deployment/release records, lifecycle engine, cloud guards. |
-| Shared JS/TS | `packages/` | `@rdv2/ui` (shadcn/ui-style components, Tailwind) and `@rdv2/api-client` (generated OpenAPI types + openapi-fetch). |
+| Shared JS/TS | `packages/` | `@wslab/ui` (shadcn/ui-style components, Tailwind) and `@wslab/api-client` (generated OpenAPI types + openapi-fetch). |
 | Runtime agents | `agents/` | Versioned agent definitions: prompt, tool allowlist, budgets (`agents/followup-assistant`). |
 | Contracts | `contracts/` | Canonical, language-neutral interfaces: OpenAPI 3.0.3 for HTTP, JSON Schema 2020-12 tool schemas and the pinned profile for MCP, plus the mapping checks. |
 
@@ -50,11 +50,11 @@ A request flows inward: an inbound adapter (HTTP handler generated from OpenAPI,
 
 | Unit | Source | Image | Notes |
 | --- | --- | --- | --- |
-| api | `apps/api/cmd/api` (+ `cmd/migrate`) | `rdv2-api` (distroless) | HTTP and MCP adapters; the migrator is a one-shot job from the same image |
-| web | `apps/web` | `rdv2-web` (Next.js standalone) | Presentation only; calls the API from the browser through `@rdv2/api-client` |
-| entry | `platform/entry` | `rdv2-entry` (Nginx) | TLS and explicit routing of API, MCP, identity and health paths before the web catch-all |
-| worker | `apps/worker/cmd/worker` | `rdv2-worker` | Temporal workflows, activities, Maestro |
-| dispatcher | `apps/worker/cmd/dispatcher` | `rdv2-worker` (other entrypoint) | Leased, fenced outbox delivery; scaled 0..1 by KEDA in the cloud |
+| api | `apps/api/cmd/api` (+ `cmd/migrate`) | `wslab-api` (distroless) | HTTP and MCP adapters; the migrator is a one-shot job from the same image |
+| web | `apps/web` | `wslab-web` (Next.js standalone) | Presentation only; calls the API from the browser through `@wslab/api-client` |
+| entry | `platform/entry` | `wslab-entry` (Nginx) | TLS and explicit routing of API, MCP, identity and health paths before the web catch-all |
+| worker | `apps/worker/cmd/worker` | `wslab-worker` | Temporal workflows, activities, Maestro |
+| dispatcher | `apps/worker/cmd/dispatcher` | `wslab-worker` (other entrypoint) | Leased, fenced outbox delivery; scaled 0..1 by KEDA in the cloud |
 
 Third-party runtimes per environment: PostgreSQL 18.7 (application and identity databases), PostgreSQL 16.16 (Temporal), Keycloak, Temporal server, the `grafana/otel-lgtm` bundle. Exact versions and digests are pinned in [`config/versions.lock.yaml`](../../config/versions.lock.yaml).
 
@@ -64,12 +64,12 @@ Third-party runtimes per environment: PostgreSQL 18.7 (application and identity 
 | --- | --- | --- |
 | Application data (`identity`, `customer_service`, `runtime`, `integration`, `governance` schemas) | Capability migrations in `database/migrations`, applied by one serialized migrator under an advisory lock | Forward-only goose migrations; no automatic down migration |
 | Workflow history | Temporal (environment namespace) | Workflow code versioning; history is the orchestration record, PostgreSQL rows are the read model |
-| Identity (realm, clients, users) | Keycloak per environment | `ops/rdv2seed` / `make seed` (idempotent, synthetic users only) |
+| Identity (realm, clients, users) | Keycloak per environment | `ops/wslabseed` / `make seed` (idempotent, synthetic users only) |
 | Audit and usage ledger | `governance` schema, written by application services | Durable, deduplicated; never derived from sampled telemetry |
 | Cloud resources | OpenTofu (`infra/gcp/study`), state in a guarded GCS bucket | Reviewed saved plan, `make infra-plan` / `infra-apply` |
-| Kubernetes desired state | Git (`platform/gcp-study/`), reconciled by Argo CD | Reviewed change on `main`; ephemeral environments on the `rdv2-env-state` branch written by the lifecycle engine |
-| Environment lifecycle (previews, staging, admission) | Lifecycle engine (`internal/platform/lifecycle`, `ops/rdv2infra`) with a single-writer ledger | Trusted events only (local: `make env-reconcile`; cloud: the `env-poller`) |
-| Release identity | Immutable `rdv2.release/v1alpha1` descriptors per candidate | Published by CI from `main`; promotion changes `config/deployment/render-inputs/cloud/main.yaml` |
+| Kubernetes desired state | Git (`platform/gcp-study/`), reconciled by Argo CD | Reviewed change on `main`; ephemeral environments on the `wslab-env-state` branch written by the lifecycle engine |
+| Environment lifecycle (previews, staging, admission) | Lifecycle engine (`internal/platform/lifecycle`, `ops/wslabinfra`) with a single-writer ledger | Trusted events only (local: `make env-reconcile`; cloud: the `env-poller`) |
+| Release identity | Immutable `wslab.release/v1alpha1` descriptors per candidate | Published by CI from `main`; promotion changes `config/deployment/render-inputs/cloud/main.yaml` |
 
 ## Dependency rules
 

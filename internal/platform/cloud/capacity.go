@@ -72,8 +72,8 @@ func LoadCapacityProfile(path string) (CapacityProfile, error) {
 	if err := dec.Decode(&p); err != nil {
 		return CapacityProfile{}, fmt.Errorf("capacity profile %s: %w", path, err)
 	}
-	if p.SchemaVersion != "rdv2.capacity/v1" {
-		return CapacityProfile{}, errors.New("capacity profile: schemaVersion must be rdv2.capacity/v1")
+	if p.SchemaVersion != "wslab.capacity/v1" {
+		return CapacityProfile{}, errors.New("capacity profile: schemaVersion must be wslab.capacity/v1")
 	}
 	if p.Node.Count != 1 || p.Node.MachineType != "e2-standard-8" {
 		return CapacityProfile{}, errors.New("capacity profile: the envelope is exactly one e2-standard-8 node")

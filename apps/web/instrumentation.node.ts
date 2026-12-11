@@ -12,27 +12,27 @@ import { redactingExporter } from "./app/telemetry/redact";
 // into the image or the browser bundle. Telemetry stays disabled (for example
 // during `next build`) unless the runtime provides the identity.
 const env = process.env;
-const endpoint = env.RDV2_OTLP_ENDPOINT;
+const endpoint = env.WSLAB_OTLP_ENDPOINT;
 
-if (endpoint && env.RDV2_ENV_ID && env.RDV2_RELEASE_ID) {
+if (endpoint && env.WSLAB_ENV_ID && env.WSLAB_RELEASE_ID) {
   const resource = resourceFromAttributes({
-    [ATTR_SERVICE_NAME]: "rdv2-web",
-    "service.namespace": env.RDV2_SERVICE_NAMESPACE ?? "",
+    [ATTR_SERVICE_NAME]: "wslab-web",
+    "service.namespace": env.WSLAB_SERVICE_NAMESPACE ?? "",
     // One value per started process; not shared with the API or across restarts.
     "service.instance.id": randomUUID(),
-    [ATTR_SERVICE_VERSION]: env.RDV2_RELEASE_ID,
-    "deployment.environment.name": env.RDV2_DEPLOYMENT_TIER ?? "",
-    "rdv2.environment.id": env.RDV2_ENV_ID,
-    "rdv2.runtime.target": env.RDV2_RUNTIME_TARGET ?? "",
-    "rdv2.release.id": env.RDV2_RELEASE_ID,
-    ...(env.RDV2_SOURCE_REVISION ? { "rdv2.source.revision": env.RDV2_SOURCE_REVISION } : {}),
+    [ATTR_SERVICE_VERSION]: env.WSLAB_RELEASE_ID,
+    "deployment.environment.name": env.WSLAB_DEPLOYMENT_TIER ?? "",
+    "wslab.environment.id": env.WSLAB_ENV_ID,
+    "wslab.runtime.target": env.WSLAB_RUNTIME_TARGET ?? "",
+    "wslab.release.id": env.WSLAB_RELEASE_ID,
+    ...(env.WSLAB_SOURCE_REVISION ? { "wslab.source.revision": env.WSLAB_SOURCE_REVISION } : {}),
   });
   const provider = new TracerProvider({
     resource,
     spanProcessors: [
       new BatchSpanProcessor({
         // Query strings and fragments are removed from span names and URL
-        // attributes before export (RDV2-WS-P03 F02).
+        // attributes before export (WSLAB-P03 F02).
         exporter: redactingExporter(
           new OTLPTraceExporter({ url: `${endpoint}/v1/traces`, timeoutMillis: 3000 }),
         ),
@@ -52,7 +52,7 @@ if (endpoint && env.RDV2_ENV_ID && env.RDV2_RELEASE_ID) {
           level,
           msg: "telemetry diagnostic",
           detail: [message, ...args.map(String)].join(" "),
-          "service.name": "rdv2-web",
+          "service.name": "wslab-web",
         }),
       );
   diag.setLogger(
@@ -80,7 +80,7 @@ if (endpoint && env.RDV2_ENV_ID && env.RDV2_RELEASE_ID) {
           signal,
           result,
           duration_ms: Date.now() - started,
-          "service.name": "rdv2-web",
+          "service.name": "wslab-web",
         }),
       );
     });
@@ -90,9 +90,9 @@ if (endpoint && env.RDV2_ENV_ID && env.RDV2_RELEASE_ID) {
     JSON.stringify({
       level: "INFO",
       msg: "telemetry started",
-      "service.name": "rdv2-web",
-      "rdv2.environment.id": env.RDV2_ENV_ID,
-      "rdv2.release.id": env.RDV2_RELEASE_ID,
+      "service.name": "wslab-web",
+      "wslab.environment.id": env.WSLAB_ENV_ID,
+      "wslab.release.id": env.WSLAB_RELEASE_ID,
     }),
   );
 }

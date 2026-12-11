@@ -15,8 +15,8 @@ import {
 // the harness (controlled trace IDs, permission to stop services of the
 // selected environment) and are skipped, never passed, without them.
 
-const traceAllowed = process.env.RDV2_E2E_TRACE_ALLOWED;
-const traceDenied = process.env.RDV2_E2E_TRACE_DENIED;
+const traceAllowed = process.env.WSLAB_E2E_TRACE_ALLOWED;
+const traceDenied = process.env.WSLAB_E2E_TRACE_DENIED;
 
 test("telemetry: allowed and denied reads carry controlled trace context", async ({ page }) => {
   test.skip(!traceAllowed || !traceDenied, "run through make test-local-acceptance");
@@ -38,7 +38,7 @@ test("telemetry: allowed and denied reads carry controlled trace context", async
 });
 
 const compose = (...args: string[]) =>
-  execFileSync("bash", ["ops/rdv2.sh", "compose", ...args], {
+  execFileSync("bash", ["ops/wslab.sh", "compose", ...args], {
     cwd: "../..",
     stdio: "pipe",
     timeout: 200_000,
@@ -47,7 +47,7 @@ const compose = (...args: string[]) =>
 test("logout during an identity outage: the entry's logs never receive the hint", async ({
   page,
 }) => {
-  test.skip(process.env.RDV2_E2E_OUTAGE !== "1", "run through make test-local-acceptance");
+  test.skip(process.env.WSLAB_E2E_OUTAGE !== "1", "run through make test-local-acceptance");
   test.setTimeout(240_000);
   const tokens = captureTokens(page);
   await signIn(page, "tenant-a-operator");
@@ -82,7 +82,7 @@ test("logout during an identity outage: the entry's logs never receive the hint"
 test("identity outage: cached keys keep working; a cold cache fails closed with 503 and recovers", async ({
   page,
 }) => {
-  test.skip(process.env.RDV2_E2E_OUTAGE !== "1", "run through make test-local-acceptance");
+  test.skip(process.env.WSLAB_E2E_OUTAGE !== "1", "run through make test-local-acceptance");
   test.setTimeout(240_000);
   await signIn(page, "tenant-a-operator");
   expect((await readContact(page, CONTACT_A_VIEWER)).status).toBe(200); // keys now cached

@@ -4,7 +4,7 @@
 # ephemeral staging acceptance -> permanent main/production, promoting the
 # same digests. Configuration and secret references may differ per
 # environment; databases are never promoted.
-schemaVersion: rdv2.release/v1alpha1
+schemaVersion: wslab.release/v1alpha1
 status: template
 releaseId: pending
 source:
@@ -14,13 +14,13 @@ source:
   state: pending
   contentDigest: pending
 components:
-  - {name: api, implementation: implemented, image: pending-registry/rdv2-api, digest: pending}
-  - {name: web, implementation: implemented, image: pending-registry/rdv2-web, digest: pending}
-  - {name: entry, implementation: implemented, image: pending-registry/rdv2-entry, digest: pending}
-  - {name: worker, implementation: implemented, image: pending-registry/rdv2-worker, digest: pending}
+  - {name: api, implementation: implemented, image: pending-registry/wslab-api, digest: pending}
+  - {name: web, implementation: implemented, image: pending-registry/wslab-web, digest: pending}
+  - {name: entry, implementation: implemented, image: pending-registry/wslab-entry, digest: pending}
+  - {name: worker, implementation: implemented, image: pending-registry/wslab-worker, digest: pending}
   # The dispatcher runs the worker image with another entrypoint
   # (/usr/local/bin/dispatcher): same image, same digest, no fifth image.
-  - {name: dispatcher, implementation: implemented, image: pending-registry/rdv2-worker, digest: pending}
+  - {name: dispatcher, implementation: implemented, image: pending-registry/wslab-worker, digest: pending}
 versions:
   contract: pending
   schema: pending

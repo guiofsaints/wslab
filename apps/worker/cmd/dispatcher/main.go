@@ -1,5 +1,5 @@
 // Command dispatcher delivers the environment's transactional outbox to its
-// Temporal namespace (RDV2-WS-P04): leased claims, fenced acknowledgments,
+// Temporal namespace (WSLAB-P04): leased claims, fenced acknowledgments,
 // bounded retries and a dead state that records a safe business failure.
 package main
 
@@ -11,9 +11,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/guiofsaints/rdv2-lab/apps/worker/internal/runtime"
-	temporaladapter "github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/temporal"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/outbox"
+	"github.com/guiofsaints/wslab/apps/worker/internal/runtime"
+	temporaladapter "github.com/guiofsaints/wslab/capabilities/customer-service/adapters/temporal"
+	"github.com/guiofsaints/wslab/internal/platform/outbox"
 )
 
 func main() {

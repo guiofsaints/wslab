@@ -56,7 +56,7 @@ func fixtureCandidate(t *testing.T) (string, *Build) {
 		if err := os.WriteFile(filepath.Join(layout, "index.json"), mustJSON(t, map[string]any{"schemaVersion": 2, "manifests": []ociDescriptor{idx}}), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		comp := CandidateComponent{Name: name, Tag: "rdv2-" + name + ":" + b.ReleaseID, DockerImageID: idx.Digest, OCIIndexDigest: idx.Digest,
+		comp := CandidateComponent{Name: name, Tag: "wslab-" + name + ":" + b.ReleaseID, DockerImageID: idx.Digest, OCIIndexDigest: idx.Digest,
 			ManifestDigest: man.Digest, ConfigDigest: cfg.Digest, Layout: "oci/" + name}
 		c.Components = append(c.Components, comp)
 		switch name {
@@ -119,7 +119,7 @@ func TestCandidateVerifiesAndDetectsTampering(t *testing.T) {
 		t.Fatal("eligible without a staging acceptance")
 	}
 	accept := func(result string, v CandidateVersions) {
-		a := Acceptance{Schema: "rdv2.candidate-acceptance/v1", ReleaseID: c.ReleaseID, Staging: "stg-aaaaaaaaaaaa", Incarnation: 1,
+		a := Acceptance{Schema: "wslab.candidate-acceptance/v1", ReleaseID: c.ReleaseID, Staging: "stg-aaaaaaaaaaaa", Incarnation: 1,
 			Result: result, Versions: v, Evidence: "e", Checks: 12, At: time.Now()}
 		if err := os.WriteFile(filepath.Join(dir, "acceptance.json"), mustJSON(t, a), 0o600); err != nil {
 			t.Fatal(err)

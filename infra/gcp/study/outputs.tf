@@ -19,7 +19,7 @@ output "edge_ip" {
 }
 
 output "delegation_name_servers" {
-  description = "NS values to create for 'rdv2' in the parent zone (manual, recorded change)."
+  description = "NS values to create for 'wslab' in the parent zone (manual, recorded change)."
   value       = google_dns_managed_zone.study.name_servers
 }
 

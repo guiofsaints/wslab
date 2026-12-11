@@ -1,21 +1,21 @@
-# Cloud profile record of a branch preview (RDV2-WS-P07, ADR-0015 A4), for
-# the owner's demonstration branch feat/rdv2-ws-p07-page-change. Its namespace
+# Cloud profile record of a branch preview (WSLAB-P07, ADR-0015 A4), for
+# the owner's demonstration branch feat/wslab-p07-page-change. Its namespace
 # runs only the static page in P07 (ops/gcp/page-preview.sh); the application
 # profile below is rendered with the published candidate images and checked
 # by a server-side dry run. P08 builds and admits real previews.
-schemaVersion: rdv2.environment/v1
+schemaVersion: wslab.environment/v1
 status: materialized
-id: pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+id: pv-feat-wslab-p07-page-change-805c20bfff
 kind: preview
 configVersion: "2026-12-09.1"
 owner:
   repositoryKey: github:1485075807
-  repository: github.com/guiofsaints/rdv2-lab
+  repository: github.com/guiofsaints/wslab
 source:
-  ref: refs/heads/feat/rdv2-ws-p07-page-change
+  ref: refs/heads/feat/wslab-p07-page-change
   revision: a5b0c5661fa79a04fdcbd64b7011d11281fe2de7
 release:
-  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/rdv2, scanned,
+  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/wslab, scanned,
   # read back 2026-12-09; config/deployment/render-inputs/cloud/).
   releaseId: main-b825505bf6f3
   contractVersion: "0.4.0"
@@ -24,46 +24,46 @@ runtime:
   target: gke
   namespace:
     status: implemented
-    value: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
-  entry: https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site
-  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57"]
+    value: wslab-pv-feat-wslab-p07-page-change-805c20bfff
+  entry: https://pv-feat-wslab-p07-page-change-805c20bfff.wslab.tmp.site
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/wslab-pv-feat-wslab-p07-page-change-805c20bfff"]
   resourceProfile: study-fixed-node
   deploymentProfile: config/deployment/proposed/preview.yaml
 isolation:
   database:
     # Fixed principals of schema v1 on this environment's own PostgreSQL
-    # server in rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 (no cross-environment database server).
-    name: rdv2_app
-    runtimePrincipal: rdv2_app_runtime
-    migrationPrincipal: rdv2_migrator
+    # server in wslab-pv-feat-wslab-p07-page-change-805c20bfff (no cross-environment database server).
+    name: wslab_app
+    runtimePrincipal: wslab_app_runtime
+    migrationPrincipal: wslab_migrator
     secretRefs:
-      runtimePassword: secretmanager:rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57-app-runtime-password
-      migrationPassword: secretmanager:rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57-migrator-password
+      runtimePassword: secretmanager:wslab-pv-feat-wslab-p07-page-change-805c20bfff-app-runtime-password
+      migrationPassword: secretmanager:wslab-pv-feat-wslab-p07-page-change-805c20bfff-migrator-password
   identity:
     status: implemented
-    value: keycloak realm rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 of the environment's own Keycloak
-    realm: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
-    browserClientId: rdv2-web-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
-    apiAudience: rdv2-api-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
-    issuer: https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site/auth/realms/rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    value: keycloak realm wslab-pv-feat-wslab-p07-page-change-805c20bfff of the environment's own Keycloak
+    realm: wslab-pv-feat-wslab-p07-page-change-805c20bfff
+    browserClientId: wslab-web-pv-feat-wslab-p07-page-change-805c20bfff
+    apiAudience: wslab-api-pv-feat-wslab-p07-page-change-805c20bfff
+    issuer: https://pv-feat-wslab-p07-page-change-805c20bfff.wslab.tmp.site/auth/realms/wslab-pv-feat-wslab-p07-page-change-805c20bfff
     # Keys over the private entry of the same namespace, TLS verified
     # against the study's internal CA; never through the public edge.
-    jwksConnection: https://rdv2-entry.rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.svc.cluster.local:8443/auth/realms/rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57/protocol/openid-connect/certs
-    database: rdv2_identity
-    databasePrincipal: rdv2_keycloak
-    mcpClientId: rdv2-mcp-cli-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
-    mcpResource: https://pv-feat-rdv2-ws-p07-page-change-e9eeb73d57.rdv2.tmp.site/mcp
+    jwksConnection: https://wslab-entry.wslab-pv-feat-wslab-p07-page-change-805c20bfff.svc.cluster.local:8443/auth/realms/wslab-pv-feat-wslab-p07-page-change-805c20bfff/protocol/openid-connect/certs
+    database: wslab_identity
+    databasePrincipal: wslab_keycloak
+    mcpClientId: wslab-mcp-cli-pv-feat-wslab-p07-page-change-805c20bfff
+    mcpResource: https://pv-feat-wslab-p07-page-change-805c20bfff.wslab.tmp.site/mcp
     mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
   workflow:
     status: implemented
-    value: temporal namespace rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57 on the environment's own engine
-    namespace: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
-    taskQueue: rdv2-pv-feat-rdv2-ws-p07-page-change-e9eeb73d57-followups-v1
+    value: temporal namespace wslab-pv-feat-wslab-p07-page-change-805c20bfff on the environment's own engine
+    namespace: wslab-pv-feat-wslab-p07-page-change-805c20bfff
+    taskQueue: wslab-pv-feat-wslab-p07-page-change-805c20bfff-followups-v1
     frontend: workflow:7233
     retentionHours: 72
   outbox:
     status: implemented
-    value: postgres integration.outbox of pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+    value: postgres integration.outbox of pv-feat-wslab-p07-page-change-805c20bfff
 lifecycle:
   state: active
   ephemeral: true
@@ -73,12 +73,12 @@ lifecycle:
     ttl: 168h
     grace: 24h
   evidenceRetention:
-    location: gs://rdv2-791811745515-backups/evidence/pv-feat-rdv2-ws-p07-page-change-e9eeb73d57/
+    location: gs://wslab-791811745515-backups/evidence/pv-feat-wslab-p07-page-change-805c20bfff/
     retainFor: 2160h
 observability:
-  serviceNamespace: rdv2.pv-feat-rdv2-ws-p07-page-change-e9eeb73d57
+  serviceNamespace: wslab.pv-feat-wslab-p07-page-change-805c20bfff
   deploymentTier: development
-  otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
+  otlpEndpointRef: http://otlp.wslab-observability.svc.cluster.local:4318
 model:
   # Deterministic mock provider; live inference only on main.
   mode: mock

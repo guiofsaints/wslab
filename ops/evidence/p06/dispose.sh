@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# RDV2-WS-P06 planned fixture disposal (--dispose), after every scenario of
+# WSLAB-P06 planned fixture disposal (--dispose), after every scenario of
 # the run: the daemon and fixture-ledger inventories are recorded, each
 # fixture environment (the fixture main included) is removed by the fixture
-# ledger's ownership-checked disposal (`rdv2ctl lifecycle dispose-fixture`,
+# ledger's ownership-checked disposal (`wslabctl lifecycle dispose-fixture`,
 # github:0 only), and finally the fixture clone recorded in
 # fixture-inventory.txt. Images and everything outside the fixture scope
 # stay. Sourced by ops/evidence/p06-evidence.sh.
@@ -50,8 +50,8 @@ scenario_dispose() {
     done
     echo "fixture $FX disposed at $(utc): $(wc -l <"$d/removed.txt") daemon objects removed" >>"$OUT/fixture-inventory.txt"
   fi
-  check P06-FX-01 "planned fixture disposal: every fixture environment deleted by its ledger; only rdv2-$FX_SCOPE-- objects removed, none left, no image removed; clones removed" disposal/summary.txt \
-    bash -c 'd="$1" p="rdv2-$2--"; [[ -s "$d/removed.txt" || "$4" == 0 ]] && [[ ! -s "$d/added.txt" && ! -e "$3" && ! -e "$3-competing" ]] &&
+  check P06-FX-01 "planned fixture disposal: every fixture environment deleted by its ledger; only wslab-$FX_SCOPE-- objects removed, none left, no image removed; clones removed" disposal/summary.txt \
+    bash -c 'd="$1" p="wslab-$2--"; [[ -s "$d/removed.txt" || "$4" == 0 ]] && [[ ! -s "$d/added.txt" && ! -e "$3" && ! -e "$3-competing" ]] &&
       ! awk -v p="$p" "\$1 == \"image\" || index(\$3, p) != 1" "$d/removed.txt" | grep -q . &&
       ! awk -v p="$p" "index(\$3, p) == 1" "$d/daemon-after.txt" | grep -q . &&
       ! jq -e "select(.phase != \"deleted\")" "$d/fixture-ledger-after.jsonl" | grep -q .' _ "$d" "$FX_SCOPE" "$FX" "$live"

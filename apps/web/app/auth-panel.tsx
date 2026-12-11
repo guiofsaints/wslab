@@ -1,9 +1,9 @@
 "use client";
 
-import type { ContactView, Me } from "@rdv2/api-client";
-import { Badge } from "@rdv2/ui/badge";
-import { Button } from "@rdv2/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@rdv2/ui/card";
+import type { ContactView, Me } from "@wslab/api-client";
+import { Badge } from "@wslab/ui/badge";
+import { Button } from "@wslab/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@wslab/ui/card";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SessionEndedError,
@@ -138,7 +138,7 @@ function SignedIn({ subject, realm }: { subject: string; realm: string }) {
       const { data, error, response } = await protectedApi.GET("/api/v1/contacts/{contactId}", {
         params: {
           path: { contactId: contactId.trim() },
-          header: tenant ? { "X-Rdv2-Tenant": tenant } : {},
+          header: tenant ? { "X-Wslab-Tenant": tenant } : {},
         },
         cache: "no-store",
       });

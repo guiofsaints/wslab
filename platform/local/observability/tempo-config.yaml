@@ -1,4 +1,4 @@
-# RDV2 Tempo configuration: the bundle default (grafana/otel-lgtm 0.42.0)
+# WSLAB Tempo configuration: the bundle default (grafana/otel-lgtm 0.42.0)
 # plus every Tempo working path under /data. The local stack runs the bundle
 # as the host user, who cannot create Tempo's /var/tempo defaults (the
 # live-store shutdown marker and WAL, the backend scheduler work cache):

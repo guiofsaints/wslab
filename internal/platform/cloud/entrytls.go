@@ -1,6 +1,6 @@
 package cloud
 
-// Entry TLS leaves of cloud environments (RDV2-WS-P08, ADR-0015 A5): the
+// Entry TLS leaves of cloud environments (WSLAB-P08, ADR-0015 A5): the
 // same leaf as ops/gcp/entry-tls.sh issue, issued in process by the
 // lifecycle engine from the operator-held internal CA. The CA key is read
 // from the operator device only; the leaf key goes straight to Secret
@@ -28,7 +28,7 @@ type InternalCA struct {
 }
 
 // EntryHost is the private entry's service name in the environment's namespace.
-func EntryHost(id string) string { return "rdv2-entry.rdv2-" + id + ".svc.cluster.local" }
+func EntryHost(id string) string { return "wslab-entry.wslab-" + id + ".svc.cluster.local" }
 
 // EntryLeafLifetime is the validity of an issued leaf.
 const EntryLeafLifetime = 90 * 24 * time.Hour
@@ -72,7 +72,7 @@ func (ca InternalCA) Issue(id string, now time.Time) (crtPEM, keyPEM []byte, err
 	host := EntryHost(id)
 	tmpl := &x509.Certificate{
 		SerialNumber:          serial,
-		Subject:               pkix.Name{Organization: []string{"RDV2 study"}, CommonName: host},
+		Subject:               pkix.Name{Organization: []string{"WSLAB study"}, CommonName: host},
 		NotBefore:             now.Add(-5 * time.Minute),
 		NotAfter:              now.Add(EntryLeafLifetime),
 		KeyUsage:              x509.KeyUsageDigitalSignature,

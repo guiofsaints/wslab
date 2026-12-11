@@ -1,7 +1,7 @@
 locals {
   labels = {
-    study       = "rdv2"
-    owner       = "rdv2-lab"
+    study       = "wslab"
+    owner       = "wslab"
     owner-token = var.study_owner_token
     managed-by  = "opentofu"
   }

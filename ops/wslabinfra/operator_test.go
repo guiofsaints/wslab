@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/cloud"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/cloud"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 // fakeKubectl puts a kubectl on PATH that behaves like the real one for a
@@ -27,11 +27,11 @@ func fakeKubectl(t *testing.T) {
 	dir := t.TempDir()
 	script := `#!/bin/sh
 case "$*" in
-  *"port-forward --address 127.0.0.1 svc/rdv2-keycloak 18080:8080")
+  *"port-forward --address 127.0.0.1 svc/wslab-keycloak 18080:8080")
     echo "Forwarding from 127.0.0.1:18080 -> 8080"
     exec sleep 30 ;;
 esac
-echo "error: Service 'rdv2-keycloak' does not have a named port '127.0.0.1'" >&2
+echo "error: Service 'wslab-keycloak' does not have a named port '127.0.0.1'" >&2
 exit 1
 `
 	if err := os.WriteFile(filepath.Join(dir, "kubectl"), []byte(script), 0o755); err != nil { //nolint:gosec // test executable
@@ -41,9 +41,9 @@ exit 1
 }
 
 func TestForwardBindsLoopbackWithTheAddressFlag(t *testing.T) {
-	got := forwardArgs("cfg", "rdv2-stg-315a7efd0bb1", "rdv2-keycloak", 18080, 8080)
-	want := []string{"--kubeconfig", "cfg", "-n", "rdv2-stg-315a7efd0bb1", "port-forward", "--address", "127.0.0.1",
-		"svc/rdv2-keycloak", "18080:8080"}
+	got := forwardArgs("cfg", "wslab-stg-315a7efd0bb1", "wslab-keycloak", 18080, 8080)
+	want := []string{"--kubeconfig", "cfg", "-n", "wslab-stg-315a7efd0bb1", "port-forward", "--address", "127.0.0.1",
+		"svc/wslab-keycloak", "18080:8080"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("port-forward arguments\n got %q\nwant %q", got, want)
 	}
@@ -51,7 +51,7 @@ func TestForwardBindsLoopbackWithTheAddressFlag(t *testing.T) {
 	fakeKubectl(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if err := forward(ctx, "cfg", "rdv2-stg-315a7efd0bb1", "rdv2-keycloak", 18080, 8080); err != nil {
+	if err := forward(ctx, "cfg", "wslab-stg-315a7efd0bb1", "wslab-keycloak", 18080, 8080); err != nil {
 		t.Fatalf("forward: %v", err)
 	}
 }
@@ -62,8 +62,8 @@ func TestForwardReportsWhyKubectlEnded(t *testing.T) {
 	defer cancel()
 	// Another service: the fake refuses it the way kubectl refuses a bad
 	// port spec, and that message must reach the operator.
-	err := forward(ctx, "cfg", "rdv2-stg-315a7efd0bb1", "rdv2-postgres", 15432, 5432)
-	if err == nil || !strings.Contains(err.Error(), "port-forward to rdv2-postgres ended") ||
+	err := forward(ctx, "cfg", "wslab-stg-315a7efd0bb1", "wslab-postgres", 15432, 5432)
+	if err == nil || !strings.Contains(err.Error(), "port-forward to wslab-postgres ended") ||
 		!strings.Contains(err.Error(), "does not have a named port") {
 		t.Fatalf("forward error = %v, want kubectl's own message", err)
 	}
@@ -94,7 +94,7 @@ func TestPromoteCheckNeedsThePassedStagingAcceptance(t *testing.T) {
 	dir := t.TempDir()
 	acc := memObjects{}
 	rel := &cloud.Releases{Dir: filepath.Join(dir, "releases"), BuildDir: filepath.Join(dir, "builds"), RepositoryKey: "github:1485075807",
-		Registry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2/", PreviewRegistry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/",
+		Registry: "southamerica-east1-docker.pkg.dev/tmp-site/wslab/", PreviewRegistry: "southamerica-east1-docker.pkg.dev/tmp-site/wslab-preview/",
 		Acceptance: acc}
 	if _, err := rel.Bind("../../internal/platform/cloud/testdata/releases/main-0123456789ab.yaml"); err != nil {
 		t.Fatal(err)

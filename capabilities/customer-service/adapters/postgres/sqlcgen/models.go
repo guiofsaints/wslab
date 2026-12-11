@@ -35,7 +35,7 @@ type IntegrationOutbox struct {
 	LastErrorCode   pgtype.Text
 }
 
-type Rdv2CustomerServiceAttempt struct {
+type WslabCustomerServiceAttempt struct {
 	EnvironmentID        string
 	TenantID             pgtype.UUID
 	ExecutionID          pgtype.UUID
@@ -58,7 +58,7 @@ type Rdv2CustomerServiceAttempt struct {
 	DispatchConfirmedAt  pgtype.Timestamptz
 }
 
-type Rdv2CustomerServiceCommand struct {
+type WslabCustomerServiceCommand struct {
 	EnvironmentID string
 	TenantID      pgtype.UUID
 	Operation     string
@@ -71,7 +71,7 @@ type Rdv2CustomerServiceCommand struct {
 	CreatedAt     pgtype.Timestamptz
 }
 
-type Rdv2CustomerServiceContact struct {
+type WslabCustomerServiceContact struct {
 	TenantID          pgtype.UUID
 	ContactID         pgtype.UUID
 	DisplayName       string
@@ -79,7 +79,7 @@ type Rdv2CustomerServiceContact struct {
 	AssignedSubjectID string
 }
 
-type Rdv2CustomerServiceDecision struct {
+type WslabCustomerServiceDecision struct {
 	DecisionID       pgtype.UUID
 	EnvironmentID    string
 	TenantID         pgtype.UUID
@@ -92,7 +92,7 @@ type Rdv2CustomerServiceDecision struct {
 	AcceptedAt       pgtype.Timestamptz
 }
 
-type Rdv2CustomerServiceExecution struct {
+type WslabCustomerServiceExecution struct {
 	ExecutionID          pgtype.UUID
 	EnvironmentID        string
 	TenantID             pgtype.UUID
@@ -131,7 +131,7 @@ type Rdv2CustomerServiceExecution struct {
 	InputUnitsReserved   int32
 }
 
-type Rdv2CustomerServiceExecutionEvent struct {
+type WslabCustomerServiceExecutionEvent struct {
 	EventID          pgtype.UUID
 	EnvironmentID    string
 	TenantID         pgtype.UUID
@@ -150,7 +150,7 @@ type Rdv2CustomerServiceExecutionEvent struct {
 	AgentDefinition  pgtype.Text
 }
 
-type Rdv2CustomerServiceFollowup struct {
+type WslabCustomerServiceFollowup struct {
 	FollowupID       pgtype.UUID
 	EnvironmentID    string
 	TenantID         pgtype.UUID
@@ -162,7 +162,7 @@ type Rdv2CustomerServiceFollowup struct {
 	CreatedAt        pgtype.Timestamptz
 }
 
-type Rdv2CustomerServiceLivePermit struct {
+type WslabCustomerServiceLivePermit struct {
 	Generation         int64
 	EnvironmentID      string
 	TenantID           pgtype.UUID
@@ -177,7 +177,7 @@ type Rdv2CustomerServiceLivePermit struct {
 	ResolutionEvidence []byte
 }
 
-type Rdv2CustomerServiceProposal struct {
+type WslabCustomerServiceProposal struct {
 	EnvironmentID     string
 	TenantID          pgtype.UUID
 	ExecutionID       pgtype.UUID
@@ -191,7 +191,7 @@ type Rdv2CustomerServiceProposal struct {
 	ApprovalExpiresAt pgtype.Timestamptz
 }
 
-type Rdv2CustomerServiceUsageEvent struct {
+type WslabCustomerServiceUsageEvent struct {
 	UsageEventID        pgtype.UUID
 	EnvironmentID       string
 	TenantID            pgtype.UUID
@@ -223,7 +223,7 @@ type Rdv2CustomerServiceUsageEvent struct {
 }
 
 // Singleton, immutable ownership record. Written once by the serialized migration runner.
-type Rdv2FoundationEnvironmentOwnership struct {
+type WslabFoundationEnvironmentOwnership struct {
 	Singleton            bool
 	EnvironmentID        string
 	EnvironmentKind      string
@@ -233,7 +233,7 @@ type Rdv2FoundationEnvironmentOwnership struct {
 	CreatedAt            pgtype.Timestamptz
 }
 
-type Rdv2FoundationLiveBinding struct {
+type WslabFoundationLiveBinding struct {
 	Singleton         bool
 	RepositoryKey     string
 	LiveEnvironmentID string
@@ -241,27 +241,27 @@ type Rdv2FoundationLiveBinding struct {
 	RegisteredAt      pgtype.Timestamptz
 }
 
-type Rdv2TenancyMembership struct {
+type WslabTenancyMembership struct {
 	TenantID    pgtype.UUID
 	SubjectID   string
 	Status      string
 	RecordScope string
 }
 
-type Rdv2TenancyMembershipAction struct {
+type WslabTenancyMembershipAction struct {
 	TenantID  pgtype.UUID
 	SubjectID string
 	Action    string
 }
 
-type Rdv2TenancySeedGrantSet struct {
+type WslabTenancySeedGrantSet struct {
 	TenantID  pgtype.UUID
 	SubjectID string
 	GrantSet  string
 	AppliedAt pgtype.Timestamptz
 }
 
-type Rdv2TenancyTenant struct {
+type WslabTenancyTenant struct {
 	TenantID    pgtype.UUID
 	DisplayName string
 }

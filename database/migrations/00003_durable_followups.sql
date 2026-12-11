@@ -1,4 +1,4 @@
--- RDV2-WS-P04: durable synthetic follow-up journey. PostgreSQL owns business
+-- WSLAB-P04: durable synthetic follow-up journey. PostgreSQL owns business
 -- records, command identities, deadlines, decisions, attempt reservations,
 -- effect uniqueness and the transactional outbox; Temporal only orchestrates.
 -- Additive only: P01-P03 objects are unchanged except the action allowlist.
@@ -13,33 +13,33 @@
 -- +goose Up
 
 -- 1. Product actions of the P04 journey (labels only; grants stay in rows).
-ALTER TABLE rdv2_tenancy.membership_actions DROP CONSTRAINT membership_actions_action_check;
-ALTER TABLE rdv2_tenancy.membership_actions ADD CONSTRAINT membership_actions_action_check CHECK (
+ALTER TABLE wslab_tenancy.membership_actions DROP CONSTRAINT membership_actions_action_check;
+ALTER TABLE wslab_tenancy.membership_actions ADD CONSTRAINT membership_actions_action_check CHECK (
     action IN ('contacts:read', 'contacts:read-sensitive', 'followups:request', 'executions:read', 'followups:approve'));
 
 -- Fixture grant sets applied by `make seed` (additive upgrades such as the
 -- P04 actions are applied once per membership and never reinstated after a
 -- deliberate revocation).
-CREATE TABLE rdv2_tenancy.seed_grant_sets (
+CREATE TABLE wslab_tenancy.seed_grant_sets (
     tenant_id  uuid        NOT NULL,
     subject_id text        NOT NULL,
     grant_set  text        NOT NULL CHECK (grant_set ~ '^[a-z0-9-]{1,32}$'),
     applied_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (tenant_id, subject_id, grant_set),
-    FOREIGN KEY (tenant_id, subject_id) REFERENCES rdv2_tenancy.memberships (tenant_id, subject_id) ON DELETE CASCADE
+    FOREIGN KEY (tenant_id, subject_id) REFERENCES wslab_tenancy.memberships (tenant_id, subject_id) ON DELETE CASCADE
 );
 
 -- +goose StatementBegin
-CREATE FUNCTION rdv2_customer_service.reject_mutation() RETURNS trigger
+CREATE FUNCTION wslab_customer_service.reject_mutation() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-    RAISE EXCEPTION 'rdv2: % is immutable', TG_TABLE_NAME USING ERRCODE = 'insufficient_privilege';
+    RAISE EXCEPTION 'wslab: % is immutable', TG_TABLE_NAME USING ERRCODE = 'insufficient_privilege';
 END;
 $$;
 -- +goose StatementEnd
 
 -- 2. Execution: request identity, durable delegation ceiling, projection.
-CREATE TABLE rdv2_customer_service.executions (
+CREATE TABLE wslab_customer_service.executions (
     execution_id            uuid        PRIMARY KEY,
     environment_id          text        NOT NULL CHECK (environment_id ~ '^[a-z][a-z0-9-]{1,61}[a-z0-9]$'),
     tenant_id               uuid        NOT NULL,
@@ -76,17 +76,17 @@ CREATE TABLE rdv2_customer_service.executions (
     created_at              timestamptz NOT NULL DEFAULT clock_timestamp(),
     updated_at              timestamptz NOT NULL DEFAULT clock_timestamp(),
     UNIQUE (environment_id, tenant_id, execution_id),
-    FOREIGN KEY (tenant_id, contact_id) REFERENCES rdv2_customer_service.contacts (tenant_id, contact_id),
+    FOREIGN KEY (tenant_id, contact_id) REFERENCES wslab_customer_service.contacts (tenant_id, contact_id),
     CHECK ((state = 'failed') = (error_code IS NOT NULL)),
     CHECK ((preparation_started_at IS NULL) = (preparation_deadline IS NULL)),
     CHECK (preparation_deadline IS NULL OR preparation_deadline = preparation_started_at + interval '90 seconds')
 );
-CREATE INDEX executions_nonterminal_idx ON rdv2_customer_service.executions (environment_id, state)
+CREATE INDEX executions_nonterminal_idx ON wslab_customer_service.executions (environment_id, state)
     WHERE state IN ('requested', 'running', 'awaiting_approval', 'scheduled');
 
 -- Identity, request, deadline and routing columns are written once.
 -- +goose StatementBegin
-CREATE FUNCTION rdv2_customer_service.guard_execution_update() RETURNS trigger
+CREATE FUNCTION wslab_customer_service.guard_execution_update() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
     IF (NEW.execution_id, NEW.environment_id, NEW.tenant_id, NEW.contact_id, NEW.subject_id, NEW.client_id,
@@ -98,38 +98,38 @@ BEGIN
         OLD.delegated_actions, OLD.delegated_record_scope, OLD.instruction, OLD.due_at, OLD.request_hash,
         OLD.hash_version, OLD.agent_definition, OLD.provider, OLD.model_mode, OLD.workflow_version,
         OLD.workflow_id, OLD.trace_id, OLD.created_at) THEN
-        RAISE EXCEPTION 'rdv2: execution identity is immutable' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: execution identity is immutable' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF OLD.preparation_deadline IS NOT NULL AND NEW.preparation_deadline IS DISTINCT FROM OLD.preparation_deadline THEN
-        RAISE EXCEPTION 'rdv2: preparation deadline is persisted once' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: preparation deadline is persisted once' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF OLD.workflow_run_id IS NOT NULL AND NEW.workflow_run_id IS DISTINCT FROM OLD.workflow_run_id THEN
-        RAISE EXCEPTION 'rdv2: workflow run is recorded once' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: workflow run is recorded once' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF NEW.model_attempts < OLD.model_attempts OR NEW.tool_attempts < OLD.tool_attempts
        OR NEW.output_tokens_reserved < OLD.output_tokens_reserved THEN
-        RAISE EXCEPTION 'rdv2: attempt counters never decrease' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: attempt counters never decrease' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF OLD.state IN ('succeeded', 'rejected', 'expired', 'failed') AND
        (NEW.state, NEW.error_code) IS DISTINCT FROM (OLD.state, OLD.error_code) THEN
-        RAISE EXCEPTION 'rdv2: terminal executions never change state' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: terminal executions never change state' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF NEW.state_version < OLD.state_version THEN
-        RAISE EXCEPTION 'rdv2: state version never decreases' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: state version never decreases' USING ERRCODE = 'insufficient_privilege';
     END IF;
     RETURN NEW;
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER executions_guard BEFORE UPDATE ON rdv2_customer_service.executions
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.guard_execution_update();
-CREATE TRIGGER executions_no_delete BEFORE DELETE ON rdv2_customer_service.executions
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
+CREATE TRIGGER executions_guard BEFORE UPDATE ON wslab_customer_service.executions
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.guard_execution_update();
+CREATE TRIGGER executions_no_delete BEFORE DELETE ON wslab_customer_service.executions
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
 
 -- 3. Durable command ledger: the public idempotency namespace is
 --    (environment, tenant, operation, request_id). A decision replay under a
 --    new key binds that key to the existing decision.
-CREATE TABLE rdv2_customer_service.commands (
+CREATE TABLE wslab_customer_service.commands (
     environment_id text        NOT NULL,
     tenant_id      uuid        NOT NULL,
     operation      text        NOT NULL CHECK (operation IN ('request_followup', 'decide_followup')),
@@ -142,12 +142,12 @@ CREATE TABLE rdv2_customer_service.commands (
     created_at     timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (environment_id, tenant_id, operation, request_id),
     FOREIGN KEY (environment_id, tenant_id, execution_id)
-        REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
+        REFERENCES wslab_customer_service.executions (environment_id, tenant_id, execution_id),
     CHECK ((operation = 'decide_followup') = (decision_id IS NOT NULL))
 );
 
 -- 4. Immutable proposal: one revision in this increment, fixed deadline.
-CREATE TABLE rdv2_customer_service.proposals (
+CREATE TABLE wslab_customer_service.proposals (
     environment_id      text        NOT NULL,
     tenant_id           uuid        NOT NULL,
     execution_id        uuid        NOT NULL,
@@ -161,12 +161,12 @@ CREATE TABLE rdv2_customer_service.proposals (
     approval_expires_at timestamptz NOT NULL,
     PRIMARY KEY (execution_id, revision),
     FOREIGN KEY (environment_id, tenant_id, execution_id)
-        REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
+        REFERENCES wslab_customer_service.executions (environment_id, tenant_id, execution_id),
     CHECK (approval_expires_at = created_at + interval '300 seconds')
 );
 
 -- 5. Accepted human decision: at most one per execution.
-CREATE TABLE rdv2_customer_service.decisions (
+CREATE TABLE wslab_customer_service.decisions (
     decision_id       uuid        PRIMARY KEY,
     environment_id    text        NOT NULL,
     tenant_id         uuid        NOT NULL,
@@ -178,18 +178,18 @@ CREATE TABLE rdv2_customer_service.decisions (
     request_hash      text        NOT NULL CHECK (request_hash ~ '^sha256:[0-9a-f]{64}$'),
     accepted_at       timestamptz NOT NULL,
     FOREIGN KEY (environment_id, tenant_id, execution_id)
-        REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
-    FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals (execution_id, revision),
+        REFERENCES wslab_customer_service.executions (environment_id, tenant_id, execution_id),
+    FOREIGN KEY (execution_id, proposal_revision) REFERENCES wslab_customer_service.proposals (execution_id, revision),
     UNIQUE (execution_id, decision_id)
 );
 -- A command or effect can only name the decision of its own execution.
-ALTER TABLE rdv2_customer_service.commands
-    ADD FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions (execution_id, decision_id);
+ALTER TABLE wslab_customer_service.commands
+    ADD FOREIGN KEY (execution_id, decision_id) REFERENCES wslab_customer_service.decisions (execution_id, decision_id);
 
 -- 6. Durable attempt reservations (model/tool). A reserved attempt whose
 --    outcome is unknown stays spent; completion is fenced by owner token and
 --    the attempt deadline.
-CREATE TABLE rdv2_customer_service.attempts (
+CREATE TABLE wslab_customer_service.attempts (
     environment_id   text        NOT NULL,
     tenant_id        uuid        NOT NULL,
     execution_id     uuid        NOT NULL,
@@ -209,34 +209,34 @@ CREATE TABLE rdv2_customer_service.attempts (
     PRIMARY KEY (execution_id, kind, ordinal),
     UNIQUE (execution_id, step),
     FOREIGN KEY (environment_id, tenant_id, execution_id)
-        REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
+        REFERENCES wslab_customer_service.executions (environment_id, tenant_id, execution_id),
     CHECK ((state = 'reserved') = (completed_at IS NULL))
 );
 -- +goose StatementBegin
-CREATE FUNCTION rdv2_customer_service.guard_attempt_update() RETURNS trigger
+CREATE FUNCTION wslab_customer_service.guard_attempt_update() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.state <> 'reserved' THEN
-        RAISE EXCEPTION 'rdv2: a completed attempt is immutable' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: a completed attempt is immutable' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF (NEW.environment_id, NEW.tenant_id, NEW.execution_id, NEW.kind, NEW.ordinal, NEW.step, NEW.owner_token,
         NEW.reserved_output_tokens, NEW.reserved_at, NEW.deadline)
        IS DISTINCT FROM
        (OLD.environment_id, OLD.tenant_id, OLD.execution_id, OLD.kind, OLD.ordinal, OLD.step, OLD.owner_token,
         OLD.reserved_output_tokens, OLD.reserved_at, OLD.deadline) THEN
-        RAISE EXCEPTION 'rdv2: an attempt reservation is immutable' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: an attempt reservation is immutable' USING ERRCODE = 'insufficient_privilege';
     END IF;
     RETURN NEW;
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER attempts_guard BEFORE UPDATE ON rdv2_customer_service.attempts
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.guard_attempt_update();
-CREATE TRIGGER attempts_no_delete BEFORE DELETE ON rdv2_customer_service.attempts
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
+CREATE TRIGGER attempts_guard BEFORE UPDATE ON wslab_customer_service.attempts
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.guard_attempt_update();
+CREATE TRIGGER attempts_no_delete BEFORE DELETE ON wslab_customer_service.attempts
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
 
 -- 7. The one internal business effect per execution.
-CREATE TABLE rdv2_customer_service.followups (
+CREATE TABLE wslab_customer_service.followups (
     followup_id       uuid        PRIMARY KEY,
     environment_id    text        NOT NULL,
     tenant_id         uuid        NOT NULL,
@@ -248,13 +248,13 @@ CREATE TABLE rdv2_customer_service.followups (
     created_at        timestamptz NOT NULL,
     UNIQUE (environment_id, execution_id),
     FOREIGN KEY (environment_id, tenant_id, execution_id)
-        REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
-    FOREIGN KEY (execution_id, proposal_revision) REFERENCES rdv2_customer_service.proposals (execution_id, revision),
-    FOREIGN KEY (execution_id, decision_id) REFERENCES rdv2_customer_service.decisions (execution_id, decision_id)
+        REFERENCES wslab_customer_service.executions (environment_id, tenant_id, execution_id),
+    FOREIGN KEY (execution_id, proposal_revision) REFERENCES wslab_customer_service.proposals (execution_id, revision),
+    FOREIGN KEY (execution_id, decision_id) REFERENCES wslab_customer_service.decisions (execution_id, decision_id)
 );
 
 -- 8. Minimal durable transition/audit events, written with each transition.
-CREATE TABLE rdv2_customer_service.execution_events (
+CREATE TABLE wslab_customer_service.execution_events (
     event_id          uuid        PRIMARY KEY,
     environment_id    text        NOT NULL,
     tenant_id         uuid        NOT NULL,
@@ -271,19 +271,19 @@ CREATE TABLE rdv2_customer_service.execution_events (
     occurred_at       timestamptz NOT NULL DEFAULT clock_timestamp(),
     UNIQUE (execution_id, sequence),
     FOREIGN KEY (environment_id, tenant_id, execution_id)
-        REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id)
+        REFERENCES wslab_customer_service.executions (environment_id, tenant_id, execution_id)
 );
 
-CREATE TRIGGER commands_immutable BEFORE UPDATE OR DELETE ON rdv2_customer_service.commands
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
-CREATE TRIGGER proposals_immutable BEFORE UPDATE OR DELETE ON rdv2_customer_service.proposals
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
-CREATE TRIGGER decisions_immutable BEFORE UPDATE OR DELETE ON rdv2_customer_service.decisions
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
-CREATE TRIGGER followups_immutable BEFORE UPDATE OR DELETE ON rdv2_customer_service.followups
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
-CREATE TRIGGER events_immutable BEFORE UPDATE OR DELETE ON rdv2_customer_service.execution_events
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
+CREATE TRIGGER commands_immutable BEFORE UPDATE OR DELETE ON wslab_customer_service.commands
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
+CREATE TRIGGER proposals_immutable BEFORE UPDATE OR DELETE ON wslab_customer_service.proposals
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
+CREATE TRIGGER decisions_immutable BEFORE UPDATE OR DELETE ON wslab_customer_service.decisions
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
+CREATE TRIGGER followups_immutable BEFORE UPDATE OR DELETE ON wslab_customer_service.followups
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
+CREATE TRIGGER events_immutable BEFORE UPDATE OR DELETE ON wslab_customer_service.execution_events
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
 
 -- 9. Transactional outbox, delivered by the leased dispatcher.
 CREATE SCHEMA integration;
@@ -307,7 +307,7 @@ CREATE TABLE integration.outbox (
     delivered_at     timestamptz NULL,
     last_error_code  text        NULL CHECK (last_error_code ~ '^[a-z][a-z0-9_]{2,63}$'),
     FOREIGN KEY (environment_id, tenant_id, execution_id)
-        REFERENCES rdv2_customer_service.executions (environment_id, tenant_id, execution_id),
+        REFERENCES wslab_customer_service.executions (environment_id, tenant_id, execution_id),
     CHECK ((status = 'inflight') = (lease_owner IS NOT NULL AND lease_until IS NOT NULL)),
     CHECK ((status = 'delivered') = (delivered_at IS NOT NULL))
 );
@@ -317,7 +317,7 @@ CREATE FUNCTION integration.guard_outbox_update() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.status IN ('delivered', 'dead') THEN
-        RAISE EXCEPTION 'rdv2: a delivered or dead outbox command is final' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: a delivered or dead outbox command is final' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF (NEW.id, NEW.environment_id, NEW.tenant_id, NEW.execution_id, NEW.kind, NEW.dedup_key, NEW.payload_version,
         NEW.payload, NEW.created_at)
@@ -325,7 +325,7 @@ BEGIN
        (OLD.id, OLD.environment_id, OLD.tenant_id, OLD.execution_id, OLD.kind, OLD.dedup_key, OLD.payload_version,
         OLD.payload, OLD.created_at)
        OR NEW.attempts < OLD.attempts OR NEW.lease_generation < OLD.lease_generation THEN
-        RAISE EXCEPTION 'rdv2: outbox identity is immutable and counters are monotonic' USING ERRCODE = 'insufficient_privilege';
+        RAISE EXCEPTION 'wslab: outbox identity is immutable and counters are monotonic' USING ERRCODE = 'insufficient_privilege';
     END IF;
     RETURN NEW;
 END;
@@ -334,33 +334,33 @@ $$;
 CREATE TRIGGER outbox_guard BEFORE UPDATE ON integration.outbox
     FOR EACH ROW EXECUTE FUNCTION integration.guard_outbox_update();
 CREATE TRIGGER outbox_no_delete BEFORE DELETE ON integration.outbox
-    FOR EACH ROW EXECUTE FUNCTION rdv2_customer_service.reject_mutation();
+    FOR EACH ROW EXECUTE FUNCTION wslab_customer_service.reject_mutation();
 
 -- 10. Least privilege for the shared runtime principal (API, worker and
 --     dispatcher). Immutable records: SELECT/INSERT only.
-GRANT SELECT, INSERT ON rdv2_customer_service.executions TO rdv2_app_runtime;
+GRANT SELECT, INSERT ON wslab_customer_service.executions TO wslab_app_runtime;
 GRANT UPDATE (state, state_version, error_code, workflow_run_id, preparation_started_at, preparation_deadline,
               model_attempts, tool_attempts, steps, output_tokens_reserved, updated_at)
-    ON rdv2_customer_service.executions TO rdv2_app_runtime;
-GRANT SELECT, INSERT ON rdv2_customer_service.commands, rdv2_customer_service.proposals,
-    rdv2_customer_service.decisions, rdv2_customer_service.followups, rdv2_customer_service.execution_events
-    TO rdv2_app_runtime;
-GRANT SELECT, INSERT ON rdv2_customer_service.attempts TO rdv2_app_runtime;
-GRANT UPDATE (state, completed_at, outcome_code, result, synthetic_units) ON rdv2_customer_service.attempts TO rdv2_app_runtime;
-GRANT USAGE ON SCHEMA integration TO rdv2_app_runtime;
-GRANT SELECT, INSERT ON integration.outbox TO rdv2_app_runtime;
+    ON wslab_customer_service.executions TO wslab_app_runtime;
+GRANT SELECT, INSERT ON wslab_customer_service.commands, wslab_customer_service.proposals,
+    wslab_customer_service.decisions, wslab_customer_service.followups, wslab_customer_service.execution_events
+    TO wslab_app_runtime;
+GRANT SELECT, INSERT ON wslab_customer_service.attempts TO wslab_app_runtime;
+GRANT UPDATE (state, completed_at, outcome_code, result, synthetic_units) ON wslab_customer_service.attempts TO wslab_app_runtime;
+GRANT USAGE ON SCHEMA integration TO wslab_app_runtime;
+GRANT SELECT, INSERT ON integration.outbox TO wslab_app_runtime;
 GRANT UPDATE (status, attempts, lease_owner, lease_generation, lease_until, available_at, delivered_at, last_error_code)
-    ON integration.outbox TO rdv2_app_runtime;
+    ON integration.outbox TO wslab_app_runtime;
 
 -- +goose Down
 DROP SCHEMA integration CASCADE;
-DROP TABLE rdv2_customer_service.execution_events, rdv2_customer_service.followups, rdv2_customer_service.attempts,
-    rdv2_customer_service.commands, rdv2_customer_service.decisions, rdv2_customer_service.proposals,
-    rdv2_customer_service.executions;
-DROP FUNCTION rdv2_customer_service.guard_attempt_update(), rdv2_customer_service.guard_execution_update(),
-    rdv2_customer_service.reject_mutation();
-DROP TABLE rdv2_tenancy.seed_grant_sets;
-DELETE FROM rdv2_tenancy.membership_actions WHERE action IN ('followups:request', 'executions:read', 'followups:approve');
-ALTER TABLE rdv2_tenancy.membership_actions DROP CONSTRAINT membership_actions_action_check;
-ALTER TABLE rdv2_tenancy.membership_actions ADD CONSTRAINT membership_actions_action_check CHECK (
+DROP TABLE wslab_customer_service.execution_events, wslab_customer_service.followups, wslab_customer_service.attempts,
+    wslab_customer_service.commands, wslab_customer_service.decisions, wslab_customer_service.proposals,
+    wslab_customer_service.executions;
+DROP FUNCTION wslab_customer_service.guard_attempt_update(), wslab_customer_service.guard_execution_update(),
+    wslab_customer_service.reject_mutation();
+DROP TABLE wslab_tenancy.seed_grant_sets;
+DELETE FROM wslab_tenancy.membership_actions WHERE action IN ('followups:request', 'executions:read', 'followups:approve');
+ALTER TABLE wslab_tenancy.membership_actions DROP CONSTRAINT membership_actions_action_check;
+ALTER TABLE wslab_tenancy.membership_actions ADD CONSTRAINT membership_actions_action_check CHECK (
     action IN ('contacts:read', 'contacts:read-sensitive'));

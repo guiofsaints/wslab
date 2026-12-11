@@ -107,20 +107,20 @@ func TestWorkflowScriptsMatchLocal(t *testing.T) {
 }
 
 var allowedHosts = map[string]bool{
-	"argocd.rdv2.tmp.site": true, "grafana.rdv2.tmp.site": true, "temporal.rdv2.tmp.site": true,
-	"sso.rdv2.tmp.site": true, "keycloak-admin.rdv2.tmp.site": true, "main.rdv2.tmp.site": true,
+	"argocd.wslab.tmp.site": true, "grafana.wslab.tmp.site": true, "temporal.wslab.tmp.site": true,
+	"sso.wslab.tmp.site": true, "keycloak-admin.wslab.tmp.site": true, "main.wslab.tmp.site": true,
 }
 
 // publicBackends is the whole published surface: each host reaches one
 // Service port, the HTTP port of a human-facing tool. A route to anything
 // else (a database, Temporal gRPC, OTLP, a management port) fails here.
 var publicBackends = map[string]string{
-	"argocd.rdv2.tmp.site":         "argocd/argocd-server:80",
-	"grafana.rdv2.tmp.site":        "rdv2-observability/grafana:3000",
-	"temporal.rdv2.tmp.site":       "rdv2-platform/temporal-ui:8080",
-	"sso.rdv2.tmp.site":            "rdv2-platform/platform-keycloak:8080",
-	"keycloak-admin.rdv2.tmp.site": "rdv2-platform/platform-keycloak-admin:8080",
-	"main.rdv2.tmp.site":           "rdv2-main/rdv2-page:8080",
+	"argocd.wslab.tmp.site":         "argocd/argocd-server:80",
+	"grafana.wslab.tmp.site":        "wslab-observability/grafana:3000",
+	"temporal.wslab.tmp.site":       "wslab-platform/temporal-ui:8080",
+	"sso.wslab.tmp.site":            "wslab-platform/platform-keycloak:8080",
+	"keycloak-admin.wslab.tmp.site": "wslab-platform/platform-keycloak-admin:8080",
+	"main.wslab.tmp.site":           "wslab-main/wslab-page:8080",
 }
 
 // Every public backend carries the edge policy (rate limit, body size, the
@@ -134,7 +134,7 @@ func TestPublicBackendsAreTheAccessMatrix(t *testing.T) {
 			switch o["kind"] {
 			case "GCPBackendPolicy":
 				d := get(o, "spec", "default")
-				if get(d, "securityPolicy") == "rdv2-edge" && get(d, "logging", "enabled") == true && get(d, "logging", "sampleRate") == 1000000 {
+				if get(d, "securityPolicy") == "wslab-edge" && get(d, "logging", "enabled") == true && get(d, "logging", "sampleRate") == 1000000 {
 					guarded[asString(get(o, "metadata", "namespace"))+"/"+asString(get(o, "spec", "targetRef", "name"))] = true
 				}
 				if get(d, "iap") != nil && get(d, "iap", "enabled") != false {
@@ -175,7 +175,7 @@ func TestPublicBackendsAreTheAccessMatrix(t *testing.T) {
 	}
 	for key := range routed {
 		if !guarded[key] {
-			t.Errorf("backend %s lacks a GCPBackendPolicy with the rdv2-edge policy and full request logging", key)
+			t.Errorf("backend %s lacks a GCPBackendPolicy with the wslab-edge policy and full request logging", key)
 		}
 	}
 }
@@ -196,7 +196,7 @@ func TestToolsRefuseAnonymousAccess(t *testing.T) {
 		t.Errorf("Argo CD policy.default = %v: a signed-in user without a group must get nothing", got)
 	}
 	policy := asString(get(argo, "configs", "rbac", "policy.csv"))
-	if strings.TrimSpace(policy) != "g, rdv2-operators, role:admin\ng, rdv2-viewers, role:readonly" {
+	if strings.TrimSpace(policy) != "g, wslab-operators, role:admin\ng, wslab-viewers, role:readonly" {
 		t.Errorf("Argo CD policy.csv is not the two group mappings:\n%s", policy)
 	}
 	if get(argo, "dex", "enabled") != false {
@@ -235,7 +235,7 @@ func TestToolsRefuseAnonymousAccess(t *testing.T) {
 			t.Errorf("%s = %q, want %q", k, got[k], v)
 		}
 	}
-	if m := got["GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH"]; !strings.Contains(m, "'rdv2-operators') && 'Admin'") || !strings.Contains(m, "'rdv2-viewers') && 'Viewer'") || strings.Contains(m, "GrafanaAdmin") {
+	if m := got["GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH"]; !strings.Contains(m, "'wslab-operators') && 'Admin'") || !strings.Contains(m, "'wslab-viewers') && 'Viewer'") || strings.Contains(m, "GrafanaAdmin") {
 		t.Errorf("Grafana role mapping is not operators to Admin and viewers to Viewer: %s", m)
 	}
 }
@@ -247,7 +247,7 @@ func TestToolsRefuseAnonymousAccess(t *testing.T) {
 // pod mounts the unhashed name and never starts (P07 main page, 2026-12-09).
 // The page on an application host serves only "/" and the health check:
 // while no release is promoted, the application routes fail closed instead
-// of answering with the page (RDV2-WS-P07-A14).
+// of answering with the page (WSLAB-P07-A14).
 func TestPageServesOnlyItself(t *testing.T) {
 	conf := readFile(t, "platform/gcp-study/components/page/site/page.conf.template")
 	locations := regexp.MustCompile(`(?m)^\s*location\s+([^{]+?)\s*\{`).FindAllStringSubmatch(conf, -1)
@@ -310,8 +310,8 @@ func TestPlatformManifestPolicy(t *testing.T) {
 					}
 				}
 				for _, p := range get(o, "spec", "parentRefs").([]any) {
-					if get(p, "name") != "rdv2-edge" || get(p, "sectionName") != "https" {
-						t.Errorf("%s %s: routes attach only to the rdv2-edge https listener", name, meta)
+					if get(p, "name") != "wslab-edge" || get(p, "sectionName") != "https" {
+						t.Errorf("%s %s: routes attach only to the wslab-edge https listener", name, meta)
 					}
 				}
 			case "Deployment", "StatefulSet", "Job":
@@ -347,14 +347,14 @@ func TestPlatformManifestPolicy(t *testing.T) {
 // every backend of it must at least carry the edge policy that rate-limits
 // login attempts (P07-A13).
 func TestKeycloakAdminRoutesStayOnAdminHost(t *testing.T) {
-	const adminHost = "keycloak-admin.rdv2.tmp.site"
+	const adminHost = "keycloak-admin.wslab.tmp.site"
 	limited := map[string]bool{}
 	var routes []obj
 	for _, docs := range platformObjects(t) {
 		for _, o := range docs {
 			switch o["kind"] {
 			case "GCPBackendPolicy":
-				if get(o, "spec", "default", "securityPolicy") == "rdv2-edge" {
+				if get(o, "spec", "default", "securityPolicy") == "wslab-edge" {
 					limited[asString(get(o, "metadata", "namespace"))+"/"+asString(get(o, "spec", "targetRef", "name"))] = true
 				}
 			case "HTTPRoute":
@@ -390,7 +390,7 @@ func TestKeycloakAdminRoutesStayOnAdminHost(t *testing.T) {
 				}
 				for _, m := range matches {
 					v := asString(get(m, "path", "value"))
-					if !strings.HasPrefix(v, "/auth/realms/rdv2-ops/") && !strings.HasPrefix(v, "/auth/resources/") {
+					if !strings.HasPrefix(v, "/auth/realms/wslab-ops/") && !strings.HasPrefix(v, "/auth/resources/") {
 						t.Errorf("%s: path %q reaches Keycloak beyond the operator realm outside the admin host", fmtName(o), v)
 					}
 				}
@@ -402,7 +402,7 @@ func TestKeycloakAdminRoutesStayOnAdminHost(t *testing.T) {
 			for _, b := range refs {
 				key := asString(get(o, "metadata", "namespace")) + "/" + asString(get(b, "name"))
 				if !limited[key] {
-					t.Errorf("%s: backend %s on the admin host has no GCPBackendPolicy with the rdv2-edge security policy", fmtName(o), key)
+					t.Errorf("%s: backend %s on the admin host has no GCPBackendPolicy with the wslab-edge security policy", fmtName(o), key)
 				}
 			}
 		}
@@ -416,7 +416,7 @@ func TestKeycloakAdminRoutesStayOnAdminHost(t *testing.T) {
 // A1). What must then hold in the Git realm: temporary lockout is the guard
 // against guessing, nobody can self-register or reset a password by mail, no
 // required action is forced on a new user, no user or credential is in Git,
-// and the only realm administration role goes to rdv2-operators.
+// and the only realm administration role goes to wslab-operators.
 func TestOperatorRealmLogin(t *testing.T) {
 	login, err := LoadRealmLogin(filepath.Join(repoRoot(t), "platform/gcp-study/components/identity/realm.yaml"))
 	if err != nil {
@@ -424,23 +424,23 @@ func TestOperatorRealmLogin(t *testing.T) {
 	}
 	lines := "\n" + strings.Join(login.Lines(), "\n") + "\n"
 	for _, want := range []string{
-		"\nrealm=rdv2-ops\n",
+		"\nrealm=wslab-ops\n",
 		"\nset:bruteForceProtected=true\n", "\nset:permanentLockout=false\n",
 		"\naction:CONFIGURE_TOTP=false\n", "\naction:UPDATE_PASSWORD=false\n",
-		"\ngroup:rdv2-operators\n", "\ngroup:rdv2-viewers\n",
-		"\ngrant:rdv2-operators=realm-management/realm-admin\n",
+		"\ngroup:wslab-operators\n", "\ngroup:wslab-viewers\n",
+		"\ngrant:wslab-operators=realm-management/realm-admin\n",
 	} {
 		if !strings.Contains(lines, want) {
 			t.Errorf("realm login settings lack %q", strings.TrimSpace(want))
 		}
 	}
 	if n := strings.Count(lines, "\ngrant:"); n != 1 {
-		t.Errorf("%d group role grants, want only realm-admin for rdv2-operators", n)
+		t.Errorf("%d group role grants, want only realm-admin for wslab-operators", n)
 	}
 
 	docs := loadDocs(t, filepath.Join(repoRoot(t), "platform/gcp-study/components/identity/realm.yaml"))
 	var realm map[string]any
-	if err := json.Unmarshal([]byte(asString(get(docs[0], "data", "rdv2-ops-realm.json"))), &realm); err != nil {
+	if err := json.Unmarshal([]byte(asString(get(docs[0], "data", "wslab-ops-realm.json"))), &realm); err != nil {
 		t.Fatal(err)
 	}
 	for _, k := range []string{"registrationAllowed", "resetPasswordAllowed"} {
@@ -506,7 +506,7 @@ func TestOperatorRealmLogin(t *testing.T) {
 }
 
 func id2host(client string) string {
-	return map[string]string{"argocd": "argocd.rdv2.tmp.site", "grafana": "grafana.rdv2.tmp.site", "temporal-ui": "temporal.rdv2.tmp.site"}[client]
+	return map[string]string{"argocd": "argocd.wslab.tmp.site", "grafana": "grafana.wslab.tmp.site", "temporal-ui": "temporal.wslab.tmp.site"}[client]
 }
 
 // Argo CD resolves `$<secret>:<key>` in its configuration only from Secrets
@@ -546,7 +546,7 @@ func TestArgoCDSecretReferencesExist(t *testing.T) {
 }
 
 // Every ExternalSecret may only name secrets that OpenTofu lets its
-// namespace read (identity of the reader is <namespace>/rdv2-secrets).
+// namespace read (identity of the reader is <namespace>/wslab-secrets).
 func TestExternalSecretsMatchGrants(t *testing.T) {
 	root := repoRoot(t)
 	tf, err := os.ReadFile(filepath.Join(root, "infra/gcp/study/secrets.tf"))
@@ -554,7 +554,7 @@ func TestExternalSecretsMatchGrants(t *testing.T) {
 		t.Fatal(err)
 	}
 	grants := map[string]map[string]bool{}
-	for _, m := range regexp.MustCompile(`"(rdv2-[a-z0-9-]+)"\s*=\s*\[([^\]]*)\]`).FindAllStringSubmatch(string(tf), -1) {
+	for _, m := range regexp.MustCompile(`"(wslab-[a-z0-9-]+)"\s*=\s*\[([^\]]*)\]`).FindAllStringSubmatch(string(tf), -1) {
 		for _, ns := range regexp.MustCompile(`"([a-z0-9-]+)"`).FindAllStringSubmatch(m[2], -1) {
 			if grants[ns[1]] == nil {
 				grants[ns[1]] = map[string]bool{}
@@ -562,7 +562,7 @@ func TestExternalSecretsMatchGrants(t *testing.T) {
 			grants[ns[1]][m[1]] = true
 		}
 	}
-	grants["rdv2-probe-a"] = map[string]bool{"rdv2-probe-a-synthetic": true}
+	grants["wslab-probe-a"] = map[string]bool{"wslab-probe-a-synthetic": true}
 	for f, docs := range platformObjects(t) {
 		for _, o := range docs {
 			if o["kind"] != "ExternalSecret" {
@@ -708,7 +708,7 @@ func TestPublishWorkflowMatchesFederation(t *testing.T) {
 			continue
 		}
 		federated = true
-		if want := "projects/" + l.ProjectNumber + "/locations/global/workloadIdentityPools/rdv2-github/providers/rdv2-lab"; s.With["workload_identity_provider"] != want || s.With["project_id"] != l.ProjectID {
+		if want := "projects/" + l.ProjectNumber + "/locations/global/workloadIdentityPools/wslab-github/providers/wslab"; s.With["workload_identity_provider"] != want || s.With["project_id"] != l.ProjectID {
 			t.Errorf("the federation step names %v in %v, want %s in %s", s.With["workload_identity_provider"], s.With["project_id"], want, l.ProjectID)
 		}
 		if _, ok := s.With["credentials_json"]; ok || s.With["service_account"] != nil {

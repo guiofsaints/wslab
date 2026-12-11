@@ -1,5 +1,5 @@
 // Package release validates the versioned release-descriptor contract
-// (rdv2.release/v1alpha1): the shape of every descriptor, and for a
+// (wslab.release/v1alpha1): the shape of every descriptor, and for a
 // published candidate its binding to one repository, one registry and the
 // main revision it was built from, together with the build run, the
 // observed platform, command and provenance of every image and the result
@@ -21,7 +21,7 @@ import (
 )
 
 // SchemaVersion is the accepted descriptor format.
-const SchemaVersion = "rdv2.release/v1alpha1"
+const SchemaVersion = "wslab.release/v1alpha1"
 
 // Descriptor statuses. A template may carry pending references; a candidate
 // must reference a clean main revision and published immutable digests.
@@ -29,7 +29,7 @@ const (
 	StatusTemplate  = "template"
 	StatusCandidate = "candidate"
 	// StatusPreview is a branch build in the separate preview repository
-	// (RDV2-WS-P08, ADR-0015 A5). It is never promotable: CheckPublication
+	// (WSLAB-P08, ADR-0015 A5). It is never promotable: CheckPublication
 	// refuses it, and its promotion path ends at the preview environment.
 	StatusPreview = "preview"
 	pending       = "pending"
@@ -294,9 +294,9 @@ func (d *Descriptor) CheckPublication(repositoryKey, registry string) error {
 			continue
 		}
 		// The dispatcher runs the worker image with another entrypoint.
-		repo := "rdv2-" + c.Name
+		repo := "wslab-" + c.Name
 		if c.Name == "dispatcher" {
-			repo = "rdv2-worker"
+			repo = "wslab-worker"
 		}
 		if c.Image != registry+repo {
 			add("component %s: image %s is not %s%s", c.Name, c.Image, registry, repo)
@@ -335,9 +335,9 @@ func (d *Descriptor) CheckPreview(repositoryKey, registry string) error {
 	byName := map[string]Component{}
 	for _, c := range d.Components {
 		byName[c.Name] = c
-		repo := "rdv2-" + c.Name
+		repo := "wslab-" + c.Name
 		if c.Name == "dispatcher" {
-			repo = "rdv2-worker"
+			repo = "wslab-worker"
 		}
 		if c.Implementation != "implemented" || c.Image != registry+repo {
 			add("component %s: image %s is not %s%s", c.Name, c.Image, registry, repo)

@@ -28,9 +28,9 @@ type echo struct {
 
 func client(t *testing.T) *http.Client {
 	t.Helper()
-	pem, err := os.ReadFile(os.Getenv("RDV2_CA_FILE"))
+	pem, err := os.ReadFile(os.Getenv("WSLAB_CA_FILE"))
 	if err != nil {
-		t.Skip("RDV2_CA_FILE not readable: run through `make test-entry ENV=<id>`")
+		t.Skip("WSLAB_CA_FILE not readable: run through `make test-entry ENV=<id>`")
 	}
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(pem) {
@@ -55,7 +55,7 @@ func ownIP(t *testing.T, entry string) string {
 
 func TestTrustHeadersAreEdgeDerivedOnEveryLocation(t *testing.T) {
 	c := client(t)
-	entry := os.Getenv("RDV2_ENTRY_HOST")
+	entry := os.Getenv("WSLAB_ENTRY_HOST")
 	if entry == "" {
 		entry = "entry"
 	}
@@ -72,10 +72,10 @@ func TestTrustHeadersAreEdgeDerivedOnEveryLocation(t *testing.T) {
 		{"/mcp", "api"},
 		{"/mcp/", "api"},
 		{"/.well-known/oauth-protected-resource/mcp", "api"},
-		{"/.well-known/oauth-authorization-server/auth/realms/rdv2-local-dev", "api"},
-		{"/.well-known/openid-configuration/auth/realms/rdv2-local-dev", "api"},
+		{"/.well-known/oauth-authorization-server/auth/realms/wslab-local-dev", "api"},
+		{"/.well-known/openid-configuration/auth/realms/wslab-local-dev", "api"},
 		{"/auth/callback", "api"},
-		{"/auth/realms/rdv2-local-dev/protocol/openid-connect/certs", "keycloak"},
+		{"/auth/realms/wslab-local-dev/protocol/openid-connect/certs", "keycloak"},
 		{"/auth/resources/abc/login/keycloak.v2/css/login.css", "keycloak"},
 		{"/auth/realms/master/protocol/openid-connect/token", "api"},
 		{"/auth/admin/master/console/", "api"},
@@ -140,7 +140,7 @@ func TestTrustHeadersAreEdgeDerivedOnEveryLocation(t *testing.T) {
 // headers are still overwritten.
 func TestMCPRequestHeadersReachAPIUnchanged(t *testing.T) {
 	c := client(t)
-	entry := os.Getenv("RDV2_ENTRY_HOST")
+	entry := os.Getenv("WSLAB_ENTRY_HOST")
 	if entry == "" {
 		entry = "entry"
 	}
@@ -150,7 +150,7 @@ func TestMCPRequestHeadersReachAPIUnchanged(t *testing.T) {
 		"Authorization":        "Bearer synthetic-not-a-token",
 		"Mcp-Protocol-Version": "2026-07-28",
 		"Mcp-Method":           "server/discover",
-		"X-Rdv2-Tenant":        "0a000000-0000-4000-8000-00000000000a",
+		"X-Wslab-Tenant":       "0a000000-0000-4000-8000-00000000000a",
 		"Origin":               "https://localhost:8443",
 		"Content-Type":         "application/json",
 		"Accept":               "application/json, text/event-stream",
@@ -187,5 +187,5 @@ func TestMCPRequestHeadersReachAPIUnchanged(t *testing.T) {
 	if got := h.Get("X-Forwarded-Host"); got != "localhost" {
 		t.Errorf("X-Forwarded-Host = %q", got)
 	}
-	t.Logf("POST /mcp -> api: Authorization, Mcp-Protocol-Version, Mcp-Method, X-Rdv2-Tenant, Origin forwarded unchanged; X-Forwarded-Host edge-derived")
+	t.Logf("POST /mcp -> api: Authorization, Mcp-Protocol-Version, Mcp-Method, X-Wslab-Tenant, Origin forwarded unchanged; X-Forwarded-Host edge-derived")
 }

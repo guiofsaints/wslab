@@ -1,4 +1,4 @@
-// Positive and negative fixtures for the RDV2 convention gate. Every
+// Positive and negative fixtures for the WSLAB convention gate. Every
 // noncompliant history is created in an isolated temporary repository; the
 // real checkout is never given an invalid commit or a disabled hook.
 import { test } from "node:test";
@@ -12,13 +12,13 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SCRIPT = join(ROOT, "ops/conventions/conventions.mjs");
 const REAL = JSON.parse(readFileSync(join(ROOT, "config/repository-conventions.json"), "utf8"));
-const REFS = "\n\nRefs: RDV2-WS-P02\n";
+const REFS = "\n\nRefs: WSLAB-P02\n";
 const CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- Foundation.\n";
 
 const temps = [];
 process.on("exit", () => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
 const tmp = () => {
-  const d = mkdtempSync(join(tmpdir(), "rdv2-conv-"));
+  const d = mkdtempSync(join(tmpdir(), "wslab-conv-"));
   temps.push(d);
   return d;
 };
@@ -103,10 +103,10 @@ const rejects = (r, re) => {
 test("valid branch names pass", () => {
   for (const b of [
     "main",
-    "feat/rdv2-ws-p02-identity-authorization",
-    "ci/rdv2-ws-p01-check-4ade523",
-    "chore/rdv2-ws-p08-release-v0-1-0",
-    "fix/rdv2-ws-p03-a-mcp-auth",
+    "feat/wslab-p02-identity-authorization",
+    "ci/wslab-p01-check-4ade523",
+    "chore/wslab-p08-release-v0-1-0",
+    "fix/wslab-p03-a-mcp-auth",
   ]) {
     ok(run(["branch", b]));
   }
@@ -120,13 +120,13 @@ test("invalid branch names fail", () => {
     "staging",
     "gui",
     "feat/identity",
-    "feat/RDV2-WS-P02-identity",
-    "feat/rdv2-ws-p2-identity",
-    "feature/rdv2-ws-p02-identity",
-    "feat/rdv2-ws-p02-A-identity",
-    "feat/rdv2-ws-p02-identity_auth",
-    "feat/rdv2-ws-p02-identity-",
-    "feat/rdv2-ws-p02-" + "x".repeat(90),
+    "feat/WSLAB-P02-identity",
+    "feat/wslab-p2-identity",
+    "feature/wslab-p02-identity",
+    "feat/wslab-p02-A-identity",
+    "feat/wslab-p02-identity_auth",
+    "feat/wslab-p02-identity-",
+    "feat/wslab-p02-" + "x".repeat(90),
     "HEAD",
     "refs/pull/12/merge",
     "",
@@ -146,7 +146,7 @@ test("compliant messages pass", () => {
   ok(lint("chore(repo): enforce contribution and release conventions\n\nWhy it matters." + REFS));
   ok(
     lint(
-      "feat(api)!: require tenant selection\n\nBREAKING CHANGE: clients with several memberships send X-Rdv2-Tenant.\nRefs: RDV2-WS-P02\n",
+      "feat(api)!: require tenant selection\n\nBREAKING CHANGE: clients with several memberships send X-Wslab-Tenant.\nRefs: WSLAB-P02\n",
     ),
   );
   ok(lint("revert(api): undo the contact read\n\nThis reverts commit 0123456." + REFS));
@@ -181,19 +181,19 @@ test("invalid type, scope, trailer and header fail", () => {
   rejects(lint("feature(api): add x" + REFS), /type-enum/);
   rejects(lint("feat: add x" + REFS), /scope-empty/);
   rejects(lint("feat(crm): add x" + REFS), /scope-enum/);
-  rejects(lint("feat(api): add x\n"), /rdv2-refs-trailer/);
-  rejects(lint("feat(api): add x\n\nRefs: #12\n"), /rdv2-refs-trailer/);
-  rejects(lint("feat(api): add x\n\nRefs: rdv2-ws-p02\n"), /rdv2-refs-trailer/);
+  rejects(lint("feat(api): add x\n"), /wslab-refs-trailer/);
+  rejects(lint("feat(api): add x\n\nRefs: #12\n"), /wslab-refs-trailer/);
+  rejects(lint("feat(api): add x\n\nRefs: wslab-p02\n"), /wslab-refs-trailer/);
   rejects(lint("feat(api): Add x" + REFS), /subject-case/);
   rejects(lint("feat(api): add x." + REFS), /subject-full-stop/);
   rejects(lint("feat(api): " + "a".repeat(100) + REFS), /header-max-length/);
 });
 
 test("malformed breaking markers fail", () => {
-  rejects(lint("feat(api)!: drop field" + REFS), /rdv2-breaking-change/);
+  rejects(lint("feat(api)!: drop field" + REFS), /wslab-breaking-change/);
   rejects(
-    lint("feat(api): drop field\n\nBREAKING CHANGE: field removed.\nRefs: RDV2-WS-P02\n"),
-    /rdv2-breaking-change/,
+    lint("feat(api): drop field\n\nBREAKING CHANGE: field removed.\nRefs: WSLAB-P02\n"),
+    /wslab-breaking-change/,
   );
 });
 
@@ -213,11 +213,11 @@ test("merge, revert, version-only and fixup messages are not ignored", () => {
 
 test("message mode also validates the intended branch", () => {
   rejects(lint("chore(repo): enforce conventions" + REFS, "p02/identity"));
-  ok(lint("chore(repo): enforce conventions" + REFS, "feat/rdv2-ws-p02-identity-authorization"));
+  ok(lint("chore(repo): enforce conventions" + REFS, "feat/wslab-p02-identity-authorization"));
 });
 
 // --- ranges -----------------------------------------------------------------
-const VALID_BRANCH = "feat/rdv2-ws-p02-identity-authorization";
+const VALID_BRANCH = "feat/wslab-p02-identity-authorization";
 const clEntry = (text) => CHANGELOG.replace("- Foundation.\n", `- Foundation.\n- ${text}\n`);
 
 test("every introduced commit is validated; one invalid commit between valid ones fails", () => {
@@ -242,7 +242,7 @@ test("merge commits fail even with a compliant message", () => {
   const f = fixtureRepo();
   git(f.dir, "switch", "-q", "-c", VALID_BRANCH);
   commit(f.dir, "docs(docs): one" + REFS, { "a.md": "a\n" });
-  git(f.dir, "switch", "-q", "-c", "docs/rdv2-ws-p02-side", f.baseline);
+  git(f.dir, "switch", "-q", "-c", "docs/wslab-p02-side", f.baseline);
   commit(f.dir, "docs(docs): two" + REFS, { "b.md": "b\n" });
   git(f.dir, "switch", "-q", VALID_BRANCH);
   git(
@@ -252,7 +252,7 @@ test("merge commits fail even with a compliant message", () => {
     "-q",
     "-m",
     "docs(docs): merge side" + REFS,
-    "docs/rdv2-ws-p02-side",
+    "docs/wslab-p02-side",
   );
   rejects(run(["check"], { repo: f.dir, config: f.config }), /merge commit/);
 });
@@ -417,7 +417,7 @@ test("a local-only candidate descriptor is never publication-ready", () => {
   // The dispatcher is the worker image at the worker digest, with the
   // worker's attestation and scan; the migration runs the api image. The
   // observed facts (platform, command, attestation, scan, build run) are
-  // what the publication step reads back (RDV2-WS-P07-A25).
+  // what the publication step reads back (WSLAB-P07-A25).
   const commands = {
     api: '["/usr/local/bin/api"]',
     web: '["docker-entrypoint.sh", "node", "apps/web/server.js"]',
@@ -430,20 +430,20 @@ test("a local-only candidate descriptor is never publication-ready", () => {
   const comps = ["api", "web", "entry", "worker", "dispatcher"]
     .map(
       (n, i) =>
-        `  - {name: ${n}, implementation: implemented, image: rdv2-${n === "dispatcher" ? "worker" : n}, digest: "${dig("abcdd"[i])}", ` +
+        `  - {name: ${n}, implementation: implemented, image: wslab-${n === "dispatcher" ? "worker" : n}, digest: "${dig("abcdd"[i])}", ` +
         `platform: linux/amd64, command: ${commands[n]}, provenance: "${dig("12344"[i])}", scan: ${scan("56788"[i])}}`,
     )
     .join("\n");
   const body = (key, img, id = "local-0123456789ab") =>
-    `schemaVersion: rdv2.release/v1alpha1\nstatus: candidate\nreleaseId: ${id}\nsource:\n  repositoryKey: ${key}\n` +
+    `schemaVersion: wslab.release/v1alpha1\nstatus: candidate\nreleaseId: ${id}\nsource:\n  repositoryKey: ${key}\n` +
     `  ref: refs/heads/main\n  revision: ${"a".repeat(40)}\n  state: clean\n  contentDigest: ${dig("f")}\n` +
     `build:\n  workflow: .github/workflows/publish-candidate.yml\n` +
-    `  run: https://github.com/guiofsaints/rdv2-lab/actions/runs/1/attempts/1\n  publishedAt: "2026-12-10T12:00:00Z"\n` +
+    `  run: https://github.com/guiofsaints/wslab/actions/runs/1/attempts/1\n  publishedAt: "2026-12-10T12:00:00Z"\n` +
     `scanner:\n  tool: github.com/anchore/grype@v0.122.1\n  databaseSchema: v6.1.3\n` +
     `  databaseBuilt: "2026-12-10T04:00:00Z"\n  policy: block-fixable-critical-high-or-known-exploited\n` +
     `components:\n` +
-    comps.replaceAll("image: rdv2-", `image: ${img}rdv2-`) +
-    `\nmigration: {image: ${img}rdv2-api, digest: "${dig("a")}", command: ["/usr/local/bin/migrate"]}` +
+    comps.replaceAll("image: wslab-", `image: ${img}wslab-`) +
+    `\nmigration: {image: ${img}wslab-api, digest: "${dig("a")}", command: ["/usr/local/bin/migrate"]}` +
     `\nversions:\n  contract: 0.4.0\n  schema: "8"\n  workflow: not_applicable\n  agent: not_applicable\n` +
     `promotion:\n  path: [main-revision, immutable-candidate, ephemeral-staging, main-production]\n  evidence: artifacts/evidence/v0.1.0/\n`;
   writeFileSync(d, body("github:1485075807", ""));
@@ -454,7 +454,7 @@ test("a local-only candidate descriptor is never publication-ready", () => {
     }),
     /local-only/,
   );
-  writeFileSync(d, body("github:0", "registry.example.test/rdv2/"));
+  writeFileSync(d, body("github:0", "registry.example.test/wslab/"));
   rejects(
     run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], {
       repo: f.dir,
@@ -465,7 +465,7 @@ test("a local-only candidate descriptor is never publication-ready", () => {
   // Publication-ready means a candidate of the locked repository in the
   // locked registry, named after its own main revision.
   const lock = JSON.parse(readFileSync(join(ROOT, "infra/gcp/study/target.lock.json"), "utf8"));
-  const registry = `${lock.region}-docker.pkg.dev/${lock.projectId}/rdv2/`;
+  const registry = `${lock.region}-docker.pkg.dev/${lock.projectId}/wslab/`;
   const ready = (key, img, id) => {
     writeFileSync(d, body(key, img, id));
     return run(["release", "v0.1.0-rc.1", "--descriptor", d, "--publication-ready"], {
@@ -474,7 +474,7 @@ test("a local-only candidate descriptor is never publication-ready", () => {
     });
   };
   rejects(
-    ready(lock.repositoryKey, "registry.example.test/rdv2/", "main-aaaaaaaaaaaa"),
+    ready(lock.repositoryKey, "registry.example.test/wslab/", "main-aaaaaaaaaaaa"),
     /is not .*docker\.pkg\.dev/,
   );
   rejects(ready(lock.repositoryKey, registry, "local-0123456789ab"), /releaseId/);
@@ -493,7 +493,7 @@ test("a local-only candidate descriptor is never publication-ready", () => {
   rejects(variant(/scanner:\n(  .*\n){4}/, ""), /scanner is missing/);
 });
 
-// --- RDV2-WS-P02-A: prepared releases (G01) ---------------------------------
+// --- WSLAB-P02-A: prepared releases (G01) ---------------------------------
 const STABLE = "\n## [0.1.0] - 2026-12-20\n\n### Added\n\n- Foundation.\n";
 const prepared = (cl, version) =>
   cl.replace("## [Unreleased]\n\n### Added\n\n- Foundation.\n", `## [Unreleased]\n${version}`);
@@ -508,7 +508,7 @@ function withPrepared(f, version) {
 
 test("G01 a declared prepared stable release passes before its tag exists", () => {
   const f = fixtureRepo();
-  git(f.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  git(f.dir, "switch", "-q", "-c", "chore/wslab-p08-release-v0-1-0");
   // State 1: nothing prepared yet.
   rejects(run(["release", "v0.1.0"], { repo: f.dir, config: f.config }), /no "## \[0\.1\.0\]/);
   // State 2: the version is selected and its section frozen, without a tag.
@@ -530,7 +530,7 @@ test("G01 a declared prepared stable release passes before its tag exists", () =
 
 test("G01 untagged historical or undeclared extra sections still fail", () => {
   const f = fixtureRepo();
-  git(f.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  git(f.dir, "switch", "-q", "-c", "chore/wslab-p08-release-v0-1-0");
   const config = withPrepared(f, "v0.1.0");
   commit(f.dir, "chore(release): prepare v0.1.0" + REFS, {
     "CHANGELOG.md":
@@ -538,7 +538,7 @@ test("G01 untagged historical or undeclared extra sections still fail", () => {
   });
   rejects(run(["check"], { repo: f.dir, config }), /without the tag v0\.0\.9/);
   const g = fixtureRepo();
-  git(g.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  git(g.dir, "switch", "-q", "-c", "chore/wslab-p08-release-v0-1-0");
   commit(g.dir, "chore(release): prepare v0.1.0" + REFS, {
     "CHANGELOG.md": prepared(
       CHANGELOG,
@@ -548,12 +548,12 @@ test("G01 untagged historical or undeclared extra sections still fail", () => {
   rejects(run(["check"], { repo: g.dir, config: withPrepared(g, "v0.1.0") }), /v0\.2\.0/);
   // A declared stable version needs its frozen section.
   const h = fixtureRepo();
-  git(h.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-v0-1-0");
+  git(h.dir, "switch", "-q", "-c", "chore/wslab-p08-release-v0-1-0");
   commit(h.dir, "docs(docs): describe x" + REFS, { "a.md": "a\n" });
   rejects(run(["check"], { repo: h.dir, config: withPrepared(h, "v0.1.0") }), /prepared/);
 });
 
-// --- RDV2-WS-P02-A: version precedence (G02) --------------------------------
+// --- WSLAB-P02-A: version precedence (G02) --------------------------------
 test("G02 release candidates and stable versions follow SemVer precedence", () => {
   const cases = [
     [null, "v0.1.0-rc.1", true],
@@ -568,7 +568,7 @@ test("G02 release candidates and stable versions follow SemVer precedence", () =
   ];
   for (const [existing, proposed, pass] of cases) {
     const f = fixtureRepo();
-    git(f.dir, "switch", "-q", "-c", "chore/rdv2-ws-p08-release-candidate");
+    git(f.dir, "switch", "-q", "-c", "chore/wslab-p08-release-candidate");
     let config = f.config;
     if (!proposed.includes("-rc.")) {
       commit(f.dir, "chore(release): prepare" + REFS, {
@@ -586,7 +586,7 @@ test("G02 release candidates and stable versions follow SemVer precedence", () =
   }
 });
 
-// --- RDV2-WS-P02-A: changelog range per trusted event (G03) ------------------
+// --- WSLAB-P02-A: changelog range per trusted event (G03) ------------------
 const ZERO = "0".repeat(40);
 
 test("G03 consecutive main pushes each need their own CHANGELOG entry", () => {

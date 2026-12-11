@@ -94,7 +94,7 @@ Persist `approval_expires_at` with that revision. Decision acceptance and expiry
 
 > **Implemented (contract 0.4.0):** every row below plus `GET /api/v1/auth/config` (public runtime identity configuration). The decided `401`/`503`/`400`/`403`/`404` semantics, the `tenant_selection_required` rule and field omission are recorded in [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md), the follow-up and execution routes in A4 and the usage read in A5; the canonical definition is [`contracts/http/openapi.yaml`](../../contracts/http/openapi.yaml).
 
-All business endpoints require an access token for the API resource and a validated tenant selection. The optional `X-Rdv2-Tenant` header selects a membership; it never grants membership.
+All business endpoints require an access token for the API resource and a validated tenant selection. The optional `X-Wslab-Tenant` header selects a membership; it never grants membership.
 
 | Method and path | Behavior |
 | --- | --- |
@@ -116,11 +116,11 @@ Use `401` for missing/invalid authentication, `403` for insufficient action perm
 
 > **Origin ([ADR-0005 A6](adr/0005-shared-api-mcp-contracts.md)):** the profile's endpoint, audience and protected-resource metadata are relative to the serving environment's origin; the local values below are that origin's instance.
 
-> **Implemented:** `contacts_get`, `followups_request` and `executions_get`, at `https://localhost:8443/mcp`, with the official Go SDK v1.9.0, protocol `2026-07-28` (stateless Streamable HTTP, JSON responses, `server/discover`), the pre-registered public client `rdv2-mcp-cli-<env>` (Code + PKCE S256, loopback redirect `http://127.0.0.1:8765/oauth/callback`), audience `https://localhost:8443/mcp`, scopes `contacts:read` (required) and `contacts:read-sensitive`, `followups:request` and `executions:read` (optional). The authorization server is the selected environment's realm `https://localhost:8443/auth/realms/rdv2-<env>`, with the RFC 8414 alias `/.well-known/oauth-authorization-server/auth/realms/rdv2-<env>`. The canonical tool contract, mapping and error object are in [`contracts/mcp/`](../../contracts/mcp/README.md); decisions in [ADR-0005 A3 and A4](adr/0005-shared-api-mcp-contracts.md) and [ADR-0004 A3 and A4](adr/0004-local-tls-and-identity.md). The text below is the original target; where it names the single `rdv2` realm, the per-environment realm applies.
+> **Implemented:** `contacts_get`, `followups_request` and `executions_get`, at `https://localhost:8443/mcp`, with the official Go SDK v1.9.0, protocol `2026-07-28` (stateless Streamable HTTP, JSON responses, `server/discover`), the pre-registered public client `wslab-mcp-cli-<env>` (Code + PKCE S256, loopback redirect `http://127.0.0.1:8765/oauth/callback`), audience `https://localhost:8443/mcp`, scopes `contacts:read` (required) and `contacts:read-sensitive`, `followups:request` and `executions:read` (optional). The authorization server is the selected environment's realm `https://localhost:8443/auth/realms/wslab-<env>`, with the RFC 8414 alias `/.well-known/oauth-authorization-server/auth/realms/wslab-<env>`. The canonical tool contract, mapping and error object are in [`contracts/mcp/`](../../contracts/mcp/README.md); decisions in [ADR-0005 A3 and A4](adr/0005-shared-api-mcp-contracts.md) and [ADR-0004 A3 and A4](adr/0004-local-tls-and-identity.md). The text below is the original target; where it names the single `wslab` realm, the per-environment realm applies.
 
 Mount the selected released official MCP Go SDK's Streamable HTTP implementation at `/mcp`. Publish OAuth protected-resource metadata with the correct authorization server and resource identifier. Support a pre-registered study client with Authorization Code + PKCE. Record the supported server/client protocol profile and prove version agreement; run initialization/negotiation only as specified by that selected profile. Do not combine SDK examples or lifecycle assumptions from different protocol revisions.
 
-The exact protected-resource metadata URL is `https://localhost:8443/.well-known/oauth-protected-resource/mcp`. Route it to the Go API in the separate Nginx entry before Next page routing and advertise it in the unauthenticated MCP challenge. It returns JSON identifying resource `https://localhost:8443/mcp` and authorization server `https://localhost:8443/auth/realms/rdv2`. Serve Keycloak's OIDC discovery at `/auth/realms/rdv2/.well-known/openid-configuration`; provide the RFC 8414 discovery alias required by the selected client when applicable. Verify every advertised/discovered URL through the real TLS entry. Unknown well-known URLs must not return a Next HTML page.
+The exact protected-resource metadata URL is `https://localhost:8443/.well-known/oauth-protected-resource/mcp`. Route it to the Go API in the separate Nginx entry before Next page routing and advertise it in the unauthenticated MCP challenge. It returns JSON identifying resource `https://localhost:8443/mcp` and authorization server `https://localhost:8443/auth/realms/wslab`. Serve Keycloak's OIDC discovery at `/auth/realms/wslab/.well-known/openid-configuration`; provide the RFC 8414 discovery alias required by the selected client when applicable. Verify every advertised/discovered URL through the real TLS entry. Unknown well-known URLs must not return a Next HTML page.
 
 | Tool | Input | Shared application operation |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ Use a read-only database principal for KEDA, limited to an aggregate backlog vie
 
 ## Durable workflow contract
 
-Use namespace `rdv2-study`, workflow task queue `rdv2-followups-v1`, and workflow ID `rdv2-followup:<executionId>`.
+Use namespace `wslab-study`, workflow task queue `wslab-followups-v1`, and workflow ID `wslab-followup:<executionId>`.
 
 ```go
 type FollowupWorkflowInput struct {
@@ -189,7 +189,7 @@ Audit records include tenant, actor, delegated agent/client, action, resource re
 
 Persist audit and consumption independently of trace sampling. Retried provider calls may incur additional real cost; record actual attempts without duplicating the same provider response record.
 
-Implemented as `rdv2_customer_service.execution_events` (transition, denial, decision and permit events with actor, client, release and agent identity, written in the protecting transaction) and the append-only `rdv2_customer_service.usage_events` ledger keyed by `(execution, attempt kind, ordinal, observation)`; see [ADR-0011 A3](adr/0011-bounded-maestro-and-trust.md).
+Implemented as `wslab_customer_service.execution_events` (transition, denial, decision and permit events with actor, client, release and agent identity, written in the protecting transaction) and the append-only `wslab_customer_service.usage_events` ledger keyed by `(execution, attempt kind, ordinal, observation)`; see [ADR-0011 A3](adr/0011-bounded-maestro-and-trust.md).
 
 ## Sources
 

@@ -10,9 +10,9 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	"github.com/guiofsaints/rdv2-lab/contracts"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	"github.com/guiofsaints/wslab/contracts"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
 )
 
 const specPath = "../../../../contracts/http/openapi.yaml"

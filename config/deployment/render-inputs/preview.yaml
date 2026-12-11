@@ -1,10 +1,10 @@
-# NON-DEPLOYABLE render-input TEMPLATE for the preview environment (RDV2-WS-P06).
+# NON-DEPLOYABLE render-input TEMPLATE for the preview environment (WSLAB-P06).
 # Image digests are SYNTHETIC FIXTURES (images.status: fixture), not registry
 # digests. Cloud values stay `pending` until the P07 cloud gate records
 # them; nothing here invents a project ID, registry or secret. Rendering this
 # file always marks the output deployable: false.
-# Render/check: go run ./ops/rdv2deploy render -inputs <this file> -out <dir>
-schemaVersion: rdv2.render-inputs/v1alpha1
+# Render/check: go run ./ops/wslabdeploy render -inputs <this file> -out <dir>
+schemaVersion: wslab.render-inputs/v1alpha1
 environment:
   id: pv-feature-contact-search-7259707287
   kind: preview

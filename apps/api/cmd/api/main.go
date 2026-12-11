@@ -1,4 +1,4 @@
-// Command api is the composition root of the RDV2 Go API.
+// Command api is the composition root of the WSLAB Go API.
 package main
 
 import (
@@ -14,19 +14,19 @@ import (
 	"syscall"
 	"time"
 
-	followupassistant "github.com/guiofsaints/rdv2-lab/agents/followup-assistant"
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/config"
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpapi"
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/telemetry"
+	followupassistant "github.com/guiofsaints/wslab/agents/followup-assistant"
+	"github.com/guiofsaints/wslab/apps/api/internal/config"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpapi"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	"github.com/guiofsaints/wslab/apps/api/internal/mcpapi"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/identity"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/internal/platform/telemetry"
 )
 
 const component = "api"
@@ -44,7 +44,7 @@ func main() {
 }
 
 func healthcheck() int {
-	addr := os.Getenv("RDV2_HTTP_ADDR")
+	addr := os.Getenv("WSLAB_HTTP_ADDR")
 	if addr == "" {
 		addr = ":8080"
 	}
@@ -73,11 +73,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	conn, err := cfg.Conn(cfg.Env.Isolation.Database.RuntimePrincipal, "RDV2_DB_RUNTIME_PASSWORD_FILE", 2*time.Second)
+	conn, err := cfg.Conn(cfg.Env.Isolation.Database.RuntimePrincipal, "WSLAB_DB_RUNTIME_PASSWORD_FILE", 2*time.Second)
 	if err != nil {
 		return err
 	}
-	addr := os.Getenv("RDV2_HTTP_ADDR")
+	addr := os.Getenv("WSLAB_HTTP_ADDR")
 	if addr == "" {
 		addr = ":8080"
 	}
@@ -87,7 +87,7 @@ func run() error {
 	}
 
 	tel, err := telemetry.Start(ctx, telemetry.Identity{
-		ServiceName:      "rdv2-" + component,
+		ServiceName:      "wslab-" + component,
 		ServiceNamespace: cfg.Env.Observability.ServiceNamespace,
 		ServiceVersion:   cfg.Build.ReleaseID,
 		DeploymentTier:   cfg.Env.Observability.DeploymentTier,
@@ -100,8 +100,8 @@ func run() error {
 		return err
 	}
 	logger := tel.Logger(os.Stdout, slog.LevelInfo,
-		"service.name", "rdv2-"+component, "service.instance.id", tel.InstanceID,
-		"rdv2.environment.id", cfg.Env.ID, "rdv2.release.id", cfg.Build.ReleaseID)
+		"service.name", "wslab-"+component, "service.instance.id", tel.InstanceID,
+		"wslab.environment.id", cfg.Env.ID, "wslab.release.id", cfg.Build.ReleaseID)
 	slog.SetDefault(logger)
 	telemetry.ReportErrorsTo(logger)
 
@@ -112,7 +112,7 @@ func run() error {
 	defer pool.Close()
 
 	var imageID *string
-	if v := os.Getenv("RDV2_IMAGE_ID"); v != "" {
+	if v := os.Getenv("WSLAB_IMAGE_ID"); v != "" {
 		imageID = &v
 	}
 	spec, err := httpgen.GetSpec()
@@ -123,9 +123,9 @@ func run() error {
 	if id.Status != "implemented" {
 		return errors.New("environment identity is not implemented; P02 requires a realm")
 	}
-	caFile := os.Getenv("RDV2_IDENTITY_CA_FILE")
+	caFile := os.Getenv("WSLAB_IDENTITY_CA_FILE")
 	if caFile == "" {
-		return errors.New("RDV2_IDENTITY_CA_FILE is required")
+		return errors.New("WSLAB_IDENTITY_CA_FILE is required")
 	}
 	// No network request here: keys are fetched lazily, so the API starts
 	// (and reports readiness) independently of Keycloak.
@@ -154,7 +154,7 @@ func run() error {
 		AgentDefinition: agent.Ref(), PromptVersion: agent.PromptVersion, Provider: provider, WorkflowVersion: agent.Workflow,
 		ModelMode: mode, ModelID: modelID,
 	})
-	// RDV2-WS-P03: MCP tokens are a separate profile: the MCP resource as
+	// WSLAB-P03: MCP tokens are a separate profile: the MCP resource as
 	// audience and the environment's MCP client, from the same issuer/JWKS.
 	mcpVerifier, err := identity.NewVerifier(identity.VerifierConfig{
 		Issuer:      id.Issuer,
@@ -282,7 +282,7 @@ func trustedClient(caFile string, timeout time.Duration) (*http.Client, error) {
 	}
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(pem) {
-		return nil, errors.New("RDV2_IDENTITY_CA_FILE holds no certificate")
+		return nil, errors.New("WSLAB_IDENTITY_CA_FILE holds no certificate")
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil

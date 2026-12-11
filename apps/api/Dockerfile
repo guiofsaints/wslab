@@ -12,19 +12,19 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; \
     go mod download && go mod verify
 COPY apps/api apps/api
-# Pinned agent definition read by the follow-up journey (RDV2-WS-P04).
+# Pinned agent definition read by the follow-up journey (WSLAB-P04).
 COPY agents agents
 COPY internal internal
 COPY capabilities capabilities
 COPY database database
-# Canonical MCP contract files embedded by the MCP adapter (RDV2-WS-P03).
+# Canonical MCP contract files embedded by the MCP adapter (WSLAB-P03).
 COPY contracts contracts
 ARG RELEASE_ID
 ARG SOURCE_REVISION
 ARG SOURCE_STATE
 ARG SOURCE_CONTENT_DIGEST
 RUN test -n "$RELEASE_ID" && test -n "$SOURCE_STATE" && test -n "$SOURCE_CONTENT_DIGEST" && \
-    pkg=github.com/guiofsaints/rdv2-lab/internal/platform/buildinfo && \
+    pkg=github.com/guiofsaints/wslab/internal/platform/buildinfo && \
     ldflags="-s -w -X $pkg.ReleaseID=$RELEASE_ID -X $pkg.SourceRevision=$SOURCE_REVISION -X $pkg.SourceState=$SOURCE_STATE -X $pkg.SourceContentDigest=$SOURCE_CONTENT_DIGEST" && \
     go build -ldflags "$ldflags" -o /out/api ./apps/api/cmd/api && \
     go build -ldflags "$ldflags" -o /out/migrate ./apps/api/cmd/migrate

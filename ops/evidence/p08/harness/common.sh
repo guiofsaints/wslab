@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# Shared helpers of the RDV2-WS-P08 evidence harness (sourced, never run).
+# Shared helpers of the WSLAB-P08 evidence harness (sourced, never run).
 # The harness runs on the operator device from a clean checkout, in Git Bash
 # or Linux, with the operator's p08 environment: KUBECONFIG of the study
-# cluster, RDV2_LIFECYCLE_DIR (the engine's ledger), RDV2_PRIVATE (private
+# cluster, WSLAB_LIFECYCLE_DIR (the engine's ledger), WSLAB_PRIVATE (private
 # operator files) and gcloud signed in as the locked operator. It only reads,
 # except where a check says what it changes. Nothing here prints a secret
 # value: secret contents are compared, never shown.
@@ -15,17 +15,17 @@ H_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # The shell's own form of the path (/c/... in Git Bash, where Git for
 # Windows prints C:/...): ops/gcp/lib.sh turns only /c/... arguments into
 # WSL paths for the engine.
-RDV2_ROOT=$(cd "$(git -C "$H_DIR" rev-parse --show-toplevel)" && pwd)
-export RDV2_ROOT
+WSLAB_ROOT=$(cd "$(git -C "$H_DIR" rev-parse --show-toplevel)" && pwd)
+export WSLAB_ROOT
 # shellcheck source=../../../../ops/evidence/p08/lib.sh
-source "$RDV2_ROOT/ops/evidence/p08/lib.sh"
+source "$WSLAB_ROOT/ops/evidence/p08/lib.sh"
 
 H_PROJECT=tmp-site
 H_NUMBER=791811745515
-H_BUCKET=rdv2-$H_NUMBER-backups
-H_DOMAIN=rdv2.tmp.site
-K=${RDV2_KUBECTL:-kubectl}
-LEDGER=${RDV2_LIFECYCLE_DIR:?RDV2_LIFECYCLE_DIR must name the engine ledger}
+H_BUCKET=wslab-$H_NUMBER-backups
+H_DOMAIN=wslab.tmp.site
+K=${WSLAB_KUBECTL:-kubectl}
+LEDGER=${WSLAB_LIFECYCLE_DIR:?WSLAB_LIFECYCLE_DIR must name the engine ledger}
 
 # Windows tools print CRLF; every helper strips it.
 gc() { gcloud "$@" | tr -d '\r'; }
@@ -70,7 +70,7 @@ bind_release() {
   rel=$(env_state "$1" | jqr -r .release)
   export P08_RELEASE=${P08_RELEASE:-$rel}
   export P08_DESCRIPTOR=${P08_DESCRIPTOR:-$LEDGER/releases/$P08_RELEASE.yaml}
-  export P08_NAMESPACE=rdv2-$1 RDV2_PROJECT_ID=$H_PROJECT
-  P08_GITOPS=$(kc -n argocd get application "rdv2-$1" -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
+  export P08_NAMESPACE=wslab-$1 WSLAB_PROJECT_ID=$H_PROJECT
+  P08_GITOPS=$(kc -n argocd get application "wslab-$1" -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
   export P08_GITOPS
 }

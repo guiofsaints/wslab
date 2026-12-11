@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// RDV2-WS-P05 runtime checks of the bounded Maestro on the selected
+// WSLAB-P05 runtime checks of the bounded Maestro on the selected
 // environment (`make test-maestro ENV=<id>`, deterministic model mode; no
 // request leaves the environment): a real worker-process crash after the
 // model reservation (P05-A04) and an application-database outage across a
@@ -20,20 +20,20 @@ import (
 // modelAttempt is the durable identity and state of one model attempt.
 func modelAttempt(t *testing.T, id string, ordinal int) string {
 	return q(t, `SELECT concat_ws('|', owner_token, reserved_at, deadline, state, coalesce(outcome_code, '-'))
-	FROM rdv2_customer_service.attempts WHERE execution_id = '%s' AND kind = 'model' AND ordinal = %d`, id, ordinal)
+	FROM wslab_customer_service.attempts WHERE execution_id = '%s' AND kind = 'model' AND ordinal = %d`, id, ordinal)
 }
 
 // budgets is the spent budget and the persisted preparation deadline.
 func budgets(t *testing.T, id string) string {
 	return q(t, `SELECT concat_ws('|', model_attempts, tool_attempts, steps, output_tokens_reserved, preparation_deadline)
-	FROM rdv2_customer_service.executions WHERE execution_id = '%s'`, id)
+	FROM wslab_customer_service.executions WHERE execution_id = '%s'`, id)
 }
 
 // ledger lists the observations of the first model attempt.
 func ledger(t *testing.T, id string) string {
 	return q(t, `SELECT coalesce(string_agg(observation || ':' || outcome || ':' || quantity_source || ':' ||
 	  coalesce(output_units::text, 'null'), ',' ORDER BY recorded_at), '')
-	FROM rdv2_customer_service.usage_events WHERE execution_id = '%s' AND attempt_kind = 'model' AND attempt_ordinal = 1`, id)
+	FROM wslab_customer_service.usage_events WHERE execution_id = '%s' AND attempt_kind = 'model' AND attempt_ordinal = 1`, id)
 }
 
 // reachReservation stops the normal worker, requests a follow-up and runs a

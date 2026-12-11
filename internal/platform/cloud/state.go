@@ -1,6 +1,6 @@
 package cloud
 
-// Desired state of ephemeral environments (RDV2-WS-P08, ADR-0015 A5): the
+// Desired state of ephemeral environments (WSLAB-P08, ADR-0015 A5): the
 // engine renders an environment with the trusted renderer of main and
 // commits the result to an operator-written state branch; the environment's
 // Argo CD Application follows exactly that commit. Branch code never writes
@@ -19,6 +19,6 @@ type StateRepo interface {
 }
 
 // StateBranch is the branch the engine writes.
-const StateBranch = "rdv2-env-state"
+const StateBranch = "wslab-env-state"
 
 var statePath = regexp.MustCompile(`^environments/(pv|stg)-[a-z0-9-]+/manifest\.yaml$|^environments/(pv|stg)-[a-z0-9-]+$`)

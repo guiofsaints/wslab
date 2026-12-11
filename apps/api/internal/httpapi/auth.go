@@ -11,7 +11,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
+	"github.com/guiofsaints/wslab/internal/platform/identity"
 )
 
 // Problem codes of the authentication boundary.
@@ -96,13 +96,13 @@ func authenticate(ops []protectedOperation, v TokenVerifier, realm string) func(
 			span := trace.SpanFromContext(r.Context())
 			raw, present, ok := bearerToken(r)
 			if !present {
-				span.SetAttributes(attribute.String("rdv2.auth.outcome", "missing"))
+				span.SetAttributes(attribute.String("wslab.auth.outcome", "missing"))
 				writeProblem(w, http.StatusUnauthorized, codeUnauthenticated, "Authentication required",
 					map[string]string{"WWW-Authenticate": challenge})
 				return
 			}
 			if !ok {
-				span.SetAttributes(attribute.String("rdv2.auth.outcome", "invalid"))
+				span.SetAttributes(attribute.String("wslab.auth.outcome", "invalid"))
 				writeProblem(w, http.StatusUnauthorized, codeInvalidToken, "Invalid access token",
 					map[string]string{"WWW-Authenticate": challenge + `, error="invalid_token"`})
 				return
@@ -110,16 +110,16 @@ func authenticate(ops []protectedOperation, v TokenVerifier, realm string) func(
 			p, err := v.Verify(r.Context(), raw)
 			switch {
 			case errors.Is(err, identity.ErrUnavailable):
-				span.SetAttributes(attribute.String("rdv2.auth.outcome", "unavailable"))
+				span.SetAttributes(attribute.String("wslab.auth.outcome", "unavailable"))
 				writeProblem(w, http.StatusServiceUnavailable, codeIdentityUnavailable, "Identity provider unavailable", nil)
 				return
 			case err != nil:
-				span.SetAttributes(attribute.String("rdv2.auth.outcome", "invalid"))
+				span.SetAttributes(attribute.String("wslab.auth.outcome", "invalid"))
 				writeProblem(w, http.StatusUnauthorized, codeInvalidToken, "Invalid access token",
 					map[string]string{"WWW-Authenticate": challenge + `, error="invalid_token"`})
 				return
 			}
-			span.SetAttributes(attribute.String("rdv2.auth.outcome", "authenticated"))
+			span.SetAttributes(attribute.String("wslab.auth.outcome", "authenticated"))
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))
 		})
 	}

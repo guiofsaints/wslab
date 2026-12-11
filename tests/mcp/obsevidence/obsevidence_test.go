@@ -12,9 +12,9 @@ import (
 	"testing/iotest"
 )
 
-const marker = "rdv2p05marker0123456789abcdef"
+const marker = "wslabp05marker0123456789abcdef"
 
-// The redaction check before RDV2-WS-P05-CORRECTIONS read its inputs with
+// The redaction check before WSLAB-P05-CORRECTIONS read its inputs with
 // the errors discarded. This reproduces that code path on the two inputs
 // F03 names: a trace export that cannot be read and a malformed label
 // response. Both became empty input and the absence assertion passed.
@@ -50,7 +50,7 @@ func TestPriorPatternFalsePass(t *testing.T) {
 	}
 }
 
-// Owner review of RDV2-WS-P05-CORRECTIONS (F03 reopened): the live
+// Owner review of WSLAB-P05-CORRECTIONS (F03 reopened): the live
 // redaction and Grafana checks read response bodies with the error
 // discarded and a silent size cut. A body that fails after a prefix, or
 // whose marker lies beyond the cut, read as a body without the marker.
@@ -157,8 +157,8 @@ func TestSeriesLabels(t *testing.T) {
 			t.Errorf("%s accepted", name)
 		}
 	}
-	names, n, err := SeriesLabels([]byte(`{"status":"success","data":[{"service_name":"rdv2-api","service_namespace":"ns"},` +
-		`{"service_name":"rdv2-web","service_instance_id":"abc"}]}`))
+	names, n, err := SeriesLabels([]byte(`{"status":"success","data":[{"service_name":"wslab-api","service_namespace":"ns"},` +
+		`{"service_name":"wslab-web","service_instance_id":"abc"}]}`))
 	if err != nil || n != 2 || strings.Join(names, ",") != "service_instance_id,service_name,service_namespace" {
 		t.Fatalf("series: %v %d %v", names, n, err)
 	}
@@ -181,8 +181,8 @@ func TestVectorAndCount(t *testing.T) {
 			t.Errorf("%s accepted", name)
 		}
 	}
-	v, err := Vector([]byte(`{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"rdv2_x"},"value":[1733580000.1,"7"]}]}}`))
-	if err != nil || len(v) != 1 || v[0].Metric["__name__"] != "rdv2_x" {
+	v, err := Vector([]byte(`{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"wslab_x"},"value":[1733580000.1,"7"]}]}}`))
+	if err != nil || len(v) != 1 || v[0].Metric["__name__"] != "wslab_x" {
 		t.Fatalf("valid vector: %+v %v", v, err)
 	}
 	if n, err := Count(v[0].Value); err != nil || n != 7 {
@@ -207,7 +207,7 @@ func TestStreams(t *testing.T) {
 			t.Errorf("%s accepted", name)
 		}
 	}
-	s, err := Streams([]byte(`{"status":"success","data":{"resultType":"streams","result":[{"stream":{"service_name":"rdv2-api"},"values":[["1","a"],["2","b"]]}],"stats":{}}}`))
+	s, err := Streams([]byte(`{"status":"success","data":{"resultType":"streams","result":[{"stream":{"service_name":"wslab-api"},"values":[["1","a"],["2","b"]]}],"stats":{}}}`))
 	if err != nil || Lines(s) != 2 {
 		t.Fatalf("valid streams: %+v %v", s, err)
 	}
@@ -218,7 +218,7 @@ func TestStreams(t *testing.T) {
 
 func TestScanDetectsMarkerAndNeedsControls(t *testing.T) {
 	clean := []Source{
-		{Name: "trace export", Data: []byte(`{"rdv2.execution.id":"exec-1"}`), Control: "exec-1"},
+		{Name: "trace export", Data: []byte(`{"wslab.execution.id":"exec-1"}`), Control: "exec-1"},
 		{Name: "metric labels", Data: []byte(`/api/v1/followups`), Control: "/api/v1/followups"},
 	}
 	if found, err := Scan(marker, clean); err != nil || len(found) != 0 {

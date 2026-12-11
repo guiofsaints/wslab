@@ -1,8 +1,8 @@
-# Dedicated network. Ranges are reserved for RDV2 only and must not overlap
+# Dedicated network. Ranges are reserved for WSLAB only and must not overlap
 # any pre-existing network of the project (preflight: none exists).
 resource "google_compute_network" "study" {
   project                 = data.google_project.target.project_id
-  name                    = "rdv2-vpc"
+  name                    = "wslab-vpc"
   auto_create_subnetworks = false
   routing_mode            = "REGIONAL"
 
@@ -11,19 +11,19 @@ resource "google_compute_network" "study" {
 
 resource "google_compute_subnetwork" "gke" {
   project                  = data.google_project.target.project_id
-  name                     = "rdv2-gke-${var.region}"
+  name                     = "wslab-gke-${var.region}"
   region                   = var.region
   network                  = google_compute_network.study.id
   ip_cidr_range            = "10.80.0.0/24"
   private_ip_google_access = true
 
   secondary_ip_range {
-    range_name    = "rdv2-pods"
+    range_name    = "wslab-pods"
     ip_cidr_range = "10.84.0.0/20"
   }
 
   secondary_ip_range {
-    range_name    = "rdv2-services"
+    range_name    = "wslab-services"
     ip_cidr_range = "10.88.0.0/22"
   }
 
@@ -36,7 +36,7 @@ resource "google_compute_subnetwork" "gke" {
 
 resource "google_compute_router" "nat" {
   project = data.google_project.target.project_id
-  name    = "rdv2-router"
+  name    = "wslab-router"
   region  = var.region
   network = google_compute_network.study.id
 }
@@ -46,17 +46,17 @@ resource "google_compute_router" "nat" {
 # reach the public issuer through this address) from internet clients.
 resource "google_compute_address" "nat" {
   project      = data.google_project.target.project_id
-  name         = "rdv2-nat-ip"
+  name         = "wslab-nat-ip"
   region       = var.region
   address_type = "EXTERNAL"
   network_tier = "PREMIUM"
-  description  = "RDV2 study: egress address of the private node (Cloud NAT)"
+  description  = "WSLAB study: egress address of the private node (Cloud NAT)"
 }
 
 # One bounded NAT for the private node: registry, Git and model endpoints.
 resource "google_compute_router_nat" "egress" {
   project                            = data.google_project.target.project_id
-  name                               = "rdv2-nat"
+  name                               = "wslab-nat"
   router                             = google_compute_router.nat.name
   region                             = var.region
   nat_ip_allocate_option             = "MANUAL_ONLY"

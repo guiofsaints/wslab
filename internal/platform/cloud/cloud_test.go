@@ -49,7 +49,7 @@ func TestLockValidation(t *testing.T) {
 		func(x *TargetLock) { x.ProjectNumber = "abc" },
 		func(x *TargetLock) { x.Zone = "us-central1-a" },
 		func(x *TargetLock) { x.StateBucket = "tfstate" },
-		func(x *TargetLock) { x.DNSZone = "rdv2.example.com" },
+		func(x *TargetLock) { x.DNSZone = "wslab.example.com" },
 		func(x *TargetLock) { x.StudyOwnerToken = "x" },
 		func(x *TargetLock) { x.RepositoryKey = "github:abc" },
 	}
@@ -72,7 +72,7 @@ func rc(typ, actions string, after map[string]any) ResourceChange {
 // pool is a node pool change at the one address the envelope allows; over
 // replaces attributes of the fixed pool.
 func pool(over map[string]any) ResourceChange {
-	after := map[string]any{"project": "tmp-site", "name": "rdv2-fixed", "location": "southamerica-east1-a", "node_count": 1.0,
+	after := map[string]any{"project": "tmp-site", "name": "wslab-fixed", "location": "southamerica-east1-a", "node_count": 1.0,
 		"node_config":      []any{map[string]any{"machine_type": "e2-standard-8", "disk_size_gb": 50.0}},
 		"upgrade_settings": []any{map[string]any{"max_surge": 0.0, "max_unavailable": 1.0}}}
 	for k, v := range over {
@@ -84,7 +84,7 @@ func pool(over map[string]any) ResourceChange {
 }
 
 func gke(over map[string]any) ResourceChange {
-	after := map[string]any{"project": "tmp-site", "name": "rdv2-study", "location": "southamerica-east1-a",
+	after := map[string]any{"project": "tmp-site", "name": "wslab-study", "location": "southamerica-east1-a",
 		"remove_default_node_pool": true, "deletion_protection": true,
 		"cluster_autoscaling": []any{map[string]any{"enabled": false}}}
 	for k, v := range over {
@@ -94,7 +94,7 @@ func gke(over map[string]any) ResourceChange {
 }
 
 func registry(over map[string]any) ResourceChange {
-	after := map[string]any{"project": "tmp-site", "repository_id": "rdv2", "location": "southamerica-east1",
+	after := map[string]any{"project": "tmp-site", "repository_id": "wslab", "location": "southamerica-east1",
 		"docker_config": []any{map[string]any{"immutable_tags": true}}, "cleanup_policy_dry_run": true}
 	for k, v := range over {
 		after[k] = v
@@ -104,27 +104,27 @@ func registry(over map[string]any) ResourceChange {
 
 // edge is the edge policy with one rule of that expression.
 func edge(expr string) ResourceChange {
-	return rc("google_compute_security_policy", "create", map[string]any{"project": "tmp-site", "name": "rdv2-edge",
+	return rc("google_compute_security_policy", "create", map[string]any{"project": "tmp-site", "name": "wslab-edge",
 		"rule": []any{map[string]any{"priority": float64(1000), "match": []any{map[string]any{"expr": []any{map[string]any{"expression": expr}}}}}}})
 }
 
 func TestCheckPlan(t *testing.T) {
 	l := repoLock(t)
 	provider := func(cond string) ResourceChange {
-		return rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "rdv2-lab", "attribute_condition": cond})
+		return rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "wslab-github", "workload_identity_pool_provider_id": "wslab", "attribute_condition": cond})
 	}
 	good := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{
-		rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
+		rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "wslab-vpc"}),
 		rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "container.googleapis.com", "disable_on_destroy": false}),
 		pool(nil),
 		gke(nil),
-		gke(map[string]any{"node_locations": []any{"southamerica-east1-a"}, "node_pool": []any{map[string]any{"name": "rdv2-fixed"}}}),
-		rc("google_storage_bucket", "create", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-backups", "public_access_prevention": "enforced", "force_destroy": false}),
-		rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "role": "roles/storage.objectUser", "member": "principal://x"}),
-		rc("google_secret_manager_secret_iam_member", "create", map[string]any{"project": "tmp-site", "secret_id": "projects/tmp-site/secrets/rdv2-main-workflow-runtime", "role": "roles/secretmanager.secretAccessor", "member": "principal://x"}),
-		rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "rdv2-tmp-site", "name": "*.rdv2.tmp.site.", "type": "A"}),
-		rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "rdv2-lab", "attribute_condition": FederationCondition(l)}),
-		rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github-preview", "workload_identity_pool_provider_id": "rdv2-lab-preview", "attribute_condition": PreviewFederationCondition(l)}),
+		gke(map[string]any{"node_locations": []any{"southamerica-east1-a"}, "node_pool": []any{map[string]any{"name": "wslab-fixed"}}}),
+		rc("google_storage_bucket", "create", map[string]any{"project": "tmp-site", "name": "wslab-791811745515-backups", "public_access_prevention": "enforced", "force_destroy": false}),
+		rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "wslab-791811745515-backups", "role": "roles/storage.objectUser", "member": "principal://x"}),
+		rc("google_secret_manager_secret_iam_member", "create", map[string]any{"project": "tmp-site", "secret_id": "projects/tmp-site/secrets/wslab-main-workflow-runtime", "role": "roles/secretmanager.secretAccessor", "member": "principal://x"}),
+		rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "wslab-tmp-site", "name": "*.wslab.tmp.site.", "type": "A"}),
+		rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "wslab-github", "workload_identity_pool_provider_id": "wslab", "attribute_condition": FederationCondition(l)}),
+		rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "wslab-github-preview", "workload_identity_pool_provider_id": "wslab-preview", "attribute_condition": PreviewFederationCondition(l)}),
 		rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": VertexRole, "member": "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog" + MainWorkerSubject}),
 		registry(nil),
 	}}
@@ -138,11 +138,11 @@ func TestCheckPlan(t *testing.T) {
 		t.Fatalf("grant on a secret of the same plan refused: %v", v)
 	}
 	// An import adopts an existing object even when nothing else changes.
-	adopt := rc("google_compute_network", "no-op", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"})
-	adopt.Change.Importing = []byte(`{"id":"projects/tmp-site/global/networks/rdv2-vpc"}`)
-	adoptUpd := rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"})
+	adopt := rc("google_compute_network", "no-op", map[string]any{"project": "tmp-site", "name": "wslab-vpc"})
+	adopt.Change.Importing = []byte(`{"id":"projects/tmp-site/global/networks/wslab-vpc"}`)
+	adoptUpd := rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "wslab-vpc"})
 	adoptUpd.Change.Importing = adopt.Change.Importing
-	unknownProject := rc("google_compute_network", "create", map[string]any{"name": "rdv2-vpc"})
+	unknownProject := rc("google_compute_network", "create", map[string]any{"name": "wslab-vpc"})
 	unknownProject.Change.AfterUnknown = map[string]any{"project": true}
 	secondPool := pool(nil)
 	secondPool.Address = "google_container_node_pool.extra"
@@ -152,13 +152,13 @@ func TestCheckPlan(t *testing.T) {
 		}
 	}
 	cases := map[string]ResourceChange{
-		"foreign project":   rc("google_compute_network", "create", map[string]any{"project": "other", "name": "rdv2-vpc"}),
+		"foreign project":   rc("google_compute_network", "create", map[string]any{"project": "other", "name": "wslab-vpc"}),
 		"delete":            rc("google_compute_network", "delete", map[string]any{}),
-		"replace":           rc("google_compute_network", "delete,create", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
+		"replace":           rc("google_compute_network", "delete,create", map[string]any{"project": "tmp-site", "name": "wslab-vpc"}),
 		"unprefixed name":   rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "default"}),
 		"authoritative iam": rc("google_project_iam_binding", "create", map[string]any{"project": "tmp-site"}),
 		"broad role":        rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": "roles/editor", "member": "user:a@b"}),
-		"public member":     rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "role": "roles/storage.objectUser", "member": "allUsers"}),
+		"public member":     rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "wslab-791811745515-backups", "role": "roles/storage.objectUser", "member": "allUsers"}),
 		"api disable":       rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "container.googleapis.com", "disable_on_destroy": true}),
 		"unknown api":       rc("google_project_service", "create", map[string]any{"project": "tmp-site", "service": "bigquery.googleapis.com"}),
 		"two nodes":         pool(map[string]any{"node_count": 2.0}),
@@ -172,12 +172,12 @@ func TestCheckPlan(t *testing.T) {
 		"regional cluster":  gke(map[string]any{"location": "southamerica-east1"}),
 		"autopilot":         gke(map[string]any{"enable_autopilot": true}),
 		"auto-provisioning": gke(map[string]any{"cluster_autoscaling": []any{map[string]any{"enabled": true}}}),
-		"inline pools":      gke(map[string]any{"node_pool": []any{map[string]any{"name": "rdv2-fixed"}, map[string]any{"name": "rdv2-more"}}}),
+		"inline pools":      gke(map[string]any{"node_pool": []any{map[string]any{"name": "wslab-fixed"}, map[string]any{"name": "wslab-more"}}}),
 		"foreign bucket":    rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "company-data", "role": "roles/storage.objectUser", "member": "principal://x"}),
 		"foreign secret":    rc("google_secret_manager_secret_iam_member", "create", map[string]any{"project": "tmp-site", "secret_id": "projects/tmp-site/secrets/billing-key", "role": "roles/secretmanager.secretAccessor", "member": "principal://x"}),
-		"broad grant":       rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "rdv2-791811745515-backups", "role": "roles/storage.admin", "member": "principal://x"}),
-		"foreign record":    rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "rdv2-tmp-site", "name": "www.tmp.site.", "type": "A"}),
-		"foreign zone":      rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "tmp-site", "name": "x.rdv2.tmp.site.", "type": "A"}),
+		"broad grant":       rc("google_storage_bucket_iam_member", "create", map[string]any{"bucket": "wslab-791811745515-backups", "role": "roles/storage.admin", "member": "principal://x"}),
+		"foreign record":    rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "wslab-tmp-site", "name": "www.tmp.site.", "type": "A"}),
+		"foreign zone":      rc("google_dns_record_set", "create", map[string]any{"project": "tmp-site", "managed_zone": "tmp-site", "name": "x.wslab.tmp.site.", "type": "A"}),
 		"nameless":          rc("google_compute_network", "create", map[string]any{"project": "tmp-site"}),
 		"mutable tags":      registry(map[string]any{"docker_config": []any{map[string]any{"immutable_tags": false}}}),
 		"no tag setting":    registry(map[string]any{"docker_config": []any{}}),
@@ -186,28 +186,28 @@ func TestCheckPlan(t *testing.T) {
 		"any branch":        provider(strings.Replace(FederationCondition(l), "assertion.ref == 'refs/heads/main' && ", "", 1)),
 		"pull requests":     provider(strings.Replace(FederationCondition(l), "['push', 'workflow_dispatch']", "['push', 'workflow_dispatch', 'pull_request']", 1)),
 		"any workflow":      provider(FederationCondition(l)[:strings.Index(FederationCondition(l), " && assertion.workflow_ref")]),
-		"repository name":   provider(strings.Replace(FederationCondition(l), "assertion.repository_id == '1485075807'", "assertion.repository == 'guiofsaints/rdv2-lab'", 1)),
+		"repository name":   provider(strings.Replace(FederationCondition(l), "assertion.repository_id == '1485075807'", "assertion.repository == 'guiofsaints/wslab'", 1)),
 		"edge capture":      edge("request.path.matches('^/auth/realms/.*(login-actions|token)')"),
-		"null project":      rc("google_compute_network", "create", map[string]any{"project": nil, "name": "rdv2-vpc"}),
-		"provider by pool":  rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github", "workload_identity_pool_provider_id": "other"}),
-		"public bucket":     rc("google_storage_bucket", "create", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-x", "public_access_prevention": "inherited"}),
-		"update unreviewed": rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
-		"collision":         rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-existing"}),
+		"null project":      rc("google_compute_network", "create", map[string]any{"project": nil, "name": "wslab-vpc"}),
+		"provider by pool":  rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "wslab-github", "workload_identity_pool_provider_id": "other"}),
+		"public bucket":     rc("google_storage_bucket", "create", map[string]any{"project": "tmp-site", "name": "wslab-791811745515-x", "public_access_prevention": "inherited"}),
+		"update unreviewed": rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "wslab-vpc"}),
+		"collision":         rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "wslab-existing"}),
 		"unprotected gke":   gke(map[string]any{"deletion_protection": false}),
-		"vertex to staging": rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": VertexRole, "member": "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog/subject/ns/rdv2-stg-x/sa/rdv2-worker"}),
+		"vertex to staging": rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": VertexRole, "member": "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog/subject/ns/wslab-stg-x/sa/wslab-worker"}),
 		"vertex to user":    rc("google_project_iam_member", "create", map[string]any{"project": "tmp-site", "role": VertexRole, "member": "user:a@b"}),
-		"preview on push":   rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github-preview", "workload_identity_pool_provider_id": "rdv2-lab-preview", "attribute_condition": strings.Replace(PreviewFederationCondition(l), "== 'workflow_dispatch'", "in ['push', 'workflow_dispatch']", 1)}),
-		"preview as main":   rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "rdv2-github-preview", "workload_identity_pool_provider_id": "rdv2-lab-preview", "attribute_condition": FederationCondition(l)}),
+		"preview on push":   rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "wslab-github-preview", "workload_identity_pool_provider_id": "wslab-preview", "attribute_condition": strings.Replace(PreviewFederationCondition(l), "== 'workflow_dispatch'", "in ['push', 'workflow_dispatch']", 1)}),
+		"preview as main":   rc("google_iam_workload_identity_pool_provider", "create", map[string]any{"project": "tmp-site", "workload_identity_pool_id": "wslab-github-preview", "workload_identity_pool_provider_id": "wslab-preview", "attribute_condition": FederationCondition(l)}),
 		"main as preview":   provider(PreviewFederationCondition(l)),
 	}
-	inv := Inventory{"google_compute_network": {"rdv2-existing"}}
+	inv := Inventory{"google_compute_network": {"wslab-existing"}}
 	for name, c := range cases {
 		p := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{c}}
 		if v := CheckPlan(l, p, inv, false); len(v) == 0 {
 			t.Errorf("%s: plan accepted", name)
 		}
 	}
-	upd := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"})}}
+	upd := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "wslab-vpc"})}}
 	if v := CheckPlan(l, upd, nil, true); len(v) != 0 {
 		t.Errorf("reviewed update refused: %v", v)
 	}
@@ -221,7 +221,7 @@ func TestCheckPlan(t *testing.T) {
 		}
 	}
 	// An update knows `name` as the full resource path.
-	updPath := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{rc("google_secret_manager_secret", "update", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/rdv2-platform-argocd-oidc", "secret_id": "rdv2-platform-argocd-oidc", "terraform_labels": map[string]any{"owner-token": l.StudyOwnerToken}})}}
+	updPath := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{rc("google_secret_manager_secret", "update", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/wslab-platform-argocd-oidc", "secret_id": "wslab-platform-argocd-oidc", "terraform_labels": map[string]any{"owner-token": l.StudyOwnerToken}})}}
 	if v := CheckPlan(l, updPath, nil, true); len(v) != 0 {
 		t.Errorf("update with a full resource path refused: %v", v)
 	}
@@ -237,8 +237,8 @@ func TestCheckDestroyPlan(t *testing.T) {
 	l := repoLock(t)
 	own := map[string]any{"owner-token": l.StudyOwnerToken}
 	good := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{
-		del("google_compute_network", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
-		del("google_container_cluster", map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": false, "terraform_labels": own}),
+		del("google_compute_network", map[string]any{"project": "tmp-site", "name": "wslab-vpc"}),
+		del("google_container_cluster", map[string]any{"project": "tmp-site", "name": "wslab-study", "deletion_protection": false, "terraform_labels": own}),
 		del("google_project_service", map[string]any{"project": "tmp-site", "service": "container.googleapis.com"}),
 	}}
 	if v := CheckDestroyPlan(l, good, nil); len(v) != 0 {
@@ -247,30 +247,30 @@ func TestCheckDestroyPlan(t *testing.T) {
 	// In state, some types carry their full resource path in `name` and the
 	// short name in a type-specific id attribute (seen on the applied study).
 	stateful := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{
-		del("google_secret_manager_secret", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/rdv2-platform-argocd-oidc", "secret_id": "rdv2-platform-argocd-oidc", "terraform_labels": own}),
-		del("google_service_account", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/serviceAccounts/rdv2-gke-node@tmp-site.iam.gserviceaccount.com", "account_id": "rdv2-gke-node"}),
-		del("google_iam_workload_identity_pool", map[string]any{"project": "tmp-site", "name": "projects/791811745515/locations/global/workloadIdentityPools/rdv2-github", "workload_identity_pool_id": "rdv2-github"}),
-		del("google_iam_workload_identity_pool_provider", map[string]any{"project": "tmp-site", "name": "projects/791811745515/locations/global/workloadIdentityPools/rdv2-github/providers/rdv2-lab", "workload_identity_pool_provider_id": "rdv2-lab"}),
-		del("google_compute_security_policy", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/global/securityPolicies/rdv2-edge"}),
+		del("google_secret_manager_secret", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/wslab-platform-argocd-oidc", "secret_id": "wslab-platform-argocd-oidc", "terraform_labels": own}),
+		del("google_service_account", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/serviceAccounts/wslab-gke-node@tmp-site.iam.gserviceaccount.com", "account_id": "wslab-gke-node"}),
+		del("google_iam_workload_identity_pool", map[string]any{"project": "tmp-site", "name": "projects/791811745515/locations/global/workloadIdentityPools/wslab-github", "workload_identity_pool_id": "wslab-github"}),
+		del("google_iam_workload_identity_pool_provider", map[string]any{"project": "tmp-site", "name": "projects/791811745515/locations/global/workloadIdentityPools/wslab-github/providers/wslab", "workload_identity_pool_provider_id": "wslab"}),
+		del("google_compute_security_policy", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/global/securityPolicies/wslab-edge"}),
 	}}
 	if v := CheckDestroyPlan(l, stateful, Inventory{"google_secret_manager_secret": {"other"}}); len(v) != 0 {
 		t.Fatalf("destroy plan with full resource paths refused: %v", v)
 	}
 	cases := map[string]ResourceChange{
-		"create":          rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
-		"update":          rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "rdv2-vpc"}),
-		"foreign project": del("google_compute_network", map[string]any{"project": "other", "name": "rdv2-vpc"}),
-		"foreign token":   del("google_storage_bucket", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-backups", "terraform_labels": map[string]any{"owner-token": "x"}}),
-		"no token":        del("google_storage_bucket", map[string]any{"project": "tmp-site", "name": "rdv2-791811745515-backups", "terraform_labels": map[string]any{}}),
+		"create":          rc("google_compute_network", "create", map[string]any{"project": "tmp-site", "name": "wslab-vpc"}),
+		"update":          rc("google_compute_network", "update", map[string]any{"project": "tmp-site", "name": "wslab-vpc"}),
+		"foreign project": del("google_compute_network", map[string]any{"project": "other", "name": "wslab-vpc"}),
+		"foreign token":   del("google_storage_bucket", map[string]any{"project": "tmp-site", "name": "wslab-791811745515-backups", "terraform_labels": map[string]any{"owner-token": "x"}}),
+		"no token":        del("google_storage_bucket", map[string]any{"project": "tmp-site", "name": "wslab-791811745515-backups", "terraform_labels": map[string]any{}}),
 		"nameless":        del("google_compute_network", map[string]any{"project": "tmp-site"}),
 		"unprefixed":      del("google_compute_network", map[string]any{"project": "tmp-site", "name": "default"}),
-		"pre-existing":    del("google_compute_network", map[string]any{"project": "tmp-site", "name": "rdv2-existing"}),
+		"pre-existing":    del("google_compute_network", map[string]any{"project": "tmp-site", "name": "wslab-existing"}),
 		"unknown type":    del("google_project", map[string]any{"project_id": "tmp-site"}),
 		"unprefixed path": del("google_secret_manager_secret", map[string]any{"project": "tmp-site", "name": "projects/791811745515/secrets/billing-export", "secret_id": "billing-export"}),
-		"pre-existing id": del("google_service_account", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/serviceAccounts/rdv2-old@tmp-site.iam.gserviceaccount.com", "account_id": "rdv2-old"}),
+		"pre-existing id": del("google_service_account", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/serviceAccounts/wslab-old@tmp-site.iam.gserviceaccount.com", "account_id": "wslab-old"}),
 		"path, no id":     del("google_compute_security_policy", map[string]any{"project": "tmp-site", "name": "projects/tmp-site/global/securityPolicies/default-policy"}),
 	}
-	inv := Inventory{"google_compute_network": {"rdv2-existing"}, "google_service_account": {"rdv2-old"}}
+	inv := Inventory{"google_compute_network": {"wslab-existing"}, "google_service_account": {"wslab-old"}}
 	for name, c := range cases {
 		p := Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{c}}
 		if v := CheckDestroyPlan(l, p, inv); len(v) == 0 {
@@ -289,14 +289,14 @@ func TestCheckUnprotectPlan(t *testing.T) {
 		r.Change.Before = before
 		return Plan{FormatVersion: "1.2", ResourceChanges: []ResourceChange{r}}
 	}
-	ok := mk("google_container_cluster", map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": true},
-		map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": false})
+	ok := mk("google_container_cluster", map[string]any{"project": "tmp-site", "name": "wslab-study", "deletion_protection": true},
+		map[string]any{"project": "tmp-site", "name": "wslab-study", "deletion_protection": false})
 	if v := CheckUnprotectPlan(l, ok); len(v) != 0 {
 		t.Fatalf("unprotect refused: %v", v)
 	}
 	for name, p := range map[string]Plan{
-		"other change": mk("google_container_cluster", map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": true, "min_master_version": "a"},
-			map[string]any{"project": "tmp-site", "name": "rdv2-study", "deletion_protection": false, "min_master_version": "b"}),
+		"other change": mk("google_container_cluster", map[string]any{"project": "tmp-site", "name": "wslab-study", "deletion_protection": true, "min_master_version": "a"},
+			map[string]any{"project": "tmp-site", "name": "wslab-study", "deletion_protection": false, "min_master_version": "b"}),
 		"other type": mk("google_compute_network", map[string]any{"project": "tmp-site", "deletion_protection": true}, map[string]any{"project": "tmp-site", "deletion_protection": false}),
 		"nothing":    {FormatVersion: "1.2"},
 	} {

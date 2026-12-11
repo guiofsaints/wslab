@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
 )
 
 func micros(v int64) *int64 { return &v }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RDV2-WS-P08 checks of one active staging (or preview) environment.
+# WSLAB-P08 checks of one active staging (or preview) environment.
 #
 #   ops/evidence/p08/harness/stg.sh <env id> <check>...
 #
@@ -19,7 +19,7 @@ source "$(dirname "$0")/common.sh"
 eid=${1:-}
 shift || true
 [[ $eid =~ ^(stg-[0-9a-f]{12}|pv-[a-z0-9-]+)$ && $# -gt 0 ]] || { echo "usage: stg.sh <stg-id|pv-id> P08-Cnn..." >&2; exit 2; }
-ns=rdv2-$eid host=https://$eid.$H_DOMAIN realm=rdv2-$eid
+ns=wslab-$eid host=https://$eid.$H_DOMAIN realm=wslab-$eid
 state=$(env_state "$eid") || { echo "$eid is not in the ledger $LEDGER" >&2; exit 2; }
 [[ $(jqr -r .phase <<<"$state") == active ]] || { echo "$eid is not active" >&2; exit 2; }
 bind_release "$eid"
@@ -28,16 +28,16 @@ p08_begin "env-$eid" "$eid" "$@"
 c05() {
   local f=$OUT/c05-materialized.txt app adm secrets fixtures
   a_begin "$f"
-  app=$(kc -n argocd get application "rdv2-$eid" -o jsonpath='{.status.sync.status} {.status.sync.revision} {.status.health.status}')
+  app=$(kc -n argocd get application "wslab-$eid" -o jsonpath='{.status.sync.status} {.status.sync.revision} {.status.health.status}')
   adm=$(gc storage cat "gs://$H_BUCKET/control/admission-ledger.json" | jqr -c --arg eid "$eid" '[.reservations[] | select(.envId == $eid)]')
-  secrets=$(gc secrets list --project="$H_PROJECT" --filter="labels.rdv2-environment=$eid" --format='value(name.basename())' | sort)
-  fixtures=$(ls "$RDV2_PRIVATE/environments/$eid/identity-fixtures" 2>/dev/null | sort | tr '\n' ' ')
+  secrets=$(gc secrets list --project="$H_PROJECT" --filter="labels.wslab-environment=$eid" --format='value(name.basename())' | sort)
+  fixtures=$(ls "$WSLAB_PRIVATE/environments/$eid/identity-fixtures" 2>/dev/null | sort | tr '\n' ' ')
   {
     echo "# ledger record"
     jqr '{id, kind, phase, incarnation, generation, revision, release, realization, ttl, grace, expiresAt,
       history: [.history[] | {eventId, type, action, reason, at}]}' <<<"$state"
     echo "# admission reservation: $adm"
-    echo "# application rdv2-$eid: $app"
+    echo "# application wslab-$eid: $app"
     echo "# secrets (names only):"
     echo "$secrets"
     echo "# identity fixtures (names only): $fixtures"
@@ -109,36 +109,36 @@ c08() {
 c10() {
   local f=$OUT/c10-isolation.txt owner member s pol bad=0 rc
   owner=$(jqr -r '.ownerToken | ascii_downcase' <<<"$state")
-  member="principal://iam.googleapis.com/projects/$H_NUMBER/locations/global/workloadIdentityPools/$H_PROJECT.svc.id.goog/subject/ns/$ns/sa/rdv2-secrets"
+  member="principal://iam.googleapis.com/projects/$H_NUMBER/locations/global/workloadIdentityPools/$H_PROJECT.svc.id.goog/subject/ns/$ns/sa/wslab-secrets"
   a_begin "$f"
-  for s in $(gc secrets list --project="$H_PROJECT" --filter="labels.rdv2-environment=$eid" --format='value(name.basename())'); do
+  for s in $(gc secrets list --project="$H_PROJECT" --filter="labels.wslab-environment=$eid" --format='value(name.basename())'); do
     pol=$(gc secrets get-iam-policy "$s" --project="$H_PROJECT" --format=json)
-    a "$s: owner label of this incarnation" eq "$(gc secrets describe "$s" --project="$H_PROJECT" --format='value(labels.rdv2-owner)')" "$owner"
+    a "$s: owner label of this incarnation" eq "$(gc secrets describe "$s" --project="$H_PROJECT" --format='value(labels.wslab-owner)')" "$owner"
     a "$s: the namespace's secret identity is the only member" jq -e --arg m "$member" '[.bindings[]?.members[]?] == [$m]' <<<"$pol"
   done
-  for s in $(gc secrets list --project="$H_PROJECT" --filter='name~rdv2-main- OR name~rdv2-platform-' --format='value(name.basename())'); do
+  for s in $(gc secrets list --project="$H_PROJECT" --filter='name~wslab-main- OR name~wslab-platform-' --format='value(name.basename())'); do
     gc secrets get-iam-policy "$s" --project="$H_PROJECT" --format=json | grep -q "/ns/$ns/" && { echo "grant of $ns on $s" >>"$f"; bad=1; }
   done
   a "no main or platform secret grants this namespace" eq "$bad" 0
   echo "# network policies of $ns" >>"$f"
   kc -n "$ns" get networkpolicy >>"$f" 2>&1
   a "default deny in the namespace" kc -n "$ns" get networkpolicy default-deny
-  echo "# from $ns/rdv2-postgres-0 (control: its own loopback)" >>"$f"
-  "$K" -n "$ns" exec rdv2-postgres-0 -c postgres -- pg_isready -h 127.0.0.1 -t 5 >>"$f" 2>&1
+  echo "# from $ns/wslab-postgres-0 (control: its own loopback)" >>"$f"
+  "$K" -n "$ns" exec wslab-postgres-0 -c postgres -- pg_isready -h 127.0.0.1 -t 5 >>"$f" 2>&1
   a "control: the probe works inside the pod" eq "$?" 0
-  for s in rdv2-postgres.rdv2-main.svc.cluster.local main-workflow-postgres.rdv2-main.svc.cluster.local; do
-    "$K" -n "$ns" exec rdv2-postgres-0 -c postgres -- pg_isready -h "$s" -t 5 >>"$f" 2>&1
+  for s in wslab-postgres.wslab-main.svc.cluster.local main-workflow-postgres.wslab-main.svc.cluster.local; do
+    "$K" -n "$ns" exec wslab-postgres-0 -c postgres -- pg_isready -h "$s" -t 5 >>"$f" 2>&1
     rc=$?
     a "no route to main's $s (pg_isready exit $rc, 2 = no response)" eq "$rc" 2
   done
-  "$K" -n "$ns" exec rdv2-postgres-0 -c postgres -- nc -z -w 5 main-workflow.rdv2-main.svc.cluster.local 7233 >>"$f" 2>&1
+  "$K" -n "$ns" exec wslab-postgres-0 -c postgres -- nc -z -w 5 main-workflow.wslab-main.svc.cluster.local 7233 >>"$f" 2>&1
   rc=$?
   a "no route to main's engine frontend (nc exit $rc)" ne "$rc" 0
   echo "# engine address of this environment's worker and dispatcher" >>"$f"
-  for s in rdv2-worker rdv2-dispatcher; do
+  for s in wslab-worker wslab-dispatcher; do
     kc -n "$ns" get deploy "$s" -o json | jqr -c '[.spec.template.spec.containers[0].env[]? | select(.name | test("TEMPORAL")) | {name, value}]' >>"$f"
   done
-  a "the worker uses its own engine" hasnt "$(kc -n "$ns" get deploy rdv2-worker -o json)" "rdv2-main"
+  a "the worker uses its own engine" hasnt "$(kc -n "$ns" get deploy wslab-worker -o json)" "wslab-main"
   a_end
 }
 
@@ -150,9 +150,9 @@ c22() { journey c22-workflows workflows; }
 # fail lines; passes when the suite passed with no failed test.
 journey() {
   local d rc
-  step "$1" bash "$RDV2_ROOT/ops/gcp/remote-journeys.sh" "$eid" "$2"
+  step "$1" bash "$WSLAB_ROOT/ops/gcp/remote-journeys.sh" "$eid" "$2"
   rc=$?
-  d=$(ls -d "$RDV2_PRIVATE/journeys/$eid/"*-"$2" | sort | tail -1)
+  d=$(ls -d "$WSLAB_PRIVATE/journeys/$eid/"*-"$2" | sort | tail -1)
   cp "$d/run.txt" "$OUT/$1-journey-run.txt" && cp "$d/$2.log" "$OUT/$1-journey.log"
   grep -E '^ +[0-9]+ (passed|failed|flaky|skipped)|^(--- (PASS|FAIL)|PASS$|FAIL$|ok )' "$OUT/$1-journey.log" >"$OUT/$1-summary.txt"
   [[ $rc == 0 && -s $OUT/$1-summary.txt ]] && ! grep -qE ' failed|^--- FAIL|^FAIL' "$OUT/$1-summary.txt"
@@ -163,50 +163,50 @@ c31() {
   a_begin "$sum"
   {
     echo "# ScaledObject, TriggerAuthentication and the scaler's grants"
-    kc -n "$ns" get scaledobject rdv2-dispatcher -o json | jqr '{spec: .spec | {minReplicaCount, maxReplicaCount, pollingInterval, cooldownPeriod,
+    kc -n "$ns" get scaledobject wslab-dispatcher -o json | jqr '{spec: .spec | {minReplicaCount, maxReplicaCount, pollingInterval, cooldownPeriod,
       triggers: [.triggers[] | {type, metadata: (.metadata | {host, dbName, query, userName, activationTargetQueryValue, targetQueryValue}), authenticationRef}]},
       conditions: [.status.conditions[]? | {type, status, reason}]}'
     kc -n "$ns" get triggerauthentication -o json | jqr '[.items[] | {name: .metadata.name, secretTargetRef: [.spec.secretTargetRef[]? | {parameter, name, key}]}]'
     echo "# scaler grants: table level, then column level (database/provisioning/keda-scaler.sql)"
-    psql_in "$ns" rdv2-postgres-0 rdv2_app "SELECT 'table ' || table_schema || '.' || table_name || ' ' || string_agg(privilege_type, ',' ORDER BY privilege_type)
-      FROM information_schema.role_table_grants WHERE grantee = 'rdv2_keda_scaler' GROUP BY table_schema, table_name"
-    psql_in "$ns" rdv2-postgres-0 rdv2_app "SELECT 'column ' || table_schema || '.' || table_name || '.' || column_name || ' ' || privilege_type
-      FROM information_schema.column_privileges WHERE grantee = 'rdv2_keda_scaler' ORDER BY 1"
+    psql_in "$ns" wslab-postgres-0 wslab_app "SELECT 'table ' || table_schema || '.' || table_name || ' ' || string_agg(privilege_type, ',' ORDER BY privilege_type)
+      FROM information_schema.role_table_grants WHERE grantee = 'wslab_keda_scaler' GROUP BY table_schema, table_name"
+    psql_in "$ns" wslab-postgres-0 wslab_app "SELECT 'column ' || table_schema || '.' || table_name || '.' || column_name || ' ' || privilege_type
+      FROM information_schema.column_privileges WHERE grantee = 'wslab_keda_scaler' ORDER BY 1"
     echo "# horizontal pod autoscalers"
     kc -n "$ns" get hpa
   } >>"$sum" 2>&1
-  a "the scaler reads only its environment's outbox" kc -n "$ns" get scaledobject rdv2-dispatcher -o json
-  a "query counts pending and inflight of this environment only" has "$(kc -n "$ns" get scaledobject rdv2-dispatcher -o jsonpath='{.spec.triggers[0].metadata.query}')" \
+  a "the scaler reads only its environment's outbox" kc -n "$ns" get scaledobject wslab-dispatcher -o json
+  a "query counts pending and inflight of this environment only" has "$(kc -n "$ns" get scaledobject wslab-dispatcher -o jsonpath='{.spec.triggers[0].metadata.query}')" \
     "environment_id = '$eid' AND status IN ('pending', 'inflight')"
-  a "the scaler connects to this namespace's database" eq "$(kc -n "$ns" get scaledobject rdv2-dispatcher -o jsonpath='{.spec.triggers[0].metadata.host}')" \
-    "rdv2-postgres.$ns.svc.cluster.local"
+  a "the scaler connects to this namespace's database" eq "$(kc -n "$ns" get scaledobject wslab-dispatcher -o jsonpath='{.spec.triggers[0].metadata.host}')" \
+    "wslab-postgres.$ns.svc.cluster.local"
   # The scaler's grant is column level (keda-scaler.sql), which
   # role_table_grants does not list: no table-level privilege at all, and
   # exactly SELECT on the two backlog columns of integration.outbox.
   a "the scaler principal holds no table-level privilege" eq \
-    "$(psql_in "$ns" rdv2-postgres-0 rdv2_app "SELECT count(*) FROM information_schema.role_table_grants WHERE grantee = 'rdv2_keda_scaler'")" 0
+    "$(psql_in "$ns" wslab-postgres-0 wslab_app "SELECT count(*) FROM information_schema.role_table_grants WHERE grantee = 'wslab_keda_scaler'")" 0
   a "the scaler principal holds SELECT on integration.outbox (environment_id, status) only" eq \
-    "$(psql_in "$ns" rdv2-postgres-0 rdv2_app "SELECT string_agg(table_schema || '.' || table_name || '.' || column_name || ':' || privilege_type, ','
-      ORDER BY table_schema, table_name, column_name, privilege_type) FROM information_schema.column_privileges WHERE grantee = 'rdv2_keda_scaler'")" \
+    "$(psql_in "$ns" wslab-postgres-0 wslab_app "SELECT string_agg(table_schema || '.' || table_name || '.' || column_name || ':' || privilege_type, ','
+      ORDER BY table_schema, table_name, column_name, privilege_type) FROM information_schema.column_privileges WHERE grantee = 'wslab_keda_scaler'")" \
     "integration.outbox.environment_id:SELECT,integration.outbox.status:SELECT"
   a "one HPA (KEDA's) for the dispatcher" eq "$(kc -n "$ns" get hpa -o name | wc -l | tr -d ' ')" 1
-  a "start: dispatcher at zero replicas" eq "$(kc -n "$ns" get deploy rdv2-dispatcher -o jsonpath='{.spec.replicas}/{.status.replicas}')" "0/"
+  a "start: dispatcher at zero replicas" eq "$(kc -n "$ns" get deploy wslab-dispatcher -o jsonpath='{.spec.replicas}/{.status.replicas}')" "0/"
   printf 'utc\tspec_replicas\tready_pods\tso_active\tpending\tinflight\tdelivered\tdead\n' >"$f"
   (
     while :; do
-      printf '%s\t%s\t%s\t%s\t%s\n' "$(p08_utc)" "$(kc -n "$ns" get deploy rdv2-dispatcher -o jsonpath='{.spec.replicas}')" \
-        "$(kc -n "$ns" get pods -l app.kubernetes.io/name=rdv2-dispatcher --no-headers 2>/dev/null | grep -c ' Running ')" \
-        "$(kc -n "$ns" get scaledobject rdv2-dispatcher -o jsonpath='{.status.conditions[?(@.type=="Active")].status}')" \
-        "$(psql_in "$ns" rdv2-postgres-0 rdv2_app "SELECT count(*) FILTER (WHERE status = 'pending') || E'\t' || count(*) FILTER (WHERE status = 'inflight')
+      printf '%s\t%s\t%s\t%s\t%s\n' "$(p08_utc)" "$(kc -n "$ns" get deploy wslab-dispatcher -o jsonpath='{.spec.replicas}')" \
+        "$(kc -n "$ns" get pods -l app.kubernetes.io/name=wslab-dispatcher --no-headers 2>/dev/null | grep -c ' Running ')" \
+        "$(kc -n "$ns" get scaledobject wslab-dispatcher -o jsonpath='{.status.conditions[?(@.type=="Active")].status}')" \
+        "$(psql_in "$ns" wslab-postgres-0 wslab_app "SELECT count(*) FILTER (WHERE status = 'pending') || E'\t' || count(*) FILTER (WHERE status = 'inflight')
           || E'\t' || count(*) FILTER (WHERE status = 'delivered') || E'\t' || count(*) FILTER (WHERE status = 'dead') FROM integration.outbox")" >>"$f"
       sleep 3
     done
   ) &
   w=$!
-  step c31-journey bash "$RDV2_ROOT/ops/gcp/remote-journeys.sh" "$eid" e2e --grep 'request, immutable proposal, human approval and one follow-up'
+  step c31-journey bash "$WSLAB_ROOT/ops/gcp/remote-journeys.sh" "$eid" e2e --grep 'request, immutable proposal, human approval and one follow-up'
   a "the approved follow-up journey passed (a real authenticated command)" eq "$?" 0
   end=$(($(date +%s) + 900))
-  until [[ $(kc -n "$ns" get deploy rdv2-dispatcher -o jsonpath='{.spec.replicas}') == 0 ]] || (($(date +%s) > end)); do sleep 15; done
+  until [[ $(kc -n "$ns" get deploy wslab-dispatcher -o jsonpath='{.spec.replicas}') == 0 ]] || (($(date +%s) > end)); do sleep 15; done
   sleep 10
   kill "$w" 2>/dev/null
   wait "$w" 2>/dev/null
@@ -217,7 +217,7 @@ c31() {
   a "back to zero replicas after the cooldown" eq "$(tail -1 "$f" | cut -f2)" 0
   a "nothing outstanding at the end" eq "$(tail -1 "$f" | cut -f5,6)" "$(printf '0\t0')"
   a "no dead command" eq "$(tail -1 "$f" | cut -f8)" 0
-  kc -n "$ns" get events --field-selector involvedObject.name=rdv2-dispatcher --sort-by=.lastTimestamp >>"$sum" 2>&1
+  kc -n "$ns" get events --field-selector involvedObject.name=wslab-dispatcher --sort-by=.lastTimestamp >>"$sum" 2>&1
   a_end
 }
 

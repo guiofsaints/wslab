@@ -9,7 +9,7 @@ import {
   watchConsole,
 } from "./fixtures";
 
-// RDV2-WS-P04 web journey against the real stack (entry, Keycloak, Go API,
+// WSLAB-P04 web journey against the real stack (entry, Keycloak, Go API,
 // workflow engine, worker and dispatcher). The model provider is the
 // deterministic `mock`. Assertions report states and synthetic identifiers.
 
@@ -123,7 +123,7 @@ test.describe("P04 follow-up journey", () => {
     expect(ids.size).toBe(1);
   });
 
-  // RDV2-WS-P04-CORRECTIONS F04: an idempotent resend after the first 202
+  // WSLAB-P04-CORRECTIONS F04: an idempotent resend after the first 202
   // keeps observing the same execution through approval, and resending a
   // terminal execution keeps its result.
   test("a resend after the first 202 keeps observing through approval", async ({ page }) => {
@@ -153,7 +153,7 @@ test.describe("P04 follow-up journey", () => {
     expect(errors).toEqual([]);
   });
 
-  // RDV2-WS-P04-CORRECTIONS F05: a changed contact is a new intended command
+  // WSLAB-P04-CORRECTIONS F05: a changed contact is a new intended command
   // with its own request key.
   test("changing only the contact sends a new request key", async ({ page }) => {
     await signIn(page, "tenant-a-operator");

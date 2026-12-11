@@ -20,7 +20,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/auth"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
+	"github.com/guiofsaints/wslab/internal/platform/identity"
 )
 
 // fixtures caches the real tokens of the matrix (one browser login each).
@@ -47,7 +47,7 @@ func (s stack) fixtures(t *testing.T) *fixtures {
 		fx.apiOp = s.token(t, s.webGrant("tenant-a-operator"), false).Access
 		fx.apiViewer = s.token(t, s.webGrant("tenant-a-viewer"), false).Access
 		fx.apiMulti = s.token(t, s.webGrant("multi-tenant-operator"), false).Access
-		fx.foreign = s.token(t, grant{env: foreignEnv, clientID: "rdv2-mcp-cli-" + foreignEnv, redirect: s.id.MCPRedirectURI,
+		fx.foreign = s.token(t, grant{env: foreignEnv, clientID: "wslab-mcp-cli-" + foreignEnv, redirect: s.id.MCPRedirectURI,
 			persona: s.foreignPersona, scopes: []string{scopeRead, scopeSensitive}}, true).Access
 		fx.viewerSub, _ = claims(t, fx.viewer)["sub"].(string)
 	})
@@ -92,7 +92,7 @@ func TestTokenBoundaries(t *testing.T) {
 	// The foreign realm's token is genuine: it verifies under that realm's
 	// explicit issuer/JWKS/client policy before the selected env refuses it.
 	fv, err := identity.NewVerifier(identity.VerifierConfig{
-		Issuer: s.issuer(foreignEnv), Audience: s.resource(foreignEnv), ClientIDs: []string{"rdv2-mcp-cli-" + foreignEnv},
+		Issuer: s.issuer(foreignEnv), Audience: s.resource(foreignEnv), ClientIDs: []string{"wslab-mcp-cli-" + foreignEnv},
 		JWKSURL: s.issuer(foreignEnv) + "/protocol/openid-connect/certs", CAFile: s.caFile,
 		Leeway: identity.DefaultLeeway, HTTPTimeout: 5 * time.Second,
 	})
@@ -111,7 +111,7 @@ func TestTokenBoundaries(t *testing.T) {
 		"foreign-environment MCP token (same aud)": f.foreign,
 		"MCP refresh token used as bearer":         f.opRefresh,
 		"tampered signature":                       tampered,
-		"not a JWT":                                "rdv2-not-a-token-0123456789",
+		"not a JWT":                                "wslab-not-a-token-0123456789",
 	}
 	for name, tok := range invalid {
 		r := s.raw(t, http.MethodPost, tok, discover, dh)
@@ -222,7 +222,7 @@ func TestPolicyParityAndConcealment(t *testing.T) {
 	for _, c := range cases {
 		h := callHeaders("contacts_get", nil)
 		if c.tenant != "" {
-			h["X-Rdv2-Tenant"] = c.tenant
+			h["X-Wslab-Tenant"] = c.tenant
 		}
 		r := s.raw(t, http.MethodPost, c.token, rpc("tools/call", map[string]any{"name": "contacts_get", "arguments": map[string]any{"contactId": c.id}}), h)
 		_, mcode, _ := s.call(t, c.token, c.tenant, c.id)
@@ -282,13 +282,13 @@ func TestRevocationAndMissingAction(t *testing.T) {
 	// restoration is registered first and verified; a failed restore fails
 	// the test.
 	restore := func() {
-		sql(t, "insert into rdv2_tenancy.membership_actions (tenant_id, subject_id, action) select '"+tenantA+"', '"+sub+"', 'contacts:read' where not exists (select 1 from rdv2_tenancy.membership_actions where "+where+" and action = 'contacts:read')")
-		if got := sql(t, "select count(*) from rdv2_tenancy.membership_actions where "+where+" and action = 'contacts:read'"); got != "1" {
+		sql(t, "insert into wslab_tenancy.membership_actions (tenant_id, subject_id, action) select '"+tenantA+"', '"+sub+"', 'contacts:read' where not exists (select 1 from wslab_tenancy.membership_actions where "+where+" and action = 'contacts:read')")
+		if got := sql(t, "select count(*) from wslab_tenancy.membership_actions where "+where+" and action = 'contacts:read'"); got != "1" {
 			t.Errorf("FAILED to restore the viewer read action: %q", got)
 		}
 	}
 	t.Cleanup(restore)
-	if got := sql(t, "delete from rdv2_tenancy.membership_actions where "+where+" and action = 'contacts:read' returning action"); got != "contacts:read" {
+	if got := sql(t, "delete from wslab_tenancy.membership_actions where "+where+" and action = 'contacts:read' returning action"); got != "contacts:read" {
 		t.Fatalf("remove action: %q", got)
 	}
 	names, _ := s.listTools(t, f.viewer, "")
@@ -307,18 +307,18 @@ func TestRevocationAndMissingAction(t *testing.T) {
 		t.Fatalf("before revocation: %q", code)
 	}
 	t.Cleanup(func() {
-		if got := sql(t, "update rdv2_tenancy.memberships set status = 'active' where "+where+" returning status"); got != "active" {
+		if got := sql(t, "update wslab_tenancy.memberships set status = 'active' where "+where+" returning status"); got != "active" {
 			t.Errorf("FAILED to restore the viewer membership: %q", got)
 		}
 	})
-	sql(t, "update rdv2_tenancy.memberships set status = 'suspended' where "+where)
+	sql(t, "update wslab_tenancy.memberships set status = 'suspended' where "+where)
 	names, _ = s.listTools(t, f.viewer, "")
 	_, code, _ = s.call(t, f.viewer, "", contactAViewer)
 	if len(names) != 0 || code != "contact_not_found" {
 		t.Fatalf("after suspension: list=%v call=%q", names, code)
 	}
 	milestone(t, "membership suspended between calls (same token): tools [] and call -> contact_not_found (no-membership concealment)")
-	sql(t, "update rdv2_tenancy.memberships set status = 'active' where "+where)
+	sql(t, "update wslab_tenancy.memberships set status = 'active' where "+where)
 	if _, code, _ := s.call(t, f.viewer, "", contactAViewer); code != "" {
 		t.Fatalf("after restore: %q", code)
 	}
@@ -351,9 +351,9 @@ func TestForgedAuthorityAndApproval(t *testing.T) {
 
 	// Forged _meta authority and an extra authority header are ignored.
 	m := meta()
-	m["rdv2/auth"] = map[string]any{"subject": "tenant-a-operator", "actions": []string{"contacts:read-sensitive"}, "tenant": tenantA}
+	m["wslab/auth"] = map[string]any{"subject": "tenant-a-operator", "actions": []string{"contacts:read-sensitive"}, "tenant": tenantA}
 	r := s.raw(t, http.MethodPost, f.viewer, rpc("tools/call", map[string]any{"_meta": m, "name": "contacts_get", "arguments": map[string]any{"contactId": contactAViewer}}),
-		callHeaders("contacts_get", map[string]string{"X-Rdv2-Actions": "contacts:read-sensitive", "X-Rdv2-Subject": "tenant-a-operator"}))
+		callHeaders("contacts_get", map[string]string{"X-Wslab-Actions": "contacts:read-sensitive", "X-Wslab-Subject": "tenant-a-operator"}))
 	var res struct {
 		Structured map[string]any `json:"structuredContent"`
 	}
@@ -361,7 +361,7 @@ func TestForgedAuthorityAndApproval(t *testing.T) {
 	if r.status != http.StatusOK || res.Structured == nil || res.Structured["email"] != nil {
 		t.Fatalf("forged _meta/headers: %d keys=%v", r.status, keys(res.Structured))
 	}
-	milestone(t, "forged _meta authority + X-Rdv2-Actions/X-Rdv2-Subject headers -> ignored; viewer still keys=%v", keys(res.Structured))
+	milestone(t, "forged _meta authority + X-Wslab-Actions/X-Wslab-Subject headers -> ignored; viewer still keys=%v", keys(res.Structured))
 
 	// Approval: no such tool or method.
 	names, _ := s.listTools(t, f.opFull, "")
@@ -496,8 +496,8 @@ func TestProtocolAndEdge(t *testing.T) {
 		_ = json.Unmarshal(b, &m)
 		return resp.StatusCode, resp.Header.Get("Content-Type"), m
 	}
-	_, _, alias := get("/.well-known/oauth-authorization-server/auth/realms/rdv2-" + s.envID)
-	st, ct, native := get("/auth/realms/rdv2-" + s.envID + "/.well-known/openid-configuration")
+	_, _, alias := get("/.well-known/oauth-authorization-server/auth/realms/wslab-" + s.envID)
+	st, ct, native := get("/auth/realms/wslab-" + s.envID + "/.well-known/openid-configuration")
 	if st != 200 || !strings.HasPrefix(ct, "application/json") {
 		t.Fatalf("native OIDC: %d %s", st, ct)
 	}
@@ -516,8 +516,8 @@ func TestProtocolAndEdge(t *testing.T) {
 	}
 	milestone(t, "RFC 8414 alias == native OIDC metadata on issuer/authorization/token/jwks/S256/iss-param; endpoints canonical HTTPS under %s", s.id.Issuer)
 	for _, p := range []string{"/mcp/", "/mcp/tools", "/.well-known/unknown", "/.well-known/oauth-protected-resource",
-		"/.well-known/oauth-authorization-server/auth/realms/rdv2-" + foreignEnv, "/.well-known/oauth-authorization-server/auth/realms/master",
-		"/.well-known/oauth-authorization-server/auth/realms/rdv2-unknown", "/.well-known/openid-configuration/auth/realms/rdv2-" + s.envID} {
+		"/.well-known/oauth-authorization-server/auth/realms/wslab-" + foreignEnv, "/.well-known/oauth-authorization-server/auth/realms/master",
+		"/.well-known/oauth-authorization-server/auth/realms/wslab-unknown", "/.well-known/openid-configuration/auth/realms/wslab-" + s.envID} {
 		st, ct, body := get(p)
 		if st != 404 || !strings.HasPrefix(ct, "application/problem+json") || body["code"] == nil {
 			t.Fatalf("%s: %d %s", p, st, ct)

@@ -1,11 +1,11 @@
-# RDV2 dashboard provider (replaces the bundle's sample dashboards).
+# WSLAB dashboard provider (replaces the bundle's sample dashboards).
 apiVersion: 1
 providers:
-  - name: rdv2
-    folder: RDV2
+  - name: wslab
+    folder: WSLAB
     type: file
     disableDeletion: true
     allowUiUpdates: false
     options:
-      path: /otel-lgtm/rdv2-dashboards
+      path: /otel-lgtm/wslab-dashboards
       foldersFromFilesStructure: false

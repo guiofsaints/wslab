@@ -1,5 +1,5 @@
 {
-  "name": "rdv2-lab",
+  "name": "wslab",
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "engines": {
@@ -7,7 +7,7 @@
     "pnpm": "10.34.9"
   },
   "scripts": {
-    "generate": "pnpm --filter @rdv2/api-client generate",
+    "generate": "pnpm --filter @wslab/api-client generate",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "format:check": "prettier --check \"**/*.{ts,tsx,mjs,css,json}\"",

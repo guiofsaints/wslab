@@ -1,4 +1,4 @@
-# RDV2 cloud study foundation (RDV2-WS-P07, ADR-0015). OpenTofu owns cloud
+# WSLAB cloud study foundation (WSLAB-P07, ADR-0015). OpenTofu owns cloud
 # primitives only; Argo CD owns cluster desired state (ADR-0012).
 terraform {
   required_version = "= 1.13.11"

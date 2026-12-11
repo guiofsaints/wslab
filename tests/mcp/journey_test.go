@@ -21,7 +21,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 
-	"github.com/guiofsaints/rdv2-lab/contracts"
+	"github.com/guiofsaints/wslab/contracts"
 )
 
 // exchange is one sanitized HTTP observation: no header values that carry
@@ -46,9 +46,9 @@ func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
 	e := exchange{Method: req.Method, Path: req.URL.Path, HasAuth: req.Header.Get("Authorization") != "",
 		Version: req.Header.Get("MCP-Protocol-Version"), McpMethod: req.Header.Get("Mcp-Method"), McpName: req.Header.Get("Mcp-Name")}
 	if r.tenant != "" {
-		req.Header.Set("X-Rdv2-Tenant", r.tenant)
+		req.Header.Set("X-Wslab-Tenant", r.tenant)
 	}
-	e.HasTenant = req.Header.Get("X-Rdv2-Tenant") != ""
+	e.HasTenant = req.Header.Get("X-Wslab-Tenant") != ""
 	if req.Body != nil {
 		b, _ := io.ReadAll(req.Body)
 		_ = req.Body.Close()
@@ -170,7 +170,7 @@ func (s stack) connectWith(t *testing.T, persona, tenant string, scopes []string
 		return sess, err
 	}
 	sess.handler = h
-	client := mcp.NewClient(&mcp.Implementation{Name: "rdv2-mcp-test-client", Version: "p03"}, nil)
+	client := mcp.NewClient(&mcp.Implementation{Name: "wslab-mcp-test-client", Version: "p03"}, nil)
 	cs, err := client.Connect(ctx(t), &mcp.StreamableClientTransport{
 		Endpoint:     s.id.MCPResource,
 		HTTPClient:   &http.Client{Timeout: 15 * time.Second, Transport: mcpRec},
@@ -228,7 +228,7 @@ func TestRealClientJourney(t *testing.T) {
 			}
 		}
 	}
-	wantAlias := "/.well-known/oauth-authorization-server/auth/realms/rdv2-" + s.envID
+	wantAlias := "/.well-known/oauth-authorization-server/auth/realms/wslab-" + s.envID
 	if !slices.Contains(meta, "GET /.well-known/oauth-protected-resource/mcp -> 200 OK") || !slices.Contains(meta, "GET "+wantAlias+" -> 200 OK") || tokenReqs != 1 {
 		t.Fatalf("discovery path: %v token requests=%d", meta, tokenReqs)
 	}

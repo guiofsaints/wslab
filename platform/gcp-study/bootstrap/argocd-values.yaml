@@ -1,9 +1,9 @@
-# Argo CD 3.6.4 (chart argo-cd 10.20.6), compact non-HA profile for the RDV2
+# Argo CD 3.6.4 (chart argo-cd 10.20.6), compact non-HA profile for the WSLAB
 # cloud study (ADR-0015). The same file is installed once by the bootstrap
 # owner (ops/gcp/cluster-bootstrap.sh) and afterwards reconciled by Argo CD
-# itself through the `rdv2-argocd` Application: one owner at a time.
+# itself through the `wslab-argocd` Application: one owner at a time.
 global:
-  domain: argocd.rdv2.tmp.site
+  domain: argocd.wslab.tmp.site
   logging:
     format: json
 
@@ -15,7 +15,7 @@ configs:
     controller.status.processors: "10"
     controller.operation.processors: "5"
   cm:
-    url: https://argocd.rdv2.tmp.site
+    url: https://argocd.wslab.tmp.site
     # Local admin is disabled: operator OIDC login with the admin role was
     # verified on 2026-12-09 (P07-A13). To recover without the identity
     # provider, set this back to "true" here (kubectl access is required to
@@ -26,21 +26,21 @@ configs:
     statusbadge.enabled: "false"
     accounts.admin: login
     oidc.config: |
-      name: RDV2 operators
-      issuer: https://sso.rdv2.tmp.site/auth/realms/rdv2-ops
+      name: WSLAB operators
+      issuer: https://sso.wslab.tmp.site/auth/realms/wslab-ops
       clientID: argocd
-      clientSecret: $rdv2-argocd-oidc:clientSecret
+      clientSecret: $wslab-argocd-oidc:clientSecret
       # The realm client enforces PKCE S256; argocd-server adds the challenge
       # to its server-side code flow only when this is set.
       enablePKCEAuthentication: true
       requestedScopes: ["openid", "profile", "email"]
     # ExternalSecret health from its Ready condition. An isolation probe
-    # labelled rdv2.dev/expect=denied is Healthy only while the provider
+    # labelled wslab.dev/expect=denied is Healthy only while the provider
     # denies it, and Degraded if it ever syncs (P07-A10).
     resource.customizations.health.external-secrets.io_ExternalSecret: |
       hs = {status = "Progressing", message = "Waiting for the Ready condition"}
       local expect = nil
-      if obj.metadata.labels ~= nil then expect = obj.metadata.labels["rdv2.dev/expect"] end
+      if obj.metadata.labels ~= nil then expect = obj.metadata.labels["wslab.dev/expect"] end
       if obj.status ~= nil and obj.status.conditions ~= nil then
         for _, c in ipairs(obj.status.conditions) do
           if c.type == "Ready" then
@@ -72,8 +72,8 @@ configs:
     policy.default: ""
     scopes: "[groups]"
     policy.csv: |
-      g, rdv2-operators, role:admin
-      g, rdv2-viewers, role:readonly
+      g, wslab-operators, role:admin
+      g, wslab-viewers, role:readonly
   secret:
     createSecret: true
 

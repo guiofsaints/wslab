@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 const (
 	repoKey = "github:1485075807"
-	refA    = "refs/heads/feat/rdv2-ws-p06-a"
+	refA    = "refs/heads/feat/wslab-p06-a"
 	revA1   = "1111111111111111111111111111111111111111"
 	revA2   = "2222222222222222222222222222222222222222"
 	revA3   = "3333333333333333333333333333333333333333"
@@ -56,7 +56,7 @@ func (f *fake) Admit(st *State) error {
 func (f *fake) Materialize(st *State, r *Realization, k OpKind) error {
 	f.calls = append(f.calls, fmt.Sprintf("materialize %s %s %s %s", st.ID, r.Name, k, r.Release))
 	if f.stalledAlways || r.Release == f.stalled && f.stalled != "" {
-		return fmt.Errorf("%w: deployment rdv2-api: ProgressDeadlineExceeded", ErrRolloutFailed)
+		return fmt.Errorf("%w: deployment wslab-api: ProgressDeadlineExceeded", ErrRolloutFailed)
 	}
 	if len(f.present) == 0 {
 		f.present = []Resource{{Type: "volume", Name: st.ComposeProject + "_pgdata", Created: "t1"},
@@ -143,7 +143,7 @@ func newEngine(t *testing.T, f *fake, c *clock) *Engine {
 			t.Fatal(err)
 		}
 	}
-	return &Engine{Ledger: l, Effects: f, Now: c.now, RepositoryKey: repoKey, Repository: "github.com/guiofsaints/rdv2-lab",
+	return &Engine{Ledger: l, Effects: f, Now: c.now, RepositoryKey: repoKey, Repository: "github.com/guiofsaints/wslab",
 		BuildDir: builds, ContractVersion: "0.4.0", SchemaVersion: "8", Wait: time.Second, TTL: time.Hour, Grace: time.Minute}
 }
 
@@ -293,7 +293,7 @@ func TestReopenWaitsForVerifiedTeardown(t *testing.T) {
 	en := newEngine(t, f, c)
 	id := previewID(t)
 	_, _ = en.Apply(ev("e1", Open, revA1, relA1, 0))
-	f.stuck["rdv2-"+id+"_default"] = true // a network still has an endpoint
+	f.stuck["wslab-"+id+"_default"] = true // a network still has an endpoint
 	if _, err := en.Apply(ev("bd", BranchDelete, "", "", 0)); err == nil {
 		t.Fatal("partial teardown reported success")
 	}
@@ -306,7 +306,7 @@ func TestReopenWaitsForVerifiedTeardown(t *testing.T) {
 	}
 	removed := count(f.calls, "remove ")
 	// The obstacle goes away; the retry removes only the remaining network.
-	delete(f.stuck, "rdv2-"+id+"_default")
+	delete(f.stuck, "wslab-"+id+"_default")
 	if err := en.Resume(id); err != nil {
 		t.Fatal(err)
 	}
@@ -407,8 +407,8 @@ func TestProtectionAndOwnership(t *testing.T) {
 }
 
 func TestOwnedNeedsExactIdentity(t *testing.T) {
-	rec := []Resource{{Type: "volume", Name: "rdv2-x_pgdata", Created: "t1"}}
-	owned, unknown := Owned(rec, []Resource{{Type: "volume", Name: "rdv2-x_pgdata", Created: "t2"}, {Type: "volume", Name: "rdv2-x_pgdata2", Created: "t1"}})
+	rec := []Resource{{Type: "volume", Name: "wslab-x_pgdata", Created: "t1"}}
+	owned, unknown := Owned(rec, []Resource{{Type: "volume", Name: "wslab-x_pgdata", Created: "t2"}, {Type: "volume", Name: "wslab-x_pgdata2", Created: "t1"}})
 	if len(owned) != 0 || len(unknown) != 2 {
 		t.Fatalf("name match treated as ownership: %v %v", owned, unknown)
 	}
@@ -473,7 +473,7 @@ func TestRealizationIsImmutable(t *testing.T) {
 	if err := os.Chmod(filepath.Join(dir, "binding.env"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "binding.env"), []byte("RDV2_RELEASE_ID=local-bbbbbbbbbbbb\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "binding.env"), []byte("WSLAB_RELEASE_ID=local-bbbbbbbbbbbb\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := ReadRealization(dir); err == nil {
@@ -567,7 +567,7 @@ func TestExpiryAbandonsAnUnfinishedCreate(t *testing.T) {
 	}
 }
 
-// TestFailedRolloutIsRevertedAndNeverReapplied (RDV2-WS-P08 T08.6): an
+// TestFailedRolloutIsRevertedAndNeverReapplied (WSLAB-P08 T08.6): an
 // update whose rollout fails terminally is recorded as a failed generation,
 // the desired state reverts to the last good release in a new generation,
 // the failed release is refused afterwards (also under a new event id or

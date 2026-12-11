@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 type stack struct {
@@ -35,11 +35,11 @@ type stack struct {
 
 func load(t *testing.T) stack {
 	t.Helper()
-	entry := os.Getenv("RDV2_ENTRY_URL")
+	entry := os.Getenv("WSLAB_ENTRY_URL")
 	if entry == "" {
-		t.Skip("RDV2_ENTRY_URL not set: run through `make smoke ENV=<id>`")
+		t.Skip("WSLAB_ENTRY_URL not set: run through `make smoke ENV=<id>`")
 	}
-	pem, err := os.ReadFile(os.Getenv("RDV2_CA_FILE"))
+	pem, err := os.ReadFile(os.Getenv("WSLAB_CA_FILE"))
 	if err != nil {
 		t.Fatalf("CA file: %v", err)
 	}
@@ -57,7 +57,7 @@ func load(t *testing.T) stack {
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	build := map[string]string{}
-	f, err := os.Open(os.Getenv("RDV2_BUILD_ENV"))
+	f, err := os.Open(os.Getenv("WSLAB_BUILD_ENV"))
 	if err != nil {
 		t.Fatalf("build env: %v", err)
 	}
@@ -68,11 +68,11 @@ func load(t *testing.T) stack {
 			build[k] = v
 		}
 	}
-	rec, err := environment.Load(os.Getenv("RDV2_ENV_FILE"))
+	rec, err := environment.Load(os.Getenv("WSLAB_ENV_FILE"))
 	if err != nil {
 		t.Fatalf("environment record: %v", err)
 	}
-	return stack{entry: strings.TrimRight(entry, "/"), client: client, build: build, record: rec, project: os.Getenv("RDV2_COMPOSE_PROJECT")}
+	return stack{entry: strings.TrimRight(entry, "/"), client: client, build: build, record: rec, project: os.Getenv("WSLAB_COMPOSE_PROJECT")}
 }
 
 func (s stack) do(t *testing.T, method, path string, header http.Header) (*http.Response, []byte) {
@@ -144,14 +144,14 @@ func TestVersionMatchesBuildAndEnvironmentRecord(t *testing.T) {
 		"environmentKind":     string(s.record.Kind),
 		"runtimeTarget":       "local",
 		"configVersion":       s.record.ConfigVersion,
-		"releaseId":           s.build["RDV2_RELEASE_ID"],
-		"sourceState":         s.build["RDV2_SOURCE_STATE"],
-		"sourceContentDigest": s.build["RDV2_SOURCE_CONTENT_DIGEST"],
-		"imageId":             s.build["RDV2_API_IMAGE_ID"],
+		"releaseId":           s.build["WSLAB_RELEASE_ID"],
+		"sourceState":         s.build["WSLAB_SOURCE_STATE"],
+		"sourceContentDigest": s.build["WSLAB_SOURCE_CONTENT_DIGEST"],
+		"imageId":             s.build["WSLAB_API_IMAGE_ID"],
 		"contractVersion":     "0.4.0",
 		"schemaVersion":       float64(8),
 	}
-	if rev := s.build["RDV2_SOURCE_REVISION"]; rev != "" {
+	if rev := s.build["WSLAB_SOURCE_REVISION"]; rev != "" {
 		want["sourceRevision"] = rev
 	} else {
 		want["sourceRevision"] = nil
@@ -186,7 +186,7 @@ func assertProblem(t *testing.T, resp *http.Response, body []byte, code string) 
 	if err := json.Unmarshal(body, &p); err != nil {
 		t.Fatalf("problem body: %v", err)
 	}
-	if p["code"] != code || p["type"] != "urn:rdv2:problem:"+strings.ReplaceAll(code, "_", "-") || p["status"] != float64(resp.StatusCode) {
+	if p["code"] != code || p["type"] != "urn:wslab:problem:"+strings.ReplaceAll(code, "_", "-") || p["status"] != float64(resp.StatusCode) {
 		t.Fatalf("problem %v, want code %s", p, code)
 	}
 }
@@ -198,7 +198,7 @@ func TestReservedAndUnknownAPIRoutes(t *testing.T) {
 		"/api/":           "not_found",
 		"/api/contacts":   "not_found",
 		"/health/unknown": "not_found",
-		// /mcp itself is the MCP endpoint since RDV2-WS-P03 (see
+		// /mcp itself is the MCP endpoint since WSLAB-P03 (see
 		// TestMCPEndpointAndDiscovery); everything below it stays reserved.
 		"/mcp/":          "reserved_route_not_implemented",
 		"/mcp/tools":     "reserved_route_not_implemented",
@@ -259,7 +259,7 @@ func TestMCPEndpointAndDiscovery(t *testing.T) {
 		t.Fatalf("AS alias issuer %v (%v)", as["issuer"], err)
 	}
 	// Only the selected realm is aliased; the foreign and master realms are not.
-	for _, other := range []string{"/.well-known/oauth-authorization-server/auth/realms/master", "/.well-known/oauth-authorization-server/auth/realms/rdv2-local-foreign"} {
+	for _, other := range []string{"/.well-known/oauth-authorization-server/auth/realms/master", "/.well-known/oauth-authorization-server/auth/realms/wslab-local-foreign"} {
 		if r, _ := s.do(t, http.MethodGet, other, nil); r.StatusCode != http.StatusNotFound {
 			t.Fatalf("%s: %d", other, r.StatusCode)
 		}
@@ -273,7 +273,7 @@ func TestWebRoutes(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
 		t.Fatalf("/: %d %s", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
-	if !bytes.Contains(body, []byte("RDV2")) {
+	if !bytes.Contains(body, []byte("WSLAB")) {
 		t.Fatal("/ did not render the status page")
 	}
 	asset := regexp.MustCompile(`/_next/static/[A-Za-z0-9_./~-]+\.(?:js|css)`).Find(body)
@@ -305,36 +305,36 @@ func TestWebRoutes(t *testing.T) {
 // on every runtime image.
 func TestBuildRecordsItsSourceRef(t *testing.T) {
 	s := load(t)
-	ref := s.build["RDV2_SOURCE_REF"]
+	ref := s.build["WSLAB_SOURCE_REF"]
 	switch {
 	case s.record.Kind == "local" && s.record.Source.Ref != "from-build":
 		t.Fatalf("local record source.ref = %q, want from-build", s.record.Source.Ref)
-	case s.record.Kind != "local" && (s.record.Source.Revision != s.build["RDV2_SOURCE_REVISION"] || s.build["RDV2_SOURCE_STATE"] != "clean"):
-		// A realized preview/staging/main record (RDV2-WS-P06) names the
+	case s.record.Kind != "local" && (s.record.Source.Revision != s.build["WSLAB_SOURCE_REVISION"] || s.build["WSLAB_SOURCE_STATE"] != "clean"):
+		// A realized preview/staging/main record (WSLAB-P06) names the
 		// exact clean revision its bound release was built from.
-		t.Fatalf("%s record revision %q, bound build %q (%s)", s.record.Kind, s.record.Source.Revision, s.build["RDV2_SOURCE_REVISION"], s.build["RDV2_SOURCE_STATE"])
+		t.Fatalf("%s record revision %q, bound build %q (%s)", s.record.Kind, s.record.Source.Revision, s.build["WSLAB_SOURCE_REVISION"], s.build["WSLAB_SOURCE_STATE"])
 	}
 	if ref != "detached" && !regexp.MustCompile(`^refs/heads/[A-Za-z0-9._/-]{1,200}$`).MatchString(ref) {
-		t.Fatalf("RDV2_SOURCE_REF = %q, want refs/heads/<branch> or detached", ref)
+		t.Fatalf("WSLAB_SOURCE_REF = %q, want refs/heads/<branch> or detached", ref)
 	}
-	for _, img := range []string{"rdv2-api", "rdv2-web", "rdv2-entry"} {
-		out, err := exec.Command("docker", "image", "inspect", "-f", `{{index .Config.Labels "dev.rdv2.source.ref"}}`,
-			img+":"+s.build["RDV2_RELEASE_ID"]).Output()
+	for _, img := range []string{"wslab-api", "wslab-web", "wslab-entry"} {
+		out, err := exec.Command("docker", "image", "inspect", "-f", `{{index .Config.Labels "dev.wslab.source.ref"}}`,
+			img+":"+s.build["WSLAB_RELEASE_ID"]).Output()
 		if err != nil {
 			t.Fatalf("%s: %v", img, err)
 		}
 		if got := strings.TrimSpace(string(out)); got != ref {
-			t.Fatalf("%s label dev.rdv2.source.ref = %q, build.env says %q", img, got, ref)
+			t.Fatalf("%s label dev.wslab.source.ref = %q, build.env says %q", img, got, ref)
 		}
 	}
-	t.Logf("build %s: %s at %s (%s)", s.build["RDV2_RELEASE_ID"], ref, s.build["RDV2_SOURCE_REVISION"], s.build["RDV2_SOURCE_STATE"])
+	t.Logf("build %s: %s at %s (%s)", s.build["WSLAB_RELEASE_ID"], ref, s.build["WSLAB_SOURCE_REVISION"], s.build["WSLAB_SOURCE_STATE"])
 }
 
 // allowedPublished lists every host port a local stack may publish. All of
 // them bind loopback only: the Grafana UI and the collector's Fluent Forward
 // receiver, which the Docker daemon's fluentd log driver reaches from the
 // host network namespace (ADR 0011), on ports allocated per environment.
-// Since RDV2-WS-P06 the entry publishes nothing: 127.0.0.1:8443 belongs to
+// Since WSLAB-P06 the entry publishes nothing: 127.0.0.1:8443 belongs to
 // the access selector only (TestOnlyAccessSelectorPublishesEntry).
 var allowedPublished = map[string]string{
 	"otel-collector/3000":  "Grafana UI",
@@ -344,7 +344,7 @@ var allowedPublished = map[string]string{
 func TestOnlyLoopbackEntryIsPublished(t *testing.T) {
 	s := load(t)
 	if s.project == "" {
-		t.Skip("RDV2_COMPOSE_PROJECT not set")
+		t.Skip("WSLAB_COMPOSE_PROJECT not set")
 	}
 	out, err := exec.Command("docker", "ps", "--filter", "label=com.docker.compose.project="+s.project,
 		"--format", "{{.Label \"com.docker.compose.service\"}}\t{{.Ports}}").Output()
@@ -364,14 +364,14 @@ func TestOnlyLoopbackEntryIsPublished(t *testing.T) {
 }
 
 func TestOnlyAccessSelectorPublishesEntry(t *testing.T) {
-	out, err := exec.Command("docker", "ps", "--filter", "publish=8443", "--format", `{{.Names}} {{.Label "dev.rdv2.access.target"}} {{.Ports}}`).Output()
+	out, err := exec.Command("docker", "ps", "--filter", "publish=8443", "--format", `{{.Names}} {{.Label "dev.wslab.access.target"}} {{.Ports}}`).Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-	env := os.Getenv("RDV2_ENV_ID")
-	if len(lines) != 1 || !strings.HasPrefix(lines[0], "rdv2-access "+env+" ") || !strings.Contains(lines[0], "127.0.0.1:8443->8443/tcp") {
-		t.Fatalf("8443 publishers: %q (want only rdv2-access for %s on 127.0.0.1)", lines, env)
+	env := os.Getenv("WSLAB_ENV_ID")
+	if len(lines) != 1 || !strings.HasPrefix(lines[0], "wslab-access "+env+" ") || !strings.Contains(lines[0], "127.0.0.1:8443->8443/tcp") {
+		t.Fatalf("8443 publishers: %q (want only wslab-access for %s on 127.0.0.1)", lines, env)
 	}
 	t.Log(lines[0])
 }
@@ -381,9 +381,9 @@ func TestOnlyAccessSelectorPublishesEntry(t *testing.T) {
 // collector's file export.
 func TestTracePropagationThroughEntry(t *testing.T) {
 	s := load(t)
-	file := os.Getenv("RDV2_OTEL_FILE")
+	file := os.Getenv("WSLAB_OTEL_FILE")
 	if file == "" {
-		t.Skip("RDV2_OTEL_FILE not set")
+		t.Skip("WSLAB_OTEL_FILE not set")
 	}
 	traceID, parent := randHex(16), randHex(8)
 	tp := "00-" + traceID + "-" + parent + "-01"
@@ -396,7 +396,7 @@ func TestTracePropagationThroughEntry(t *testing.T) {
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		found := spansFor(t, file, traceID)
-		api, web := found["rdv2-api"], found["rdv2-web"]
+		api, web := found["wslab-api"], found["wslab-web"]
 		if len(api) > 0 && len(web) > 0 {
 			for _, sp := range api {
 				if sp.Name == "GET /version" && sp.ParentSpanID == parent && sp.Kind == 2 {

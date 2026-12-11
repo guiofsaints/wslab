@@ -1,6 +1,6 @@
 # MCP contract
 
-Canonical, language-neutral definition of the MCP surface served at `{origin}/mcp`, where `{origin}` is the serving environment's public entry origin (`https://localhost:8443` locally, `https://<environment id>.rdv2.tmp.site` in the cloud study; [ADR-0005 A6](../../docs/architecture/adr/0005-shared-api-mcp-contracts.md)). The HTTP contract [`../http/openapi.yaml`](../http/openapi.yaml) (OpenAPI 3.0.3) stays authoritative for the business wire shapes; these files map them into the MCP JSON Schema dialect (2020-12). Decision record: [ADR-0005 A3](../../docs/architecture/adr/0005-shared-api-mcp-contracts.md).
+Canonical, language-neutral definition of the MCP surface served at `{origin}/mcp`, where `{origin}` is the serving environment's public entry origin (`https://localhost:8443` locally, `https://<environment id>.wslab.tmp.site` in the cloud study; [ADR-0005 A6](../../docs/architecture/adr/0005-shared-api-mcp-contracts.md)). The HTTP contract [`../http/openapi.yaml`](../http/openapi.yaml) (OpenAPI 3.0.3) stays authoritative for the business wire shapes; these files map them into the MCP JSON Schema dialect (2020-12). Decision record: [ADR-0005 A3](../../docs/architecture/adr/0005-shared-api-mcp-contracts.md).
 
 | File | Role |
 | --- | --- |
@@ -17,7 +17,7 @@ Canonical, language-neutral definition of the MCP surface served at `{origin}/mc
 | `#/components/schemas/Uuid` (path parameter `contactId`) | `arguments.contactId`, same type, pattern and bound |
 | `#/components/schemas/ContactView` | `structuredContent`, same fields and required/optional semantics, `additionalProperties: false` |
 | `ContactView.email` policy | Omitted without permission; never `null` (OAS has no `nullable` here, and 2020-12 has no `nullable`) |
-| `X-Rdv2-Tenant` (optional tenant selector) | Request header from explicit client configuration; never a tool argument or OAuth grant |
+| `X-Wslab-Tenant` (optional tenant selector) | Request header from explicit client configuration; never a tool argument or OAuth grant |
 | HTTP problem codes | Same semantic codes in the tool error object; transport envelopes and statuses differ by design |
 
 Protocol-level failures (malformed envelope, unknown method/tool, header or version mismatch) stay JSON-RPC errors from the SDK; they are never mapped to tool results. Unapproved feedback (for example SDK argument-validation text) is normalized to `invalid_request` before it is emitted; internal failures become a generic JSON-RPC error.

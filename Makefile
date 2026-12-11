@@ -1,6 +1,6 @@
-# RDV2 command contract. Thin wrappers over native Go, pnpm, Docker Compose
-# and mkcert implemented in ops/rdv2.sh. Outside the "Cloud study" targets at
-# the end (RDV2-WS-P07, ops/gcp/*, guarded by infra/gcp/study/target.lock.json),
+# WSLAB command contract. Thin wrappers over native Go, pnpm, Docker Compose
+# and mkcert implemented in ops/wslab.sh. Outside the "Cloud study" targets at
+# the end (WSLAB-P07, ops/gcp/*, guarded by infra/gcp/study/target.lock.json),
 # no target calls a cloud API, publishes images or deploys remotely. Only the lifecycle commands
 # (env-reconcile, env-expire, env-teardown) remove anything: the exact owned
 # resources of a lifecycle-managed preview/staging incarnation, after its
@@ -14,15 +14,15 @@ ENV ?=
 export ENV
 # Convention/release inputs (see CONTRIBUTING.md); empty values are derived.
 export EVENT_NAME BASE_REF BEFORE_REF HEAD_REF BRANCH_NAME RELEASE_VERSION RELEASE_DESCRIPTOR PUBLICATION_READY SEED_FOREIGN EXECUTION_ID GENERATION RESOLUTION OPERATOR NOTE EVIDENCE_REF
-# Lifecycle/recovery inputs (RDV2-WS-P06).
+# Lifecycle/recovery inputs (WSLAB-P06).
 export EVENT TTL GRACE EXPIRE_LOOP REASON BACKUP OUT MODE
 
-RUN := ./ops/rdv2.sh
+RUN := ./ops/wslab.sh
 
 .PHONY: access env-reconcile env-expire env-teardown-plan env-teardown backup restore-check render-deployment check-deployment test-lifecycle test-local-acceptance help doctor bootstrap trust hooks generate check-generated check-conventions test-conventions check-release check-contracts check build up migrate seed status smoke test-integration test-entry test-mcp test-e2e test-maestro test-observability logs down preflight infra-bootstrap infra-plan infra-apply infra-verify destroy-plan destroy-study
 
 help: ## List commands
-	@echo "RDV2 local foundation commands (local only; nothing is published or deployed)."
+	@echo "WSLAB local foundation commands (local only; nothing is published or deployed)."
 	@echo "Environment selection: ENV=<id> naming config/environments/<id>.yaml (e.g. ENV=local-dev) or a lifecycle-managed id."
 	@echo
 	@awk 'BEGIN{FS=":.*## "} /^[a-z0-9-]+:.*## /{printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -148,10 +148,10 @@ check-deployment: ## Render in memory and validate with the pinned Kubernetes/KE
 test-lifecycle: ## Lifecycle boundary regressions (deterministic clock, fake effects), shell-boundary tests, then the real Docker lifecycle drills (harness scenario lifecycle; needs a committed tree)
 	@$(RUN) test-lifecycle
 
-test-local-acceptance: ## [MODE=fresh|retained] Consolidated local acceptance (ops/evidence/p06-evidence.sh; peers RDV2_P06_A/B, see docs/engineering/development.md): every required scenario, skips fail
+test-local-acceptance: ## [MODE=fresh|retained] Consolidated local acceptance (ops/evidence/p06-evidence.sh; peers WSLAB_P06_A/B, see docs/engineering/development.md): every required scenario, skips fail
 	@$(RUN) test-local-acceptance
 
-# --- Cloud study (RDV2-WS-P07, ADR-0015). Every target positively identifies
+# --- Cloud study (WSLAB-P07, ADR-0015). Every target positively identifies
 # the locked account, project ID and number before acting.
 preflight: ## Cloud study: read-only before-inventory of the locked project (artifacts/private/gcp/before-inventory.json)
 	@mkdir -p artifacts/private/gcp

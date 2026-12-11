@@ -1,5 +1,5 @@
 {
-  "name": "@rdv2/e2e",
+  "name": "@wslab/e2e",
   "version": "0.1.0",
   "private": true,
   "type": "module",

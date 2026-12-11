@@ -1,4 +1,4 @@
-// Command rdv2ctl is the small Go helper behind the Makefile: it validates
+// Command wslabctl is the small Go helper behind the Makefile: it validates
 // environment/deployment/release records, derives environment IDs, computes
 // source identity and renders non-secret runtime variables for Compose.
 // It makes no network or cloud calls.
@@ -18,10 +18,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/release"
+	"github.com/guiofsaints/wslab/internal/platform/deployment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/release"
 )
 
 func main() {
@@ -56,7 +56,7 @@ func main() {
 		usage()
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "rdv2ctl:", err)
+		fmt.Fprintln(os.Stderr, "wslabctl:", err)
 		switch {
 		case errors.Is(err, lifecycle.ErrAdmission):
 			os.Exit(75) // refused by the finite admission: retry later
@@ -68,7 +68,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, `usage: rdv2ctl <command>
+	fmt.Fprintln(os.Stderr, `usage: wslabctl <command>
   validate-env FILE...       validate environment records
   validate-deploy FILE...    validate proposed deployment policies
   validate-release FILE...   validate release descriptors
@@ -112,7 +112,7 @@ func publicationReady(args []string) error {
 }
 
 // previewReady checks one branch preview descriptor against the repository
-// and the preview registry (RDV2-WS-P08, ADR-0015 A5).
+// and the preview registry (WSLAB-P08, ADR-0015 A5).
 func previewReady(args []string) error {
 	fs := flag.NewFlagSet("preview-ready", flag.ContinueOnError)
 	key := fs.String("repository-key", "", "immutable key of the publishing repository (github:<id>)")
@@ -223,29 +223,29 @@ func runtimeEnv(args []string) error {
 	}
 	vars := [][2]string{
 		{"COMPOSE_PROJECT_NAME", r.Runtime.ComposeProject},
-		{"RDV2_ENV_ID", r.ID},
-		{"RDV2_ENV_KIND", string(r.Kind)},
-		{"RDV2_RUNTIME_TARGET", r.Runtime.Target},
-		{"RDV2_CONFIG_VERSION", r.ConfigVersion},
-		{"RDV2_DB_NAME", r.Isolation.Database.Name},
-		{"RDV2_DB_RUNTIME_USER", r.Isolation.Database.RuntimePrincipal},
-		{"RDV2_DB_MIGRATOR_USER", r.Isolation.Database.MigrationPrincipal},
-		{"RDV2_SECRET_RUNTIME_PASSWORD", ref("runtimePassword")},
-		{"RDV2_SECRET_MIGRATOR_PASSWORD", ref("migrationPassword")},
-		{"RDV2_SERVICE_NAMESPACE", r.Observability.ServiceNamespace},
-		{"RDV2_DEPLOYMENT_TIER", r.Observability.DeploymentTier},
-		{"RDV2_OTLP_ENDPOINT", r.Observability.OTLPEndpointRef},
-		{"RDV2_IDENTITY_REALM", r.Isolation.Identity.Realm},
-		{"RDV2_IDENTITY_CLIENT_ID", r.Isolation.Identity.BrowserClientID},
-		{"RDV2_IDENTITY_AUDIENCE", r.Isolation.Identity.APIAudience},
-		{"RDV2_IDENTITY_ISSUER", r.Isolation.Identity.Issuer},
-		{"RDV2_IDENTITY_DB_NAME", r.Isolation.Identity.Database},
-		{"RDV2_IDENTITY_DB_USER", r.Isolation.Identity.DatabasePrincipal},
-		{"RDV2_WORKFLOW_NAMESPACE", r.Isolation.Workflow.Namespace},
-		{"RDV2_WORKFLOW_TASK_QUEUE", r.Isolation.Workflow.TaskQueue},
-		{"RDV2_WORKFLOW_FRONTEND", r.Isolation.Workflow.Frontend},
-		{"RDV2_WORKFLOW_RETENTION", fmt.Sprintf("%dh", r.Isolation.Workflow.RetentionHours)},
-		{"RDV2_MODEL_PROVIDER", r.Model.Provider},
+		{"WSLAB_ENV_ID", r.ID},
+		{"WSLAB_ENV_KIND", string(r.Kind)},
+		{"WSLAB_RUNTIME_TARGET", r.Runtime.Target},
+		{"WSLAB_CONFIG_VERSION", r.ConfigVersion},
+		{"WSLAB_DB_NAME", r.Isolation.Database.Name},
+		{"WSLAB_DB_RUNTIME_USER", r.Isolation.Database.RuntimePrincipal},
+		{"WSLAB_DB_MIGRATOR_USER", r.Isolation.Database.MigrationPrincipal},
+		{"WSLAB_SECRET_RUNTIME_PASSWORD", ref("runtimePassword")},
+		{"WSLAB_SECRET_MIGRATOR_PASSWORD", ref("migrationPassword")},
+		{"WSLAB_SERVICE_NAMESPACE", r.Observability.ServiceNamespace},
+		{"WSLAB_DEPLOYMENT_TIER", r.Observability.DeploymentTier},
+		{"WSLAB_OTLP_ENDPOINT", r.Observability.OTLPEndpointRef},
+		{"WSLAB_IDENTITY_REALM", r.Isolation.Identity.Realm},
+		{"WSLAB_IDENTITY_CLIENT_ID", r.Isolation.Identity.BrowserClientID},
+		{"WSLAB_IDENTITY_AUDIENCE", r.Isolation.Identity.APIAudience},
+		{"WSLAB_IDENTITY_ISSUER", r.Isolation.Identity.Issuer},
+		{"WSLAB_IDENTITY_DB_NAME", r.Isolation.Identity.Database},
+		{"WSLAB_IDENTITY_DB_USER", r.Isolation.Identity.DatabasePrincipal},
+		{"WSLAB_WORKFLOW_NAMESPACE", r.Isolation.Workflow.Namespace},
+		{"WSLAB_WORKFLOW_TASK_QUEUE", r.Isolation.Workflow.TaskQueue},
+		{"WSLAB_WORKFLOW_FRONTEND", r.Isolation.Workflow.Frontend},
+		{"WSLAB_WORKFLOW_RETENTION", fmt.Sprintf("%dh", r.Isolation.Workflow.RetentionHours)},
+		{"WSLAB_MODEL_PROVIDER", r.Model.Provider},
 	}
 	for _, kv := range vars {
 		if kv[1] == "" {
@@ -322,7 +322,7 @@ func sourceID(args []string) error {
 // It never infers a branch from the commit, so a build is not attributed to
 // main (or any other branch) merely because that branch contains the commit.
 // A branch name outside safeRef is refused: Git accepts names with shell
-// syntax ($, `, quotes, ;) that RDV2 branches never use, and the ref is
+// syntax ($, `, quotes, ;) that WSLAB branches never use, and the ref is
 // written into labels, logs and build.env.
 func sourceRef() (string, error) {
 	out, err := git("symbolic-ref", "-q", "HEAD")

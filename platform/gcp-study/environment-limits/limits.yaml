@@ -1,7 +1,7 @@
 # Namespace is set by the preview Application (kustomize.namespace).
 apiVersion: v1
 kind: ResourceQuota
-metadata: {name: rdv2-environment}
+metadata: {name: wslab-environment}
 spec:
   hard:
     requests.cpu: 1100m
@@ -14,7 +14,7 @@ spec:
 ---
 apiVersion: v1
 kind: LimitRange
-metadata: {name: rdv2-environment}
+metadata: {name: wslab-environment}
 spec:
   limits:
     - type: Container

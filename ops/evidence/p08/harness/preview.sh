@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# RDV2-WS-P08 checks of the preview rollout drill: pull request #36, branch
-# test/rdv2-ws-p08-rollout-drill, preview pv-test-rdv2-ws-p08-rollout-drill-8a6bf036c9.
+# WSLAB-P08 checks of the preview rollout drill: pull request #36, branch
+# test/wslab-p08-rollout-drill, preview pv-test-wslab-p08-rollout-drill-8a6bf036c9.
 # Each mode is one run, started at its step of the drill:
 #
 #   preview.sh publish <sha>   P08-C13, after the poller or the operator has
@@ -25,25 +25,25 @@ export P08_SCRIPT
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
-BRANCH=test/rdv2-ws-p08-rollout-drill
+BRANCH=test/wslab-p08-rollout-drill
 PR=36
-PV=pv-test-rdv2-ws-p08-rollout-drill-8a6bf036c9
-ns=rdv2-$PV host=https://$PV.$H_DOMAIN
+PV=pv-test-wslab-p08-rollout-drill-8a6bf036c9
+ns=wslab-$PV host=https://$PV.$H_DOMAIN
 REPO=guiofsaints/wslab
-REGISTRY=southamerica-east1-docker.pkg.dev/$H_PROJECT/rdv2-preview/
-export RDV2_PROJECT_ID=$H_PROJECT P08_NAMESPACE=$ns
+REGISTRY=southamerica-east1-docker.pkg.dev/$H_PROJECT/wslab-preview/
+export WSLAB_PROJECT_ID=$H_PROJECT P08_NAMESPACE=$ns
 
 state() { env_state "$PV"; }
 version() { curl_s "$host/version"; }
-app() { kc -n argocd get application "rdv2-$PV" -o jsonpath='{.status.sync.status} {.status.health.status} {.status.sync.revision}' 2>/dev/null; }
+app() { kc -n argocd get application "wslab-$PV" -o jsonpath='{.status.sync.status} {.status.health.status} {.status.sync.revision}' 2>/dev/null; }
 
 # lc <op> <args...>: the lifecycle engine on this operator's ledger (the
 # operator's guards and token, as the poller runs it).
 lc() {
   (
     # shellcheck source=../../../../ops/gcp/lib.sh
-    source "$RDV2_ROOT/ops/gcp/lib.sh" && rdv2_load_lock &&
-      source "$RDV2_ROOT/ops/gcp/page-env-lib.sh" && page_env_connect && page_env_token &&
+    source "$WSLAB_ROOT/ops/gcp/lib.sh" && wslab_load_lock &&
+      source "$WSLAB_ROOT/ops/gcp/page-env-lib.sh" && page_env_connect && page_env_token &&
       page_env_lifecycle "$@" -ledger-dir "$LEDGER"
   )
 }
@@ -53,13 +53,13 @@ lc() {
 ctl() {
   (
     # shellcheck source=../../../../ops/gcp/lib.sh
-    source "$RDV2_ROOT/ops/gcp/lib.sh" && rdv2_ctl "$@"
+    source "$WSLAB_ROOT/ops/gcp/lib.sh" && wslab_ctl "$@"
   )
 }
 
 # reg_digest <component> <tag>: the registry's digest of that preview tag.
 reg_digest() {
-  gc artifacts docker images describe "${REGISTRY}rdv2-$1:$2" --format='value(image_summary.digest)' 2>/dev/null
+  gc artifacts docker images describe "${REGISTRY}wslab-$1:$2" --format='value(image_summary.digest)' 2>/dev/null
 }
 
 # descriptor_digests <file>: "<component> <digest>" of the four images.
@@ -89,7 +89,7 @@ c13() {
     ctl preview-ready -repository-key github:1485075807 -registry "$REGISTRY" "$d/preview.yaml"
   a "every component has provenance and a non-blocking scan" eq "$(grep -cE '^    provenance: .+' "$d/preview.yaml")/$(grep -cE '^    scan: \{.*blocking: 0,' "$d/preview.yaml")" "5/5"
   for n in api web entry worker; do
-    a "registry tag $rel of rdv2-$n is the descriptor's digest" eq "$(reg_digest "$n" "$rel")" \
+    a "registry tag $rel of wslab-$n is the descriptor's digest" eq "$(reg_digest "$n" "$rel")" \
       "$(descriptor_digests "$d/preview.yaml" | awk -v n="$n" '$1 == n {print $2}')"
   done
   a "the operator's ledger bound that release" test -s "$LEDGER/releases/$rel.yaml"
@@ -98,7 +98,7 @@ c13() {
 
 # pods <component>: "<template hash>:<ready>" of each pod not being deleted.
 pods() {
-  kc -n "$ns" get pods -l "app.kubernetes.io/name=rdv2-$1" -o json |
+  kc -n "$ns" get pods -l "app.kubernetes.io/name=wslab-$1" -o json |
     jqr -r '[.items[] | select(.metadata.deletionTimestamp == null) | "\(.metadata.labels["pod-template-hash"]):\([.status.containerStatuses[]?.ready] | all)"] | sort | join(",")'
 }
 
@@ -143,13 +143,13 @@ c39() {
   a_begin "$f"
   {
     echo "# declared strategies"
-    kc -n "$ns" get deploy rdv2-api rdv2-web -o json | jqr -c '.items[] | {name: .metadata.name, strategy: .spec.strategy, progressDeadlineSeconds: .spec.progressDeadlineSeconds}'
+    kc -n "$ns" get deploy wslab-api wslab-web -o json | jqr -c '.items[] | {name: .metadata.name, strategy: .spec.strategy, progressDeadlineSeconds: .spec.progressDeadlineSeconds}'
     echo "# replica set events"
     kc -n "$ns" get events --sort-by=.lastTimestamp | grep -E 'ScalingReplicaSet' | tail -20
   } >>"$f" 2>&1
-  a "api declares Recreate" eq "$(kc -n "$ns" get deploy rdv2-api -o jsonpath='{.spec.strategy.type}')" Recreate
+  a "api declares Recreate" eq "$(kc -n "$ns" get deploy wslab-api -o jsonpath='{.spec.strategy.type}')" Recreate
   a "web declares RollingUpdate with surge 1 and no unavailability" eq \
-    "$(kc -n "$ns" get deploy rdv2-web -o jsonpath='{.spec.strategy.type} {.spec.strategy.rollingUpdate.maxSurge} {.spec.strategy.rollingUpdate.maxUnavailable}')" "RollingUpdate 1 0"
+    "$(kc -n "$ns" get deploy wslab-web -o jsonpath='{.spec.strategy.type} {.spec.strategy.rollingUpdate.maxSurge} {.spec.strategy.rollingUpdate.maxUnavailable}')" "RollingUpdate 1 0"
   a "the watch covered the rollout (samples)" ge "$(($(wc -l <"$t") - 1))" 30
   a "api: its template changed" ge "$(tail -n +2 "$t" | cut -f2 | tr ',' '\n' | cut -d: -f1 | grep -v '^$' | sort -u | wc -l | tr -d ' ')" 2
   a "api: old and new pods never ran together (Recreate)" eq "$(awk -F'\t' 'NR > 1 {split($2, p, ","); delete h; n = 0; for (i in p) {split(p[i], x, ":"); if (!(x[1] in h)) {h[x[1]]; n++}} if (n > 1) c++} END {print c + 0}' "$t")" 0
@@ -218,8 +218,8 @@ c43() {
       and ((.[0].retained.verified | sub("\\.[0-9]+"; "") | fromdate) <= (.[0].deletedAt | sub("\\.[0-9]+"; "") | fromdate))' <<<"$st"
   a "the evidence objects exist in the bucket" ge "$(grep -c "gs://$H_BUCKET/evidence/$PV/i$inc/" <<<"$ev")" 1
   a "no namespace remains" eq "$(kc get ns "$ns" -o name 2>/dev/null | wc -l | tr -d ' ')" 0
-  a "no Argo CD Application remains" eq "$(kc -n argocd get application "rdv2-$PV" -o name 2>/dev/null | wc -l | tr -d ' ')" 0
-  a "no secret of the preview remains" eq "$(gc secrets list --project="$H_PROJECT" --filter="labels.rdv2-environment=$PV" --format='value(name)' | wc -l | tr -d ' ')" 0
+  a "no Argo CD Application remains" eq "$(kc -n argocd get application "wslab-$PV" -o name 2>/dev/null | wc -l | tr -d ' ')" 0
+  a "no secret of the preview remains" eq "$(gc secrets list --project="$H_PROJECT" --filter="labels.wslab-environment=$PV" --format='value(name)' | wc -l | tr -d ' ')" 0
   a "the slot of incarnation $inc is released" jq -e --arg e "$PV" --argjson i "$inc" \
     '([.reservations[] | select(.envId == $e and .incarnation == $i)] | length == 0) and ((.released // {})[$e] // 0) >= $i' <<<"$adm"
   a "the host no longer serves the preview" ne "$(curl_s -o /dev/null -w '%{http_code}' "$host/health/ready")" 200

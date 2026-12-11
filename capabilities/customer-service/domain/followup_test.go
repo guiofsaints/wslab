@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
 func TestParseDueAtPrecisionAndOffsets(t *testing.T) {

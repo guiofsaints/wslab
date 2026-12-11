@@ -2,17 +2,17 @@ import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { CONTACT_A_VIEWER, signIn, watchConsole } from "./fixtures";
 
-// RDV2-WS-P08 P08-C38: a telemetry fault scoped to one request. The browser
+// WSLAB-P08 P08-C38: a telemetry fault scoped to one request. The browser
 // sends every API call of this journey with an unsampled W3C trace context,
 // so the API honors it and exports no request trace; the durable audit,
 // usage and effect of the execution must not depend on that. The run prints
 // the execution and trace IDs; the telemetry harness
 // (ops/evidence/p08/harness/obs.sh) then shows the
 // trace absent from Tempo and the durable record complete. Selected only
-// with RDV2_E2E_UNSAMPLED=1 (the deterministic mock model, no paid call).
+// with WSLAB_E2E_UNSAMPLED=1 (the deterministic mock model, no paid call).
 
 test.skip(
-  process.env.RDV2_E2E_UNSAMPLED !== "1",
+  process.env.WSLAB_E2E_UNSAMPLED !== "1",
   "the unsampled journey runs only for the telemetry evidence",
 );
 

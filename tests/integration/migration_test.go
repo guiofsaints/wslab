@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/testsupport/pgtest"
 )
 
 var (
@@ -69,7 +69,7 @@ func TestFreshInitializationThenNoopRerun(t *testing.T) {
 	defer func() { _ = c.Close(ctx) }()
 	var createdAt1, createdAt2 time.Time
 	var id, event string
-	if err := c.QueryRow(ctx, "SELECT environment_id, created_by_event, created_at FROM rdv2_foundation.environment_ownership").Scan(&id, &event, &createdAt1); err != nil {
+	if err := c.QueryRow(ctx, "SELECT environment_id, created_by_event, created_at FROM wslab_foundation.environment_ownership").Scan(&id, &event, &createdAt1); err != nil {
 		t.Fatal(err)
 	}
 	if id != envA.EnvironmentID || event != "it-bootstrap" {
@@ -83,13 +83,13 @@ func TestFreshInitializationThenNoopRerun(t *testing.T) {
 	if len(second.Applied) != 0 || second.OwnershipInitialized || second.Version != first.Version {
 		t.Fatalf("rerun was not a no-op: %+v", second)
 	}
-	if err := c.QueryRow(ctx, "SELECT created_at FROM rdv2_foundation.environment_ownership").Scan(&createdAt2); err != nil {
+	if err := c.QueryRow(ctx, "SELECT created_at FROM wslab_foundation.environment_ownership").Scan(&createdAt2); err != nil {
 		t.Fatal(err)
 	}
 	if !createdAt1.Equal(createdAt2) {
 		t.Fatal("ownership timestamp changed on rerun")
 	}
-	if _, err := c.Exec(ctx, "UPDATE rdv2_foundation.environment_ownership SET environment_id = 'local-other'"); err == nil {
+	if _, err := c.Exec(ctx, "UPDATE wslab_foundation.environment_ownership SET environment_id = 'local-other'"); err == nil {
 		t.Fatal("ownership record is mutable")
 	}
 	t.Logf("fresh applied=%v version=%d; rerun applied=%v", first.Applied, first.Version, second.Applied)

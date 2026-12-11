@@ -14,13 +14,13 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
 )
 
-// Journey configures the durable follow-up journey (RDV2-WS-P04). Every
+// Journey configures the durable follow-up journey (WSLAB-P04). Every
 // value comes from trusted configuration, never from a request.
 type Journey struct {
 	Store ports.Followups
@@ -134,8 +134,8 @@ type DecisionPayload struct {
 	Revision   int                `json:"proposalRevision"`
 }
 
-// WorkflowID derives the stable workflow identity rdv2:<env>:followup:<execution>.
-func WorkflowID(env, executionID string) string { return "rdv2:" + env + ":followup:" + executionID }
+// WorkflowID derives the stable workflow identity wslab:<env>:followup:<execution>.
+func WorkflowID(env, executionID string) string { return "wslab:" + env + ":followup:" + executionID }
 
 // StatusURL is the same-origin status resource of an execution.
 func StatusURL(executionID string) string { return "/api/v1/executions/" + executionID }
@@ -194,7 +194,7 @@ func (s Service) contactVisible(ctx context.Context, m authz.Membership, subject
 func span(ctx context.Context, name string) (context.Context, func(*error)) {
 	ctx, sp := tracer.Start(ctx, "customer_service."+name)
 	return ctx, func(err *error) {
-		sp.SetAttributes(attribute.String("rdv2.authz.outcome", journeyOutcome(*err)))
+		sp.SetAttributes(attribute.String("wslab.authz.outcome", journeyOutcome(*err)))
 		if journeyOutcome(*err) == "error" {
 			sp.SetStatus(codes.Error, "dependency error")
 		}
@@ -253,7 +253,7 @@ func (s Service) RequestFollowup(ctx context.Context, ac authz.AuthContext, in F
 // correlate tags the current span with an authorized execution ID (trace
 // correlation only; never a metric label).
 func correlate(ctx context.Context, executionID string) {
-	trace.SpanFromContext(ctx).SetAttributes(attribute.String("rdv2.execution.id", executionID))
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("wslab.execution.id", executionID))
 }
 
 // GetExecution returns the authorized execution projection from PostgreSQL.
@@ -402,7 +402,7 @@ func (s Service) auditDenial(ctx context.Context, j Journey, ac authz.AuthContex
 		return
 	}
 	if err := j.Store.RecordDenial(ctx, j.EnvironmentID, m.TenantID, executionID, ac.Subject(), ac.ClientID(), reason); err != nil {
-		trace.SpanFromContext(ctx).AddEvent("rdv2.audit.denial_not_recorded")
+		trace.SpanFromContext(ctx).AddEvent("wslab.audit.denial_not_recorded")
 	}
 }
 
@@ -550,11 +550,11 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (o
 			return s.afterReserve(ctx, j, ref, err)
 		}
 		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
-		callCtx, sp := tracer.Start(callCtx, "maestro.tool.invoke", trace.WithAttributes(attribute.String("rdv2.tool.name", toolContactsRead),
-			attribute.Int("rdv2.attempt.ordinal", att.Ordinal)))
+		callCtx, sp := tracer.Start(callCtx, "maestro.tool.invoke", trace.WithAttributes(attribute.String("wslab.tool.name", toolContactsRead),
+			attribute.Int("wslab.attempt.ordinal", att.Ordinal)))
 		res, terr := s.Tools(e).Invoke(callCtx, delegatedAuth(e), maestro.ToolCall{Name: toolContactsRead, ContactID: e.ContactID,
 			Fields: []string{"displayName"}})
-		sp.SetAttributes(attribute.String("rdv2.outcome", journeyOutcome(terr)))
+		sp.SetAttributes(attribute.String("wslab.outcome", journeyOutcome(terr)))
 		sp.End()
 		cancel()
 		if terr != nil {
@@ -604,8 +604,8 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (o
 		// persisted in the attempt deadline by the reservation.
 		callCtx, cancel := context.WithDeadline(ctx, att.Deadline)
 		started := time.Now()
-		callCtx, sp := tracer.Start(callCtx, "maestro.model.generate", trace.WithAttributes(attribute.String("rdv2.model.mode", e.ModelMode),
-			attribute.Int("rdv2.attempt.ordinal", att.Ordinal)))
+		callCtx, sp := tracer.Start(callCtx, "maestro.model.generate", trace.WithAttributes(attribute.String("wslab.model.mode", e.ModelMode),
+			attribute.Int("wslab.attempt.ordinal", att.Ordinal)))
 		res, merr := j.Model.Generate(callCtx, in)
 		cancel()
 		if merr == nil && !validProposal(res.Text) {
@@ -619,7 +619,7 @@ func (s Service) PrepareProposal(ctx context.Context, ref ports.ExecutionRef) (o
 		}
 		j.price(&o)
 		recordModelCall(ctx, e.ModelMode, o.State, time.Since(started))
-		sp.SetAttributes(attribute.String("rdv2.outcome", o.State))
+		sp.SetAttributes(attribute.String("wslab.outcome", o.State))
 		sp.End()
 		if merr == nil {
 			b, _ := json.Marshal(map[string]string{"text": res.Text, "provider": res.Provider, "requestId": res.RequestID})

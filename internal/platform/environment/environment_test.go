@@ -87,14 +87,14 @@ func TestPreviewIDStableAndCollisionResistant(t *testing.T) {
 
 func firstLine(s string) string { l, _, _ := strings.Cut(s, "\n"); return l }
 
-// RDV2-WS-P05: mode vertex is a main-only, explicit profile; local,
+// WSLAB-P05: mode vertex is a main-only, explicit profile; local,
 // preview and staging records can never select it.
 func TestVertexModelOnlyOnMain(t *testing.T) {
 	vertexModel := "model:\n  mode: vertex\n  status: configured\n  provider: vertex-followup@1\n  vertex:\n" +
-		"    project: rdv2-study-fixture\n    location: us-central1\n    model: fixture-model-001\n"
+		"    project: wslab-study-fixture\n    location: us-central1\n    model: fixture-model-001\n"
 	implemented := func(id string) string {
-		return "  workflow:\n    status: implemented\n    value: temporal namespace rdv2-" + id + "\n    namespace: rdv2-" + id +
-			"\n    taskQueue: rdv2-" + id + "-followups-v1\n    frontend: temporal:7233\n    retentionHours: 72\n" +
+		return "  workflow:\n    status: implemented\n    value: temporal namespace wslab-" + id + "\n    namespace: wslab-" + id +
+			"\n    taskQueue: wslab-" + id + "-followups-v1\n    frontend: temporal:7233\n    retentionHours: 72\n" +
 			"  outbox:\n    status: implemented\n    value: postgres integration.outbox of " + id + "\n"
 	}
 	swap := func(t *testing.T, path, id string, withWorkflow bool) []byte {
@@ -122,7 +122,7 @@ func TestVertexModelOnlyOnMain(t *testing.T) {
 		t.Fatalf("preview vertex accepted: %v", err)
 	}
 	noProject := swap(t, "../../../config/environments/examples/main.yaml", "main", false)
-	noProject = []byte(strings.Replace(string(noProject), "    project: rdv2-study-fixture\n", "", 1))
+	noProject = []byte(strings.Replace(string(noProject), "    project: wslab-study-fixture\n", "", 1))
 	if _, err := Parse(noProject); err == nil {
 		t.Fatal("vertex without an explicit project accepted")
 	}

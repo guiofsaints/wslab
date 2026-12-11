@@ -5,8 +5,8 @@ package ports
 import (
 	"context"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
 // Authority resolves the caller's current, server-side membership for this

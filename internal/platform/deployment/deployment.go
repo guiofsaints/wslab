@@ -1,5 +1,5 @@
 // Package deployment validates the PROPOSED per-environment/per-workload
-// Kubernetes deployment policy (schema rdv2.deployment/v1alpha1), renders it
+// Kubernetes deployment policy (schema wslab.deployment/v1alpha1), renders it
 // with explicit inputs into Kubernetes objects (render.go, P06) and validates
 // those objects offline (check.go). Nothing here contacts a cluster or proves
 // rollout behavior; P08 proves controller behavior.
@@ -18,7 +18,7 @@ import (
 )
 
 // SchemaVersion is the accepted proposal format.
-const SchemaVersion = "rdv2.deployment/v1alpha1"
+const SchemaVersion = "wslab.deployment/v1alpha1"
 
 // StatusProposed labels every proposal as not executed.
 const StatusProposed = "proposed-not-executed"

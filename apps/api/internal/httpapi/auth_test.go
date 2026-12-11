@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/identity"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
 )
 
 const (
@@ -23,7 +23,7 @@ const (
 	contactAViewer   = "c0a00001-0000-4000-8000-000000000001"
 	contactAOther    = "c0a00002-0000-4000-8000-000000000002"
 	contactB         = "c0b00001-0000-4000-8000-000000000001"
-	webClient        = "rdv2-web-local-test"
+	webClient        = "wslab-web-local-test"
 )
 
 // fakeVerifier maps opaque test tokens to outcomes; real JWT validation is
@@ -81,8 +81,8 @@ func testIdentity() Identity {
 	authority := authz.Authority{Source: ms}
 	return Identity{
 		Config: httpgen.AuthConfig{
-			EnvironmentId: "local-test", ServerUrl: "https://localhost:8443/auth", Realm: "rdv2-local-test",
-			Issuer: "https://localhost:8443/auth/realms/rdv2-local-test", ClientId: webClient, ApiAudience: "rdv2-api-local-test",
+			EnvironmentId: "local-test", ServerUrl: "https://localhost:8443/auth", Realm: "wslab-local-test",
+			Issuer: "https://localhost:8443/auth/realms/wslab-local-test", ClientId: webClient, ApiAudience: "wslab-api-local-test",
 		},
 		Memberships: authority,
 		Contacts:    customerservice.New(authority, cs),
@@ -107,7 +107,7 @@ func bearer(tok string) map[string]string { return map[string]string{"Authorizat
 func TestAuthConfigIsPublic(t *testing.T) {
 	h := newTestRouter(t, readiness.Result{Ready: true})
 	rec, body := get(h, "/api/v1/auth/config", nil)
-	if rec.Code != 200 || body["realm"] != "rdv2-local-test" || rec.Header().Get("Cache-Control") != "no-store" {
+	if rec.Code != 200 || body["realm"] != "wslab-local-test" || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("auth config: %d %v", rec.Code, body)
 	}
 	if len(body) != 6 {
@@ -125,13 +125,13 @@ func TestAuthenticationBoundary(t *testing.T) {
 			code      string
 			challenge string
 		}{
-			{"missing", nil, 401, "unauthenticated", `Bearer realm="rdv2-local-test"`},
-			{"other scheme", map[string]string{"Authorization": "Basic Zm9vOmJhcg=="}, 401, "unauthenticated", `Bearer realm="rdv2-local-test"`},
-			{"empty bearer", map[string]string{"Authorization": "Bearer "}, 401, "invalid_token", `Bearer realm="rdv2-local-test", error="invalid_token"`},
-			{"invalid", bearer("tok-forged"), 401, "invalid_token", `Bearer realm="rdv2-local-test", error="invalid_token"`},
+			{"missing", nil, 401, "unauthenticated", `Bearer realm="wslab-local-test"`},
+			{"other scheme", map[string]string{"Authorization": "Basic Zm9vOmJhcg=="}, 401, "unauthenticated", `Bearer realm="wslab-local-test"`},
+			{"empty bearer", map[string]string{"Authorization": "Bearer "}, 401, "invalid_token", `Bearer realm="wslab-local-test", error="invalid_token"`},
+			{"invalid", bearer("tok-forged"), 401, "invalid_token", `Bearer realm="wslab-local-test", error="invalid_token"`},
 			{"unavailable", bearer("tok-unavailable"), 503, "identity_unavailable", ""},
 			// Authentication precedes parameter validation.
-			{"invalid selector unauthenticated", map[string]string{"X-Rdv2-Tenant": "not-a-uuid"}, 401, "unauthenticated", `Bearer realm="rdv2-local-test"`},
+			{"invalid selector unauthenticated", map[string]string{"X-Wslab-Tenant": "not-a-uuid"}, 401, "unauthenticated", `Bearer realm="wslab-local-test"`},
 		}
 		for _, c := range cases {
 			rec, body := get(h, path, c.hdr)
@@ -169,16 +169,16 @@ func TestMe(t *testing.T) {
 		t.Fatalf("multi without selector: %d %v", rec.Code, body)
 	}
 	hdr := bearer("tok-multi")
-	hdr["X-Rdv2-Tenant"] = tenantB
+	hdr["X-Wslab-Tenant"] = tenantB
 	if rec, body = get(h, "/api/v1/me", hdr); rec.Code != 200 || body["selectedTenantId"] != tenantB {
 		t.Fatalf("multi with selector: %d %v", rec.Code, body)
 	}
 	hdr = bearer("tok-op-a")
-	hdr["X-Rdv2-Tenant"] = tenantB
+	hdr["X-Wslab-Tenant"] = tenantB
 	if rec, body = get(h, "/api/v1/me", hdr); rec.Code != 403 || body["code"] != "tenant_forbidden" {
 		t.Fatalf("foreign selector: %d %v", rec.Code, body)
 	}
-	hdr["X-Rdv2-Tenant"] = "NOT-A-UUID"
+	hdr["X-Wslab-Tenant"] = "NOT-A-UUID"
 	if rec, body = get(h, "/api/v1/me", hdr); rec.Code != 400 || body["code"] != "invalid_request" {
 		t.Fatalf("malformed selector: %d %v", rec.Code, body)
 	}
@@ -199,7 +199,7 @@ func TestGetContactHTTP(t *testing.T) {
 	// One indistinguishable 404 for every inaccessible case.
 	var first string
 	hdrB := bearer("tok-op-a")
-	hdrB["X-Rdv2-Tenant"] = tenantB
+	hdrB["X-Wslab-Tenant"] = tenantB
 	for i, c := range []struct {
 		hdr map[string]string
 		id  string
@@ -224,7 +224,7 @@ func TestGetContactHTTP(t *testing.T) {
 		t.Fatalf("selection required: %d %v", rec.Code, body)
 	}
 	hdr := bearer("tok-multi")
-	hdr["X-Rdv2-Tenant"] = tenantB
+	hdr["X-Wslab-Tenant"] = tenantB
 	if rec, body = get(h, path(contactB), hdr); rec.Code != 403 || body["code"] != "action_forbidden" {
 		t.Fatalf("action forbidden: %d %v", rec.Code, body)
 	}

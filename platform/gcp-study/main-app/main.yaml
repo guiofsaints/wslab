@@ -1,28 +1,28 @@
-# Rendered by ops/rdv2deploy for environment main (main), release main-315a7efd0bb1.
+# Rendered by ops/wslabdeploy for environment main (main), release main-315a7efd0bb1.
 # deployable: true
 # Offline render only: not applied, admitted or rolled out.
 apiVersion: v1
 data:
-  database.name: rdv2_app
+  database.name: wslab_app
   environment.yaml: |
-    # Materialized cloud record of the permanent main environment (RDV2-WS-P07,
-    # ADR-0015 A4). The data tier (PostgreSQL 16 + Temporal) of rdv2-main runs
+    # Materialized cloud record of the permanent main environment (WSLAB-P07,
+    # ADR-0015 A4). The data tier (PostgreSQL 16 + Temporal) of wslab-main runs
     # from P07; the application runs the render of this record and
     # config/deployment/render-inputs/cloud/main.yaml, promoted in P08 by a
-    # reviewed change of both (ADR-0015 A5, Application rdv2-main-app).
-    schemaVersion: rdv2.environment/v1
+    # reviewed change of both (ADR-0015 A5, Application wslab-main-app).
+    schemaVersion: wslab.environment/v1
     status: materialized
     id: main
     kind: main
     configVersion: "2026-12-09.1"
     owner:
       repositoryKey: github:1485075807
-      repository: github.com/guiofsaints/rdv2-lab
+      repository: github.com/guiofsaints/wslab
     source:
       ref: refs/heads/main
       revision: 315a7efd0bb10df3788efc99004c58cf5428d48a
     release:
-      # Candidate main-315a7efd0bb1 (Artifact Registry tmp-site/rdv2, scanned,
+      # Candidate main-315a7efd0bb1 (Artifact Registry tmp-site/wslab, scanned,
       # published 2026-12-10), accepted by staging stg-315a7efd0bb1.
       releaseId: main-315a7efd0bb1
       contractVersion: "0.4.0"
@@ -31,41 +31,41 @@ data:
       target: gke
       namespace:
         status: implemented
-        value: rdv2-main
-      entry: https://main.rdv2.tmp.site
-      routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-main"]
+        value: wslab-main
+      entry: https://main.wslab.tmp.site
+      routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/wslab-main"]
       resourceProfile: study-fixed-node
       deploymentProfile: config/deployment/proposed/main.yaml
     isolation:
       database:
         # Fixed principals of schema v1 on this environment's own PostgreSQL
-        # server in rdv2-main (no cross-environment database server).
-        name: rdv2_app
-        runtimePrincipal: rdv2_app_runtime
-        migrationPrincipal: rdv2_migrator
+        # server in wslab-main (no cross-environment database server).
+        name: wslab_app
+        runtimePrincipal: wslab_app_runtime
+        migrationPrincipal: wslab_migrator
         secretRefs:
-          runtimePassword: secretmanager:rdv2-main-app-runtime-password
-          migrationPassword: secretmanager:rdv2-main-migrator-password
+          runtimePassword: secretmanager:wslab-main-app-runtime-password
+          migrationPassword: secretmanager:wslab-main-migrator-password
       identity:
         status: implemented
-        value: keycloak realm rdv2-main of the environment's own Keycloak
-        realm: rdv2-main
-        browserClientId: rdv2-web-main
-        apiAudience: rdv2-api-main
-        issuer: https://main.rdv2.tmp.site/auth/realms/rdv2-main
+        value: keycloak realm wslab-main of the environment's own Keycloak
+        realm: wslab-main
+        browserClientId: wslab-web-main
+        apiAudience: wslab-api-main
+        issuer: https://main.wslab.tmp.site/auth/realms/wslab-main
         # Keys over the private entry of the same namespace, TLS verified
         # against the study's internal CA; never through the public edge.
-        jwksConnection: https://rdv2-entry.rdv2-main.svc.cluster.local:8443/auth/realms/rdv2-main/protocol/openid-connect/certs
-        database: rdv2_identity
-        databasePrincipal: rdv2_keycloak
-        mcpClientId: rdv2-mcp-cli-main
-        mcpResource: https://main.rdv2.tmp.site/mcp
+        jwksConnection: https://wslab-entry.wslab-main.svc.cluster.local:8443/auth/realms/wslab-main/protocol/openid-connect/certs
+        database: wslab_identity
+        databasePrincipal: wslab_keycloak
+        mcpClientId: wslab-mcp-cli-main
+        mcpResource: https://main.wslab.tmp.site/mcp
         mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
       workflow:
         status: implemented
-        value: temporal namespace rdv2-main on the environment's own engine
-        namespace: rdv2-main
-        taskQueue: rdv2-main-followups-v1
+        value: temporal namespace wslab-main on the environment's own engine
+        namespace: wslab-main
+        taskQueue: wslab-main-followups-v1
         frontend: main-workflow:7233
         retentionHours: 72
       outbox:
@@ -77,25 +77,25 @@ data:
       protection: permanent
       createdByEvent: p07-main-foundation
       evidenceRetention:
-        location: gs://rdv2-791811745515-backups/evidence/main/
+        location: gs://wslab-791811745515-backups/evidence/main/
         retainFor: permanent
     observability:
-      serviceNamespace: rdv2.main
+      serviceNamespace: wslab.main
       deploymentTier: production
-      otlpEndpointRef: http://otlp.rdv2-observability.svc.cluster.local:4318
+      otlpEndpointRef: http://otlp.wslab-observability.svc.cluster.local:4318
     model:
       # Deterministic until the bounded live acceptance (P08 owner decision D3:
       # one live run of the selected Vertex AI model, then mock again). Vertex AI
-      # selected 2026-12-09 (RDV2-WS-P07-A27): gemini-3.5-flash-lite in
+      # selected 2026-12-09 (WSLAB-P07-A27): gemini-3.5-flash-lite in
       # us-central1; only main's worker identity holds roles/aiplatform.user.
       mode: mock
       status: deterministic
       provider: mock-followup@1
-  identity.realm: rdv2-main
+  identity.realm: wslab-main
   render.deployable: "true"
   render.pending: ""
-  workflow.namespace: rdv2-main
-  workflow.taskQueue: rdv2-main-followups-v1
+  workflow.namespace: wslab-main
+  workflow.taskQueue: wslab-main-followups-v1
 kind: ConfigMap
 metadata:
   annotations:
@@ -103,15 +103,15 @@ metadata:
   labels:
     app.kubernetes.io/component: environment
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-environment
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-environment
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-environment
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-environment
+  namespace: wslab-main
 ---
 apiVersion: keda.sh/v1alpha1
 kind: TriggerAuthentication
@@ -121,19 +121,19 @@ metadata:
   labels:
     app.kubernetes.io/component: dispatcher
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-dispatcher
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-dispatcher
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-dispatcher-scaler
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-dispatcher-scaler
+  namespace: wslab-main
 spec:
   secretTargetRef:
     - key: password
-      name: rdv2-keda-scaler-password
+      name: wslab-keda-scaler-password
       parameter: password
 ---
 apiVersion: batch/v1
@@ -143,19 +143,19 @@ metadata:
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "-1"
-    dev.rdv2.migration/serialization: goose-postgres-session-lock
+    dev.wslab.migration/serialization: goose-postgres-session-lock
   labels:
     app.kubernetes.io/component: migration
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-migration
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-migration
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-migrate
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-migrate
+  namespace: wslab-main
 spec:
   backoffLimit: 0
   template:
@@ -163,32 +163,32 @@ spec:
       labels:
         app.kubernetes.io/component: migration
         app.kubernetes.io/instance: main
-        app.kubernetes.io/managed-by: rdv2deploy
-        app.kubernetes.io/name: rdv2-migration
-        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/managed-by: wslabdeploy
+        app.kubernetes.io/name: wslab-migration
+        app.kubernetes.io/part-of: wslab
         app.kubernetes.io/version: main-315a7efd0bb1
-        dev.rdv2.environment.id: main
-        dev.rdv2.environment.kind: main
-        dev.rdv2.release.id: main-315a7efd0bb1
+        dev.wslab.environment.id: main
+        dev.wslab.environment.kind: main
+        dev.wslab.release.id: main-315a7efd0bb1
     spec:
       automountServiceAccountToken: false
       containers:
         - command:
             - /usr/local/bin/migrate
           env:
-            - name: RDV2_ENVIRONMENT_FILE
-              value: /etc/rdv2/environment.yaml
-            - name: RDV2_DB_HOST
-              value: rdv2-postgres.rdv2-main.svc.cluster.local
-            - name: RDV2_DB_PORT
+            - name: WSLAB_ENVIRONMENT_FILE
+              value: /etc/wslab/environment.yaml
+            - name: WSLAB_DB_HOST
+              value: wslab-postgres.wslab-main.svc.cluster.local
+            - name: WSLAB_DB_PORT
               value: "5432"
-            - name: RDV2_DB_MIGRATOR_PASSWORD_FILE
-              value: /run/secrets/rdv2/password
-            - name: RDV2_CREATED_BY_EVENT
+            - name: WSLAB_DB_MIGRATOR_PASSWORD_FILE
+              value: /run/secrets/wslab/password
+            - name: WSLAB_CREATED_BY_EVENT
               value: p07-main-foundation
-            - name: RDV2_MIGRATION_LOCK_WAIT
+            - name: WSLAB_MIGRATION_LOCK_WAIT
               value: 60s
-          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-api@sha256:b707e878028ee9eaa1778d70269cdef412be906ba02785ba1893ed05533e63b6
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-api@sha256:b707e878028ee9eaa1778d70269cdef412be906ba02785ba1893ed05533e63b6
           name: migrate
           resources:
             limits:
@@ -198,27 +198,27 @@ spec:
               cpu: 50m
               memory: 64Mi
           volumeMounts:
-            - mountPath: /etc/rdv2
+            - mountPath: /etc/wslab
               name: environment
               readOnly: true
-            - mountPath: /run/secrets/rdv2
+            - mountPath: /run/secrets/wslab
               name: db-password
               readOnly: true
       restartPolicy: Never
-      serviceAccountName: rdv2-app
+      serviceAccountName: wslab-app
       volumes:
         - configMap:
             items:
               - key: environment.yaml
                 path: environment.yaml
-            name: rdv2-environment
+            name: wslab-environment
           name: environment
         - name: db-password
           secret:
             items:
               - key: password
                 path: password
-            secretName: rdv2-migrator-password
+            secretName: wslab-migrator-password
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -228,22 +228,22 @@ metadata:
   labels:
     app.kubernetes.io/component: api
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-api
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-api
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-api
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-api
+  namespace: wslab-main
 spec:
   progressDeadlineSeconds: 300
   replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/instance: main
-      app.kubernetes.io/name: rdv2-api
+      app.kubernetes.io/name: wslab-api
   strategy:
     rollingUpdate:
       maxSurge: 1
@@ -252,34 +252,34 @@ spec:
   template:
     metadata:
       annotations:
-        dev.rdv2.environment/record-sha256: d58bca98e4a43da18cf51cc10065cac405e59794593b1fe290b90bc81ac37394
+        dev.wslab.environment/record-sha256: cc7bb24cd1fdd6fe148be6ecc234a3819e556e25a5caaecfeba827efafd2b376
       labels:
         app.kubernetes.io/component: api
         app.kubernetes.io/instance: main
-        app.kubernetes.io/managed-by: rdv2deploy
-        app.kubernetes.io/name: rdv2-api
-        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/managed-by: wslabdeploy
+        app.kubernetes.io/name: wslab-api
+        app.kubernetes.io/part-of: wslab
         app.kubernetes.io/version: main-315a7efd0bb1
-        dev.rdv2.environment.id: main
-        dev.rdv2.environment.kind: main
-        dev.rdv2.release.id: main-315a7efd0bb1
+        dev.wslab.environment.id: main
+        dev.wslab.environment.kind: main
+        dev.wslab.release.id: main-315a7efd0bb1
     spec:
       automountServiceAccountToken: false
       containers:
         - env:
-            - name: RDV2_ENVIRONMENT_FILE
-              value: /etc/rdv2/environment.yaml
-            - name: RDV2_DB_HOST
-              value: rdv2-postgres.rdv2-main.svc.cluster.local
-            - name: RDV2_DB_PORT
+            - name: WSLAB_ENVIRONMENT_FILE
+              value: /etc/wslab/environment.yaml
+            - name: WSLAB_DB_HOST
+              value: wslab-postgres.wslab-main.svc.cluster.local
+            - name: WSLAB_DB_PORT
               value: "5432"
-            - name: RDV2_DB_RUNTIME_PASSWORD_FILE
-              value: /run/secrets/rdv2/password
-            - name: RDV2_HTTP_ADDR
+            - name: WSLAB_DB_RUNTIME_PASSWORD_FILE
+              value: /run/secrets/wslab/password
+            - name: WSLAB_HTTP_ADDR
               value: :8080
-            - name: RDV2_IDENTITY_CA_FILE
-              value: /etc/rdv2-ca/ca.pem
-          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-api@sha256:b707e878028ee9eaa1778d70269cdef412be906ba02785ba1893ed05533e63b6
+            - name: WSLAB_IDENTITY_CA_FILE
+              value: /etc/wslab-ca/ca.pem
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-api@sha256:b707e878028ee9eaa1778d70269cdef412be906ba02785ba1893ed05533e63b6
           livenessProbe:
             failureThreshold: 3
             httpGet:
@@ -305,33 +305,33 @@ spec:
               cpu: 100m
               memory: 128Mi
           volumeMounts:
-            - mountPath: /etc/rdv2
+            - mountPath: /etc/wslab
               name: environment
               readOnly: true
-            - mountPath: /run/secrets/rdv2
+            - mountPath: /run/secrets/wslab
               name: db-password
               readOnly: true
-            - mountPath: /etc/rdv2-ca/ca.pem
+            - mountPath: /etc/wslab-ca/ca.pem
               name: stack
               readOnly: true
               subPath: ca.pem
-      serviceAccountName: rdv2-app
+      serviceAccountName: wslab-app
       terminationGracePeriodSeconds: 30
       volumes:
         - configMap:
             items:
               - key: environment.yaml
                 path: environment.yaml
-            name: rdv2-environment
+            name: wslab-environment
           name: environment
         - name: db-password
           secret:
             items:
               - key: password
                 path: password
-            secretName: rdv2-app-runtime-password
+            secretName: wslab-app-runtime-password
         - configMap:
-            name: rdv2-stack
+            name: wslab-stack
           name: stack
 ---
 apiVersion: apps/v1
@@ -342,22 +342,22 @@ metadata:
   labels:
     app.kubernetes.io/component: web
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-web
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-web
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-web
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-web
+  namespace: wslab-main
 spec:
   progressDeadlineSeconds: 300
   replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/instance: main
-      app.kubernetes.io/name: rdv2-web
+      app.kubernetes.io/name: wslab-web
   strategy:
     rollingUpdate:
       maxSurge: 1
@@ -368,30 +368,30 @@ spec:
       labels:
         app.kubernetes.io/component: web
         app.kubernetes.io/instance: main
-        app.kubernetes.io/managed-by: rdv2deploy
-        app.kubernetes.io/name: rdv2-web
-        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/managed-by: wslabdeploy
+        app.kubernetes.io/name: wslab-web
+        app.kubernetes.io/part-of: wslab
         app.kubernetes.io/version: main-315a7efd0bb1
-        dev.rdv2.environment.id: main
-        dev.rdv2.environment.kind: main
-        dev.rdv2.release.id: main-315a7efd0bb1
+        dev.wslab.environment.id: main
+        dev.wslab.environment.kind: main
+        dev.wslab.release.id: main-315a7efd0bb1
     spec:
       automountServiceAccountToken: false
       containers:
         - env:
-            - name: RDV2_ENV_ID
+            - name: WSLAB_ENV_ID
               value: main
-            - name: RDV2_RUNTIME_TARGET
+            - name: WSLAB_RUNTIME_TARGET
               value: gke
-            - name: RDV2_SERVICE_NAMESPACE
-              value: rdv2.main
-            - name: RDV2_DEPLOYMENT_TIER
+            - name: WSLAB_SERVICE_NAMESPACE
+              value: wslab.main
+            - name: WSLAB_DEPLOYMENT_TIER
               value: production
-            - name: RDV2_OTLP_ENDPOINT
-              value: http://otlp.rdv2-observability.svc.cluster.local:4318
-            - name: RDV2_RELEASE_ID
+            - name: WSLAB_OTLP_ENDPOINT
+              value: http://otlp.wslab-observability.svc.cluster.local:4318
+            - name: WSLAB_RELEASE_ID
               value: main-315a7efd0bb1
-          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-web@sha256:c5cb9607568059c2f353a289a02ae1a530fed6d9e91b5793358ed0f89a8cf037
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-web@sha256:c5cb9607568059c2f353a289a02ae1a530fed6d9e91b5793358ed0f89a8cf037
           livenessProbe:
             failureThreshold: 3
             periodSeconds: 5
@@ -415,7 +415,7 @@ spec:
             requests:
               cpu: 100m
               memory: 192Mi
-        - image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-entry@sha256:7f72727a26cc14872d74cc7347812b40f53f14aeada110c3c524177413e8bf62
+        - image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-entry@sha256:7f72727a26cc14872d74cc7347812b40f53f14aeada110c3c524177413e8bf62
           livenessProbe:
             exec:
               command:
@@ -452,11 +452,11 @@ spec:
             - mountPath: /etc/nginx/tls
               name: entry-tls
               readOnly: true
-            - mountPath: /etc/nginx/rdv2-upstreams.conf
+            - mountPath: /etc/nginx/wslab-upstreams.conf
               name: stack
               readOnly: true
-              subPath: rdv2-upstreams.conf
-      serviceAccountName: rdv2-app
+              subPath: wslab-upstreams.conf
+      serviceAccountName: wslab-app
       terminationGracePeriodSeconds: 30
       volumes:
         - name: entry-tls
@@ -466,9 +466,9 @@ spec:
                 path: entry.pem
               - key: tls.key
                 path: entry-key.pem
-            secretName: rdv2-entry-tls
+            secretName: wslab-entry-tls
         - configMap:
-            name: rdv2-stack
+            name: wslab-stack
           name: stack
 ---
 apiVersion: apps/v1
@@ -479,21 +479,21 @@ metadata:
   labels:
     app.kubernetes.io/component: worker
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-worker
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-worker
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-worker
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-worker
+  namespace: wslab-main
 spec:
   replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/instance: main
-      app.kubernetes.io/name: rdv2-worker
+      app.kubernetes.io/name: wslab-worker
   strategy:
     rollingUpdate:
       maxSurge: 0
@@ -502,31 +502,31 @@ spec:
   template:
     metadata:
       annotations:
-        dev.rdv2.environment/record-sha256: d58bca98e4a43da18cf51cc10065cac405e59794593b1fe290b90bc81ac37394
-        dev.rdv2.worker/max-concurrent-activities: "1"
+        dev.wslab.environment/record-sha256: cc7bb24cd1fdd6fe148be6ecc234a3819e556e25a5caaecfeba827efafd2b376
+        dev.wslab.worker/max-concurrent-activities: "1"
       labels:
         app.kubernetes.io/component: worker
         app.kubernetes.io/instance: main
-        app.kubernetes.io/managed-by: rdv2deploy
-        app.kubernetes.io/name: rdv2-worker
-        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/managed-by: wslabdeploy
+        app.kubernetes.io/name: wslab-worker
+        app.kubernetes.io/part-of: wslab
         app.kubernetes.io/version: main-315a7efd0bb1
-        dev.rdv2.environment.id: main
-        dev.rdv2.environment.kind: main
-        dev.rdv2.release.id: main-315a7efd0bb1
+        dev.wslab.environment.id: main
+        dev.wslab.environment.kind: main
+        dev.wslab.release.id: main-315a7efd0bb1
     spec:
       automountServiceAccountToken: false
       containers:
         - env:
-            - name: RDV2_ENVIRONMENT_FILE
-              value: /etc/rdv2/environment.yaml
-            - name: RDV2_DB_HOST
-              value: rdv2-postgres.rdv2-main.svc.cluster.local
-            - name: RDV2_DB_PORT
+            - name: WSLAB_ENVIRONMENT_FILE
+              value: /etc/wslab/environment.yaml
+            - name: WSLAB_DB_HOST
+              value: wslab-postgres.wslab-main.svc.cluster.local
+            - name: WSLAB_DB_PORT
               value: "5432"
-            - name: RDV2_DB_RUNTIME_PASSWORD_FILE
-              value: /run/secrets/rdv2/password
-          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker@sha256:d70f355556dc9084992b5f858bf7f9a566e9a5d05ee7ea9ff6dfbd5439ff28ac
+            - name: WSLAB_DB_RUNTIME_PASSWORD_FILE
+              value: /run/secrets/wslab/password
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-worker@sha256:d70f355556dc9084992b5f858bf7f9a566e9a5d05ee7ea9ff6dfbd5439ff28ac
           livenessProbe:
             exec:
               command:
@@ -550,27 +550,27 @@ spec:
               cpu: 100m
               memory: 128Mi
           volumeMounts:
-            - mountPath: /etc/rdv2
+            - mountPath: /etc/wslab
               name: environment
               readOnly: true
-            - mountPath: /run/secrets/rdv2
+            - mountPath: /run/secrets/wslab
               name: db-password
               readOnly: true
-      serviceAccountName: rdv2-worker
+      serviceAccountName: wslab-worker
       terminationGracePeriodSeconds: 60
       volumes:
         - configMap:
             items:
               - key: environment.yaml
                 path: environment.yaml
-            name: rdv2-environment
+            name: wslab-environment
           name: environment
         - name: db-password
           secret:
             items:
               - key: password
                 path: password
-            secretName: rdv2-app-runtime-password
+            secretName: wslab-app-runtime-password
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -580,49 +580,49 @@ metadata:
   labels:
     app.kubernetes.io/component: dispatcher
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-dispatcher
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-dispatcher
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-dispatcher
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-dispatcher
+  namespace: wslab-main
 spec:
   selector:
     matchLabels:
       app.kubernetes.io/instance: main
-      app.kubernetes.io/name: rdv2-dispatcher
+      app.kubernetes.io/name: wslab-dispatcher
   template:
     metadata:
       annotations:
-        dev.rdv2.environment/record-sha256: d58bca98e4a43da18cf51cc10065cac405e59794593b1fe290b90bc81ac37394
+        dev.wslab.environment/record-sha256: cc7bb24cd1fdd6fe148be6ecc234a3819e556e25a5caaecfeba827efafd2b376
       labels:
         app.kubernetes.io/component: dispatcher
         app.kubernetes.io/instance: main
-        app.kubernetes.io/managed-by: rdv2deploy
-        app.kubernetes.io/name: rdv2-dispatcher
-        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/managed-by: wslabdeploy
+        app.kubernetes.io/name: wslab-dispatcher
+        app.kubernetes.io/part-of: wslab
         app.kubernetes.io/version: main-315a7efd0bb1
-        dev.rdv2.environment.id: main
-        dev.rdv2.environment.kind: main
-        dev.rdv2.release.id: main-315a7efd0bb1
+        dev.wslab.environment.id: main
+        dev.wslab.environment.kind: main
+        dev.wslab.release.id: main-315a7efd0bb1
     spec:
       automountServiceAccountToken: false
       containers:
         - command:
             - /usr/local/bin/dispatcher
           env:
-            - name: RDV2_ENVIRONMENT_FILE
-              value: /etc/rdv2/environment.yaml
-            - name: RDV2_DB_HOST
-              value: rdv2-postgres.rdv2-main.svc.cluster.local
-            - name: RDV2_DB_PORT
+            - name: WSLAB_ENVIRONMENT_FILE
+              value: /etc/wslab/environment.yaml
+            - name: WSLAB_DB_HOST
+              value: wslab-postgres.wslab-main.svc.cluster.local
+            - name: WSLAB_DB_PORT
               value: "5432"
-            - name: RDV2_DB_RUNTIME_PASSWORD_FILE
-              value: /run/secrets/rdv2/password
-          image: southamerica-east1-docker.pkg.dev/tmp-site/rdv2/rdv2-worker@sha256:d70f355556dc9084992b5f858bf7f9a566e9a5d05ee7ea9ff6dfbd5439ff28ac
+            - name: WSLAB_DB_RUNTIME_PASSWORD_FILE
+              value: /run/secrets/wslab/password
+          image: southamerica-east1-docker.pkg.dev/tmp-site/wslab/wslab-worker@sha256:d70f355556dc9084992b5f858bf7f9a566e9a5d05ee7ea9ff6dfbd5439ff28ac
           livenessProbe:
             exec:
               command:
@@ -646,26 +646,26 @@ spec:
               cpu: 50m
               memory: 64Mi
           volumeMounts:
-            - mountPath: /etc/rdv2
+            - mountPath: /etc/wslab
               name: environment
               readOnly: true
-            - mountPath: /run/secrets/rdv2
+            - mountPath: /run/secrets/wslab
               name: db-password
               readOnly: true
-      serviceAccountName: rdv2-app
+      serviceAccountName: wslab-app
       volumes:
         - configMap:
             items:
               - key: environment.yaml
                 path: environment.yaml
-            name: rdv2-environment
+            name: wslab-environment
           name: environment
         - name: db-password
           secret:
             items:
               - key: password
                 path: password
-            secretName: rdv2-app-runtime-password
+            secretName: wslab-app-runtime-password
 ---
 apiVersion: v1
 kind: Service
@@ -675,15 +675,15 @@ metadata:
   labels:
     app.kubernetes.io/component: api
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-api
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-api
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-api
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-api
+  namespace: wslab-main
 spec:
   ports:
     - name: http
@@ -692,7 +692,7 @@ spec:
       targetPort: http
   selector:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/name: rdv2-api
+    app.kubernetes.io/name: wslab-api
   type: ClusterIP
 ---
 apiVersion: v1
@@ -703,15 +703,15 @@ metadata:
   labels:
     app.kubernetes.io/component: web
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-web
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-web
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-entry
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-entry
+  namespace: wslab-main
 spec:
   ports:
     - appProtocol: HTTPS
@@ -721,7 +721,7 @@ spec:
       targetPort: https
   selector:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/name: rdv2-web
+    app.kubernetes.io/name: wslab-web
   type: ClusterIP
 ---
 apiVersion: keda.sh/v1alpha1
@@ -732,32 +732,32 @@ metadata:
   labels:
     app.kubernetes.io/component: dispatcher
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy
-    app.kubernetes.io/name: rdv2-dispatcher
-    app.kubernetes.io/part-of: rdv2
+    app.kubernetes.io/managed-by: wslabdeploy
+    app.kubernetes.io/name: wslab-dispatcher
+    app.kubernetes.io/part-of: wslab
     app.kubernetes.io/version: main-315a7efd0bb1
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-    dev.rdv2.release.id: main-315a7efd0bb1
-  name: rdv2-dispatcher
-  namespace: rdv2-main
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+    dev.wslab.release.id: main-315a7efd0bb1
+  name: wslab-dispatcher
+  namespace: wslab-main
 spec:
   maxReplicaCount: 1
   minReplicaCount: 0
   scaleTargetRef:
-    name: rdv2-dispatcher
+    name: wslab-dispatcher
   triggers:
     - authenticationRef:
-        name: rdv2-dispatcher-scaler
+        name: wslab-dispatcher-scaler
       metadata:
         activationTargetQueryValue: "0"
-        dbName: rdv2_app
-        host: rdv2-postgres.rdv2-main.svc.cluster.local
+        dbName: wslab_app
+        host: wslab-postgres.wslab-main.svc.cluster.local
         port: "5432"
         query: SELECT count(*) FROM integration.outbox WHERE environment_id = 'main' AND status IN ('pending', 'inflight')
         sslmode: disable
         targetQueryValue: "1"
-        userName: rdv2_keda_scaler
+        userName: wslab_keda_scaler
       type: postgresql
 ---
 apiVersion: v1
@@ -768,12 +768,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-data
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-data
+  namespace: wslab-main
 ---
 apiVersion: v1
 automountServiceAccountToken: false
@@ -783,12 +783,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-app
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-app
+  namespace: wslab-main
 ---
 apiVersion: v1
 automountServiceAccountToken: false
@@ -798,12 +798,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-worker
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-worker
+  namespace: wslab-main
 ---
 apiVersion: v1
 data:
@@ -829,11 +829,11 @@ data:
     # exactly this environment. Passwords are read inside psql from secret files
     # and never appear in argv, environment variables or logs.
     set -eu
-    : "${RDV2_ENV_ID:?}" "${RDV2_DB_NAME:?}" "${RDV2_DB_MIGRATOR_USER:?}" "${RDV2_DB_RUNTIME_USER:?}"
+    : "${WSLAB_ENV_ID:?}" "${WSLAB_DB_NAME:?}" "${WSLAB_DB_MIGRATOR_USER:?}" "${WSLAB_DB_RUNTIME_USER:?}"
 
     psql -v ON_ERROR_STOP=1 --no-psqlrc --username "$POSTGRES_USER" --dbname postgres \
-      -v db="$RDV2_DB_NAME" -v mig_user="$RDV2_DB_MIGRATOR_USER" -v rt_user="$RDV2_DB_RUNTIME_USER" \
-      -v marker="rdv2:environment=$RDV2_ENV_ID" <<'SQL'
+      -v db="$WSLAB_DB_NAME" -v mig_user="$WSLAB_DB_MIGRATOR_USER" -v rt_user="$WSLAB_DB_RUNTIME_USER" \
+      -v marker="wslab:environment=$WSLAB_ENV_ID" <<'SQL'
     \set mig_pw `cat /run/secrets/migrator_password`
     \set rt_pw `cat /run/secrets/app_runtime_password`
     CREATE ROLE :"mig_user" LOGIN PASSWORD :'mig_pw';
@@ -847,13 +847,13 @@ data:
     REVOKE ALL ON SCHEMA public FROM PUBLIC;
     GRANT USAGE ON SCHEMA public TO :"rt_user";
     SQL
-    echo "rdv2: initialized database for environment $RDV2_ENV_ID"
+    echo "wslab: initialized database for environment $WSLAB_ENV_ID"
   keda-scaler.sql: |
     -- Read-only KEDA scaler principal of one environment's application database
-    -- (RDV2-WS-P07-A22, ADR-0015 A4). The environment's data-tier provisioning
+    -- (WSLAB-P07-A22, ADR-0015 A4). The environment's data-tier provisioning
     -- runs it as the database owner after the migrations, on the environment's
     -- own PostgreSQL server; the password comes from the secret
-    -- rdv2-<id>-keda-scaler-password and is set separately, never here.
+    -- wslab-<id>-keda-scaler-password and is set separately, never here.
     -- The scaler counts backlog rows of integration.outbox by environment and
     -- status (pending and inflight, internal/platform/deployment/render.go); it
     -- can read those two columns only: no payload, tenant, lease or error data,
@@ -861,68 +861,68 @@ data:
     -- environment has its own server, so the scope is this environment.
     DO $$
     BEGIN
-      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rdv2_keda_scaler') THEN
-        CREATE ROLE rdv2_keda_scaler LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 2;
+      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'wslab_keda_scaler') THEN
+        CREATE ROLE wslab_keda_scaler LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 2;
       END IF;
     END
     $$;
-    ALTER ROLE rdv2_keda_scaler SET default_transaction_read_only = on;
-    ALTER ROLE rdv2_keda_scaler SET statement_timeout = '5s';
-    GRANT CONNECT ON DATABASE rdv2_app TO rdv2_keda_scaler;
-    GRANT USAGE ON SCHEMA integration TO rdv2_keda_scaler;
-    GRANT SELECT (environment_id, status) ON integration.outbox TO rdv2_keda_scaler;
+    ALTER ROLE wslab_keda_scaler SET default_transaction_read_only = on;
+    ALTER ROLE wslab_keda_scaler SET statement_timeout = '5s';
+    GRANT CONNECT ON DATABASE wslab_app TO wslab_keda_scaler;
+    GRANT USAGE ON SCHEMA integration TO wslab_keda_scaler;
+    GRANT SELECT (environment_id, status) ON integration.outbox TO wslab_keda_scaler;
   provision-identity.sh: |
     #!/bin/sh
     # Guarded, idempotent provisioning of Keycloak's own database and role on the
-    # selected environment's PostgreSQL server (RDV2-WS-P02). Runs inside the
+    # selected environment's PostgreSQL server (WSLAB-P02). Runs inside the
     # postgres container as the local superuser on EVERY `make up`, so it also
     # upgrades storage created before P02 (the init hook only runs on an empty
     # volume). It never drops, recreates or wipes anything and never rotates the
     # password of an existing role. The password is read inside psql from the
     # secret file and never appears in argv, environment variables or logs.
     set -eu
-    : "${RDV2_ENV_ID:?}" "${RDV2_DB_NAME:?}" "${RDV2_IDENTITY_DB_NAME:?}" "${RDV2_IDENTITY_DB_USER:?}"
-    : "${RDV2_DB_MIGRATOR_USER:?}" "${RDV2_DB_RUNTIME_USER:?}"
+    : "${WSLAB_ENV_ID:?}" "${WSLAB_DB_NAME:?}" "${WSLAB_IDENTITY_DB_NAME:?}" "${WSLAB_IDENTITY_DB_USER:?}"
+    : "${WSLAB_DB_MIGRATOR_USER:?}" "${WSLAB_DB_RUNTIME_USER:?}"
 
     psql_su() { psql -v ON_ERROR_STOP=1 --no-psqlrc -q --username postgres "$@"; }
 
     # 1. Positive target verification: this server must hold the application
     #    database created for exactly this environment.
-    marker="$(psql_su --dbname postgres -At -v db="$RDV2_DB_NAME" <<'SQL'
+    marker="$(psql_su --dbname postgres -At -v db="$WSLAB_DB_NAME" <<'SQL'
     SELECT coalesce(shobj_description(oid, 'pg_database'), '') FROM pg_database WHERE datname = :'db';
     SQL
     )"
-    if [ "$marker" != "rdv2:environment=$RDV2_ENV_ID" ]; then
-      echo "rdv2: refusing identity provisioning: server does not hold the database of environment $RDV2_ENV_ID" >&2
+    if [ "$marker" != "wslab:environment=$WSLAB_ENV_ID" ]; then
+      echo "wslab: refusing identity provisioning: server does not hold the database of environment $WSLAB_ENV_ID" >&2
       exit 1
     fi
 
     # 2. Role and database: create when absent, verify when present.
-    psql_su --dbname postgres -v kc_user="$RDV2_IDENTITY_DB_USER" -v kc_db="$RDV2_IDENTITY_DB_NAME" \
-      -v app_db="$RDV2_DB_NAME" -v marker="rdv2:identity-environment=$RDV2_ENV_ID" <<'SQL'
+    psql_su --dbname postgres -v kc_user="$WSLAB_IDENTITY_DB_USER" -v kc_db="$WSLAB_IDENTITY_DB_NAME" \
+      -v app_db="$WSLAB_DB_NAME" -v marker="wslab:identity-environment=$WSLAB_ENV_ID" <<'SQL'
     \set kc_pw `cat /run/secrets/keycloak_db_password`
     SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'kc_user') AS create_role \gset
     \if :create_role
       CREATE ROLE :"kc_user" LOGIN PASSWORD :'kc_pw' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-      \echo rdv2: created identity role
+      \echo wslab: created identity role
     \endif
     SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls AS privileged
     FROM pg_roles WHERE rolname = :'kc_user' \gset
     \if :privileged
-      \echo rdv2: identity role holds cluster-wide privileges; refusing
+      \echo wslab: identity role holds cluster-wide privileges; refusing
       SELECT 1/0;
     \endif
     SELECT NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'kc_db') AS create_db \gset
     \if :create_db
       CREATE DATABASE :"kc_db" OWNER :"kc_user";
       COMMENT ON DATABASE :"kc_db" IS :'marker';
-      \echo rdv2: created identity database
+      \echo wslab: created identity database
     \endif
     SELECT coalesce(shobj_description(d.oid, 'pg_database'), '') = :'marker' AND pg_get_userbyid(d.datdba) = :'kc_user' AS owned
     FROM pg_database d WHERE d.datname = :'kc_db' \gset
     \if :owned
     \else
-      \echo rdv2: identity database exists but is not owned/marked for this environment; refusing
+      \echo wslab: identity database exists but is not owned/marked for this environment; refusing
       SELECT 1/0;
     \endif
     REVOKE ALL ON DATABASE :"kc_db" FROM PUBLIC;
@@ -931,7 +931,7 @@ data:
     SQL
 
     # 3. Inside the identity database: Keycloak owns its schema; nobody else.
-    psql_su --dbname "$RDV2_IDENTITY_DB_NAME" -v kc_user="$RDV2_IDENTITY_DB_USER" <<'SQL'
+    psql_su --dbname "$WSLAB_IDENTITY_DB_NAME" -v kc_user="$WSLAB_IDENTITY_DB_USER" <<'SQL'
     ALTER SCHEMA public OWNER TO :"kc_user";
     REVOKE ALL ON SCHEMA public FROM PUBLIC;
     SQL
@@ -939,34 +939,34 @@ data:
     # 4. Verify separation: application principals cannot connect to the
     #    identity database and the identity principal cannot connect to the
     #    application database.
-    psql_su --dbname postgres -At -v kc_user="$RDV2_IDENTITY_DB_USER" -v kc_db="$RDV2_IDENTITY_DB_NAME" \
-      -v app_db="$RDV2_DB_NAME" -v mig="$RDV2_DB_MIGRATOR_USER" -v rt="$RDV2_DB_RUNTIME_USER" <<'SQL'
+    psql_su --dbname postgres -At -v kc_user="$WSLAB_IDENTITY_DB_USER" -v kc_db="$WSLAB_IDENTITY_DB_NAME" \
+      -v app_db="$WSLAB_DB_NAME" -v mig="$WSLAB_DB_MIGRATOR_USER" -v rt="$WSLAB_DB_RUNTIME_USER" <<'SQL'
     SELECT has_database_privilege(:'rt', :'kc_db', 'CONNECT') OR has_database_privilege(:'mig', :'kc_db', 'CONNECT')
         OR has_database_privilege(:'kc_user', :'app_db', 'CONNECT') AS crossed \gset
     \if :crossed
-      \echo rdv2: identity and application database access is not separated; refusing
+      \echo wslab: identity and application database access is not separated; refusing
       SELECT 1/0;
     \endif
     SQL
-    echo "rdv2: identity storage verified for environment $RDV2_ENV_ID ($RDV2_IDENTITY_DB_NAME owned by $RDV2_IDENTITY_DB_USER)"
-  rdv2-upstreams.conf: |
+    echo "wslab: identity storage verified for environment $WSLAB_ENV_ID ($WSLAB_IDENTITY_DB_NAME owned by $WSLAB_IDENTITY_DB_USER)"
+  wslab-upstreams.conf: |
     resolver 10.88.0.10 valid=10s ipv6=off;
     resolver_timeout 2s;
-    set $api_upstream http://rdv2-api.rdv2-main.svc.cluster.local:8080;
+    set $api_upstream http://wslab-api.wslab-main.svc.cluster.local:8080;
     set $web_upstream http://127.0.0.1:3000;
-    set $keycloak_upstream http://rdv2-keycloak.rdv2-main.svc.cluster.local:8080;
+    set $keycloak_upstream http://wslab-keycloak.wslab-main.svc.cluster.local:8080;
 kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-stack
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-stack
+  namespace: wslab-main
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -975,24 +975,24 @@ metadata:
     argocd.argoproj.io/sync-wave: "-8"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-postgres
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-postgres
+  namespace: wslab-main
 spec:
   data:
     - remoteRef:
-        key: rdv2-main-postgres-superuser-password
+        key: wslab-main-postgres-superuser-password
         version: latest
       secretKey: superuser
     - remoteRef:
-        key: rdv2-main-migrator-password
+        key: wslab-main-migrator-password
         version: latest
       secretKey: migrator
     - remoteRef:
-        key: rdv2-main-app-runtime-password
+        key: wslab-main-app-runtime-password
         version: latest
       secretKey: runtime
   refreshInterval: 1h
@@ -1002,7 +1002,7 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: rdv2-postgres
+    name: wslab-postgres
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -1011,16 +1011,16 @@ metadata:
     argocd.argoproj.io/sync-wave: "-8"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-app-runtime-password
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-app-runtime-password
+  namespace: wslab-main
 spec:
   data:
     - remoteRef:
-        key: rdv2-main-app-runtime-password
+        key: wslab-main-app-runtime-password
         version: latest
       secretKey: password
   refreshInterval: 1h
@@ -1030,7 +1030,7 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: rdv2-app-runtime-password
+    name: wslab-app-runtime-password
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -1039,16 +1039,16 @@ metadata:
     argocd.argoproj.io/sync-wave: "-8"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-migrator-password
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-migrator-password
+  namespace: wslab-main
 spec:
   data:
     - remoteRef:
-        key: rdv2-main-migrator-password
+        key: wslab-main-migrator-password
         version: latest
       secretKey: password
   refreshInterval: 1h
@@ -1058,7 +1058,7 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: rdv2-migrator-password
+    name: wslab-migrator-password
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -1067,16 +1067,16 @@ metadata:
     argocd.argoproj.io/sync-wave: "-8"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-keda-scaler-password
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-keda-scaler-password
+  namespace: wslab-main
 spec:
   data:
     - remoteRef:
-        key: rdv2-main-keda-scaler-password
+        key: wslab-main-keda-scaler-password
         version: latest
       secretKey: password
   refreshInterval: 1h
@@ -1086,7 +1086,7 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: rdv2-keda-scaler-password
+    name: wslab-keda-scaler-password
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -1095,20 +1095,20 @@ metadata:
     argocd.argoproj.io/sync-wave: "-8"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-keycloak
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-keycloak
+  namespace: wslab-main
 spec:
   data:
     - remoteRef:
-        key: rdv2-main-identity-db-password
+        key: wslab-main-identity-db-password
         version: latest
       secretKey: db-password
     - remoteRef:
-        key: rdv2-main-keycloak-bootstrap-secret
+        key: wslab-main-keycloak-bootstrap-secret
         version: latest
       secretKey: bootstrap-secret
   refreshInterval: 1h
@@ -1118,7 +1118,7 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: rdv2-keycloak
+    name: wslab-keycloak
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -1127,20 +1127,20 @@ metadata:
     argocd.argoproj.io/sync-wave: "-8"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-entry-tls
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-entry-tls
+  namespace: wslab-main
 spec:
   data:
     - remoteRef:
-        key: rdv2-main-entry-tls-crt
+        key: wslab-main-entry-tls-crt
         version: latest
       secretKey: tls.crt
     - remoteRef:
-        key: rdv2-main-entry-tls-key
+        key: wslab-main-entry-tls-key
         version: latest
       secretKey: tls.key
   refreshInterval: 1h
@@ -1150,7 +1150,7 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: rdv2-entry-tls
+    name: wslab-entry-tls
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -1160,12 +1160,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-7"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-postgres
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-postgres
+  namespace: wslab-main
 spec:
   accessModes:
     - ReadWriteOnce
@@ -1181,25 +1181,25 @@ metadata:
     argocd.argoproj.io/sync-wave: "-7"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-postgres
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-postgres
+  namespace: wslab-main
 spec:
   replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/instance: main
-      app.kubernetes.io/name: rdv2-postgres
-  serviceName: rdv2-postgres
+      app.kubernetes.io/name: wslab-postgres
+  serviceName: wslab-postgres
   template:
     metadata:
       labels:
         app.kubernetes.io/instance: main
-        app.kubernetes.io/name: rdv2-postgres
-        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/name: wslab-postgres
+        app.kubernetes.io/part-of: wslab
     spec:
       automountServiceAccountToken: false
       containers:
@@ -1210,14 +1210,14 @@ spec:
               value: postgres
             - name: POSTGRES_PASSWORD_FILE
               value: /run/secrets/postgres_superuser_password
-            - name: RDV2_ENV_ID
+            - name: WSLAB_ENV_ID
               value: main
-            - name: RDV2_DB_NAME
-              value: rdv2_app
-            - name: RDV2_DB_MIGRATOR_USER
-              value: rdv2_migrator
-            - name: RDV2_DB_RUNTIME_USER
-              value: rdv2_app_runtime
+            - name: WSLAB_DB_NAME
+              value: wslab_app
+            - name: WSLAB_DB_MIGRATOR_USER
+              value: wslab_migrator
+            - name: WSLAB_DB_RUNTIME_USER
+              value: wslab_app_runtime
           image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
           name: postgres
           ports:
@@ -1260,11 +1260,11 @@ spec:
         runAsUser: 70
         seccompProfile:
           type: RuntimeDefault
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: rdv2-postgres
+            claimName: wslab-postgres
         - name: secrets
           secret:
             defaultMode: 288
@@ -1275,12 +1275,12 @@ spec:
                 path: migrator_password
               - key: runtime
                 path: app_runtime_password
-            secretName: rdv2-postgres
+            secretName: wslab-postgres
         - configMap:
             items:
               - key: init-environment.sh
                 path: 10-init-environment.sh
-            name: rdv2-stack
+            name: wslab-stack
           name: init
 ---
 apiVersion: v1
@@ -1290,12 +1290,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-7"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-postgres
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-postgres
+  namespace: wslab-main
 spec:
   ports:
     - name: postgres
@@ -1303,7 +1303,7 @@ spec:
       targetPort: postgres
   selector:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/name: rdv2-postgres
+    app.kubernetes.io/name: wslab-postgres
 ---
 apiVersion: batch/v1
 kind: Job
@@ -1314,12 +1314,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-6"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-data-provision
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-data-provision
+  namespace: wslab-main
 spec:
   activeDeadlineSeconds: 600
   backoffLimit: 3
@@ -1327,7 +1327,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/instance: main
-        app.kubernetes.io/name: rdv2-data-provision
+        app.kubernetes.io/name: wslab-data-provision
     spec:
       automountServiceAccountToken: false
       containers:
@@ -1337,24 +1337,24 @@ spec:
             - until pg_isready -q; do sleep 2; done; exec sh /scripts/provision-identity.sh
           env:
             - name: PGHOST
-              value: rdv2-postgres
+              value: wslab-postgres
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
                   key: superuser
-                  name: rdv2-postgres
-            - name: RDV2_ENV_ID
+                  name: wslab-postgres
+            - name: WSLAB_ENV_ID
               value: main
-            - name: RDV2_DB_NAME
-              value: rdv2_app
-            - name: RDV2_DB_MIGRATOR_USER
-              value: rdv2_migrator
-            - name: RDV2_DB_RUNTIME_USER
-              value: rdv2_app_runtime
-            - name: RDV2_IDENTITY_DB_NAME
-              value: rdv2_identity
-            - name: RDV2_IDENTITY_DB_USER
-              value: rdv2_keycloak
+            - name: WSLAB_DB_NAME
+              value: wslab_app
+            - name: WSLAB_DB_MIGRATOR_USER
+              value: wslab_migrator
+            - name: WSLAB_DB_RUNTIME_USER
+              value: wslab_app_runtime
+            - name: WSLAB_IDENTITY_DB_NAME
+              value: wslab_identity
+            - name: WSLAB_IDENTITY_DB_USER
+              value: wslab_keycloak
           image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
           name: provision
           resources:
@@ -1384,13 +1384,13 @@ spec:
         runAsUser: 70
         seccompProfile:
           type: RuntimeDefault
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
       volumes:
         - configMap:
             items:
               - key: provision-identity.sh
                 path: provision-identity.sh
-            name: rdv2-stack
+            name: wslab-stack
           name: scripts
         - name: secrets
           secret:
@@ -1398,7 +1398,7 @@ spec:
             items:
               - key: db-password
                 path: keycloak_db_password
-            secretName: rdv2-keycloak
+            secretName: wslab-keycloak
 ---
 apiVersion: batch/v1
 kind: Job
@@ -1409,12 +1409,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "0"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-scaler-provision
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-scaler-provision
+  namespace: wslab-main
 spec:
   activeDeadlineSeconds: 300
   backoffLimit: 3
@@ -1422,7 +1422,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/instance: main
-        app.kubernetes.io/name: rdv2-data-provision
+        app.kubernetes.io/name: wslab-data-provision
     spec:
       automountServiceAccountToken: false
       containers:
@@ -1431,20 +1431,20 @@ spec:
             - -c
             - |
               set -eu
-              psql -v ON_ERROR_STOP=1 --no-psqlrc -q -U postgres -d rdv2_app -f /scripts/keda-scaler.sql
+              psql -v ON_ERROR_STOP=1 --no-psqlrc -q -U postgres -d wslab_app -f /scripts/keda-scaler.sql
               psql -v ON_ERROR_STOP=1 --no-psqlrc -q -U postgres -d postgres <<'SQL'
               \set pw `cat /run/secrets/scaler_password`
-              ALTER ROLE rdv2_keda_scaler PASSWORD :'pw';
+              ALTER ROLE wslab_keda_scaler PASSWORD :'pw';
               SQL
-              echo "rdv2: KEDA scaler principal provisioned"
+              echo "wslab: KEDA scaler principal provisioned"
           env:
             - name: PGHOST
-              value: rdv2-postgres
+              value: wslab-postgres
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
                   key: superuser
-                  name: rdv2-postgres
+                  name: wslab-postgres
           image: postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
           name: scaler
           resources:
@@ -1474,13 +1474,13 @@ spec:
         runAsUser: 70
         seccompProfile:
           type: RuntimeDefault
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
       volumes:
         - configMap:
             items:
               - key: keda-scaler.sql
                 path: keda-scaler.sql
-            name: rdv2-stack
+            name: wslab-stack
           name: scripts
         - name: secrets
           secret:
@@ -1488,7 +1488,7 @@ spec:
             items:
               - key: password
                 path: scaler_password
-            secretName: rdv2-keda-scaler-password
+            secretName: wslab-keda-scaler-password
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -1497,26 +1497,26 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-keycloak
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-keycloak
+  namespace: wslab-main
 spec:
   replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/instance: main
-      app.kubernetes.io/name: rdv2-keycloak
+      app.kubernetes.io/name: wslab-keycloak
   strategy:
     type: Recreate
   template:
     metadata:
       labels:
         app.kubernetes.io/instance: main
-        app.kubernetes.io/name: rdv2-keycloak
-        app.kubernetes.io/part-of: rdv2
+        app.kubernetes.io/name: wslab-keycloak
+        app.kubernetes.io/part-of: wslab
     spec:
       automountServiceAccountToken: false
       containers:
@@ -1526,16 +1526,16 @@ spec:
             - name: KC_DB
               value: postgres
             - name: KC_DB_URL
-              value: jdbc:postgresql://rdv2-postgres:5432/rdv2_identity
+              value: jdbc:postgresql://wslab-postgres:5432/wslab_identity
             - name: KC_DB_USERNAME
-              value: rdv2_keycloak
+              value: wslab_keycloak
             - name: KC_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   key: db-password
-                  name: rdv2-keycloak
+                  name: wslab-keycloak
             - name: KC_HOSTNAME
-              value: https://main.rdv2.tmp.site/auth
+              value: https://main.wslab.tmp.site/auth
             - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
               value: "false"
             - name: KC_HTTP_ENABLED
@@ -1549,12 +1549,12 @@ spec:
             - name: KC_LOG_CONSOLE_OUTPUT
               value: json
             - name: KC_BOOTSTRAP_ADMIN_CLIENT_ID
-              value: rdv2-bootstrap
+              value: wslab-bootstrap
             - name: KC_BOOTSTRAP_ADMIN_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   key: bootstrap-secret
-                  name: rdv2-keycloak
+                  name: wslab-keycloak
             - name: JAVA_OPTS_KC_HEAP
               value: -XX:MaxRAMPercentage=50
           image: keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
@@ -1591,7 +1591,7 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
-      serviceAccountName: rdv2-data
+      serviceAccountName: wslab-data
 ---
 apiVersion: v1
 kind: Service
@@ -1600,12 +1600,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-keycloak
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-keycloak
+  namespace: wslab-main
 spec:
   ports:
     - name: http
@@ -1613,7 +1613,7 @@ spec:
       targetPort: http
   selector:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/name: rdv2-keycloak
+    app.kubernetes.io/name: wslab-keycloak
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -1622,12 +1622,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-postgres
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-postgres
+  namespace: wslab-main
 spec:
   ingress:
     - from:
@@ -1636,12 +1636,12 @@ spec:
               - key: app.kubernetes.io/name
                 operator: In
                 values:
-                  - rdv2-api
-                  - rdv2-worker
-                  - rdv2-dispatcher
-                  - rdv2-migration
-                  - rdv2-keycloak
-                  - rdv2-data-provision
+                  - wslab-api
+                  - wslab-worker
+                  - wslab-dispatcher
+                  - wslab-migration
+                  - wslab-keycloak
+                  - wslab-data-provision
       ports:
         - port: 5432
           protocol: TCP
@@ -1657,7 +1657,7 @@ spec:
           protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: rdv2-postgres
+      app.kubernetes.io/name: wslab-postgres
   policyTypes:
     - Ingress
 ---
@@ -1668,12 +1668,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-entry
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-entry
+  namespace: wslab-main
 spec:
   egress:
     - ports:
@@ -1682,14 +1682,14 @@ spec:
       to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: rdv2-api
+              app.kubernetes.io/name: wslab-api
     - ports:
         - port: 8080
           protocol: TCP
       to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: rdv2-keycloak
+              app.kubernetes.io/name: wslab-keycloak
   ingress:
     - from:
         - ipBlock:
@@ -1702,13 +1702,13 @@ spec:
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: rdv2-api
+              app.kubernetes.io/name: wslab-api
       ports:
         - port: 8443
           protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: rdv2-web
+      app.kubernetes.io/name: wslab-web
   policyTypes:
     - Ingress
     - Egress
@@ -1720,18 +1720,18 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-app
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-app
+  namespace: wslab-main
 spec:
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: rdv2-web
+              app.kubernetes.io/name: wslab-web
       ports:
         - port: 8080
           protocol: TCP
@@ -1740,8 +1740,8 @@ spec:
       - key: app.kubernetes.io/name
         operator: In
         values:
-          - rdv2-api
-          - rdv2-keycloak
+          - wslab-api
+          - wslab-keycloak
   policyTypes:
     - Ingress
 ---
@@ -1752,12 +1752,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-clients
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-clients
+  namespace: wslab-main
 spec:
   egress:
     - ports:
@@ -1766,7 +1766,7 @@ spec:
       to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: rdv2-postgres
+              app.kubernetes.io/name: wslab-postgres
     - ports:
         - port: 7233
           protocol: TCP
@@ -1780,18 +1780,18 @@ spec:
       to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: rdv2-web
+              app.kubernetes.io/name: wslab-web
   podSelector:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
         values:
-          - rdv2-api
-          - rdv2-worker
-          - rdv2-dispatcher
-          - rdv2-migration
-          - rdv2-keycloak
-          - rdv2-data-provision
+          - wslab-api
+          - wslab-worker
+          - wslab-dispatcher
+          - wslab-migration
+          - wslab-keycloak
+          - wslab-data-provision
   policyTypes:
     - Egress
 ---
@@ -1802,12 +1802,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-telemetry
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-telemetry
+  namespace: wslab-main
 spec:
   egress:
     - ports:
@@ -1818,7 +1818,7 @@ spec:
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: rdv2-observability
+              kubernetes.io/metadata.name: wslab-observability
           podSelector:
             matchLabels:
               app: lgtm
@@ -1827,10 +1827,10 @@ spec:
       - key: app.kubernetes.io/name
         operator: In
         values:
-          - rdv2-api
-          - rdv2-web
-          - rdv2-worker
-          - rdv2-dispatcher
+          - wslab-api
+          - wslab-web
+          - wslab-worker
+          - wslab-dispatcher
   policyTypes:
     - Egress
 ---
@@ -1841,12 +1841,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "-9"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-worker-vertex
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-worker-vertex
+  namespace: wslab-main
 spec:
   egress:
     - ports:
@@ -1872,7 +1872,7 @@ spec:
               - 169.254.0.0/16
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: rdv2-worker
+      app.kubernetes.io/name: wslab-worker
   policyTypes:
     - Egress
 ---
@@ -1883,22 +1883,22 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-entry
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-entry
+  namespace: wslab-main
 spec:
   hostnames:
-    - main.rdv2.tmp.site
+    - main.wslab.tmp.site
   parentRefs:
-    - name: rdv2-edge
-      namespace: rdv2-edge
+    - name: wslab-edge
+      namespace: wslab-edge
       sectionName: https
   rules:
     - backendRefs:
-        - name: rdv2-entry
+        - name: wslab-entry
           port: 8443
 ---
 apiVersion: networking.gke.io/v1
@@ -1908,12 +1908,12 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-entry
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-entry
+  namespace: wslab-main
 spec:
   default:
     config:
@@ -1924,7 +1924,7 @@ spec:
   targetRef:
     group: ""
     kind: Service
-    name: rdv2-entry
+    name: wslab-entry
 ---
 apiVersion: networking.gke.io/v1
 kind: GCPBackendPolicy
@@ -1933,20 +1933,20 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
   labels:
     app.kubernetes.io/instance: main
-    app.kubernetes.io/managed-by: rdv2deploy-stack
-    app.kubernetes.io/part-of: rdv2
-    dev.rdv2.environment.id: main
-    dev.rdv2.environment.kind: main
-  name: rdv2-entry
-  namespace: rdv2-main
+    app.kubernetes.io/managed-by: wslabdeploy-stack
+    app.kubernetes.io/part-of: wslab
+    dev.wslab.environment.id: main
+    dev.wslab.environment.kind: main
+  name: wslab-entry
+  namespace: wslab-main
 spec:
   default:
     logging:
       enabled: true
       sampleRate: 1000000
-    securityPolicy: rdv2-edge
+    securityPolicy: wslab-edge
     timeoutSec: 60
   targetRef:
     group: ""
     kind: Service
-    name: rdv2-entry
+    name: wslab-entry

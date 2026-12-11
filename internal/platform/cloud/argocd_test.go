@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/deployment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/deployment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 const keepOption = "Prune=false,Delete=false"
@@ -56,7 +56,7 @@ func stringsOf(v any) []string {
 func TestArgoProjectsAndApplications(t *testing.T) {
 	projects, apps := argoObjects(t)
 	repo := studyRepo(t)
-	for _, want := range []string{"default", "rdv2-platform", "rdv2-keda", "rdv2-environments", "rdv2-main"} {
+	for _, want := range []string{"default", "wslab-platform", "wslab-keda", "wslab-environments", "wslab-main"} {
 		if projects[want] == nil {
 			t.Fatalf("project %s is missing", want)
 		}
@@ -82,7 +82,7 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 			if get(d, "server") != "https://kubernetes.default.svc" || ns == "" || ns == "*" {
 				t.Errorf("project %s: destination %v is not one namespace of this cluster", name, d)
 			}
-			if strings.Contains(ns, "*") && name != "rdv2-environments" {
+			if strings.Contains(ns, "*") && name != "wslab-environments" {
 				t.Errorf("project %s: namespace pattern %q outside the environments project", name, ns)
 			}
 		}
@@ -124,15 +124,15 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 		return false
 	}
 	for ns, want := range map[string]bool{
-		"rdv2-" + preview: true, "rdv2-stg-0123456789ab": true,
-		"rdv2-main": false, "rdv2-platform": false, "argocd": false, "kube-system": false,
+		"wslab-" + preview: true, "wslab-stg-0123456789ab": true,
+		"wslab-main": false, "wslab-platform": false, "argocd": false, "kube-system": false,
 	} {
-		if got := accepts("rdv2-environments", ns); got != want {
-			t.Errorf("rdv2-environments accepts %s = %v, want %v", ns, got, want)
+		if got := accepts("wslab-environments", ns); got != want {
+			t.Errorf("wslab-environments accepts %s = %v, want %v", ns, got, want)
 		}
 	}
 	for _, k := range []string{"Secret", "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "Namespace"} {
-		for _, project := range []string{"rdv2-environments", "rdv2-main"} {
+		for _, project := range []string{"wslab-environments", "wslab-main"} {
 			kinds, _ := get(projects[project], "spec", "namespaceResourceWhitelist").([]any)
 			for _, e := range kinds {
 				if get(e, "kind") == k {
@@ -145,36 +145,36 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 	// Main runs the promoted application: no window holds it back, and the
 	// project deploys only the data tier, the application and the retired
 	// page, which may only prune.
-	windows, _ := get(projects["rdv2-main"], "spec", "syncWindows").([]any)
+	windows, _ := get(projects["wslab-main"], "spec", "syncWindows").([]any)
 	for _, w := range windows {
 		if get(w, "kind") == "deny" {
-			t.Errorf("project rdv2-main keeps a deny window %v", w)
+			t.Errorf("project wslab-main keeps a deny window %v", w)
 		}
 	}
 	mainApps := map[string]obj{}
 	for _, a := range apps {
-		if get(a, "spec", "project") == "rdv2-main" {
+		if get(a, "spec", "project") == "wslab-main" {
 			mainApps[asString(get(a, "metadata", "name"))] = a
 		}
 	}
-	if app := mainApps["rdv2-main-app"]; app == nil {
-		t.Error("rdv2-main-app is missing")
+	if app := mainApps["wslab-main-app"]; app == nil {
+		t.Error("wslab-main-app is missing")
 	} else {
 		opts := stringsOf(get(app, "spec", "syncPolicy", "syncOptions"))
 		if get(app, "spec", "source", "path") != "platform/gcp-study/main-app" ||
 			get(app, "spec", "syncPolicy", "automated", "prune") != true || get(app, "spec", "syncPolicy", "automated", "selfHeal") != true ||
 			len(opts) != 1 || opts[0] != "ServerSideApply=true" {
-			t.Errorf("rdv2-main-app must sync the committed main render like a staging Application: %v", get(app, "spec"))
+			t.Errorf("wslab-main-app must sync the committed main render like a staging Application: %v", get(app, "spec"))
 		}
 	}
-	if page := mainApps["rdv2-main-page"]; page != nil &&
+	if page := mainApps["wslab-main-page"]; page != nil &&
 		(get(page, "spec", "source", "path") != "platform/gcp-study/components/retired" ||
 			get(page, "spec", "syncPolicy", "automated", "allowEmpty") != true) {
-		t.Error("rdv2-main-page may only prune the P07 page (components/retired, allowEmpty)")
+		t.Error("wslab-main-page may only prune the P07 page (components/retired, allowEmpty)")
 	}
 	for name := range mainApps {
-		if name != "rdv2-main-data" && name != "rdv2-main-app" && name != "rdv2-main-page" {
-			t.Errorf("%s is in project rdv2-main, which holds only the data tier and the application", name)
+		if name != "wslab-main-data" && name != "wslab-main-app" && name != "wslab-main-page" {
+			t.Errorf("%s is in project wslab-main, which holds only the data tier and the application", name)
 		}
 	}
 
@@ -200,7 +200,7 @@ func TestArgoProjectsAndApplications(t *testing.T) {
 			}
 		}
 		// Argo CD itself and its projects are never pruned automatically.
-		if name == "rdv2-argocd" || name == "rdv2-projects" {
+		if name == "wslab-argocd" || name == "wslab-projects" {
 			if get(a, "spec", "syncPolicy", "automated", "prune") != false {
 				t.Errorf("%s must not prune automatically", name)
 			}
@@ -228,7 +228,7 @@ func TestStatefulObjectsAreNeverPruned(t *testing.T) {
 			if o["kind"] != "Namespace" && o["kind"] != "PersistentVolumeClaim" {
 				continue
 			}
-			if strings.HasPrefix(asString(get(o, "metadata", "name")), "rdv2-probe-") {
+			if strings.HasPrefix(asString(get(o, "metadata", "name")), "wslab-probe-") {
 				continue // the disposable isolation probe
 			}
 			seen++
@@ -269,7 +269,7 @@ func TestMainAppIsTheRenderOfItsInputs(t *testing.T) {
 	// A CRLF checkout holds the same render.
 	if got := strings.ReplaceAll(readFile(t, "platform/gcp-study/main-app/main.yaml"), "\r\n", "\n"); got != string(want) {
 		t.Error("platform/gcp-study/main-app/main.yaml is not the render of main's inputs; run " +
-			"go run ./ops/rdv2deploy render -inputs config/deployment/render-inputs/cloud/main.yaml -out platform/gcp-study/main-app")
+			"go run ./ops/wslabdeploy render -inputs config/deployment/render-inputs/cloud/main.yaml -out platform/gcp-study/main-app")
 	}
 	if plan.Inputs.ReleaseID != plan.Record.Release.ReleaseID || plan.Inputs.ReleaseID != "main-"+plan.Record.Source.Revision[:12] {
 		t.Errorf("main's inputs bind %s, its record names %s from %s", plan.Inputs.ReleaseID, plan.Record.Release.ReleaseID, plan.Record.Source.Revision)

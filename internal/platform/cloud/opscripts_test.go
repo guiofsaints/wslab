@@ -11,7 +11,7 @@ import (
 // Under `set -e`, bash's `read` returns 1 when its input ends without a
 // newline, even after it assigned every field, so the script stops without a
 // message. kubectl prints a jsonpath result without a trailing newline unless
-// the template prints one. The first cloud backup of main (RDV2-WS-P08) stopped
+// the template prints one. The first cloud backup of main (WSLAB-P08) stopped
 // this way on its Argo CD preflight, before it fenced anything. Every `read`
 // fed by a jsonpath process substitution in the operator scripts must end its
 // template with {"\n"}.

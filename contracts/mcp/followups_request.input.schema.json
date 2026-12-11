@@ -27,5 +27,5 @@
   },
   "required": ["contactId", "instruction", "dueAt", "requestId"],
   "additionalProperties": false,
-  "description": "followups_request arguments (OpenAPI #/components/schemas/FollowupRequest). The tenant comes only from the X-Rdv2-Tenant header."
+  "description": "followups_request arguments (OpenAPI #/components/schemas/FollowupRequest). The tenant comes only from the X-Wslab-Tenant header."
 }

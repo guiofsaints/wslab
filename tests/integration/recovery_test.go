@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/outbox"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/internal/platform/outbox"
 )
 
-// RDV2-WS-P04-CORRECTIONS T02 (F02, F06): operator recovery selects its
+// WSLAB-P04-CORRECTIONS T02 (F02, F06): operator recovery selects its
 // target by exact execution ID inside the trusted environment, whatever its
 // position in the bounded open listing; the listing includes executions
 // whose start was delivered without a run binding; terminal executions are
@@ -81,7 +81,7 @@ func TestRecoveryLookupIsExactAndScoped(t *testing.T) {
 	}
 }
 
-// RDV2-WS-P04-CORRECTIONS T02 (lease/dead-letter audit): when the dead
+// WSLAB-P04-CORRECTIONS T02 (lease/dead-letter audit): when the dead
 // handler verifies that the command already took effect (an accepted start
 // whose acknowledgment was lost), the command is recorded delivered, never
 // dead; a handler that cannot verify yet leaves the row for a later claim.

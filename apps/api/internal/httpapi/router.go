@@ -18,7 +18,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
 )
 
 // Problem codes used outside the generated operations.
@@ -144,7 +144,7 @@ func restoreQuery(next http.Handler) http.Handler {
 // ContainerProbeHeader marks the in-container healthcheck so its periodic
 // requests do not flood trace storage. Only loopback callers can use it; a
 // request through the entry always arrives from another container.
-const ContainerProbeHeader = "X-Rdv2-Container-Probe"
+const ContainerProbeHeader = "X-Wslab-Container-Probe"
 
 // IsContainerProbe reports whether r is the loopback container healthcheck.
 func IsContainerProbe(r *http.Request) bool {
@@ -222,4 +222,6 @@ func writeProblem(w http.ResponseWriter, status int, code, title string, headers
 	})
 }
 
-func problemType(code string) string { return "urn:rdv2:problem:" + strings.ReplaceAll(code, "_", "-") }
+func problemType(code string) string {
+	return "urn:wslab:problem:" + strings.ReplaceAll(code, "_", "-")
+}

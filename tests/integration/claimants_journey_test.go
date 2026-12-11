@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/database/migrations"
 )
 
-// RDV2-WS-P05-CORRECTIONS F02 (P05-A09): two claimant OS processes (distinct
+// WSLAB-P05-CORRECTIONS F02 (P05-A09): two claimant OS processes (distinct
 // PIDs, independent pools and database sessions) drive the activity
 // operations of FollowupWorkflow@1 in its order (prepare, resolve the
 // decision, complete at the due time) on the real admission and dispatch
@@ -105,7 +105,7 @@ func TestClaimantProcessesThroughDueAt(t *testing.T) {
 		if n := srv.sends(l.name); n != 0 {
 			t.Fatalf("%s: competitor sent %d request(s)", step, n)
 		}
-		if n := f.count(t, `SELECT count(*) FROM rdv2_customer_service.live_permits WHERE state <> 'released'`); n != 1 {
+		if n := f.count(t, `SELECT count(*) FROM wslab_customer_service.live_permits WHERE state <> 'released'`); n != 1 {
 			t.Fatalf("%s: %d active permits", step, n)
 		}
 	}
@@ -131,14 +131,14 @@ func TestClaimantProcessesThroughDueAt(t *testing.T) {
 			t.Fatalf("%s completion before the due time: %+v", c.name, r)
 		}
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = $1`, we) != 0 {
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = $1`, we) != 0 {
 		t.Fatal("effect before the due time")
 	}
 
 	// Wait for the stored due time on the database clock (time, not order).
 	for {
 		var reached bool
-		if err := f.admin.QueryRow(ctx, `SELECT clock_timestamp() >= due_at FROM rdv2_customer_service.executions WHERE execution_id = $1`,
+		if err := f.admin.QueryRow(ctx, `SELECT clock_timestamp() >= due_at FROM wslab_customer_service.executions WHERE execution_id = $1`,
 			we).Scan(&reached); err != nil {
 			t.Fatal(err)
 		}
@@ -158,10 +158,10 @@ func TestClaimantProcessesThroughDueAt(t *testing.T) {
 			t.Fatalf("%s replay: %+v", c.name, rr)
 		}
 	}
-	if f.count(t, `SELECT count(*) FROM rdv2_customer_service.followups WHERE execution_id = $1`, we) != 1 {
+	if f.count(t, `SELECT count(*) FROM wslab_customer_service.followups WHERE execution_id = $1`, we) != 1 {
 		t.Fatal("exactly one effect")
 	}
-	if f.permit(t, we) != "released" || f.count(t, `SELECT count(*) FROM rdv2_customer_service.execution_events
+	if f.permit(t, we) != "released" || f.count(t, `SELECT count(*) FROM wslab_customer_service.execution_events
 		WHERE execution_id = $1 AND action = 'live.permit.released'`, we) != 1 {
 		t.Fatal("one permit release at the terminal transition")
 	}

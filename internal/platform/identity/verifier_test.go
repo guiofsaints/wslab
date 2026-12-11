@@ -20,9 +20,9 @@ import (
 )
 
 const (
-	testIssuer   = "https://localhost:8443/auth/realms/rdv2-local-dev"
-	testAudience = "rdv2-api-local-dev"
-	testClient   = "rdv2-web-local-dev"
+	testIssuer   = "https://localhost:8443/auth/realms/wslab-local-dev"
+	testAudience = "wslab-api-local-dev"
+	testClient   = "wslab-web-local-dev"
 )
 
 type signer struct {
@@ -170,15 +170,15 @@ func TestVerifyRejectsEachInvalidProperty(t *testing.T) {
 		"missing exp":             sign(t, s, with(base, "exp", nil)),
 		"not yet valid (nbf)":     sign(t, s, with(base, "nbf", c.t.Add(2*time.Minute).Unix())),
 		"issued in future":        sign(t, s, with(base, "iat", c.t.Add(2*time.Minute).Unix())),
-		"wrong issuer":            sign(t, s, with(base, "iss", "https://localhost:8443/auth/realms/rdv2-local-foreign")),
-		"internal issuer address": sign(t, s, with(base, "iss", "https://entry:8443/auth/realms/rdv2-local-dev")),
-		"wrong audience":          sign(t, s, with(base, "aud", "rdv2-api-local-foreign")),
+		"wrong issuer":            sign(t, s, with(base, "iss", "https://localhost:8443/auth/realms/wslab-local-foreign")),
+		"internal issuer address": sign(t, s, with(base, "iss", "https://entry:8443/auth/realms/wslab-local-dev")),
+		"wrong audience":          sign(t, s, with(base, "aud", "wslab-api-local-foreign")),
 		"missing audience":        sign(t, s, with(base, "aud", nil)),
 		"ID token substitution":   sign(t, s, with(with(base, "typ", "ID"), "aud", testClient)),
 		"ID token with API aud":   sign(t, s, with(base, "typ", "ID")),
 		"refresh token":           sign(t, s, with(base, "typ", "Refresh")),
 		"missing subject":         sign(t, s, with(base, "sub", nil)),
-		"foreign client (azp)":    sign(t, s, with(base, "azp", "rdv2-web-local-foreign")),
+		"foreign client (azp)":    sign(t, s, with(base, "azp", "wslab-web-local-foreign")),
 		"unknown kid":             sign(t, newSigner(t, "unknown"), base),
 	}
 	for name, raw := range cases {
@@ -252,7 +252,7 @@ func TestCachedKeySurvivesBriefOutageButNotForever(t *testing.T) {
 	}
 }
 
-// RDV2-WS-P03: the scope claim is parsed only from a validated token, and a
+// WSLAB-P03: the scope claim is parsed only from a validated token, and a
 // scope never substitutes for the audience or client checks.
 func TestVerifyParsesScopesOnlyFromValidTokens(t *testing.T) {
 	s := newSigner(t, "k1")

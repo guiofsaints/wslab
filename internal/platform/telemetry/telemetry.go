@@ -1,7 +1,7 @@
 // Package telemetry initializes OpenTelemetry tracing, metrics and logs
 // (OTLP/HTTP export to the environment's collector, W3C Trace Context
 // propagation, bounded queues, export timeouts and shutdown) and structured
-// slog logging correlated with trace/span IDs. RDV2-WS-P05 adds the metric
+// slog logging correlated with trace/span IDs. WSLAB-P05 adds the metric
 // and log signals: Go logs reach the collector through the otelslog bridge
 // (one route; stdout stays a local diagnostic copy that is not forwarded).
 package telemetry
@@ -35,8 +35,8 @@ import (
 
 // Identity is the resource identity of one running process.
 type Identity struct {
-	ServiceName      string // component, e.g. rdv2-api
-	ServiceNamespace string // rdv2.<environment-id>
+	ServiceName      string // component, e.g. wslab-api
+	ServiceNamespace string // wslab.<environment-id>
 	ServiceVersion   string // release ID
 	DeploymentTier   string // development | staging | production
 	EnvironmentID    string
@@ -76,7 +76,7 @@ func NewInstanceID() string {
 	return hex.EncodeToString(b)
 }
 
-// Resource builds the OTel resource. rdv2.* attributes are project
+// Resource builds the OTel resource. wslab.* attributes are project
 // conventions, not OTel semantic conventions.
 func Resource(id Identity, instanceID string) (*resource.Resource, error) {
 	attrs := []attribute.KeyValue{
@@ -85,12 +85,12 @@ func Resource(id Identity, instanceID string) (*resource.Resource, error) {
 		semconv.ServiceInstanceID(instanceID),
 		semconv.ServiceVersion(id.ServiceVersion),
 		semconv.DeploymentEnvironmentName(id.DeploymentTier),
-		attribute.String("rdv2.environment.id", id.EnvironmentID),
-		attribute.String("rdv2.runtime.target", id.RuntimeTarget),
-		attribute.String("rdv2.release.id", id.ReleaseID),
+		attribute.String("wslab.environment.id", id.EnvironmentID),
+		attribute.String("wslab.runtime.target", id.RuntimeTarget),
+		attribute.String("wslab.release.id", id.ReleaseID),
 	}
 	if id.SourceRevision != "" {
-		attrs = append(attrs, attribute.String("rdv2.source.revision", id.SourceRevision))
+		attrs = append(attrs, attribute.String("wslab.source.revision", id.SourceRevision))
 	}
 	return resource.New(context.Background(), resource.WithSchemaURL(semconv.SchemaURL), resource.WithAttributes(attrs...))
 }
@@ -159,17 +159,17 @@ func Start(ctx context.Context, id Identity, cfg Config) (*Provider, error) {
 // registerProcess adds the bounded process measurements the platform
 // health dashboard shows (no host or container metrics are collected).
 func registerProcess(mp metric.MeterProvider) error {
-	m := mp.Meter("github.com/guiofsaints/rdv2-lab/internal/platform/telemetry")
+	m := mp.Meter("github.com/guiofsaints/wslab/internal/platform/telemetry")
 	started := time.Now()
-	up, err := m.Float64ObservableGauge("rdv2.process.uptime", metric.WithUnit("s"), metric.WithDescription("Seconds since the process started telemetry"))
+	up, err := m.Float64ObservableGauge("wslab.process.uptime", metric.WithUnit("s"), metric.WithDescription("Seconds since the process started telemetry"))
 	if err != nil {
 		return err
 	}
-	heap, err := m.Int64ObservableGauge("rdv2.process.memory.heap", metric.WithUnit("By"), metric.WithDescription("Go heap bytes in live and unswept objects"))
+	heap, err := m.Int64ObservableGauge("wslab.process.memory.heap", metric.WithUnit("By"), metric.WithDescription("Go heap bytes in live and unswept objects"))
 	if err != nil {
 		return err
 	}
-	gor, err := m.Int64ObservableGauge("rdv2.process.goroutines", metric.WithDescription("Live goroutines"))
+	gor, err := m.Int64ObservableGauge("wslab.process.goroutines", metric.WithDescription("Live goroutines"))
 	if err != nil {
 		return err
 	}
@@ -224,11 +224,11 @@ func (h traceHandler) WithAttrs(a []slog.Attr) slog.Handler {
 func (h traceHandler) WithGroup(n string) slog.Handler { return traceHandler{h.Handler.WithGroup(n)} }
 
 // ReportErrorsTo routes SDK/exporter errors (for example an unreachable
-// collector) to the structured log and to the rdv2.telemetry.export.errors
+// collector) to the structured log and to the wslab.telemetry.export.errors
 // counter, so a failed export is visible instead of silently looking like
 // success. It never affects request handling.
 func ReportErrorsTo(logger *slog.Logger) {
-	errs, _ := otel.Meter("github.com/guiofsaints/rdv2-lab/internal/platform/telemetry").Int64Counter("rdv2.telemetry.export.errors",
+	errs, _ := otel.Meter("github.com/guiofsaints/wslab/internal/platform/telemetry").Int64Counter("wslab.telemetry.export.errors",
 		metric.WithDescription("OpenTelemetry SDK export errors reported by this process (telemetry may have been dropped)"))
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
 		errs.Add(context.Background(), 1)

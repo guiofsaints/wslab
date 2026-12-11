@@ -5,11 +5,11 @@
 # exactly this environment. Passwords are read inside psql from secret files
 # and never appear in argv, environment variables or logs.
 set -eu
-: "${RDV2_ENV_ID:?}" "${RDV2_DB_NAME:?}" "${RDV2_DB_MIGRATOR_USER:?}" "${RDV2_DB_RUNTIME_USER:?}"
+: "${WSLAB_ENV_ID:?}" "${WSLAB_DB_NAME:?}" "${WSLAB_DB_MIGRATOR_USER:?}" "${WSLAB_DB_RUNTIME_USER:?}"
 
 psql -v ON_ERROR_STOP=1 --no-psqlrc --username "$POSTGRES_USER" --dbname postgres \
-  -v db="$RDV2_DB_NAME" -v mig_user="$RDV2_DB_MIGRATOR_USER" -v rt_user="$RDV2_DB_RUNTIME_USER" \
-  -v marker="rdv2:environment=$RDV2_ENV_ID" <<'SQL'
+  -v db="$WSLAB_DB_NAME" -v mig_user="$WSLAB_DB_MIGRATOR_USER" -v rt_user="$WSLAB_DB_RUNTIME_USER" \
+  -v marker="wslab:environment=$WSLAB_ENV_ID" <<'SQL'
 \set mig_pw `cat /run/secrets/migrator_password`
 \set rt_pw `cat /run/secrets/app_runtime_password`
 CREATE ROLE :"mig_user" LOGIN PASSWORD :'mig_pw';
@@ -23,4 +23,4 @@ ALTER SCHEMA public OWNER TO :"mig_user";
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO :"rt_user";
 SQL
-echo "rdv2: initialized database for environment $RDV2_ENV_ID"
+echo "wslab: initialized database for environment $WSLAB_ENV_ID"

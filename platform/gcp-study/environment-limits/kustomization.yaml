@@ -1,4 +1,4 @@
-# Namespace limits of one preview or staging environment (RDV2-WS-P07-A16).
+# Namespace limits of one preview or staging environment (WSLAB-P07-A16).
 # The environment's Argo CD Application takes this directory as a second
 # source that always follows main (ops/gcp/page-env-lib.sh), so a branch cannot
 # raise or drop its own quota; main's namespace has its own quota

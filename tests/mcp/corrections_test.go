@@ -15,11 +15,11 @@ import (
 	"time"
 )
 
-// RDV2-WS-P04-CORRECTIONS live checks on the selected environment's real
+// WSLAB-P04-CORRECTIONS live checks on the selected environment's real
 // engine, worker, dispatcher and database: reconciliation guards (F01),
 // accepted-start binding and unbound-execution repair (F02/F06), and the
 // pre-acknowledgment crash boundaries of P04-A05/A15 through the test-only
-// barrier (RDV2_TEST_BARRIER, honored only by local environment records).
+// barrier (WSLAB_TEST_BARRIER, honored only by local environment records).
 
 // business is everything reconciliation and recovery must never change for
 // an execution that is not repaired: state, decision, audit trail, effect
@@ -27,10 +27,10 @@ import (
 func business(t *testing.T, id string) string {
 	return q(t, `SELECT concat_ws('|', e.state, coalesce(e.error_code, '-'), e.state_version, e.model_attempts, e.tool_attempts,
 	  e.steps, e.preparation_deadline, coalesce(p.approval_expires_at::text, '-'),
-	  (SELECT count(*) FROM rdv2_customer_service.decisions d WHERE d.execution_id = e.execution_id),
-	  (SELECT count(*) FROM rdv2_customer_service.execution_events v WHERE v.execution_id = e.execution_id),
-	  (SELECT count(*) FROM rdv2_customer_service.followups f WHERE f.execution_id = e.execution_id))
-	FROM rdv2_customer_service.executions e LEFT JOIN rdv2_customer_service.proposals p USING (execution_id)
+	  (SELECT count(*) FROM wslab_customer_service.decisions d WHERE d.execution_id = e.execution_id),
+	  (SELECT count(*) FROM wslab_customer_service.execution_events v WHERE v.execution_id = e.execution_id),
+	  (SELECT count(*) FROM wslab_customer_service.followups f WHERE f.execution_id = e.execution_id))
+	FROM wslab_customer_service.executions e LEFT JOIN wslab_customer_service.proposals p USING (execution_id)
 	WHERE e.execution_id = '%s'`, id)
 }
 
@@ -40,11 +40,11 @@ func startCommand(t *testing.T, id string) string {
 	  WHERE execution_id = '%s' AND kind = 'workflow.start'`, id)
 }
 
-// rdv2 runs an ops/rdv2.sh command for the selected environment and
+// wslab runs an ops/wslab.sh command for the selected environment and
 // returns its last stdout line and error (not fatal: refusals exit non-zero).
-func rdv2(t *testing.T, extraEnv []string, args ...string) (string, error) {
+func wslab(t *testing.T, extraEnv []string, args ...string) (string, error) {
 	t.Helper()
-	cmd := exec.Command("bash", append([]string{"ops/rdv2.sh"}, args...)...)
+	cmd := exec.Command("bash", append([]string{"ops/wslab.sh"}, args...)...)
 	cmd.Dir = filepath.Join("..", "..")
 	cmd.Env = append(os.Environ(), extraEnv...)
 	var out, errb bytes.Buffer
@@ -55,7 +55,7 @@ func rdv2(t *testing.T, extraEnv []string, args ...string) (string, error) {
 }
 
 func reconcileExec(t *testing.T, id string) (string, error) {
-	return rdv2(t, []string{"EXECUTION_ID=" + id}, "reconcile-execution")
+	return wslab(t, []string{"EXECUTION_ID=" + id}, "reconcile-execution")
 }
 
 type diagExec struct {
@@ -70,7 +70,7 @@ type diagExec struct {
 // when the diagnostic does not list it).
 func diagnoseFor(t *testing.T, id string) *diagExec {
 	t.Helper()
-	line, err := rdv2(t, nil, "compose", "run", "--rm", "--no-deps", "-T", "worker", "diagnose")
+	line, err := wslab(t, nil, "compose", "run", "--rm", "--no-deps", "-T", "worker", "diagnose")
 	if err != nil {
 		t.Fatalf("diagnose: %v (%s)", err, line)
 	}
@@ -133,7 +133,7 @@ func awaitSQL(t *testing.T, timeout time.Duration, want, stmt string, args ...an
 	}
 }
 
-// barrier is one test-only process started with RDV2_TEST_BARRIER.
+// barrier is one test-only process started with WSLAB_TEST_BARRIER.
 type barrier struct {
 	name, point, executionID string
 }
@@ -143,8 +143,8 @@ type barrier struct {
 // execution. The normal service must be stopped first.
 func startBarrier(t *testing.T, service, point, executionID string) barrier {
 	t.Helper()
-	b := barrier{name: fmt.Sprintf("rdv2-barrier-%s-%d", service, time.Now().UnixNano()), point: point, executionID: executionID}
-	compose(t, "run", "-d", "--no-deps", "--name", b.name, "-e", "RDV2_TEST_BARRIER="+point+":"+executionID, service)
+	b := barrier{name: fmt.Sprintf("wslab-barrier-%s-%d", service, time.Now().UnixNano()), point: point, executionID: executionID}
+	compose(t, "run", "-d", "--no-deps", "--name", b.name, "-e", "WSLAB_TEST_BARRIER="+point+":"+executionID, service)
 	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", b.name).Run() })
 	return b
 }
@@ -277,13 +277,13 @@ func TestWorkflowCUnboundStartAfterOutage(t *testing.T) {
 }
 
 // P04-C04 repair of an execution that already is in the legacy state
-// (delivered start, closed matching run, no binding). RDV2_LEGACY_EXECUTION_ID
+// (delivered start, closed matching run, no binding). WSLAB_LEGACY_EXECUTION_ID
 // names one produced by the pre-correction implementation; otherwise a
 // controlled fixture is made from a real run: the binding of a delivered,
 // paused execution is cleared by the superuser (labeled in the milestone).
 func TestWorkflowCLegacyUnboundRepair(t *testing.T) {
 	s := load(t)
-	id := os.Getenv("RDV2_LEGACY_EXECUTION_ID")
+	id := os.Getenv("WSLAB_LEGACY_EXECUTION_ID")
 	origin := "pre-correction implementation"
 	if id == "" {
 		origin = "controlled fixture (binding cleared by the superuser on a real run)"
@@ -300,7 +300,7 @@ func TestWorkflowCLegacyUnboundRepair(t *testing.T) {
 		wid, _ := workflowID(t, id)
 		run := onlyRun(t, wid)
 		q(t, `BEGIN; SET LOCAL session_replication_role = replica;
-		  UPDATE rdv2_customer_service.executions SET workflow_run_id = NULL WHERE execution_id = '%s'; COMMIT;`, id)
+		  UPDATE wslab_customer_service.executions SET workflow_run_id = NULL WHERE execution_id = '%s'; COMMIT;`, id)
 		compose(t, "stop", "postgres")
 		compose(t, "unpause", "worker")
 		paused = false
@@ -397,12 +397,12 @@ func TestWorkflowCWorkerCrashAfterEffectCommit(t *testing.T) {
 	compose(t, "stop", "worker")
 	t.Cleanup(func() { compose(t, "up", "-d", "--wait", "--wait-timeout", "120", "--no-deps", "worker") })
 	b := startBarrier(t, "worker", "worker.effect.committed", id)
-	budgetBefore := q(t, "SELECT concat_ws('|', model_attempts, tool_attempts, steps, preparation_deadline) FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id)
+	budgetBefore := q(t, "SELECT concat_ws('|', model_attempts, tool_attempts, steps, preparation_deadline) FROM wslab_customer_service.executions WHERE execution_id = '%s'", id)
 	if r := s.decide(t, tok, id, 1, "approve"); r.status != http.StatusAccepted && r.status != http.StatusOK {
 		t.Fatalf("decision: %d", r.status)
 	}
 	confirmation := b.await(t, 90*time.Second)
-	followup := q(t, "SELECT followup_id FROM rdv2_customer_service.followups WHERE execution_id = '%s'", id)
+	followup := q(t, "SELECT followup_id FROM wslab_customer_service.followups WHERE execution_id = '%s'", id)
 	atBarrier := business(t, id)
 	wid, run := workflowID(t, id)
 	if engineStatus(t, wid, run) != "WORKFLOW_EXECUTION_STATUS_RUNNING" || state(t, id) != "succeeded" {
@@ -420,10 +420,10 @@ func TestWorkflowCWorkerCrashAfterEffectCommit(t *testing.T) {
 	r := s.api(t, http.MethodGet, "/api/v1/executions/"+id, tok, "", nil)
 	res.FollowupID, _ = r.body["followupId"].(string)
 	res.State, _ = r.body["state"].(string)
-	successEvents := q(t, "SELECT count(*) FROM rdv2_customer_service.execution_events WHERE execution_id = '%s' AND to_state = 'succeeded'", id)
+	successEvents := q(t, "SELECT count(*) FROM wslab_customer_service.execution_events WHERE execution_id = '%s' AND to_state = 'succeeded'", id)
 	if engineStatus(t, wid, run) != "WORKFLOW_EXECUTION_STATUS_COMPLETED" || business(t, id) != atBarrier || effects(t, id) != "1" ||
 		successEvents != "1" || res.State != "succeeded" || res.FollowupID != followup || onlyRun(t, wid) != run ||
-		q(t, "SELECT concat_ws('|', model_attempts, tool_attempts, steps, preparation_deadline) FROM rdv2_customer_service.executions WHERE execution_id = '%s'", id) != budgetBefore {
+		q(t, "SELECT concat_ws('|', model_attempts, tool_attempts, steps, preparation_deadline) FROM wslab_customer_service.executions WHERE execution_id = '%s'", id) != budgetBefore {
 		t.Fatalf("after recovery: engine %s business %s api %+v success events %s", engineStatus(t, wid, run), business(t, id), res, successEvents)
 	}
 	milestone(t, "P04-C10 replacement retried the activity: same follow-up %s, one effect, one success event, budgets %s unchanged, run %s completed",

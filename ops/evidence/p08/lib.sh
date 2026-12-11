@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Remote evidence runner of RDV2-WS-P08 (prompt section 8). Sourced, never
+# Remote evidence runner of WSLAB-P08 (prompt section 8). Sourced, never
 # run. One run observes one environment for a planned list of checks of
 # ops/evidence/p08/manifest.txt:
 #
@@ -19,15 +19,15 @@
 # accepts). A change of the source or harness during the run ends it
 # (exit 98, labelled PARTIAL).
 #
-# Output: ${RDV2_P08_EVIDENCE:-artifacts/evidence/v0.1.0/RDV2-WS-P08}/<scope>/<UTC run id>/
+# Output: ${WSLAB_P08_EVIDENCE:-artifacts/evidence/v0.1.0/WSLAB-P08}/<scope>/<UTC run id>/
 # with run.txt, commands.tsv, checks.tsv, verdict.txt and the step logs. A run
 # whose files match a credential pattern is moved to
 # artifacts/private/evidence-quarantine/ and fails: evidence is scanned
 # before it can be published. The accounting of all runs is
-# `rdv2infra evidence -manifest ops/evidence/p08/manifest.txt
+# `wslabinfra evidence -manifest ops/evidence/p08/manifest.txt
 # -checks <root>/checks.tsv -releases <root>/releases.tsv` (VerifyRunEvidence).
 
-P08_ROOT=${RDV2_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
+P08_ROOT=${WSLAB_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
 
 p08_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
@@ -56,12 +56,12 @@ p08_begin() {
   shift 2
   [[ $# -gt 0 ]] || { echo "p08_begin: no planned check" >&2; return 2; }
   P08_SCOPE=$scope
-  OUT=${RDV2_P08_EVIDENCE:-$P08_ROOT/artifacts/evidence/v0.1.0/RDV2-WS-P08}/$scope/$(date -u +%Y%m%dT%H%M%SZ)
+  OUT=${WSLAB_P08_EVIDENCE:-$P08_ROOT/artifacts/evidence/v0.1.0/WSLAB-P08}/$scope/$(date -u +%Y%m%dT%H%M%SZ)
   mkdir -p "$OUT" || return
   : >"$OUT/commands.tsv"
   printf 'check\tscope\tstatus\tartifact\tnote\n' >"$OUT/checks.tsv"
   P08_FREEZE=$(p08_fingerprint)
-  state=${RDV2_LIFECYCLE_DIR:-$P08_ROOT/artifacts/private/gcp/lifecycle}/envs/$env.json
+  state=${WSLAB_LIFECYCLE_DIR:-$P08_ROOT/artifacts/private/gcp/lifecycle}/envs/$env.json
   if [[ -f $state ]]; then
     kind=$(sed -n 's/.*"kind": *"\([a-z]*\)".*/\1/p' "$state" | head -1)
     inc=$(sed -n 's/.*"incarnation": *\([0-9]*\).*/\1/p' "$state" | head -1)
@@ -84,9 +84,9 @@ p08_begin() {
     echo "kind=${kind:--}"
     echo "incarnation=${inc:--}"
     echo "gitops=${P08_GITOPS:--}"
-    echo "project=${RDV2_PROJECT_ID:--}"
-    echo "cluster=${P08_CLUSTER:-rdv2-study}"
-    echo "namespace=${P08_NAMESPACE:-rdv2-$env}"
+    echo "project=${WSLAB_PROJECT_ID:--}"
+    echo "cluster=${P08_CLUSTER:-wslab-study}"
+    echo "namespace=${P08_NAMESPACE:-wslab-$env}"
     echo "model=${P08_MODEL:--}"
     echo "tz=America/Sao_Paulo"
     echo "planned=$*"
@@ -166,7 +166,7 @@ p08_end() {
   if [[ -n $hits ]]; then
     verdict=FAIL
     p08_finish "$verdict"
-    q=${RDV2_P08_QUARANTINE:-$P08_ROOT/artifacts/private/evidence-quarantine}/$P08_SCOPE
+    q=${WSLAB_P08_QUARANTINE:-$P08_ROOT/artifacts/private/evidence-quarantine}/$P08_SCOPE
     mkdir -p "$q" && mv "$OUT" "$q/"
     echo "REDACTION: credential patterns in (file:line, content not shown):" >&2
     printf '%s\n' "$hits" | sed "s#^$OUT/##" >&2

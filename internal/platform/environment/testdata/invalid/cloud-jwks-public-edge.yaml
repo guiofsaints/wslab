@@ -1,21 +1,21 @@
 # Invalid: keys fetched through the public edge instead of the private entry
-# Materialized cloud record of the permanent main environment (RDV2-WS-P07,
+# Materialized cloud record of the permanent main environment (WSLAB-P07,
 # ADR-0015 A4). Rendered and checked by a server-side dry run in P07; the
-# application itself is promoted only in P08 (rdv2-main-app stays locked).
-# The data tier (PostgreSQL 16 + Temporal) of rdv2-main runs from P07.
-schemaVersion: rdv2.environment/v1
+# application itself is promoted only in P08 (wslab-main-app stays locked).
+# The data tier (PostgreSQL 16 + Temporal) of wslab-main runs from P07.
+schemaVersion: wslab.environment/v1
 status: materialized
 id: main
 kind: main
 configVersion: "2026-12-09.1"
 owner:
   repositoryKey: github:1485075807
-  repository: github.com/guiofsaints/rdv2-lab
+  repository: github.com/guiofsaints/wslab
 source:
   ref: refs/heads/main
   revision: b825505bf6f30d57190090b6fbe0fb35c451737f
 release:
-  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/rdv2, scanned,
+  # Published candidate main-b825505bf6f3 (Artifact Registry tmp-site/wslab, scanned,
   # read back 2026-12-09; config/deployment/render-inputs/cloud/).
   releaseId: main-b825505bf6f3
   contractVersion: "0.4.0"
@@ -24,41 +24,41 @@ runtime:
   target: gke
   namespace:
     status: implemented
-    value: rdv2-main
-  entry: https://main.rdv2.tmp.site
-  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-main"]
+    value: wslab-main
+  entry: https://main.wslab.tmp.site
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/wslab-main"]
   resourceProfile: study-fixed-node
   deploymentProfile: config/deployment/proposed/main.yaml
 isolation:
   database:
     # Fixed principals of schema v1 on this environment's own PostgreSQL
-    # server in rdv2-main (no cross-environment database server).
-    name: rdv2_app
-    runtimePrincipal: rdv2_app_runtime
-    migrationPrincipal: rdv2_migrator
+    # server in wslab-main (no cross-environment database server).
+    name: wslab_app
+    runtimePrincipal: wslab_app_runtime
+    migrationPrincipal: wslab_migrator
     secretRefs:
-      runtimePassword: secretmanager:rdv2-main-app-runtime-password
-      migrationPassword: secretmanager:rdv2-main-migrator-password
+      runtimePassword: secretmanager:wslab-main-app-runtime-password
+      migrationPassword: secretmanager:wslab-main-migrator-password
   identity:
     status: implemented
-    value: keycloak realm rdv2-main of the environment's own Keycloak
-    realm: rdv2-main
-    browserClientId: rdv2-web-main
-    apiAudience: rdv2-api-main
-    issuer: https://main.rdv2.tmp.site/auth/realms/rdv2-main
+    value: keycloak realm wslab-main of the environment's own Keycloak
+    realm: wslab-main
+    browserClientId: wslab-web-main
+    apiAudience: wslab-api-main
+    issuer: https://main.wslab.tmp.site/auth/realms/wslab-main
     # Keys over the private entry of the same namespace, TLS verified
     # against the study's internal CA; never through the public edge.
-    jwksConnection: https://main.rdv2.tmp.site/auth/realms/rdv2-main/protocol/openid-connect/certs
-    database: rdv2_identity
-    databasePrincipal: rdv2_keycloak
-    mcpClientId: rdv2-mcp-cli-main
-    mcpResource: https://main.rdv2.tmp.site/mcp
+    jwksConnection: https://main.wslab.tmp.site/auth/realms/wslab-main/protocol/openid-connect/certs
+    database: wslab_identity
+    databasePrincipal: wslab_keycloak
+    mcpClientId: wslab-mcp-cli-main
+    mcpResource: https://main.wslab.tmp.site/mcp
     mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
   workflow:
     status: implemented
-    value: temporal namespace rdv2-main on the environment's own engine
-    namespace: rdv2-main
-    taskQueue: rdv2-main-followups-v1
+    value: temporal namespace wslab-main on the environment's own engine
+    namespace: wslab-main
+    taskQueue: wslab-main-followups-v1
     frontend: main-workflow:7233
     retentionHours: 72
   outbox:
@@ -70,14 +70,14 @@ lifecycle:
   protection: permanent
   createdByEvent: p07-main-foundation
   evidenceRetention:
-    location: gs://rdv2-791811745515-backups/evidence/main/
+    location: gs://wslab-791811745515-backups/evidence/main/
     retainFor: permanent
 observability:
-  serviceNamespace: rdv2.main
+  serviceNamespace: wslab.main
   deploymentTier: production
-  otlpEndpointRef: http://otel-collector.rdv2-observability.svc.cluster.local:4318
+  otlpEndpointRef: http://otel-collector.wslab-observability.svc.cluster.local:4318
 model:
-  # Vertex AI selected 2026-12-09 (RDV2-WS-P07-A27): GA publisher model read
+  # Vertex AI selected 2026-12-09 (WSLAB-P07-A27): GA publisher model read
   # back in us-central1 (metadata only); gemini-2.5-flash-lite also answers
   # there but passed its Vertex AI retirement date (2026-10-20). List price
   # outside the global endpoint, read 2026-12-09: USD 0.33 / 2.75 per 1M

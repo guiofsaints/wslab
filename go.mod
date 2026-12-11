@@ -1,4 +1,4 @@
-module github.com/guiofsaints/rdv2-lab
+module github.com/guiofsaints/wslab
 
 go 1.26.12
 

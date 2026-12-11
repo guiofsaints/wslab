@@ -1,41 +1,34 @@
-# Argo CD projects (RDV2-WS-P07 T07.2/T07.5). Platform tools and application
+# Argo CD projects (WSLAB-P07 T07.2/T07.5). Platform tools and application
 # environments are separate projects; neither can deploy into the other's
 # namespaces, and application projects cannot create cluster-scoped objects
 # other than their own Namespace. Destination patterns bind namespaced
 # objects only, so every Namespace entry of a cluster allow list carries the
 # names that project may own (Argo CD matches `name` as a glob).
-#
-# The repository was renamed from guiofsaints/rdv2-lab to guiofsaints/wslab
-# on 2026-12-11 (same immutable key github:1485075807; ADR-0015 A6). GitHub
-# redirects the former name, and Applications created before the rename
-# (the bootstrap-owned root until it is re-applied, and staging environments
-# materialized before it) still name it, so it stays allowed until none does.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: rdv2-platform
+  name: wslab-platform
   namespace: argocd
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
-  description: RDV2 platform tools (owner-reviewed main or bootstrap ref only)
+  description: WSLAB platform tools (owner-reviewed main or bootstrap ref only)
   sourceRepos:
     - git@github.com:guiofsaints/wslab.git
-    - git@github.com:guiofsaints/rdv2-lab.git # former name, see the header
     - https://argoproj.github.io/argo-helm
     - https://charts.external-secrets.io
   destinations:
     - {server: https://kubernetes.default.svc, namespace: argocd}
     - {server: https://kubernetes.default.svc, namespace: external-secrets}
-    - {server: https://kubernetes.default.svc, namespace: rdv2-edge}
-    - {server: https://kubernetes.default.svc, namespace: rdv2-platform}
-    - {server: https://kubernetes.default.svc, namespace: rdv2-observability}
-    - {server: https://kubernetes.default.svc, namespace: rdv2-probe-a}
+    - {server: https://kubernetes.default.svc, namespace: wslab-edge}
+    - {server: https://kubernetes.default.svc, namespace: wslab-platform}
+    - {server: https://kubernetes.default.svc, namespace: wslab-observability}
+    - {server: https://kubernetes.default.svc, namespace: wslab-probe-a}
   clusterResourceWhitelist:
     - {group: "", kind: Namespace, name: external-secrets}
-    - {group: "", kind: Namespace, name: rdv2-edge}
-    - {group: "", kind: Namespace, name: rdv2-platform}
-    - {group: "", kind: Namespace, name: rdv2-observability}
-    - {group: "", kind: Namespace, name: rdv2-probe-a}
+    - {group: "", kind: Namespace, name: wslab-edge}
+    - {group: "", kind: Namespace, name: wslab-platform}
+    - {group: "", kind: Namespace, name: wslab-observability}
+    - {group: "", kind: Namespace, name: wslab-probe-a}
     - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
     - {group: rbac.authorization.k8s.io, kind: ClusterRole}
     - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
@@ -53,18 +46,16 @@ spec:
       - {kind: ConfigMap, name: kube-root-ca.crt}
       - {kind: ServiceAccount, name: default}
       - {kind: Secret, name: "sh.helm.release.v1.argocd.*"}
-      - {kind: Secret, name: rdv2-repo}
-      # The former name's credential, kept while an Application names it.
-      - {kind: Secret, name: rdv2-lab-repo}
+      - {kind: Secret, name: wslab-repo}
       - {kind: Secret, name: argocd-redis}
       # Created by cluster-bootstrap.sh.
-      - {group: argoproj.io, kind: Application, name: rdv2-platform-root}
+      - {group: argoproj.io, kind: Application, name: wslab-platform-root}
       # Page environments created by ops/gcp/page-preview.sh (branches) and
       # ops/gcp/page-lifecycle.sh (main commits), owned by the lifecycle.
-      - {group: argoproj.io, kind: Application, name: "rdv2-pv-*"}
-      - {group: argoproj.io, kind: Application, name: "rdv2-stg-*"}
+      - {group: argoproj.io, kind: Application, name: "wslab-pv-*"}
+      - {group: argoproj.io, kind: Application, name: "wslab-stg-*"}
 ---
-# Argo CD creates `default` allowing every source and destination. No RDV2
+# Argo CD creates `default` allowing every source and destination. No WSLAB
 # application uses it; it is kept, with nothing allowed, so that an
 # application created outside Git cannot deploy through it.
 apiVersion: argoproj.io/v1alpha1
@@ -73,7 +64,7 @@ metadata:
   name: default
   namespace: argocd
 spec:
-  description: Unused. Every RDV2 application names an rdv2-* project.
+  description: Unused. Every WSLAB application names an wslab-* project.
   sourceRepos: []
   destinations: []
   clusterResourceWhitelist: []
@@ -81,20 +72,19 @@ spec:
 ---
 # KEDA only: its metrics API server needs one RoleBinding in kube-system
 # (extension-apiserver-authentication-reader). A separate project keeps
-# kube-system out of rdv2-platform; it accepts only the pinned KEDA chart
+# kube-system out of wslab-platform; it accepts only the pinned KEDA chart
 # and this repository (values). AppProjects cannot restrict kinds per
 # destination namespace, so the pinned chart is the bound on kube-system.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: rdv2-keda
+  name: wslab-keda
   namespace: argocd
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
   description: KEDA controller (pinned chart) with its kube-system auth-reader binding
   sourceRepos:
     - git@github.com:guiofsaints/wslab.git
-    - git@github.com:guiofsaints/rdv2-lab.git # former name, see the header
     - https://kedacore.github.io/charts
   destinations:
     - {server: https://kubernetes.default.svc, namespace: keda}
@@ -115,20 +105,20 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: rdv2-environments
+  name: wslab-environments
   namespace: argocd
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
-  description: RDV2 preview and staging environments (P08); main is a separate project
-  sourceRepos: [git@github.com:guiofsaints/wslab.git, git@github.com:guiofsaints/rdv2-lab.git] # former name, see the header
-  # Namespaces are rdv2-<environment id>: pv-<slug>-<hash> for a preview and
+  description: WSLAB preview and staging environments (P08); main is a separate project
+  sourceRepos: [git@github.com:guiofsaints/wslab.git]
+  # Namespaces are wslab-<environment id>: pv-<slug>-<hash> for a preview and
   # stg-<revision> for staging (internal/platform/environment).
   destinations:
-    - {server: https://kubernetes.default.svc, namespace: "rdv2-pv-*"}
-    - {server: https://kubernetes.default.svc, namespace: "rdv2-stg-*"}
+    - {server: https://kubernetes.default.svc, namespace: "wslab-pv-*"}
+    - {server: https://kubernetes.default.svc, namespace: "wslab-stg-*"}
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace, name: "rdv2-pv-*"}
-    - {group: "", kind: Namespace, name: "rdv2-stg-*"}
+    - {group: "", kind: Namespace, name: "wslab-pv-*"}
+    - {group: "", kind: Namespace, name: "wslab-stg-*"}
   namespaceResourceWhitelist:
     - {group: "", kind: ConfigMap}
     - {group: "", kind: Service}
@@ -153,16 +143,16 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: rdv2-main
+  name: wslab-main
   namespace: argocd
   finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
-  description: RDV2 permanent main environment (data tier and the promoted application)
-  sourceRepos: [git@github.com:guiofsaints/wslab.git, git@github.com:guiofsaints/rdv2-lab.git] # former name, see the header
+  description: WSLAB permanent main environment (data tier and the promoted application)
+  sourceRepos: [git@github.com:guiofsaints/wslab.git]
   destinations:
-    - {server: https://kubernetes.default.svc, namespace: rdv2-main}
+    - {server: https://kubernetes.default.svc, namespace: wslab-main}
   clusterResourceWhitelist:
-    - {group: "", kind: Namespace, name: rdv2-main}
+    - {group: "", kind: Namespace, name: wslab-main}
   namespaceResourceWhitelist:
     - {group: "", kind: ConfigMap}
     - {group: "", kind: Service}
@@ -181,8 +171,8 @@ spec:
     - {group: external-secrets.io, kind: SecretStore}
     - {group: keda.sh, kind: ScaledObject}
     - {group: keda.sh, kind: TriggerAuthentication}
-  # Three applications deploy here: the data tier (rdv2-main-data:
-  # PostgreSQL 16 + Temporal, from P07), the RDV2 application (rdv2-main-app,
+  # Three applications deploy here: the data tier (wslab-main-data:
+  # PostgreSQL 16 + Temporal, from P07), the WSLAB application (wslab-main-app,
   # promoted in P08 by a reviewed change of its committed render) and
-  # rdv2-main-page while it prunes the P07 page (pinned by
+  # wslab-main-page while it prunes the P07 page (pinned by
   # TestArgoProjectsAndApplications).

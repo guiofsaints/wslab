@@ -4,7 +4,7 @@
 
 **Read:** [CONTRIBUTING.md](../../../CONTRIBUTING.md) (policy), [ADR-0014](../../architecture/adr/0014-repository-conventions-and-release-governance.md) (decision), [`config/repository-conventions.json`](../../../config/repository-conventions.json) (rules). For message mechanics, also read the pinned [`committing-with-commitlint`](../../../.agents/skills/committing-with-commitlint/SKILL.md) skill; project rules override its examples.
 
-1. **Branch.** Derive the name from the prompt: `<type>/rdv2-ws-pNN[-x]-<description>`. Validate with `node ops/conventions/conventions.mjs branch <name>` before `git switch -c`. Never add work to a frozen historical ref (`p01/local-foundation`, `verification/p01-check-4ade523`).
+1. **Branch.** Derive the name from the prompt: `<type>/wslab-pNN[-x]-<description>`. Validate with `node ops/conventions/conventions.mjs branch <name>` before `git switch -c`. Never add work to a frozen historical ref (`p01/local-foundation`, `verification/p01-check-4ade523`).
 2. **Hooks.** Run `make hooks` once per clone. Do not disable or bypass them.
 3. **Commit.** Stage one coherent change with its tests, docs and generated outputs. Write the complete message (type, scope, imperative description, body with the reason, `Refs: <prompt ID>`, plus `!` and `BREAKING CHANGE:` when incompatible). Validate it with `node ops/conventions/conventions.mjs message <file> --branch <branch>` before `git commit`. On rejection, fix only the rules named in brackets.
 4. **CHANGELOG impact.** If the increment has `feat`/`fix`/`perf`, a breaking change, or touches a release-visible path, add a reader-facing `## [Unreleased]` entry in the same increment; otherwise note the no-entry rationale for the PR/report.

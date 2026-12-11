@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Event adapter of the cloud lifecycle (RDV2-WS-P08, ADR-0015 A5): one poll
+# Event adapter of the cloud lifecycle (WSLAB-P08, ADR-0015 A5): one poll
 # of the authoritative GitHub state, turned into lifecycle events for the
 # single-writer engine on this operator device. Installed as a scheduled
 # task (ops/gcp/env-poller-install.ps1); every run is safe to repeat and to
@@ -33,38 +33,38 @@
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
-rdv2_load_lock
-rdv2_guard_target
-rdv2_guard_repository
+wslab_load_lock
+wslab_guard_target
+wslab_guard_repository
 
-R=$RDV2_REPOSITORY
-ledger=$RDV2_ROOT/artifacts/private/gcp/lifecycle
+R=$WSLAB_REPOSITORY
+ledger=$WSLAB_ROOT/artifacts/private/gcp/lifecycle
 mkdir -p "$ledger"
 
 # One poll at a time; a lock older than two hours is from a dead run.
-lockdir=$RDV2_PRIVATE/env-poller.lock
+lockdir=$WSLAB_PRIVATE/env-poller.lock
 if ! mkdir "$lockdir" 2>/dev/null; then
   if [[ -n $(find "$lockdir" -maxdepth 0 -mmin +120 2>/dev/null) ]]; then
-    rdv2_log "removing a stale poller lock"
+    wslab_log "removing a stale poller lock"
     rmdir "$lockdir" && mkdir "$lockdir"
   else
-    rdv2_log "another poll is running; nothing done"
+    wslab_log "another poll is running; nothing done"
     exit 0
   fi
 fi
-# Scratch under the private directory, not /tmp: with RDV2_INFRA_WSL the
+# Scratch under the private directory, not /tmp: with WSLAB_INFRA_WSL the
 # engine runs in WSL, which sees /c/... as /mnt/c/... but not Git Bash's /tmp.
-mkdir -p "$RDV2_PRIVATE"
-tmp=$(mktemp -d "$RDV2_PRIVATE/poll.XXXXXX")
+mkdir -p "$WSLAB_PRIVATE"
+tmp=$(mktemp -d "$WSLAB_PRIVATE/poll.XXXXXX")
 trap 'rm -rf "$tmp"; rmdir "$lockdir" 2>/dev/null || true' EXIT
 
 # Trusted source: this checkout must be exactly origin/main, clean.
-git -C "$RDV2_ROOT" fetch -q origin main
-[[ -z $(git -C "$RDV2_ROOT" status --porcelain --untracked-files=no) ]] || rdv2_die "the engine checkout has local changes"
-head=$(git -C "$RDV2_ROOT" rev-parse HEAD)
-if [[ $head != $(git -C "$RDV2_ROOT" rev-parse origin/main) ]]; then
-  git -C "$RDV2_ROOT" merge -q --ff-only origin/main || rdv2_die "the engine checkout cannot fast-forward to origin/main"
-  rdv2_log "engine checkout moved to $(git -C "$RDV2_ROOT" rev-parse --short=12 HEAD); the next poll runs it"
+git -C "$WSLAB_ROOT" fetch -q origin main
+[[ -z $(git -C "$WSLAB_ROOT" status --porcelain --untracked-files=no) ]] || wslab_die "the engine checkout has local changes"
+head=$(git -C "$WSLAB_ROOT" rev-parse HEAD)
+if [[ $head != $(git -C "$WSLAB_ROOT" rev-parse origin/main) ]]; then
+  git -C "$WSLAB_ROOT" merge -q --ff-only origin/main || wslab_die "the engine checkout cannot fast-forward to origin/main"
+  wslab_log "engine checkout moved to $(git -C "$WSLAB_ROOT" rev-parse --short=12 HEAD); the next poll runs it"
   exit 0
 fi
 
@@ -72,13 +72,13 @@ fi
 source "$(dirname "$0")/page-env-lib.sh"
 page_env_connect
 page_env_token
-GH_TOKEN=$(gh auth token) || rdv2_die "no GitHub token"
+GH_TOKEN=$(gh auth token) || wslab_die "no GitHub token"
 export GH_TOKEN
 lc() { page_env_lifecycle "$@"; }
 owned() { lc owned | tr -d '\r'; }
 
 # 1. expiry
-lc expire || rdv2_log "expiry: $?"
+lc expire || wslab_log "expiry: $?"
 
 # 2. eligible pull requests
 gh api "repos/$R/pulls?state=open&base=main&per_page=100" \
@@ -93,29 +93,29 @@ while read -r num branch sha; do
     if [[ -z $run ]]; then
       gh api -X POST "repos/$R/actions/workflows/publish-preview.yml/dispatches" \
         -f ref=main -f "inputs[branch]=$branch" -f "inputs[sha]=$sha" >/dev/null
-      rdv2_log "PR #$num: preview publication of $branch at ${sha:0:12} dispatched"
+      wslab_log "PR #$num: preview publication of $branch at ${sha:0:12} dispatched"
       continue
     fi
     read -r run_id status conclusion <<<"$run"
-    [[ $status == completed ]] || { rdv2_log "PR #$num: preview publication run $run_id is $status"; continue; }
+    [[ $status == completed ]] || { wslab_log "PR #$num: preview publication run $run_id is $status"; continue; }
     if [[ $conclusion != success ]]; then
-      rdv2_log "PR #$num: preview publication run $run_id ended $conclusion; not retried for ${sha:0:12} (push a new commit)"
+      wslab_log "PR #$num: preview publication run $run_id ended $conclusion; not retried for ${sha:0:12} (push a new commit)"
       continue
     fi
     gh run download "$run_id" -R "$R" -n "preview-$sha" -D "$tmp/$sha" >/dev/null
     lc bind -descriptor "$tmp/$sha/preview.yaml"
   fi
-  id=$(rdv2_infra preview-id -lock "$RDV2_LOCK" -ref "refs/heads/$branch" | tr -d '\r')
+  id=$(wslab_infra preview-id -lock "$WSLAB_LOCK" -ref "refs/heads/$branch" | tr -d '\r')
   line=$(owned | awk -v id="$id" '$1 == id')
   read -r _ _ phase gen _ _ _ <<<"${line:-x x none 0 x x x}"
   case $phase in
     none) type=open ;;
     deleted) type=reopen ;;
     active) type=push ;;
-    *) rdv2_log "PR #$num: preview $id is $phase; waiting"; continue ;;
+    *) wslab_log "PR #$num: preview $id is $phase; waiting"; continue ;;
   esac
   lc event -type "$type" -ref "refs/heads/$branch" -revision "$sha" -release "$release" -generation "$gen" \
-    -event "pr$num-$type-${sha:0:12}-g$gen" || rdv2_log "PR #$num: $type of $id not applied (see above)"
+    -event "pr$num-$type-${sha:0:12}-g$gen" || wslab_log "PR #$num: $type of $id not applied (see above)"
 done <"$tmp/prs"
 
 # 3. owned previews without an open pull request
@@ -131,7 +131,7 @@ owned | awk '$2 == "preview" && $3 != "deleted" {print $1, $5}' | while read -r 
     type=close
     [[ $merged != null ]] && type=merge
   fi
-  lc event -type "$type" -ref "$ref" -event "pr$num-$type-$id" || rdv2_log "$type of $id not applied (see above)"
+  lc event -type "$type" -ref "$ref" -event "pr$num-$type-$id" || wslab_log "$type of $id not applied (see above)"
 done
 
 # 4. staging of the head of main
@@ -144,7 +144,7 @@ if [[ ! -f $ledger/releases/$release.yaml ]]; then
     gh run download "$run" -R "$R" -n "candidate-$main" -D "$tmp/$main" >/dev/null
     lc bind -descriptor "$tmp/$main/candidate.yaml"
   else
-    rdv2_log "main ${main:0:12}: no published candidate yet"
+    wslab_log "main ${main:0:12}: no published candidate yet"
   fi
 fi
 # desired_only <head>: the head differs from the newest bound candidate it
@@ -156,27 +156,27 @@ desired_only() {
     [[ -f $r ]] || continue
     rev=$(awk '/revision:/ {print $2; exit}' "$r" | tr -d '\r')
     [[ $rev == "$1" ]] && continue
-    git -C "$RDV2_ROOT" merge-base --is-ancestor "$rev" "$1" 2>/dev/null || continue
-    if [[ -z $base ]] || git -C "$RDV2_ROOT" merge-base --is-ancestor "$base" "$rev"; then base=$rev; fi
+    git -C "$WSLAB_ROOT" merge-base --is-ancestor "$rev" "$1" 2>/dev/null || continue
+    if [[ -z $base ]] || git -C "$WSLAB_ROOT" merge-base --is-ancestor "$base" "$rev"; then base=$rev; fi
   done
   [[ -n $base ]] || return 1
-  ! git -C "$RDV2_ROOT" diff --name-only "$base" "$1" |
+  ! git -C "$WSLAB_ROOT" diff --name-only "$base" "$1" |
     grep -qvE '^(config/deployment/render-inputs/cloud/main\.yaml|config/environments/cloud/main\.yaml|platform/gcp-study/main-app/|artifacts/evidence/|CHANGELOG\.md$)'
 }
 if [[ -f $ledger/releases/$release.yaml ]] && ! owned | awk -v id="stg-${main:0:12}" '$1 == id {f = 1} END {exit !f}'; then
   if desired_only "$main"; then
-    rdv2_log "main ${main:0:12}: only desired state or evidence since the candidate it follows; not staged"
+    wslab_log "main ${main:0:12}: only desired state or evidence since the candidate it follows; not staged"
   else
     lc event -type candidate -ref refs/heads/main -revision "$main" -release "$release" -event "candidate-${main:0:12}" ||
-      rdv2_log "staging of ${main:0:12} not created (see above)"
+      wslab_log "staging of ${main:0:12} not created (see above)"
   fi
 fi
 
 # 5. staging disposal after rejection, promotion or supersession
 head_src=
 [[ -f $ledger/releases/$release.yaml ]] && ! desired_only "$main" && head_src=$main
-bucket=rdv2-$RDV2_PROJECT_NUMBER-backups
-main_api=$(kubectl -n rdv2-main get deployment rdv2-api -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)
+bucket=wslab-$WSLAB_PROJECT_NUMBER-backups
+main_api=$(kubectl -n wslab-main get deployment wslab-api -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)
 owned | awk '$2 == "staging" && $3 == "active" {print $1, $7}' | while read -r id rel; do
   reason=
   if acc=$(gcloud storage cat "gs://$bucket/acceptance/$rel.json" 2>/dev/null); then
@@ -189,10 +189,10 @@ owned | awk '$2 == "staging" && $3 == "active" {print $1, $7}' | while read -r i
   fi
   if [[ -z $reason && -n $head_src ]]; then
     rev=$(awk '/revision:/ {print $2; exit}' "$ledger/releases/$rel.yaml" | tr -d '\r')
-    [[ $rev =~ ^[0-9a-f]{40}$ && $rev != "$head_src" ]] && git -C "$RDV2_ROOT" merge-base --is-ancestor "$rev" "$head_src" && reason=superseded
+    [[ $rev =~ ^[0-9a-f]{40}$ && $rev != "$head_src" ]] && git -C "$WSLAB_ROOT" merge-base --is-ancestor "$rev" "$head_src" && reason=superseded
   fi
   [[ -n $reason ]] || continue
   lc event -type dispose -ref refs/heads/main -revision "$(awk '/revision:/ {print $2; exit}' "$ledger/releases/$rel.yaml")" \
-    -release "$rel" -event "dispose-$reason-$id" || rdv2_log "dispose of $id not applied (see above)"
+    -release "$rel" -event "dispose-$reason-$id" || wslab_log "dispose of $id not applied (see above)"
 done
-rdv2_log "poll done at main ${head:0:12}"
+wslab_log "poll done at main ${head:0:12}"

@@ -46,7 +46,7 @@ Add Go modules, deployment separation or build orchestration only when independe
 
 ## Amendment A1 (2026-12-05): implemented topology
 
-**Implemented topology:** one root Go module (`go 1.26.11`, oapi-codegen pinned as a `go tool`) and one pnpm workspace (`apps/web`, `packages/ui`, `packages/api-client`, `tests/e2e`) with `pnpm-lock.yaml` and `packageManager pnpm@10.34.9`; exact versions in `config/versions.lock.yaml`. A Makefile delegates to `ops/rdv2.sh`, which calls native Go, pnpm, Docker Compose and mkcert; no Turborepo/Nx.
+**Implemented topology:** one root Go module (`go 1.26.11`, oapi-codegen pinned as a `go tool`) and one pnpm workspace (`apps/web`, `packages/ui`, `packages/api-client`, `tests/e2e`) with `pnpm-lock.yaml` and `packageManager pnpm@10.34.9`; exact versions in `config/versions.lock.yaml`. A Makefile delegates to `ops/wslab.sh`, which calls native Go, pnpm, Docker Compose and mkcert; no Turborepo/Nx.
 
 Layout: `apps/api` (composition roots `cmd/api`, `cmd/migrate`; inbound adapter `internal/httpapi`; generated `internal/httpgen`), `internal/platform/*` (environment/deployment/release records, buildinfo, telemetry, database adapter, `readiness` port), `database/` (goose SQL, sqlc queries), `contracts/http`, `platform/entry` (Nginx), `platform/local` (Compose). Worker and dispatcher deployables did not exist yet; [ADR-0006](0006-durable-workflow-and-outbox.md) A2 added them.
 

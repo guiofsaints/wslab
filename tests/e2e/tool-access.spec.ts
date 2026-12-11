@@ -1,34 +1,34 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
-// RDV2-WS-P08 P08-C12 (P08-A06): the study's operator tools over their
-// public hosts with the operator SSO realm rdv2-ops. The operator account
-// (group rdv2-operators) and, when RDV2_TOOL_VIEWER_PASSWORD_FILE names its
-// password, a viewer account (group rdv2-viewers) sign in with Keycloak's
+// WSLAB-P08 P08-C12 (P08-A06): the study's operator tools over their
+// public hosts with the operator SSO realm wslab-ops. The operator account
+// (group wslab-operators) and, when WSLAB_TOOL_VIEWER_PASSWORD_FILE names its
+// password, a viewer account (group wslab-viewers) sign in with Keycloak's
 // own form; each password is read from a private file on the operator
 // device and never printed. The viewer's wrong-role request is an Argo CD
 // sync with dryRun set, so even a broken policy changes nothing. Selected
-// only with RDV2_TOOL_ACCESS=1 (ops/evidence/p08/harness/access.sh).
+// only with WSLAB_TOOL_ACCESS=1 (ops/evidence/p08/harness/access.sh).
 
-test.skip(process.env.RDV2_TOOL_ACCESS !== "1", "tool access runs only for the P08 evidence");
+test.skip(process.env.WSLAB_TOOL_ACCESS !== "1", "tool access runs only for the P08 evidence");
 
-const DOMAIN = "rdv2.tmp.site";
+const DOMAIN = "wslab.tmp.site";
 const ARGOCD = `https://argocd.${DOMAIN}`;
 const GRAFANA = `https://grafana.${DOMAIN}`;
-const ISSUER = `https://sso.${DOMAIN}/auth/realms/rdv2-ops`;
+const ISSUER = `https://sso.${DOMAIN}/auth/realms/wslab-ops`;
 
 const allPersonas = [
   {
     role: "operator",
     user: "demo",
-    file: "RDV2_TOOL_OPERATOR_PASSWORD_FILE",
+    file: "WSLAB_TOOL_OPERATOR_PASSWORD_FILE",
     grafana: "Admin",
     sync: "yes",
   },
   {
     role: "viewer",
     user: "p08-viewer",
-    file: "RDV2_TOOL_VIEWER_PASSWORD_FILE",
+    file: "WSLAB_TOOL_VIEWER_PASSWORD_FILE",
     grafana: "Viewer",
     sync: "no",
   },
@@ -36,7 +36,7 @@ const allPersonas = [
 // Without a viewer account (none exists unless the owner created one) the
 // viewer's tests are not defined, so the run's count says which ran.
 const personas = allPersonas.filter(
-  (p) => p.role === "operator" || process.env.RDV2_TOOL_VIEWER_PASSWORD_FILE,
+  (p) => p.role === "operator" || process.env.WSLAB_TOOL_VIEWER_PASSWORD_FILE,
 );
 
 function secret(env: string): string {
@@ -69,7 +69,7 @@ for (const p of personas) {
     const role = ((await orgs.json()) as { role: string }[]).map((o) => o.role);
     console.log(`${p.role} grafana orgs roles ${JSON.stringify(role)}`);
     expect(role).toEqual([p.grafana]);
-    const dash = await page.request.get(`${GRAFANA}/api/search?query=RDV2&type=dash-db`);
+    const dash = await page.request.get(`${GRAFANA}/api/search?query=WSLAB&type=dash-db`);
     const titles = ((await dash.json()) as { title: string }[]).map((d) => d.title).sort();
     console.log(`${p.role} grafana dashboards ${JSON.stringify(titles)}`);
     expect(titles.length).toBeGreaterThanOrEqual(3);
@@ -93,18 +93,18 @@ for (const p of personas) {
       (a) => a.metadata.name,
     );
     console.log(`${p.role} argocd applications ${names.length}`);
-    expect(names).toContain("rdv2-main-app");
+    expect(names).toContain("wslab-main-app");
     // AccountService CanI: /api/v1/account/can-i/{resource}/{action}/{project}/{app}
     // (the CLI's `can-i sync applications` order is not the API's).
     const can = await page.request.get(
-      `${ARGOCD}/api/v1/account/can-i/applications/sync/rdv2-platform/rdv2-probes`,
+      `${ARGOCD}/api/v1/account/can-i/applications/sync/wslab-platform/wslab-probes`,
     );
     expect(can.status(), "Argo CD can-i answered").toBe(200);
     const answer = ((await can.json()) as { value: string }).value;
-    console.log(`${p.role} argocd can-i sync rdv2-probes ${answer}`);
+    console.log(`${p.role} argocd can-i sync wslab-probes ${answer}`);
     expect(answer).toBe(p.sync);
     if (p.role === "viewer") {
-      const sync = await page.request.post(`${ARGOCD}/api/v1/applications/rdv2-probes/sync`, {
+      const sync = await page.request.post(`${ARGOCD}/api/v1/applications/wslab-probes/sync`, {
         data: { dryRun: true },
       });
       console.log(`viewer argocd POST sync (dryRun) ${sync.status()}`);

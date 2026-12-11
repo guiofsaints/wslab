@@ -12,10 +12,10 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
-// Environment stack (RDV2-WS-P08, ADR-0015 A5): the data, identity, workflow,
+// Environment stack (WSLAB-P08, ADR-0015 A5): the data, identity, workflow,
 // secret, network and route objects a cloud application environment owns
 // besides its workloads. It is rendered only when the inputs name the
 // cluster's DNS resolver (cloud.clusterDNS), so earlier offline profiles keep
@@ -122,7 +122,7 @@ func RenderStack(p *Plan) ([]Object, error) {
 		Zone: p.Inputs.Cloud.Zone, Cluster: p.Inputs.Cloud.Cluster, ClusterDNS: p.Inputs.Cloud.ClusterDNS, Main: main,
 		DB: r.Isolation.Database.Name, Migrator: r.Isolation.Database.MigrationPrincipal, Runtime: r.Isolation.Database.RuntimePrincipal,
 		IdentityDB: r.Isolation.Identity.Database, IdentityUser: r.Isolation.Identity.DatabasePrincipal,
-		WorkflowApp: "{app.kubernetes.io/name: rdv2-workflow}", WorkflowRetention: strconv.Itoa(max(r.Isolation.Workflow.RetentionHours, environment.WorkflowRetentionHours)) + "h",
+		WorkflowApp: "{app.kubernetes.io/name: wslab-workflow}", WorkflowRetention: strconv.Itoa(max(r.Isolation.Workflow.RetentionHours, environment.WorkflowRetentionHours)) + "h",
 		PGSize: "2Gi", PGCPU: "100m", PGMem: "256Mi", PGCPULimit: "500m", PGMemLimit: "512Mi",
 		KCCPU: "200m", KCMem: "640Mi", KCMemLimit: "896Mi",
 		CAPem: p.stackFiles["ca.pem"], Images: stackImages, Scripts: p.stackFiles,
@@ -133,11 +133,11 @@ func RenderStack(p *Plan) ([]Object, error) {
 		d.KCCPU, d.KCMem, d.KCMemLimit = "250m", "768Mi", "1Gi"
 	}
 	d.Secrets = []stackSecret{
-		{"rdv2-postgres", []stackKey{{"superuser", "postgres-superuser-password"}, {"migrator", "migrator-password"}, {"runtime", "app-runtime-password"}}},
+		{"wslab-postgres", []stackKey{{"superuser", "postgres-superuser-password"}, {"migrator", "migrator-password"}, {"runtime", "app-runtime-password"}}},
 		{runtimeSecret, []stackKey{{"password", "app-runtime-password"}}},
 		{migratorSecret, []stackKey{{"password", "migrator-password"}}},
 		{scalerSecret, []stackKey{{"password", "keda-scaler-password"}}},
-		{"rdv2-keycloak", []stackKey{{"db-password", "identity-db-password"}, {"bootstrap-secret", "keycloak-bootstrap-secret"}}},
+		{"wslab-keycloak", []stackKey{{"db-password", "identity-db-password"}, {"bootstrap-secret", "keycloak-bootstrap-secret"}}},
 		{entryTLSSecret, []stackKey{{"tls.crt", "entry-tls-crt"}, {"tls.key", "entry-tls-key"}}},
 	}
 	if !main {
@@ -178,15 +178,15 @@ func RenderStack(p *Plan) ([]Object, error) {
 
 // stackManager marks stack objects, so Check can tell them from the
 // application render it validates with its strict per-kind rules.
-const stackManager = "rdv2deploy-stack"
+const stackManager = "wslabdeploy-stack"
 
 func (p *Plan) stackLabels() map[string]any {
 	return map[string]any{
 		"app.kubernetes.io/instance":   p.Inputs.Environment.ID,
-		"app.kubernetes.io/part-of":    "rdv2",
+		"app.kubernetes.io/part-of":    "wslab",
 		"app.kubernetes.io/managed-by": stackManager,
-		"dev.rdv2.environment.id":      p.Inputs.Environment.ID,
-		"dev.rdv2.environment.kind":    p.Inputs.Environment.Kind,
+		"dev.wslab.environment.id":     p.Inputs.Environment.ID,
+		"dev.wslab.environment.kind":   p.Inputs.Environment.Kind,
 	}
 }
 
@@ -265,7 +265,7 @@ func CheckStack(p *Plan, objs []Object) error {
 			}
 		case "ExternalSecret":
 			for _, d := range list(o, "spec", "data") {
-				if k := str(d, "remoteRef", "key"); !strings.HasPrefix(k, "rdv2-"+id+"-") {
+				if k := str(d, "remoteRef", "key"); !strings.HasPrefix(k, "wslab-"+id+"-") {
 					add("%s: remote secret %q is not this environment's", ref, k)
 				}
 			}
@@ -303,7 +303,7 @@ func StackSecretIDs(id string, main bool) []string {
 	}
 	out := make([]string, len(names))
 	for i, n := range names {
-		out[i] = "rdv2-" + id + "-" + n
+		out[i] = "wslab-" + id + "-" + n
 	}
 	return out
 }

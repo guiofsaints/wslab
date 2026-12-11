@@ -1,5 +1,5 @@
 // Package procid names the operating-system process that confirms a live
-// model dispatch (RDV2-WS-P05-CORRECTIONS F01/F04). The identity
+// model dispatch (WSLAB-P05-CORRECTIONS F01/F04). The identity
 // "<host>/<pid>/<start>" is recorded with the dispatch, so a permit
 // resolution can later prove that exactly that process is gone: a PID is
 // reused, the pair (PID, start time in clock ticks since boot) is not.

@@ -14,12 +14,12 @@ for pair in temporal:temporal temporal_visibility:visibility; do
     if grep -q 'schema_version' /tmp/update.log; then
       SQL_DATABASE="$db" temporal-sql-tool setup-schema -v 0.0 >/tmp/setup.log 2>&1 || { tail -5 /tmp/setup.log >&2; exit 1; }
       SQL_DATABASE="$db" temporal-sql-tool update-schema -d "$base/$dir/versioned" >/tmp/update.log 2>&1 || { tail -5 /tmp/update.log >&2; exit 1; }
-      echo "rdv2: workflow schema of $db set up from empty"
+      echo "wslab: workflow schema of $db set up from empty"
     else
-      echo "rdv2: schema update of $db failed" >&2
+      echo "wslab: schema update of $db failed" >&2
       tail -5 /tmp/update.log >&2
       exit 1
     fi
   fi
-  echo "rdv2: workflow schema of $db is current"
+  echo "wslab: workflow schema of $db is current"
 done

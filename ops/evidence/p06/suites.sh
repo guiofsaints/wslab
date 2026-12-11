@@ -1,10 +1,10 @@
 # shellcheck shell=bash
-# RDV2-WS-P06 scenario: the integrated regression suites on the consolidated
+# WSLAB-P06 scenario: the integrated regression suites on the consolidated
 # source (preview A), with no hidden skips: every Go suite must report zero
 # skipped tests, and the only Playwright tests skipped by `make test-e2e`
 # are the two open-execution tests that the MCP suite drives itself
 # (TestMCPRequestApprovedInBrowser, "2 passed"). Outage-only scenarios run
-# here (RDV2_E2E_OUTAGE=1, RDV2_MCP_OUTAGE=1), and the cross-environment
+# here (WSLAB_E2E_OUTAGE=1, WSLAB_MCP_OUTAGE=1), and the cross-environment
 # workflow probe targets B. Sourced by ops/evidence/p06-evidence.sh.
 
 # go_suite_ok <log> <min-pass>: a `go test -v` log with ok, at least
@@ -19,7 +19,7 @@ go_suite_ok() {
 # with their successors in the cardinality check).
 quiet_since() {
   local e="$1" want="$2" c newest=0 t
-  for c in $(docker ps -q --filter "label=com.docker.compose.project=rdv2-$e"); do
+  for c in $(docker ps -q --filter "label=com.docker.compose.project=wslab-$e"); do
     t="$(date -d "$(docker inspect -f '{{.State.StartedAt}}' "$c")" +%s)"
     ((t > newest)) && newest=$t
   done
@@ -33,18 +33,18 @@ scenario_suites() {
   SCENARIO=suites; local d="$OUT/$SCENARIO"; mkdir -p "$d"
   local A="$P06_A" B="$P06_B" prev_access tA tD
   prev_access="$(access_now)"
-  step access-a env ENV="$A" bash "$ROOT/ops/rdv2.sh" access
-  step smoke-a env ENV="$A" bash "$ROOT/ops/rdv2.sh" smoke
+  step access-a env ENV="$A" bash "$ROOT/ops/wslab.sh" access
+  step smoke-a env ENV="$A" bash "$ROOT/ops/wslab.sh" smoke
   tA="$(openssl rand -hex 16)" tD="$(openssl rand -hex 16)"
-  step e2e-a env ENV="$A" RDV2_E2E_OUTAGE=1 RDV2_E2E_TRACE_ALLOWED="$tA" RDV2_E2E_TRACE_DENIED="$tD" \
-    RDV2_E2E_SCREENSHOT="$d/status-page-a.png" bash "$ROOT/ops/rdv2.sh" test-e2e
-  step mcp-a env ENV="$A" RDV2_MCP_OUTAGE=1 RDV2_MCP_OUT="$d/mcp" bash "$ROOT/ops/rdv2.sh" test-mcp
-  step workflows-a env ENV="$A" RDV2_PEER_PROJECT="rdv2-$B" RDV2_MCP_OUT="$d/workflows" bash "$ROOT/ops/rdv2.sh" test-workflows
-  step maestro-a env ENV="$A" RDV2_MCP_OUT="$d/maestro" bash "$ROOT/ops/rdv2.sh" test-maestro
+  step e2e-a env ENV="$A" WSLAB_E2E_OUTAGE=1 WSLAB_E2E_TRACE_ALLOWED="$tA" WSLAB_E2E_TRACE_DENIED="$tD" \
+    WSLAB_E2E_SCREENSHOT="$d/status-page-a.png" bash "$ROOT/ops/wslab.sh" test-e2e
+  step mcp-a env ENV="$A" WSLAB_MCP_OUTAGE=1 WSLAB_MCP_OUT="$d/mcp" bash "$ROOT/ops/wslab.sh" test-mcp
+  step workflows-a env ENV="$A" WSLAB_PEER_PROJECT="wslab-$B" WSLAB_MCP_OUT="$d/workflows" bash "$ROOT/ops/wslab.sh" test-workflows
+  step maestro-a env ENV="$A" WSLAB_MCP_OUT="$d/maestro" bash "$ROOT/ops/wslab.sh" test-maestro
   step quiet-a quiet_since "$A" 330
-  step observability-a env ENV="$A" RDV2_MCP_OUT="$d/observability" bash "$ROOT/ops/rdv2.sh" test-observability
-  step access-b env ENV="$B" bash "$ROOT/ops/rdv2.sh" access
-  step smoke-b env ENV="$B" bash "$ROOT/ops/rdv2.sh" smoke
+  step observability-a env ENV="$A" WSLAB_MCP_OUT="$d/observability" bash "$ROOT/ops/wslab.sh" test-observability
+  step access-b env ENV="$B" bash "$ROOT/ops/wslab.sh" access
+  step smoke-b env ENV="$B" bash "$ROOT/ops/wslab.sh" smoke
   access_restore "$prev_access"
 
   check P06-SU-01 "smoke passes on A and B (no skips)" suites/smoke-a.log \

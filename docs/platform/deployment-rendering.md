@@ -1,22 +1,22 @@
-# Deployment rendering and offline validation (RDV2-WS-P06, RDV2-WS-P07)
+# Deployment rendering and offline validation (WSLAB-P06, WSLAB-P07)
 
 Status: implemented and checked offline (P06). In P07 the cloud inputs below
 render deployable manifests bound to the published candidate
 `main-b825505bf6f3`, and the API server of the study cluster admitted the
 `main` and preview renders in a server-side dry run (2026-12-09). Nothing
 rendered here was applied, reconciled by Argo CD or scaled by KEDA: the
-application rollout is RDV2-WS-P08.
+application rollout is WSLAB-P08.
 
-`ops/rdv2deploy` turns one environment's proposed deployment policy
-(`config/deployment/proposed/<kind>.yaml`, `rdv2.deployment/v1alpha1`) plus
+`ops/wslabdeploy` turns one environment's proposed deployment policy
+(`config/deployment/proposed/<kind>.yaml`, `wslab.deployment/v1alpha1`) plus
 explicit render inputs into the Kubernetes objects of that environment, and
 validates rendered objects offline. It reads no kubeconfig and contacts no
 cluster or registry. Code: `internal/platform/deployment/{inputs,render,check}.go`.
 
 ```sh
-go run ./ops/rdv2deploy render -inputs config/deployment/render-inputs/<kind>.yaml -out <dir>
-go run ./ops/rdv2deploy check  -inputs config/deployment/render-inputs/<kind>.yaml -dir <dir>
-go run ./ops/rdv2deploy check  -inputs config/deployment/render-inputs/<kind>.yaml   # fresh in-memory render
+go run ./ops/wslabdeploy render -inputs config/deployment/render-inputs/<kind>.yaml -out <dir>
+go run ./ops/wslabdeploy check  -inputs config/deployment/render-inputs/<kind>.yaml -dir <dir>
+go run ./ops/wslabdeploy check  -inputs config/deployment/render-inputs/<kind>.yaml   # fresh in-memory render
 ```
 
 `render` writes `<dir>/<environment-id>.yaml` (one multi-document stream, fixed
@@ -28,12 +28,12 @@ regression tests render in memory.
 
 `config/deployment/render-inputs/{preview,staging,main}.yaml` (templates) and
 `config/deployment/render-inputs/cloud/{main,staging,preview}.yaml` (the
-study, see "Cloud inputs" below) (`rdv2.render-inputs/v1alpha1`, strict:
+study, see "Cloud inputs" below) (`wslab.render-inputs/v1alpha1`, strict:
 unknown fields fail) name:
 
 - `environment.id` / `environment.kind`, which must match the referenced
   environment record and the policy kind; the record must target `gke` with
-  namespace `rdv2-<id>`;
+  namespace `wslab-<id>`;
 - `environmentRecord` and `policy`, paths relative to the inputs file;
 - `releaseId` (a label-safe value, or `pending`);
 - `images`: one `sha256:<64 hex>` digest each for `api`, `web`, `entry` and
@@ -51,28 +51,28 @@ unknown fields fail) name:
 The inputs directly under `render-inputs/` are **non-deployable templates**: synthetic fixture
 digests (`a1a1…`, `b2b2…`, `c3c3…`, `d4d4…`), `releaseId: pending`, every cloud
 value `pending`, and template environment records. Every pending item is
-listed in the output header and in the `rdv2-environment` ConfigMap
+listed in the output header and in the `wslab-environment` ConfigMap
 (`render.deployable: "false"`, `render.pending`). While the registry is
-pending, image references use `pending.invalid/rdv2/...` (`.invalid` never
+pending, image references use `pending.invalid/wslab/...` (`.invalid` never
 resolves), so such output cannot pull an image. The renderer never invents a
 project ID, registry, host or secret value.
 
-## Cloud inputs (RDV2-WS-P07)
+## Cloud inputs (WSLAB-P07)
 
 `render-inputs/cloud/{main,staging,preview}.yaml` bind the materialized
 cloud records `config/environments/cloud/*.yaml` (environment ids `main`,
-`stg-b825505bf6f3` and `pv-feat-rdv2-ws-p07-page-change-e9eeb73d57`) to the
+`stg-b825505bf6f3` and `pv-feat-wslab-p07-page-change-805c20bfff`) to the
 candidate `main-b825505bf6f3`: the four digests with `status: published`,
 project `tmp-site`, region `southamerica-east1`, registry
-`southamerica-east1-docker.pkg.dev/tmp-site/rdv2`, PostgreSQL host
-`rdv2-postgres.rdv2-<id>.svc.cluster.local` and scaler principal
-`rdv2_keda_scaler`. They render `deployable: true` with nothing pending
-(`TestCloudInputsAreDeployable`), and `ops/rdv2.sh render-deployment` /
+`southamerica-east1-docker.pkg.dev/tmp-site/wslab`, PostgreSQL host
+`wslab-postgres.wslab-<id>.svc.cluster.local` and scaler principal
+`wslab_keda_scaler`. They render `deployable: true` with nothing pending
+(`TestCloudInputsAreDeployable`), and `ops/wslab.sh render-deployment` /
 `check-deployment` include them.
 
 The KEDA scaler principal is a login role with column `SELECT` on
 `integration.outbox (environment_id, status)` only, `USAGE` on schema
-`integration`, `CONNECT` on `rdv2_app`, read-only transactions by default, a
+`integration`, `CONNECT` on `wslab_app`, read-only transactions by default, a
 5 s statement timeout and two connections at most
 (`database/provisioning/keda-scaler.sql`, `TestScalerPrincipalIsReadOnlyBacklogScope`).
 
@@ -98,9 +98,9 @@ identity servers (application PostgreSQL, product Keycloak, Temporal), the
 Secret Manager secrets and their ExternalSecrets, the entry TLS leaf, the
 HTTPRoute and the application NetworkPolicies. The records and the render fix
 their names (Secrets by name and key only); the environment reconciler that
-creates them and the application rollout are RDV2-WS-P08.
+creates them and the application rollout are WSLAB-P08.
 
-## Environment stack (RDV2-WS-P08, ADR-0015 A5)
+## Environment stack (WSLAB-P08, ADR-0015 A5)
 
 A stacked render appends the environment stack from
 `internal/platform/deployment/stack.yaml.tmpl` to the workloads, so one file
@@ -108,44 +108,44 @@ holds everything the environment owns:
 
 | Object | Ephemeral (`pv-*`, `stg-*`) | `main` |
 |---|---|---|
-| ServiceAccounts `rdv2-data`, `rdv2-app`, `rdv2-worker` (no token automount) | yes | yes |
-| ServiceAccount `rdv2-secrets` + SecretStore `gcp-secret-manager` | own | the platform's (adopted) |
-| ExternalSecrets from `rdv2-<id>-<name>` in Secret Manager | yes | yes |
-| ConfigMap `rdv2-stack` (internal CA, entry upstreams, provisioning scripts) | yes | yes |
-| PostgreSQL 18 StatefulSet + PVC + Service `rdv2-postgres`, Jobs `rdv2-data-provision` (Sync hook) and `rdv2-scaler-provision` (Sync hook, sync-wave 0: after the migration, before the ScaledObject that logs in with it) | 2Gi | 5Gi, `Prune=false,Delete=false` |
-| Keycloak Deployment + Service `rdv2-keycloak` (`https://<host>/auth`) | yes | yes |
+| ServiceAccounts `wslab-data`, `wslab-app`, `wslab-worker` (no token automount) | yes | yes |
+| ServiceAccount `wslab-secrets` + SecretStore `gcp-secret-manager` | own | the platform's (adopted) |
+| ExternalSecrets from `wslab-<id>-<name>` in Secret Manager | yes | yes |
+| ConfigMap `wslab-stack` (internal CA, entry upstreams, provisioning scripts) | yes | yes |
+| PostgreSQL 18 StatefulSet + PVC + Service `wslab-postgres`, Jobs `wslab-data-provision` (Sync hook) and `wslab-scaler-provision` (Sync hook, sync-wave 0: after the migration, before the ScaledObject that logs in with it) | 2Gi | 5Gi, `Prune=false,Delete=false` |
+| Keycloak Deployment + Service `wslab-keycloak` (`https://<host>/auth`) | yes | yes |
 | Temporal tier (PostgreSQL 16, schema/namespace Jobs, frontend `workflow`) | own | `components/temporal-main` (adopted) |
-| NetworkPolicies (data, entry, app, clients, telemetry; default-deny and DNS for ephemerals) | yes | yes; `rdv2-worker-vertex` egress |
-| HTTPRoute `rdv2-entry` for `<id>.rdv2.tmp.site`, HealthCheckPolicy, GCPBackendPolicy (`rdv2-edge`) | yes | yes |
+| NetworkPolicies (data, entry, app, clients, telemetry; default-deny and DNS for ephemerals) | yes | yes; `wslab-worker-vertex` egress |
+| HTTPRoute `wslab-entry` for `<id>.wslab.tmp.site`, HealthCheckPolicy, GCPBackendPolicy (`wslab-edge`) | yes | yes |
 
 The secret IDs the stack reads are listed by `deployment.StackSecretIDs`; the
 lifecycle engine creates them for an ephemeral environment, the study module
 for `main`. The internal CA certificate is `config/cloud/internal-ca.pem`
 (public; its key stays on the operator device, `ops/gcp/entry-tls.sh`).
-Stack objects carry `app.kubernetes.io/managed-by: rdv2deploy-stack`.
+Stack objects carry `app.kubernetes.io/managed-by: wslabdeploy-stack`.
 
-## Output (per environment, namespace `rdv2-<id>`)
+## Output (per environment, namespace `wslab-<id>`)
 
 | Object | Notes |
 |---|---|
-| Namespace `rdv2-<id>` | sync-wave -10; not rendered for a stacked `main` |
-| ConfigMap `rdv2-environment` | the environment record (`environment.yaml`, mounted at `/etc/rdv2`), derived scope names (`identity.realm` = `rdv2-<id>`, `workflow.namespace` = `rdv2-<id>`, `workflow.taskQueue` = `rdv2-<id>-followups-v1`, `database.name`), render status |
-| TriggerAuthentication `rdv2-dispatcher-scaler` | `secretTargetRef` to Secret `rdv2-keda-scaler-password` |
-| Job `rdv2-migrate` | api image, goose with the PostgreSQL session lock (`RDV2_MIGRATION_LOCK_WAIT=60s`), `backoffLimit: 0`, `restartPolicy: Never`; Argo CD `Sync` hook, sync-wave -1, `BeforeHookCreation` |
-| Deployment + Service `rdv2-api` | strategy/replicas/grace/progress deadline from policy; readiness `/health/ready`, liveness `/health/live` on port 8080 |
-| Deployment `rdv2-web` + Service `rdv2-entry` | one pod: Next.js (`rdv2-web`, port 3000, readiness on the policy path) and the Nginx sidecar (`rdv2-entry`, port 8443, exec probe on its loopback `/entry-health`); TLS leaf from Secret `rdv2-entry-tls` |
-| Deployment `rdv2-worker` | replicas 1, RollingUpdate maxSurge 0 / maxUnavailable 1, grace 60 s, exec `worker healthcheck` probes |
-| Deployment `rdv2-dispatcher` | **no `replicas` and no strategy** (KEDA owns its scale), exec `dispatcher healthcheck` probes |
-| ScaledObject `rdv2-dispatcher` | min 0 / max 1, PostgreSQL trigger counting this environment's `pending` and `inflight` outbox rows; sync-wave 1, after the scaler principal is provisioned |
+| Namespace `wslab-<id>` | sync-wave -10; not rendered for a stacked `main` |
+| ConfigMap `wslab-environment` | the environment record (`environment.yaml`, mounted at `/etc/wslab`), derived scope names (`identity.realm` = `wslab-<id>`, `workflow.namespace` = `wslab-<id>`, `workflow.taskQueue` = `wslab-<id>-followups-v1`, `database.name`), render status |
+| TriggerAuthentication `wslab-dispatcher-scaler` | `secretTargetRef` to Secret `wslab-keda-scaler-password` |
+| Job `wslab-migrate` | api image, goose with the PostgreSQL session lock (`WSLAB_MIGRATION_LOCK_WAIT=60s`), `backoffLimit: 0`, `restartPolicy: Never`; Argo CD `Sync` hook, sync-wave -1, `BeforeHookCreation` |
+| Deployment + Service `wslab-api` | strategy/replicas/grace/progress deadline from policy; readiness `/health/ready`, liveness `/health/live` on port 8080 |
+| Deployment `wslab-web` + Service `wslab-entry` | one pod: Next.js (`wslab-web`, port 3000, readiness on the policy path) and the Nginx sidecar (`wslab-entry`, port 8443, exec probe on its loopback `/entry-health`); TLS leaf from Secret `wslab-entry-tls` |
+| Deployment `wslab-worker` | replicas 1, RollingUpdate maxSurge 0 / maxUnavailable 1, grace 60 s, exec `worker healthcheck` probes |
+| Deployment `wslab-dispatcher` | **no `replicas` and no strategy** (KEDA owns its scale), exec `dispatcher healthcheck` probes |
+| ScaledObject `wslab-dispatcher` | min 0 / max 1, PostgreSQL trigger counting this environment's `pending` and `inflight` outbox rows; sync-wave 1, after the scaler principal is provisioned |
 
 Every object carries `app.kubernetes.io/{name,instance,component,part-of,managed-by,version}`,
-`dev.rdv2.environment.id`, `dev.rdv2.environment.kind` and `dev.rdv2.release.id`.
+`dev.wslab.environment.id`, `dev.wslab.environment.kind` and `dev.wslab.release.id`.
 Selectors use only the stable `name`/`instance` labels. Services are
 `ClusterIP`; no Ingress, LoadBalancer or NodePort exists. Every container has
 CPU/memory requests and limits (proposed study values: they must still be
 summed against the single-node envelope in P07). Secrets are never rendered:
 the Go binaries read passwords from files, so database passwords are mounted
-from named Secrets (`rdv2-app-runtime-password`, `rdv2-migrator-password`, key
+from named Secrets (`wslab-app-runtime-password`, `wslab-migrator-password`, key
 `password`) and passed as `*_PASSWORD_FILE` paths. Those Secrets are expected
 to be materialized by the cloud secret path (ESO), which the P08 environment
 reconciler sets up per environment.
@@ -153,12 +153,12 @@ reconciler sets up per environment.
 The worker's one-activity limit is compiled into the binary
 (`apps/worker/cmd/worker/main.go`, `MaxConcurrentActivityExecutionSize: 1`); the
 worker has no environment knob for it, so the render records it as the pod
-annotation `dev.rdv2.worker/max-concurrent-activities: "1"` (checked against
+annotation `dev.wslab.worker/max-concurrent-activities: "1"` (checked against
 the policy) rather than inventing an environment variable the binary ignores.
 
 The API, worker and dispatcher read the environment record once at start, so
-their pod templates carry its SHA-256 as `dev.rdv2.environment/record-sha256`
-(RDV2-WS-P08): a record change, such as main's model mode, rolls them out from
+their pod templates carry its SHA-256 as `dev.wslab.environment/record-sha256`
+(WSLAB-P08): a record change, such as main's model mode, rolls them out from
 Git like an image change instead of waiting for an unrelated restart
 (`TestRecordChangeRollsTheRuntimes`).
 
@@ -172,7 +172,7 @@ Git like an image change instead of waiting for an unrelated restart
    `github.com/santhosh-tekuri/jsonschema/v6`. Source URLs and sha256 are
    recorded there and enforced by `TestPinnedSchemas`.
 2. **Policy**: allowed apiVersion/kind list; unique (apiVersion, kind,
-   namespace, name); namespace `rdv2-<id>` on every object; required labels with
+   namespace, name); namespace `wslab-<id>` on every object; required labels with
    this environment's id/kind/release (an object labelled for another
    environment fails as shared ownership); the expected object counts;
    selector ⊆ pod-template labels; Service selectors match a Deployment and
@@ -191,7 +191,7 @@ Git like an image change instead of waiting for an unrelated restart
 3. **Stack** (`CheckStack`, stacked renders only): allowed stack kinds;
    pinned schemas where vendored; ownership labels and namespace; no rendered
    Secret; every image pinned by digest; ExternalSecrets read only
-   `rdv2-<id>-*`; Service selectors select a stack workload; the HTTPRoute
+   `wslab-<id>-*`; Service selectors select a stack workload; the HTTPRoute
    names only the environment's own host; every stack Job is an Argo CD Sync
    hook (a PostSync hook runs only after every Sync-phase object is healthy,
    so nothing in the sync can wait for it). A stacked render without its stack,
@@ -217,7 +217,7 @@ pass.
   replacement are not exercised. The dispatcher keeps the default Deployment
   strategy, so a rollout may briefly overlap two dispatchers; leases (ADR-0007)
   are what make that safe.
-- The `rdv2-entry` image's Nginx configuration is Compose-specific (Docker DNS
+- The `wslab-entry` image's Nginx configuration is Compose-specific (Docker DNS
   resolver, `api`/`web`/`keycloak` upstream names); a Kubernetes variant is a
   P07 prerequisite. Environment records for `gke` still mark identity and
   workflow `not_implemented`, so the API's CA/JWKS wiring and the worker's

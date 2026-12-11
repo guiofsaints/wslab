@@ -60,7 +60,7 @@
   ],
   "source": {
     "type": "image",
-    "target": { "userInput": "registry.example.test/rdv2/rdv2-web@sha256:00" }
+    "target": { "userInput": "registry.example.test/wslab/wslab-web@sha256:00" }
   },
   "distro": { "name": "alpine", "version": "3.23.2" },
   "descriptor": {

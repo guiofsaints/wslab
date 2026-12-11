@@ -13,7 +13,7 @@ import (
 
 const getContact = `-- name: GetContact :one
 SELECT contact_id::text AS contact_id, display_name, email, assigned_subject_id
-FROM rdv2_customer_service.contacts
+FROM wslab_customer_service.contacts
 WHERE tenant_id = $1::uuid
   AND contact_id = $2::uuid
   AND ($3::text IS NULL OR assigned_subject_id = $3::text)

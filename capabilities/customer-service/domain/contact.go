@@ -3,7 +3,7 @@
 // token, driver or generated types.
 package domain
 
-import "github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+import "github.com/guiofsaints/wslab/internal/platform/authz"
 
 // Contact is a stored synthetic contact, already scoped to one tenant.
 type Contact struct {

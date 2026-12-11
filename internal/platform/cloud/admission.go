@@ -23,7 +23,7 @@ type Reservation struct {
 }
 
 // LedgerSchema identifies the reservation ledger format.
-const LedgerSchema = "rdv2.reservations/v1"
+const LedgerSchema = "wslab.reservations/v1"
 
 // ReservationLedger is the stored document.
 type ReservationLedger struct {

@@ -15,8 +15,8 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"github.com/guiofsaints/rdv2-lab/apps/api/internal/httpgen"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/readiness"
+	"github.com/guiofsaints/wslab/apps/api/internal/httpgen"
+	"github.com/guiofsaints/wslab/internal/platform/readiness"
 )
 
 type fakeReadiness struct{ res readiness.Result }
@@ -53,7 +53,7 @@ func TestReadyAndNotReady(t *testing.T) {
 		t.Fatalf("ready: %d %v", rec.Code, body)
 	}
 
-	secret := errors.New("dial tcp 10.0.0.5:5432: password authentication failed for user rdv2_app_runtime")
+	secret := errors.New("dial tcp 10.0.0.5:5432: password authentication failed for user wslab_app_runtime")
 	for _, reason := range []readiness.Reason{
 		readiness.ReasonDatabaseUnavailable, readiness.ReasonSchemaAbsent, readiness.ReasonSchemaIncompatible,
 		readiness.ReasonOwnershipMissing, readiness.ReasonOwnershipMismatch,

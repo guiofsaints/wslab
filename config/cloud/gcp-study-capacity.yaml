@@ -1,10 +1,10 @@
-# RDV2 cloud-study capacity profile (RDV2-WS-P07 T07.4, ADR-0015).
+# WSLAB cloud-study capacity profile (WSLAB-P07 T07.4, ADR-0015).
 # Requests drive scheduling and admission; limits bound each container.
 # Values are millicores (cpu) and MiB (memory, ephemeral). `node.source`
 # says whether allocatable is a pre-apply estimate or the observed value of
 # the real node (`kubectl get node -o jsonpath={.status.allocatable}`); only
 # `observed` can close P07-A18.
-schemaVersion: rdv2.capacity/v1
+schemaVersion: wslab.capacity/v1
 node:
   machineType: e2-standard-8
   count: 1

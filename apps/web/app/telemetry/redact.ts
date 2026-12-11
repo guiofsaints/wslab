@@ -4,7 +4,7 @@ import type { ReadableSpan, SpanExporter } from "@opentelemetry/sdk-trace";
 // URL-bearing attributes the web runtime (Next.js and HTTP instrumentation)
 // may record. Their query string and fragment are dropped before export:
 // a query can carry a one-time authorization code or another private value
-// (RDV2-WS-P03 finding F02), and the web journey never needs it in telemetry.
+// (WSLAB-P03 finding F02), and the web journey never needs it in telemetry.
 const urlKeys = ["http.target", "http.url", "url.full", "url.path", "next.route", "next.rsc"];
 const dropKeys = ["url.query", "url.fragment"];
 

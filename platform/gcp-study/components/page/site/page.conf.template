@@ -1,9 +1,9 @@
-# Rendered by the image entrypoint (envsubst of the RDV2_* variables only;
+# Rendered by the image entrypoint (envsubst of the WSLAB_* variables only;
 # nginx variables such as $host stay as they are).
 server {
   listen 8080;
   server_name _;
-  root /usr/share/rdv2-page;
+  root /usr/share/wslab-page;
 
   add_header X-Content-Type-Options nosniff always;
   add_header Referrer-Policy no-referrer always;
@@ -17,7 +17,7 @@ server {
 
   # Only the page itself. Every other path, including the application's
   # /api/, /mcp, /auth/ and /.well-known/ routes, fails closed with 404
-  # until a promoted release serves them (RDV2-WS-P07-A14).
+  # until a promoted release serves them (WSLAB-P07-A14).
   location / {
     return 404;
   }
@@ -25,8 +25,8 @@ server {
   location = / {
     try_files /index.html =404;
     sub_filter_once off;
-    sub_filter '__RDV2_HOST__' '$host';
-    sub_filter '__RDV2_REVISION__' '${RDV2_REVISION}';
-    sub_filter '__RDV2_APP__' '${RDV2_APP}';
+    sub_filter '__WSLAB_HOST__' '$host';
+    sub_filter '__WSLAB_REVISION__' '${WSLAB_REVISION}';
+    sub_filter '__WSLAB_APP__' '${WSLAB_APP}';
   }
 }

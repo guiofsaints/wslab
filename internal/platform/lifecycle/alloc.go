@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Host port allocation (RDV2-WS-P06): every local runtime gets its own
+// Host port allocation (WSLAB-P06): every local runtime gets its own
 // loopback Grafana and Fluent Forward ports, so two full stacks never
 // collide and each Docker fluentd log driver reaches only its own
 // environment's collector. The canonical entry 127.0.0.1:8443 is published

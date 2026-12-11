@@ -1,5 +1,5 @@
-# Invalid (RDV2-WS-P03): the MCP resource is not the canonical <entry>/mcp.
-schemaVersion: rdv2.environment/v1
+# Invalid (WSLAB-P03): the MCP resource is not the canonical <entry>/mcp.
+schemaVersion: wslab.environment/v1
 status: materialized
 id: local-dev
 kind: local
@@ -7,7 +7,7 @@ configVersion: "2026-12-06.1"
 owner:
   # Immutable GitHub repository ID; survives renames, not transfers to a new repository.
   repositoryKey: github:1485075807
-  repository: github.com/guiofsaints/rdv2-lab
+  repository: github.com/guiofsaints/wslab
 source:
   ref: refs/heads/main
   revision: from-build
@@ -17,37 +17,37 @@ release:
   schemaVersion: from-build
 runtime:
   target: local
-  composeProject: rdv2-local-dev
+  composeProject: wslab-local-dev
   namespace:
     status: not_applicable
   entry: https://localhost:8443
-  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-local-dev"]
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/wslab-local-dev"]
   resourceProfile: local-compose
   deploymentProfile: not_applicable-compose
 isolation:
   database:
-    name: rdv2_app
-    runtimePrincipal: rdv2_app_runtime
-    migrationPrincipal: rdv2_migrator
+    name: wslab_app
+    runtimePrincipal: wslab_app_runtime
+    migrationPrincipal: wslab_migrator
     secretRefs:
       runtimePassword: file:artifacts/private/environments/local-dev/secrets/app_runtime_password
       migrationPassword: file:artifacts/private/environments/local-dev/secrets/migrator_password
   identity:
     status: implemented
-    value: keycloak realm rdv2-local-dev (P02)
-    realm: rdv2-local-dev
-    browserClientId: rdv2-web-local-dev
-    apiAudience: rdv2-api-local-dev
-    issuer: https://localhost:8443/auth/realms/rdv2-local-dev
-    jwksConnection: https://entry:8443/auth/realms/rdv2-local-dev/protocol/openid-connect/certs
-    database: rdv2_identity
-    databasePrincipal: rdv2_keycloak
-    mcpClientId: rdv2-mcp-cli-local-dev
+    value: keycloak realm wslab-local-dev (P02)
+    realm: wslab-local-dev
+    browserClientId: wslab-web-local-dev
+    apiAudience: wslab-api-local-dev
+    issuer: https://localhost:8443/auth/realms/wslab-local-dev
+    jwksConnection: https://entry:8443/auth/realms/wslab-local-dev/protocol/openid-connect/certs
+    database: wslab_identity
+    databasePrincipal: wslab_keycloak
+    mcpClientId: wslab-mcp-cli-local-dev
     mcpResource: https://localhost:8443/api/mcp
     mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
   workflow:
     status: not_implemented
-    value: temporal namespace rdv2-local-dev (P04)
+    value: temporal namespace wslab-local-dev (P04)
   outbox:
     status: not_implemented
     value: outbox scope local-dev (P04)
@@ -60,7 +60,7 @@ lifecycle:
     location: artifacts/evidence/v0.1.0/
     retainFor: until-owner-cleanup
 observability:
-  serviceNamespace: rdv2.local-dev
+  serviceNamespace: wslab.local-dev
   deploymentTier: development
   otlpEndpointRef: http://otel-collector:4318
 model:

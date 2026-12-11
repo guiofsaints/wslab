@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# RDV2 pre-push feedback hook (installed by `make hooks`). Validates the
+# WSLAB pre-push feedback hook (installed by `make hooks`). Validates the
 # branch and every commit after the adoption baseline for each pushed ref.
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 here="$(git rev-parse --git-path hooks)"
 stdin="$(cat)"
-if [[ -x "$here/pre-push.pre-rdv2" ]]; then printf '%s\n' "$stdin" | "$here/pre-push.pre-rdv2" "$@"; fi
+if [[ -x "$here/pre-push.pre-wslab" ]]; then printf '%s\n' "$stdin" | "$here/pre-push.pre-wslab" "$@"; fi
 while read -r local_ref local_sha remote_ref remote_sha; do
   [[ -n "${local_ref:-}" ]] || continue
   [[ "$local_sha" =~ ^0+$ ]] && continue # branch deletion: nothing to validate

@@ -13,11 +13,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // StateSchema is the persisted per-environment record format.
-const StateSchema = "rdv2.lifecycle-state/v1"
+const StateSchema = "wslab.lifecycle-state/v1"
 
 // OpKind is a persisted operation.
 type OpKind string
@@ -95,7 +95,7 @@ type Tombstone struct {
 }
 
 // FailedRollout is one update whose workloads never became ready
-// (RDV2-WS-P08 T08.6): the generation, its release and the controller's
+// (WSLAB-P08 T08.6): the generation, its release and the controller's
 // diagnostics, and the generation whose desired state reverted it. A
 // release that failed its rollout is never applied to the environment
 // again; a new commit is a new release.

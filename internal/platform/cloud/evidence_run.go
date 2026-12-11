@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Run-bound evidence accounting (RDV2-WS-P08, prompt section 8). On top of
+// Run-bound evidence accounting (WSLAB-P08, prompt section 8). On top of
 // the P07 rules a passed check of a remote scope must point into a run
 // directory whose run.txt names a real (not fixture or dry) run of a clean,
 // frozen source, whose own checks.tsv passed that check and whose verdict.txt

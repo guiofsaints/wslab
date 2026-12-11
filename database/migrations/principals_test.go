@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // TestGrantsTargetSupportedPrincipals keeps the environment record contract

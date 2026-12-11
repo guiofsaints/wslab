@@ -1,4 +1,4 @@
-# RDV2-WS-P06 required acceptance checks: <check-id> <scenario> <gate>.
+# WSLAB-P06 required acceptance checks: <check-id> <scenario> <gate>.
 # A check listed here that is absent from a run's checks.tsv counts as
 # skipped and fails the run.
 P06-LC-01 lifecycle P06-A09

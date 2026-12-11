@@ -14,8 +14,8 @@ import (
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/converter"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/outbox"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/internal/platform/outbox"
 )
 
 type fakeWorker struct {
@@ -152,7 +152,7 @@ func describe(t *testing.T, typ, queue, hash string, status enumspb.WorkflowExec
 		Memo: &commonpb.Memo{Fields: map[string]*commonpb.Payload{memoRequestHash: p}}}
 }
 
-const queue = "rdv2-local-test-followups-v1"
+const queue = "wslab-local-test-followups-v1"
 
 func startCommand(t *testing.T, mutate func(*customerservice.StartPayload)) outbox.Command {
 	t.Helper()
@@ -220,7 +220,7 @@ func TestStartDeliveryIdentityAndDeduplication(t *testing.T) {
 	w.run = ""
 	for name, info := range map[string]*workflowpb.WorkflowExecutionInfo{
 		"other type":  describe(t, "OtherWorkflow", queue, "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING),
-		"other queue": describe(t, WorkflowType, "rdv2-local-b-followups-v1", "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING),
+		"other queue": describe(t, WorkflowType, "wslab-local-b-followups-v1", "sha256:test", enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING),
 		"other hash":  describe(t, WorkflowType, queue, "sha256:other", enumspb.WORKFLOW_EXECUTION_STATUS_RUNNING),
 	} {
 		e.desc = info
@@ -244,7 +244,7 @@ func TestStartDeliveryIdentityAndDeduplication(t *testing.T) {
 	for name, c := range map[string]outbox.Command{
 		"foreign payload env": startCommand(t, func(p *customerservice.StartPayload) { p.Ref.EnvironmentID = "local-b" }),
 		"foreign row env":     func() outbox.Command { c := startCommand(t, nil); c.EnvironmentID = "local-b"; return c }(),
-		"other workflow id":   startCommand(t, func(p *customerservice.StartPayload) { p.WorkflowID = "rdv2:local-b:followup:" + testExec }),
+		"other workflow id":   startCommand(t, func(p *customerservice.StartPayload) { p.WorkflowID = "wslab:local-b:followup:" + testExec }),
 		"other tenant row": func() outbox.Command {
 			c := startCommand(t, nil)
 			c.TenantID = "0b000000-0000-4000-8000-00000000000b"

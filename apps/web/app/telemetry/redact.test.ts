@@ -14,7 +14,7 @@ function span(): ReadableSpan {
     endTime: [0, 1],
     status: { code: 0 },
     attributes: {
-      "http.target": `/?rdv2marker=${marker}`,
+      "http.target": `/?wslabmarker=${marker}`,
       "url.full": `https://localhost:8443/login/callback?code=${marker}#state=${marker}`,
       "url.query": `code=${marker}`,
       "http.method": "GET",

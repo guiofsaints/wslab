@@ -17,13 +17,13 @@ func TestSourceRefRecordsTheBuiltBranchOrDetached(t *testing.T) {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	run("init", "-q", "-b", "fix/rdv2-ws-p02-a-closeout-corrections")
-	if got, err := sourceRef(); err != nil || got != "refs/heads/fix/rdv2-ws-p02-a-closeout-corrections" {
+	run("init", "-q", "-b", "fix/wslab-p02-a-closeout-corrections")
+	if got, err := sourceRef(); err != nil || got != "refs/heads/fix/wslab-p02-a-closeout-corrections" {
 		t.Fatalf("unborn work branch: got %q, %v", got, err)
 	}
 	run("commit", "-q", "--allow-empty", "-m", "fixture")
 	run("branch", "main")
-	if got, err := sourceRef(); err != nil || got != "refs/heads/fix/rdv2-ws-p02-a-closeout-corrections" {
+	if got, err := sourceRef(); err != nil || got != "refs/heads/fix/wslab-p02-a-closeout-corrections" {
 		t.Fatalf("work branch that main also contains: got %q, %v", got, err)
 	}
 	run("switch", "-q", "--detach", "HEAD")

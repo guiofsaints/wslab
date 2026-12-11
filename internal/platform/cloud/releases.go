@@ -1,6 +1,6 @@
 package cloud
 
-// Bound releases of the cloud lifecycle (RDV2-WS-P08, ADR-0015 A5). A
+// Bound releases of the cloud lifecycle (WSLAB-P08, ADR-0015 A5). A
 // published release enters the engine only through Bind: its descriptor is
 // checked against the publication rules of its kind (a main candidate in
 // the study registry, or a branch preview in the preview registry), stored
@@ -23,9 +23,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/release"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/release"
 )
 
 // Releases is the operator's store of bound published releases.
@@ -140,7 +140,7 @@ type StagingAcceptance struct {
 }
 
 // AcceptanceSchema names the acceptance record format.
-const AcceptanceSchema = "rdv2.staging-acceptance/v1"
+const AcceptanceSchema = "wslab.staging-acceptance/v1"
 
 func sha256Hex(b []byte) string {
 	h := sha256.Sum256(b)

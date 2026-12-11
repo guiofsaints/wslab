@@ -1,38 +1,38 @@
-# The single public edge of the RDV2 study (ADR-0015): one global external
-# managed Gateway on the reserved address rdv2-edge-ip, certificate map
-# rdv2-edge (Certificate Manager), TLS policy rdv2-edge-tls. Only namespaces
-# labelled rdv2.dev/edge-routes=true may attach HTTPS routes; unknown hosts
+# The single public edge of the WSLAB study (ADR-0015): one global external
+# managed Gateway on the reserved address wslab-edge-ip, certificate map
+# wslab-edge (Certificate Manager), TLS policy wslab-edge-tls. Only namespaces
+# labelled wslab.dev/edge-routes=true may attach HTTPS routes; unknown hosts
 # and unrouted paths get the load balancer's 404.
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: rdv2-edge
+  name: wslab-edge
   # Never pruned or cascade-deleted by Argo CD (it holds the public Gateway).
   annotations: {argocd.argoproj.io/sync-wave: "-2", argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
-  labels: {study: rdv2, rdv2.dev/edge-routes: "true"}
+  labels: {study: wslab, wslab.dev/edge-routes: "true"}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: rdv2-edge
-  namespace: rdv2-edge
+  name: wslab-edge
+  namespace: wslab-edge
   annotations:
-    networking.gke.io/certmap: rdv2-edge
+    networking.gke.io/certmap: wslab-edge
 spec:
   gatewayClassName: gke-l7-global-external-managed
   addresses:
     - type: NamedAddress
-      value: rdv2-edge-ip
+      value: wslab-edge-ip
   listeners:
     - name: https
       protocol: HTTPS
       port: 443
-      hostname: "*.rdv2.tmp.site"
+      hostname: "*.wslab.tmp.site"
       allowedRoutes:
         namespaces:
           from: Selector
           selector:
-            matchLabels: {rdv2.dev/edge-routes: "true"}
+            matchLabels: {wslab.dev/edge-routes: "true"}
     - name: http
       protocol: HTTP
       port: 80
@@ -42,26 +42,26 @@ spec:
 apiVersion: networking.gke.io/v1
 kind: GCPGatewayPolicy
 metadata:
-  name: rdv2-edge
-  namespace: rdv2-edge
+  name: wslab-edge
+  namespace: wslab-edge
 spec:
   default:
-    sslPolicy: rdv2-edge-tls
+    sslPolicy: wslab-edge-tls
   targetRef:
     group: gateway.networking.k8s.io
     kind: Gateway
-    name: rdv2-edge
+    name: wslab-edge
 ---
 # Port 80 only redirects to HTTPS; it never reaches a backend.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: redirect-to-https
-  namespace: rdv2-edge
+  namespace: wslab-edge
 spec:
   parentRefs:
-    - {name: rdv2-edge, sectionName: http}
-  hostnames: ["*.rdv2.tmp.site", "rdv2.tmp.site"]
+    - {name: wslab-edge, sectionName: http}
+  hostnames: ["*.wslab.tmp.site", "wslab.tmp.site"]
   rules:
     - filters:
         - type: RequestRedirect

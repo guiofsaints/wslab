@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
-// RDV2-WS-P05-CORRECTIONS F04: the narrow, evidence-bound operator
+// WSLAB-P05-CORRECTIONS F04: the narrow, evidence-bound operator
 // procedure for an uncertain live permit. It verifies the binding,
 // environment, execution, generation and the execution's own engine run,
 // requires a terminal execution and a closed run, proves every process that

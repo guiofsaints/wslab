@@ -44,10 +44,10 @@ importers:
       '@opentelemetry/semantic-conventions':
         specifier: 1.45.0
         version: 1.45.0
-      '@rdv2/api-client':
+      '@wslab/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@rdv2/ui':
+      '@wslab/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       keycloak-js:

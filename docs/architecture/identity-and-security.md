@@ -4,20 +4,20 @@
 
 Keycloak authenticates product users and registered application clients. GCP IAM/workload identity authenticates operators, CI, and workloads to cloud resources. Product roles never grant GCP administration.
 
-Use one Keycloak realm, `rdv2`, for the study. Do not create a realm or infrastructure stack per tenant. Store product tenant membership and resource policy in the application database.
+Use one Keycloak realm, `wslab`, for the study. Do not create a realm or infrastructure stack per tenant. Store product tenant membership and resource policy in the application database.
 
-> **Implemented, superseding the single `rdv2` realm:** one Keycloak per *environment* (not per tenant) with realm `rdv2-<env>`, browser client `rdv2-web-<env>`, API audience `rdv2-api-<env>` and issuer `https://localhost:8443/auth/realms/rdv2-<env>`; its storage is a separate `rdv2_identity` database owned by `rdv2_keycloak`. Product tenancy lives in `rdv2_tenancy` (memberships, actions, record scope) in the application database. The tables below keep the original study values for reference; the per-environment values and the decided error semantics are in [ADR-0004 A2](adr/0004-local-tls-and-identity.md) and [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md). `rdv2-mcp-cli` and MCP metadata remain P03; cloud values remain P07/P08.
+> **Implemented, superseding the single `wslab` realm:** one Keycloak per *environment* (not per tenant) with realm `wslab-<env>`, browser client `wslab-web-<env>`, API audience `wslab-api-<env>` and issuer `https://localhost:8443/auth/realms/wslab-<env>`; its storage is a separate `wslab_identity` database owned by `wslab_keycloak`. Product tenancy lives in `wslab_tenancy` (memberships, actions, record scope) in the application database. The tables below keep the original study values for reference; the per-environment values and the decided error semantics are in [ADR-0004 A2](adr/0004-local-tls-and-identity.md) and [ADR-0005 A2](adr/0005-shared-api-mcp-contracts.md). `wslab-mcp-cli` and MCP metadata remain P03; cloud values remain P07/P08.
 
 ## Exact URL and TLS contract
 
 | Value | Study configuration |
 | --- | --- |
 | Browser origin | `https://localhost:8443` |
-| Issuer | `https://localhost:8443/auth/realms/rdv2` |
-| API audience | `rdv2-api` |
+| Issuer | `https://localhost:8443/auth/realms/wslab` |
+| API audience | `wslab-api` |
 | MCP resource/audience | `https://localhost:8443/mcp` (the environment origin + `/mcp` in every environment, [ADR-0005 A6](adr/0005-shared-api-mcp-contracts.md)) |
-| Internal entry | `https://rdv2-entry.rdv2.svc.cluster.local:8443` |
-| Internal JWKS connection URL | Internal entry + `/auth/realms/rdv2/protocol/openid-connect/certs` |
+| Internal entry | `https://wslab-entry.wslab.svc.cluster.local:8443` |
+| Internal JWKS connection URL | Internal entry + `/auth/realms/wslab/protocol/openid-connect/certs` |
 
 An internal connection address does not change the expected issuer or audience. Configure the JWT verifier with the exact canonical issuer, correct resource audience, approved algorithms, expiry/not-before validation, and a trusted JWKS source. Do not dynamically fetch a key URL supplied by the token.
 
@@ -27,7 +27,7 @@ Mount only the leaf private key/certificate at the entry proxy. The CA certifica
 
 Keycloak may receive private HTTP from the TLS-terminating entry proxy. Configure its fixed full hostname, `/auth` relative path, and proxy headers deliberately. The proxy overwrites forwarded headers. Verify the actual discovery URLs produced by the pinned Keycloak version, including any well-known metadata routes the MCP client uses.
 
-The Nginx sidecar in the web pod owns the TLS entry configuration in `platform/entry/`; the Node container runs Next separately. Route `/.well-known/oauth-protected-resource/mcp` to the Go API and `/auth/realms/rdv2/.well-known/openid-configuration` to Keycloak before the Next catch-all. Preserve the `/api`, `/mcp`, `/auth`, `/health/live`, `/health/ready` and `/version` destinations in the study profile. Advertise the exact protected-resource metadata URL in the MCP authentication challenge. Add the OAuth authorization-server discovery alias needed by the pinned client and verify its issuer/PKCE metadata through the TLS edge. Metadata endpoints must return JSON, never the application's HTML shell.
+The Nginx sidecar in the web pod owns the TLS entry configuration in `platform/entry/`; the Node container runs Next separately. Route `/.well-known/oauth-protected-resource/mcp` to the Go API and `/auth/realms/wslab/.well-known/openid-configuration` to Keycloak before the Next catch-all. Preserve the `/api`, `/mcp`, `/auth`, `/health/live`, `/health/ready` and `/version` destinations in the study profile. Advertise the exact protected-resource metadata URL in the MCP authentication challenge. Add the OAuth authorization-server discovery alias needed by the pinned client and verify its issuer/PKCE metadata through the TLS edge. Metadata endpoints must return JSON, never the application's HTML shell.
 
 Local Compose and the GCP tunnel intentionally use the same canonical port. `make access` must select the profile explicitly, detect a port collision and stop only a known owned listener when switching. Verify `/version` and the deployment/environment identity so a successful local request cannot be misreported as GCP evidence.
 
@@ -37,8 +37,8 @@ The MCP authorization specification requires HTTPS authorization-server endpoint
 
 | Client | Flow and limits |
 | --- | --- |
-| `rdv2-web` | Public browser client, Authorization Code + PKCE S256, exact redirect/origin, API audience |
-| `rdv2-mcp-cli` | Pre-registered public MCP test client, Authorization Code + PKCE S256, exact loopback redirect, MCP resource audience. **Implemented** as `rdv2-mcp-cli-<env>` per environment realm with redirect `http://127.0.0.1:8765/oauth/callback`, a dedicated audience mapper for `https://localhost:8443/mcp`, optional client scopes `contacts:read` / `contacts:read-sensitive`, no offline access ([ADR-0004 A3](adr/0004-local-tls-and-identity.md)) |
+| `wslab-web` | Public browser client, Authorization Code + PKCE S256, exact redirect/origin, API audience |
+| `wslab-mcp-cli` | Pre-registered public MCP test client, Authorization Code + PKCE S256, exact loopback redirect, MCP resource audience. **Implemented** as `wslab-mcp-cli-<env>` per environment realm with redirect `http://127.0.0.1:8765/oauth/callback`, a dedicated audience mapper for `https://localhost:8443/mcp`, optional client scopes `contacts:read` / `contacts:read-sensitive`, no offline access ([ADR-0004 A3](adr/0004-local-tls-and-identity.md)) |
 | Bootstrap administration | Temporary/private administrative access for realm/client/seed creation; not available to the product agent |
 
 Disable password-grant shortcuts for the application flows. Do not use wildcard redirect URIs or dynamic client registration as a shortcut. Wrap the official `keycloak-js` adapter behind a small browser-auth interface in a Next Client Component boundary. Initialize it once and verify callback, refresh, logout and reload behavior with the actual App Router. Store browser access/refresh tokens in memory; do not place them in localStorage, application logs, URLs or model context. A page reload may require re-authentication.
@@ -76,7 +76,7 @@ Never place bearer/refresh tokens, provider keys or full documents in workflow i
 
 ### Delegated authority of the durable journey
 
-The delegation recorded at acceptance holds the requester's actions and record scope (`delegated_actions`, `delegated_record_scope`). The preparation contact read uses that delegation intersected with the agent's tool allowlist, and its record scope can only narrow the current one. Before the effect, the initiator's and approver's current memberships are re-read and intersected with the recorded ceiling; a revocation blocks the effect (`authority_revoked`). Decisions are accepted only from the browser client `rdv2-web-<env>` by a subject holding `followups:approve`; MCP has no decision tool or scope. See [ADR-0004 A4](adr/0004-local-tls-and-identity.md).
+The delegation recorded at acceptance holds the requester's actions and record scope (`delegated_actions`, `delegated_record_scope`). The preparation contact read uses that delegation intersected with the agent's tool allowlist, and its record scope can only narrow the current one. Before the effect, the initiator's and approver's current memberships are re-read and intersected with the recorded ceiling; a revocation blocks the effect (`authority_revoked`). Decisions are accepted only from the browser client `wslab-web-<env>` by a subject holding `followups:approve`; MCP has no decision tool or scope. See [ADR-0004 A4](adr/0004-local-tls-and-identity.md).
 
 ## Infrastructure controls proportional to the study
 
@@ -84,7 +84,7 @@ Use private nodes and private application services, workload identity, scoped Se
 
 Keycloak administration, Grafana and Argo retain their own authentication with non-default credentials. For the study-only Temporal UI, authenticated owner-only Kubernetes forwarding may be the access boundary; record that exception explicitly rather than claiming application SSO exists. No admin console is exposed through a public service. Production access/SSO is a separate hardening task.
 
-> **Superseded for the cloud study (2026-12-09, owner instruction; [ADR-0015](adr/0015-cloud-study-target-topology-and-public-access.md) with amendments A1 and A2):** the paragraph above describes the earlier private-only plan and still holds for the local profile. In the cloud study Argo CD, Grafana, the Temporal UI and the Keycloak admin console are public HTTPS hosts under `rdv2.tmp.site`; the first three sign operators in through the platform realm `rdv2-ops` with user name and password, and the admin host uses Keycloak's own login. The ADR records what each role may do, the shared test account the owner chose, the risk accepted with it and the edge rules that remain.
+> **Superseded for the cloud study (2026-12-09, owner instruction; [ADR-0015](adr/0015-cloud-study-target-topology-and-public-access.md) with amendments A1 and A2):** the paragraph above describes the earlier private-only plan and still holds for the local profile. In the cloud study Argo CD, Grafana, the Temporal UI and the Keycloak admin console are public HTTPS hosts under `wslab.tmp.site`; the first three sign operators in through the platform realm `wslab-ops` with user name and password, and the admin host uses Keycloak's own login. The ADR records what each role may do, the shared test account the owner chose, the risk accepted with it and the edge rules that remain.
 
 Do not run untrusted customer code. Do not enable privileged eBPF instrumentation merely to obtain traces. Explicit SDK instrumentation is sufficient.
 

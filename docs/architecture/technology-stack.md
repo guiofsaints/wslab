@@ -1,4 +1,4 @@
-# RDV2 Foundation Technology Stack
+# wslab Foundation Technology Stack
 
 **Status:** selected and implemented. The owner selected Go with ports and adapters for the backend, pnpm for the monorepo, and Next.js, React, shadcn/ui and Tailwind CSS for the frontend; the complementary choices below are the study defaults. Exact versions are in [`config/versions.lock.yaml`](../../config/versions.lock.yaml) and the native manifests.
 
@@ -120,4 +120,4 @@ Do not require redundant tests that mirror generated code. Prove critical bounda
 - [shadcn monorepo](https://ui.shadcn.com/docs/monorepo), [Base UI default](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default) and [Tailwind with Next](https://tailwindcss.com/docs/installation/framework-guides/nextjs).
 - [Keycloak browser adapter](https://www.keycloak.org/securing-apps/javascript-adapter), [OpenTelemetry Go](https://opentelemetry.io/docs/languages/go/instrumentation/), [Testcontainers Go](https://golang.testcontainers.org/) and [golangci-lint](https://golangci-lint.run/).
 
-Pin exact released versions and record actual compatibility evidence under [the version policy](../reference/version-policy.md). Tool documentation establishes capabilities, not proof that this RDV2 integration already works.
+Pin exact released versions and record actual compatibility evidence under [the version policy](../reference/version-policy.md). Tool documentation establishes capabilities, not proof that this wslab integration already works.

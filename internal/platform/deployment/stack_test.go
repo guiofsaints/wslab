@@ -26,8 +26,8 @@ func TestStackRendersForCloudInputs(t *testing.T) {
 			t.Fatalf("%s: cloud inputs must render the environment stack", in)
 		}
 		main := p.Record.Kind == "main"
-		for _, want := range [][2]string{{"StatefulSet", "rdv2-postgres"}, {"Deployment", "rdv2-keycloak"},
-			{"ExternalSecret", entryTLSSecret}, {"HTTPRoute", "rdv2-entry"}, {"NetworkPolicy", "rdv2-postgres"}} {
+		for _, want := range [][2]string{{"StatefulSet", "wslab-postgres"}, {"Deployment", "wslab-keycloak"},
+			{"ExternalSecret", entryTLSSecret}, {"HTTPRoute", "wslab-entry"}, {"NetworkPolicy", "wslab-postgres"}} {
 			if stackObj(objs, want[0], want[1]) == nil {
 				t.Errorf("%s: stack %s/%s is missing", in, want[0], want[1])
 			}
@@ -40,11 +40,11 @@ func TestStackRendersForCloudInputs(t *testing.T) {
 		}
 		// The scaler principal exists before KEDA logs in: migration (-1),
 		// then its Sync hook (0), then the ScaledObject (1).
-		job := stackObj(objs, "Job", "rdv2-scaler-provision")
+		job := stackObj(objs, "Job", "wslab-scaler-provision")
 		for _, w := range []struct {
 			o          Object
 			hook, wave string
-		}{{find(objs, "Job", migrationJob), "Sync", "-1"}, {job, "Sync", "0"}, {find(objs, "ScaledObject", "rdv2-dispatcher"), "", "1"}} {
+		}{{find(objs, "Job", migrationJob), "Sync", "-1"}, {job, "Sync", "0"}, {find(objs, "ScaledObject", "wslab-dispatcher"), "", "1"}} {
 			if w.o == nil || str(w.o, "metadata", "annotations", argoHook) != w.hook || str(w.o, "metadata", "annotations", syncWave) != w.wave {
 				t.Errorf("%s: %s/%s must be hook %q in wave %s", in, str(w.o, "kind"), str(w.o, "metadata", "name"), w.hook, w.wave)
 			}
@@ -70,39 +70,39 @@ func TestStackMutationsFail(t *testing.T) {
 		want   string
 	}{
 		{"rendered Secret", func(o []Object) []Object {
-			s := stackObj(o, "ServiceAccount", "rdv2-app")
+			s := stackObj(o, "ServiceAccount", "wslab-app")
 			return append(o, Object{"apiVersion": "v1", "kind": "Secret", "metadata": mp(s, "metadata")})
 		}, "not allowed in the environment stack"},
 		{"foreign secret", func(o []Object) []Object {
 			d := list(stackObj(o, "ExternalSecret", entryTLSSecret), "spec", "data")
-			d[0].(map[string]any)["remoteRef"].(map[string]any)["key"] = "rdv2-main-entry-tls-key"
+			d[0].(map[string]any)["remoteRef"].(map[string]any)["key"] = "wslab-main-entry-tls-key"
 			return o
 		}, "is not this environment's"},
 		{"tag-only image", func(o []Object) []Object {
-			c := list(stackObj(o, "Deployment", "rdv2-keycloak"), "spec", "template", "spec", "containers")[0]
+			c := list(stackObj(o, "Deployment", "wslab-keycloak"), "spec", "template", "spec", "containers")[0]
 			c.(map[string]any)["image"] = "keycloak/keycloak:26.8.2"
 			return o
 		}, "must be pinned by digest"},
 		{"foreign hostname", func(o []Object) []Object {
-			mp(stackObj(o, "HTTPRoute", "rdv2-entry"), "spec")["hostnames"] = []any{"main.rdv2.tmp.site"}
+			mp(stackObj(o, "HTTPRoute", "wslab-entry"), "spec")["hostnames"] = []any{"main.wslab.tmp.site"}
 			return o
 		}, "hostname"},
 		{"foreign namespace", func(o []Object) []Object {
-			mp(stackObj(o, "Deployment", "rdv2-keycloak"), "metadata")["namespace"] = "rdv2-main"
+			mp(stackObj(o, "Deployment", "wslab-keycloak"), "metadata")["namespace"] = "wslab-main"
 			return o
 		}, "must live in namespace"},
 		{"orphan Service", func(o []Object) []Object {
-			mp(stackObj(o, "Service", "rdv2-keycloak"), "spec", "selector")["app.kubernetes.io/name"] = "nothing"
+			mp(stackObj(o, "Service", "wslab-keycloak"), "spec", "selector")["app.kubernetes.io/name"] = "nothing"
 			return o
 		}, "selector matches no stack workload"},
 		{"scaler principal after the sync", func(o []Object) []Object {
 			// P08 stg-3f83da52d17c: the ScaledObject waited for the
 			// password a PostSync hook would set, and the sync failed.
-			mp(stackObj(o, "Job", "rdv2-scaler-provision"), "metadata", "annotations")[argoHook] = "PostSync"
+			mp(stackObj(o, "Job", "wslab-scaler-provision"), "metadata", "annotations")[argoHook] = "PostSync"
 			return o
 		}, "must be an Argo CD Sync hook"},
 		{"scaler before its principal", func(o []Object) []Object {
-			mp(find(o, "ScaledObject", "rdv2-dispatcher"), "metadata", "annotations")[syncWave] = "0"
+			mp(find(o, "ScaledObject", "wslab-dispatcher"), "metadata", "annotations")[syncWave] = "0"
 			return o
 		}, "sync-wave must be 1"},
 		{"missing stack", func(o []Object) []Object {

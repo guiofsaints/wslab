@@ -20,18 +20,18 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/contracts"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/identity"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/contracts"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/identity"
 )
 
 const (
 	origin           = "https://localhost:8443"
 	resource         = origin + "/mcp"
-	issuer           = origin + "/auth/realms/rdv2-local-test"
-	mcpClient        = "rdv2-mcp-cli-local-test"
+	issuer           = origin + "/auth/realms/wslab-local-test"
+	mcpClient        = "wslab-mcp-cli-local-test"
 	tenantA, tenantB = "0a000000-0000-4000-8000-00000000000a", "0b000000-0000-4000-8000-00000000000b"
 	contactAViewer   = "c0a00001-0000-4000-8000-000000000001"
 	contactAOther    = "c0a00002-0000-4000-8000-000000000002"
@@ -174,7 +174,7 @@ func newFixture(t *testing.T) *fixture {
 	svc := &countingService{Service: customerservice.New(authority, store)}
 	// Stands in for Keycloak's native OIDC metadata behind the trusted entry.
 	iss := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/auth/realms/rdv2-local-test/.well-known/openid-configuration" {
+		if r.URL.Path != "/auth/realms/wslab-local-test/.well-known/openid-configuration" {
 			http.NotFound(w, r)
 			return
 		}
@@ -184,9 +184,9 @@ func newFixture(t *testing.T) *fixture {
 	t.Cleanup(iss.Close)
 	logs := &bytes.Buffer{}
 	a, err := New(Config{
-		PublicOrigin: origin, Resource: resource, Issuer: issuer, Realm: "rdv2-local-test", ClientID: mcpClient,
+		PublicOrigin: origin, Resource: resource, Issuer: issuer, Realm: "wslab-local-test", ClientID: mcpClient,
 		ClientActions:     append(slices.Clone(all), authz.ActionFollowupsRequest, authz.ActionExecutionsRead),
-		IssuerMetadataURL: iss.URL + "/auth/realms/rdv2-local-test/.well-known/openid-configuration",
+		IssuerMetadataURL: iss.URL + "/auth/realms/wslab-local-test/.well-known/openid-configuration",
 		MetadataClient:    iss.Client(), ServerVersion: "test",
 	}, Deps{Verifier: fakeVerifier{}, Authority: authority, Contacts: svc, Logger: slog.New(slog.NewJSONHandler(logs, nil))})
 	if err != nil {
@@ -219,9 +219,9 @@ func (f *fixture) connect(t *testing.T, token, tenant string) *mcp.ClientSession
 	t.Cleanup(srv.Close)
 	hdr := map[string]string{"Authorization": "Bearer " + token}
 	if tenant != "" {
-		hdr["X-Rdv2-Tenant"] = tenant
+		hdr["X-Wslab-Tenant"] = tenant
 	}
-	c := mcp.NewClient(&mcp.Implementation{Name: "rdv2-test", Version: "test"}, nil)
+	c := mcp.NewClient(&mcp.Implementation{Name: "wslab-test", Version: "test"}, nil)
 	cs, err := c.Connect(context.Background(), &mcp.StreamableClientTransport{
 		Endpoint: srv.URL + "/mcp", HTTPClient: &http.Client{Transport: headerTransport{http.DefaultTransport, hdr}},
 	}, &mcp.ClientSessionOptions{ProtocolVersion: contracts.ProtocolVersion})
@@ -293,7 +293,7 @@ func TestAuthenticationBoundaryBeforeProtocol(t *testing.T) {
 		{"foreign origin", map[string]string{"Authorization": "Bearer tok-op-a", "Origin": "https://evil.example"}, 403, ""},
 		{"null origin", map[string]string{"Authorization": "Bearer tok-op-a", "Origin": "null"}, 403, ""},
 		{"origin with path", map[string]string{"Authorization": "Bearer tok-op-a", "Origin": origin + "/"}, 403, ""},
-		{"bad selector", map[string]string{"Authorization": "Bearer tok-op-a", "X-Rdv2-Tenant": "TENANT"}, 400, ""},
+		{"bad selector", map[string]string{"Authorization": "Bearer tok-op-a", "X-Wslab-Tenant": "TENANT"}, 400, ""},
 	}
 	for _, c := range cases {
 		rec, problem := raw(t, f.handler, http.MethodPost, body, c.hdr)
@@ -630,15 +630,15 @@ func TestDiscoveryDocuments(t *testing.T) {
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "application/json" || !reflect.DeepEqual(prm, want) {
 		t.Fatalf("protected-resource metadata: %d %s", rec.Code, rec.Body.String())
 	}
-	rec = get("/.well-known/oauth-authorization-server/auth/realms/rdv2-local-test")
+	rec = get("/.well-known/oauth-authorization-server/auth/realms/wslab-local-test")
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"issuer":"`+issuer+`"`) || !strings.Contains(rec.Body.String(), "S256") {
 		t.Fatalf("AS alias: %d %s", rec.Code, rec.Body.String())
 	}
 	for _, p := range []string{
-		"/.well-known/oauth-authorization-server/auth/realms/rdv2-local-foreign",
+		"/.well-known/oauth-authorization-server/auth/realms/wslab-local-foreign",
 		"/.well-known/oauth-authorization-server/auth/realms/master",
-		"/.well-known/oauth-authorization-server/auth/realms/rdv2-local-test/extra",
-		"/.well-known/openid-configuration/auth/realms/rdv2-local-test",
+		"/.well-known/oauth-authorization-server/auth/realms/wslab-local-test/extra",
+		"/.well-known/openid-configuration/auth/realms/wslab-local-test",
 	} {
 		if rec := get(p); rec.Code != 404 || rec.Header().Get("Content-Type") != "application/problem+json" {
 			t.Errorf("%s: %d %s", p, rec.Code, rec.Header().Get("Content-Type"))
@@ -646,9 +646,9 @@ func TestDiscoveryDocuments(t *testing.T) {
 	}
 	// An upstream naming another issuer is never relayed.
 	f.issuer.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = io.WriteString(w, `{"issuer":"https://localhost:8443/auth/realms/rdv2-local-foreign"}`)
+		_, _ = io.WriteString(w, `{"issuer":"https://localhost:8443/auth/realms/wslab-local-foreign"}`)
 	})
-	if rec := get("/.well-known/oauth-authorization-server/auth/realms/rdv2-local-test"); rec.Code != 503 || strings.Contains(rec.Body.String(), "foreign") {
+	if rec := get("/.well-known/oauth-authorization-server/auth/realms/wslab-local-test"); rec.Code != 503 || strings.Contains(rec.Body.String(), "foreign") {
 		t.Fatalf("issuer mismatch: %d %s", rec.Code, rec.Body.String())
 	}
 }
@@ -658,14 +658,14 @@ func TestDiscoveryDocuments(t *testing.T) {
 // advertises its own resource and metadata; a resource of another origin
 // is refused.
 func TestCloudOriginStarts(t *testing.T) {
-	const cloud = "https://stg-0123456789ab.rdv2.tmp.site"
-	cloudIssuer := cloud + "/auth/realms/rdv2-stg-0123456789ab"
+	const cloud = "https://stg-0123456789ab.wslab.tmp.site"
+	cloudIssuer := cloud + "/auth/realms/wslab-stg-0123456789ab"
 	authority := authz.Authority{Source: memberships{}}
 	deps := Deps{Verifier: fakeVerifier{}, Authority: authority, Contacts: customerservice.New(authority, &contactStore{}),
 		Logger: slog.New(slog.NewJSONHandler(io.Discard, nil))}
-	cfg := Config{PublicOrigin: cloud, Resource: cloud + Path, Issuer: cloudIssuer, Realm: "rdv2-stg-0123456789ab",
-		ClientID: "rdv2-mcp-cli-stg-0123456789ab", ClientActions: []string{authz.ActionContactsRead},
-		IssuerMetadataURL: "https://rdv2-entry.rdv2-stg-0123456789ab.svc.cluster.local:8443/auth/realms/rdv2-stg-0123456789ab/.well-known/openid-configuration",
+	cfg := Config{PublicOrigin: cloud, Resource: cloud + Path, Issuer: cloudIssuer, Realm: "wslab-stg-0123456789ab",
+		ClientID: "wslab-mcp-cli-stg-0123456789ab", ClientActions: []string{authz.ActionContactsRead},
+		IssuerMetadataURL: "https://wslab-entry.wslab-stg-0123456789ab.svc.cluster.local:8443/auth/realms/wslab-stg-0123456789ab/.well-known/openid-configuration",
 		MetadataClient:    http.DefaultClient, ServerVersion: "test"}
 	a, err := New(cfg, deps)
 	if err != nil {

@@ -1,13 +1,13 @@
 "use client";
 
-import type { Decision, ExecutionView } from "@rdv2/api-client";
-import { Badge } from "@rdv2/ui/badge";
-import { Button } from "@rdv2/ui/button";
+import type { Decision, ExecutionView } from "@wslab/api-client";
+import { Badge } from "@wslab/ui/badge";
+import { Button } from "@wslab/ui/button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SessionEndedError, currentEpoch, protectedApi, rejectedByApi } from "./auth/session";
 import { UsageSection } from "./usage-section";
 
-// RDV2-WS-P04 reference journey: request a synthetic follow-up proposal or
+// WSLAB-P04 reference journey: request a synthetic follow-up proposal or
 // open an existing execution by its ID (for example one requested through
 // MCP), watch the durable execution, and approve or reject the immutable
 // proposal as the signed-in human. The Go API decides every permission; the
@@ -66,7 +66,7 @@ export function FollowupPanel({ tenant, contactId }: { tenant: string; contactId
   // older request and decision responses; polling has its own lifecycle
   // (see below).
   const seq = useRef(0);
-  const headers = tenant ? { "X-Rdv2-Tenant": tenant } : {};
+  const headers = tenant ? { "X-Wslab-Tenant": tenant } : {};
 
   useEffect(
     () => () => {

@@ -14,12 +14,12 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres"
-	"github.com/guiofsaints/rdv2-lab/database/migrations"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/testsupport/pgtest"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres"
+	"github.com/guiofsaints/wslab/database/migrations"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/database"
+	"github.com/guiofsaints/wslab/internal/platform/testsupport/pgtest"
 )
 
 // Synthetic fixture identities for a task-owned database (P02 T03/T05).
@@ -63,22 +63,22 @@ func authzFixtureAs(t *testing.T, maxConns int32, set fs.FS, owner database.Iden
 	}
 	defer mig.Close()
 	for _, q := range []string{
-		`INSERT INTO rdv2_tenancy.tenants VALUES ('` + itTenantA + `', 'IT A'), ('` + itTenantB + `', 'IT B')`,
-		`INSERT INTO rdv2_tenancy.memberships VALUES
+		`INSERT INTO wslab_tenancy.tenants VALUES ('` + itTenantA + `', 'IT A'), ('` + itTenantB + `', 'IT B')`,
+		`INSERT INTO wslab_tenancy.memberships VALUES
 			('` + itTenantA + `', '` + itOpA + `', 'active', 'all'),
 			('` + itTenantA + `', '` + itViewerA + `', 'active', 'assigned'),
 			('` + itTenantB + `', '` + itOpB + `', 'active', 'all'),
 			('` + itTenantA + `', '` + itMulti + `', 'active', 'all'),
 			('` + itTenantB + `', '` + itMulti + `', 'active', 'all')`,
-		`INSERT INTO rdv2_tenancy.membership_actions VALUES
+		`INSERT INTO wslab_tenancy.membership_actions VALUES
 			('` + itTenantA + `', '` + itOpA + `', 'contacts:read'), ('` + itTenantA + `', '` + itOpA + `', 'contacts:read-sensitive'),
 			('` + itTenantA + `', '` + itViewerA + `', 'contacts:read'),
 			('` + itTenantB + `', '` + itOpB + `', 'contacts:read'), ('` + itTenantB + `', '` + itOpB + `', 'contacts:read-sensitive'),
 			('` + itTenantA + `', '` + itMulti + `', 'contacts:read')`,
-		`INSERT INTO rdv2_customer_service.contacts VALUES
-			('` + itTenantA + `', '` + itContactA1 + `', 'Ada (synthetic)', 'ada@it-a.rdv2.test', '` + itViewerA + `'),
-			('` + itTenantA + `', '` + itContactA2 + `', 'Ulysses (synthetic)', 'ulysses@it-a.rdv2.test', '` + itOpA + `'),
-			('` + itTenantB + `', '` + itContactB + `', 'Bea (synthetic)', 'bea@it-b.rdv2.test', '` + itOpB + `')`,
+		`INSERT INTO wslab_customer_service.contacts VALUES
+			('` + itTenantA + `', '` + itContactA1 + `', 'Ada (synthetic)', 'ada@it-a.wslab.test', '` + itViewerA + `'),
+			('` + itTenantA + `', '` + itContactA2 + `', 'Ulysses (synthetic)', 'ulysses@it-a.wslab.test', '` + itOpA + `'),
+			('` + itTenantB + `', '` + itContactB + `', 'Bea (synthetic)', 'bea@it-b.wslab.test', '` + itOpB + `')`,
 	} {
 		if _, err := mig.Exec(ctx, q); err != nil {
 			t.Fatalf("fixture: %v", err)
@@ -96,7 +96,7 @@ func authzFixtureAs(t *testing.T, maxConns int32, set fs.FS, owner database.Iden
 }
 
 func ac(subject, selector string) authz.AuthContext {
-	return authz.NewAuthContext(subject, "rdv2-web-it", selector, bound)
+	return authz.NewAuthContext(subject, "wslab-web-it", selector, bound)
 }
 
 func emailOf(v customerservice.ContactView) string {
@@ -123,7 +123,7 @@ func TestContactPolicyAgainstPostgres(t *testing.T) {
 	ctx := context.Background()
 	nf, forbidden := customerservice.ErrContactNotFound, customerservice.ErrActionForbidden
 
-	expectRead(t, svc, ctx, ac(itOpA, ""), itContactA1, nil, "ada@it-a.rdv2.test")
+	expectRead(t, svc, ctx, ac(itOpA, ""), itContactA1, nil, "ada@it-a.wslab.test")
 	expectRead(t, svc, ctx, ac(itViewerA, ""), itContactA1, nil, "<omitted>")
 	expectRead(t, svc, ctx, ac(itViewerA, ""), itContactA2, nf, "")
 	expectRead(t, svc, ctx, ac(itOpA, ""), itContactB, nf, "")
@@ -153,15 +153,15 @@ func TestPolicyChangeAppliesToSameToken(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	expectRead(t, svc, ctx, token, itContactA2, nil, "ulysses@it-a.rdv2.test")
-	exec(`DELETE FROM rdv2_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2 AND action = 'contacts:read-sensitive'`)
+	expectRead(t, svc, ctx, token, itContactA2, nil, "ulysses@it-a.wslab.test")
+	exec(`DELETE FROM wslab_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2 AND action = 'contacts:read-sensitive'`)
 	expectRead(t, svc, ctx, token, itContactA2, nil, "<omitted>")
-	exec(`UPDATE rdv2_tenancy.memberships SET record_scope = 'assigned' WHERE tenant_id = $1 AND subject_id = $2`)
+	exec(`UPDATE wslab_tenancy.memberships SET record_scope = 'assigned' WHERE tenant_id = $1 AND subject_id = $2`)
 	expectRead(t, svc, ctx, token, itContactA1, customerservice.ErrContactNotFound, "")
 	expectRead(t, svc, ctx, token, itContactA2, nil, "<omitted>")
-	exec(`DELETE FROM rdv2_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2`)
+	exec(`DELETE FROM wslab_tenancy.membership_actions WHERE tenant_id = $1 AND subject_id = $2`)
 	expectRead(t, svc, ctx, token, itContactA2, customerservice.ErrActionForbidden, "")
-	exec(`UPDATE rdv2_tenancy.memberships SET status = 'suspended' WHERE tenant_id = $1 AND subject_id = $2`)
+	exec(`UPDATE wslab_tenancy.memberships SET status = 'suspended' WHERE tenant_id = $1 AND subject_id = $2`)
 	expectRead(t, svc, ctx, token, itContactA2, customerservice.ErrContactNotFound, "")
 }
 
@@ -181,8 +181,8 @@ func TestSingleConnectionPoolReuse(t *testing.T) {
 	pid := backend()
 
 	for i := 0; i < 3; i++ {
-		expectRead(t, svc, ctx, ac(itOpA, ""), itContactA2, nil, "ulysses@it-a.rdv2.test")
-		expectRead(t, svc, ctx, ac(itOpB, ""), itContactB, nil, "bea@it-b.rdv2.test")
+		expectRead(t, svc, ctx, ac(itOpA, ""), itContactA2, nil, "ulysses@it-a.wslab.test")
+		expectRead(t, svc, ctx, ac(itOpB, ""), itContactB, nil, "bea@it-b.wslab.test")
 		expectRead(t, svc, ctx, ac(itOpB, ""), itContactA2, customerservice.ErrContactNotFound, "")
 		expectRead(t, svc, ctx, ac(itViewerA, ""), itContactA1, nil, "<omitted>")
 	}
@@ -197,7 +197,7 @@ func TestSingleConnectionPoolReuse(t *testing.T) {
 	expectRead(t, svc, ctx, ac("", ""), itContactB, customerservice.ErrContactNotFound, "")
 	expectRead(t, svc, ctx, authz.AuthContext{}, itContactB, customerservice.ErrContactNotFound, "")
 	expectRead(t, svc, ctx, ac(itOpB, ""), "not-a-uuid", customerservice.ErrInvalidContactID, "")
-	expectRead(t, svc, ctx, ac(itOpA, ""), itContactA1, nil, "ada@it-a.rdv2.test")
+	expectRead(t, svc, ctx, ac(itOpA, ""), itContactA1, nil, "ada@it-a.wslab.test")
 	if got := backend(); got != pid {
 		t.Logf("pool replaced its connection after cancellation (pid %d -> %d)", pid, got)
 	}
@@ -210,10 +210,10 @@ func TestRuntimePrincipalIsReadOnlyForTheSlice(t *testing.T) {
 	_, _, pool, _ := authzFixture(t, 1)
 	ctx := context.Background()
 	for _, q := range []string{
-		`INSERT INTO rdv2_tenancy.memberships VALUES ('` + itTenantB + `', '` + itOpA + `', 'active', 'all')`,
-		`UPDATE rdv2_tenancy.membership_actions SET action = 'contacts:read-sensitive'`,
-		`UPDATE rdv2_customer_service.contacts SET email = 'x@x.test'`,
-		`SELECT count(*) FROM rdv2_tenancy.tenants`,
+		`INSERT INTO wslab_tenancy.memberships VALUES ('` + itTenantB + `', '` + itOpA + `', 'active', 'all')`,
+		`UPDATE wslab_tenancy.membership_actions SET action = 'contacts:read-sensitive'`,
+		`UPDATE wslab_customer_service.contacts SET email = 'x@x.test'`,
+		`SELECT count(*) FROM wslab_tenancy.tenants`,
 	} {
 		_, err := pool.Exec(ctx, q)
 		var pgErr *pgconn.PgError
@@ -227,10 +227,10 @@ func TestRuntimePrincipalIsReadOnlyForTheSlice(t *testing.T) {
 // application database in both directions.
 func TestIdentityDatabaseIsolation(t *testing.T) {
 	pg := pgtest.Load(t)
-	identityDB, identityUser := os.Getenv("RDV2_TEST_IDENTITY_DB_NAME"), os.Getenv("RDV2_TEST_IDENTITY_DB_USER")
-	appDB := os.Getenv("RDV2_TEST_APP_DB_NAME")
+	identityDB, identityUser := os.Getenv("WSLAB_TEST_IDENTITY_DB_NAME"), os.Getenv("WSLAB_TEST_IDENTITY_DB_USER")
+	appDB := os.Getenv("WSLAB_TEST_APP_DB_NAME")
 	if identityDB == "" || identityUser == "" || appDB == "" {
-		t.Fatal("RDV2_TEST_IDENTITY_DB_NAME/USER and RDV2_TEST_APP_DB_NAME are required")
+		t.Fatal("WSLAB_TEST_IDENTITY_DB_NAME/USER and WSLAB_TEST_APP_DB_NAME are required")
 	}
 	ctx := context.Background()
 	denied := func(name string, c database.ConnConfig) {
@@ -251,5 +251,5 @@ func TestIdentityDatabaseIsolation(t *testing.T) {
 	}
 	denied("runtime principal -> identity database", pg.Conn(identityDB, pg.RuntimeUser, pg.RuntimePasswordFile))
 	denied("migrator -> identity database", pg.Conn(identityDB, pg.MigratorUser, pg.MigratorPasswordFile))
-	denied("identity principal -> application database", pg.Conn(appDB, identityUser, os.Getenv("RDV2_TEST_IDENTITY_DB_PASSWORD_FILE")))
+	denied("identity principal -> application database", pg.Conn(appDB, identityUser, os.Getenv("WSLAB_TEST_IDENTITY_DB_PASSWORD_FILE")))
 }

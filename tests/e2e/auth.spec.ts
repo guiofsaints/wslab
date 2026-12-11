@@ -23,7 +23,7 @@ test("operator: Code+PKCE S256 login, /me and sensitive contact read; tokens onl
   page,
 }) => {
   const errors = watchConsole(page);
-  const realm = `rdv2-${envId()}`;
+  const realm = `wslab-${envId()}`;
   let authorize: URL | undefined;
   let callback: URL | undefined;
   page.on("request", (r) => {
@@ -36,7 +36,7 @@ test("operator: Code+PKCE S256 login, /me and sensitive contact read; tokens onl
 
   // Exact protocol parameters sent by the adapter.
   const q = authorize?.searchParams;
-  expect(q?.get("client_id")).toBe(`rdv2-web-${envId()}`);
+  expect(q?.get("client_id")).toBe(`wslab-web-${envId()}`);
   expect(q?.get("redirect_uri")).toBe(`${ORIGIN}${CALLBACK}`);
   expect(q?.get("response_type")).toBe("code");
   expect(q?.get("response_mode")).toBe("fragment");
@@ -85,7 +85,7 @@ test("viewer: assigned record without the email property; other records give one
   expect(Object.keys(ok.body).sort()).toEqual(["contactId", "displayName"]);
   await expect(page.getByTestId("contact-name")).toBeVisible();
   await expect(page.getByTestId("contact-email")).toHaveCount(0);
-  expect(await page.content()).not.toContain("@tenant-a.rdv2.test");
+  expect(await page.content()).not.toContain("@tenant-a.wslab.test");
 
   const bodies = new Set<string>();
   for (const id of [CONTACT_A_OTHER, CONTACT_B, "c0ffffff-0000-4000-8000-000000000009"]) {

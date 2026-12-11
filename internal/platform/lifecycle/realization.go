@@ -15,7 +15,7 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // Build is one retained build binding: the release identity and the local
@@ -36,9 +36,9 @@ type Build struct {
 
 var (
 	buildKeys = map[string]bool{
-		"RDV2_RELEASE_ID": true, "RDV2_SOURCE_REVISION": true, "RDV2_SOURCE_REF": true, "RDV2_SOURCE_STATE": true,
-		"RDV2_SOURCE_CONTENT_DIGEST": true, "RDV2_SOURCE_FILE_COUNT": true, "RDV2_API_IMAGE_ID": true, "RDV2_WEB_IMAGE_ID": true,
-		"RDV2_ENTRY_IMAGE_ID": true, "RDV2_WORKER_IMAGE_ID": true, "RDV2_BUILT_AT": true,
+		"WSLAB_RELEASE_ID": true, "WSLAB_SOURCE_REVISION": true, "WSLAB_SOURCE_REF": true, "WSLAB_SOURCE_STATE": true,
+		"WSLAB_SOURCE_CONTENT_DIGEST": true, "WSLAB_SOURCE_FILE_COUNT": true, "WSLAB_API_IMAGE_ID": true, "WSLAB_WEB_IMAGE_ID": true,
+		"WSLAB_ENTRY_IMAGE_ID": true, "WSLAB_WORKER_IMAGE_ID": true, "WSLAB_BUILT_AT": true,
 	}
 	imageIDPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 )
@@ -60,10 +60,10 @@ func LoadBuild(path string) (*Build, error) {
 		v[k] = val
 	}
 	b := &Build{
-		ReleaseID: v["RDV2_RELEASE_ID"], SourceRevision: v["RDV2_SOURCE_REVISION"], SourceRef: v["RDV2_SOURCE_REF"],
-		SourceState: v["RDV2_SOURCE_STATE"], ContentDigest: v["RDV2_SOURCE_CONTENT_DIGEST"], FileCount: v["RDV2_SOURCE_FILE_COUNT"],
-		APIImage: v["RDV2_API_IMAGE_ID"], WebImage: v["RDV2_WEB_IMAGE_ID"], EntryImage: v["RDV2_ENTRY_IMAGE_ID"],
-		WorkerImage: v["RDV2_WORKER_IMAGE_ID"], BuiltAt: v["RDV2_BUILT_AT"],
+		ReleaseID: v["WSLAB_RELEASE_ID"], SourceRevision: v["WSLAB_SOURCE_REVISION"], SourceRef: v["WSLAB_SOURCE_REF"],
+		SourceState: v["WSLAB_SOURCE_STATE"], ContentDigest: v["WSLAB_SOURCE_CONTENT_DIGEST"], FileCount: v["WSLAB_SOURCE_FILE_COUNT"],
+		APIImage: v["WSLAB_API_IMAGE_ID"], WebImage: v["WSLAB_WEB_IMAGE_ID"], EntryImage: v["WSLAB_ENTRY_IMAGE_ID"],
+		WorkerImage: v["WSLAB_WORKER_IMAGE_ID"], BuiltAt: v["WSLAB_BUILT_AT"],
 	}
 	if !releasePattern.MatchString(b.ReleaseID) {
 		return nil, fmt.Errorf("%s: invalid release id", path)
@@ -78,8 +78,8 @@ func LoadBuild(path string) (*Build, error) {
 
 // Env renders the binding back in build.env form (stable key order).
 func (b *Build) Env() string {
-	return fmt.Sprintf("RDV2_RELEASE_ID=%s\nRDV2_SOURCE_REVISION=%s\nRDV2_SOURCE_REF=%s\nRDV2_SOURCE_STATE=%s\nRDV2_SOURCE_CONTENT_DIGEST=%s\n"+
-		"RDV2_SOURCE_FILE_COUNT=%s\nRDV2_API_IMAGE_ID=%s\nRDV2_WEB_IMAGE_ID=%s\nRDV2_ENTRY_IMAGE_ID=%s\nRDV2_WORKER_IMAGE_ID=%s\nRDV2_BUILT_AT=%s\n",
+	return fmt.Sprintf("WSLAB_RELEASE_ID=%s\nWSLAB_SOURCE_REVISION=%s\nWSLAB_SOURCE_REF=%s\nWSLAB_SOURCE_STATE=%s\nWSLAB_SOURCE_CONTENT_DIGEST=%s\n"+
+		"WSLAB_SOURCE_FILE_COUNT=%s\nWSLAB_API_IMAGE_ID=%s\nWSLAB_WEB_IMAGE_ID=%s\nWSLAB_ENTRY_IMAGE_ID=%s\nWSLAB_WORKER_IMAGE_ID=%s\nWSLAB_BUILT_AT=%s\n",
 		b.ReleaseID, b.SourceRevision, b.SourceRef, b.SourceState, b.ContentDigest, b.FileCount, b.APIImage, b.WebImage,
 		b.EntryImage, b.WorkerImage, b.BuiltAt)
 }
@@ -148,8 +148,8 @@ type Realization struct {
 // RealizationName names generation g of incarnation i.
 func RealizationName(i, g int) string { return fmt.Sprintf("i%d-g%d", i, g) }
 
-var recordTemplate = template.Must(template.New("record").Parse(`# Realized by the RDV2 lifecycle engine (RDV2-WS-P06); immutable.
-schemaVersion: rdv2.environment/v1
+var recordTemplate = template.Must(template.New("record").Parse(`# Realized by the WSLAB lifecycle engine (WSLAB-P06); immutable.
+schemaVersion: wslab.environment/v1
 status: materialized
 id: {{.ID}}
 kind: {{.Kind}}
@@ -170,35 +170,35 @@ runtime:
   namespace:
     status: not_applicable
   entry: https://localhost:8443
-  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/rdv2-{{.ID}}"]
+  routes: ["/", "/login/callback", "/api/", "/health/", "/version", "/auth/realms/ (keycloak)", "/auth/resources/ (keycloak)", "/mcp (mcp)", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server/auth/realms/wslab-{{.ID}}"]
   resourceProfile: local-compose
   deploymentProfile: not_applicable-compose
 isolation:
   database:
-    name: rdv2_app
-    runtimePrincipal: rdv2_app_runtime
-    migrationPrincipal: rdv2_migrator
+    name: wslab_app
+    runtimePrincipal: wslab_app_runtime
+    migrationPrincipal: wslab_migrator
     secretRefs:
       runtimePassword: file:artifacts/private/environments/{{.ID}}/secrets/app_runtime_password
       migrationPassword: file:artifacts/private/environments/{{.ID}}/secrets/migrator_password
   identity:
     status: implemented
-    value: keycloak realm rdv2-{{.ID}} (P02)
-    realm: rdv2-{{.ID}}
-    browserClientId: rdv2-web-{{.ID}}
-    apiAudience: rdv2-api-{{.ID}}
-    issuer: https://localhost:8443/auth/realms/rdv2-{{.ID}}
-    jwksConnection: https://entry:8443/auth/realms/rdv2-{{.ID}}/protocol/openid-connect/certs
-    database: rdv2_identity
-    databasePrincipal: rdv2_keycloak
-    mcpClientId: rdv2-mcp-cli-{{.ID}}
+    value: keycloak realm wslab-{{.ID}} (P02)
+    realm: wslab-{{.ID}}
+    browserClientId: wslab-web-{{.ID}}
+    apiAudience: wslab-api-{{.ID}}
+    issuer: https://localhost:8443/auth/realms/wslab-{{.ID}}
+    jwksConnection: https://entry:8443/auth/realms/wslab-{{.ID}}/protocol/openid-connect/certs
+    database: wslab_identity
+    databasePrincipal: wslab_keycloak
+    mcpClientId: wslab-mcp-cli-{{.ID}}
     mcpResource: https://localhost:8443/mcp
     mcpRedirectUri: http://127.0.0.1:8765/oauth/callback
   workflow:
     status: implemented
-    value: temporal namespace rdv2-{{.ID}} (P04)
-    namespace: rdv2-{{.ID}}
-    taskQueue: rdv2-{{.ID}}-followups-v1
+    value: temporal namespace wslab-{{.ID}} (P04)
+    namespace: wslab-{{.ID}}
+    taskQueue: wslab-{{.ID}}-followups-v1
     frontend: temporal:7233
     retentionHours: 72
   outbox:
@@ -218,7 +218,7 @@ lifecycle:
     location: artifacts/private/lifecycle/retained/{{.ID}}/
     retainFor: {{.RetainFor}}
 observability:
-  serviceNamespace: rdv2.{{.ID}}
+  serviceNamespace: wslab.{{.ID}}
   deploymentTier: {{.Tier}}
   otlpEndpointRef: http://otel-collector:4318
 model:
@@ -272,7 +272,7 @@ func WriteRealization(root string, in RealizationInput) (*Realization, error) {
 		_, _ = fmt.Fprintf(h, "%s %x\n", f, sha256.Sum256(files[f]))
 	}
 	r := &Realization{
-		Schema: "rdv2.realization/v1", Name: name, EnvironmentID: st.ID, Kind: string(st.Kind), Incarnation: op.Incarnation,
+		Schema: "wslab.realization/v1", Name: name, EnvironmentID: st.ID, Kind: string(st.Kind), Incarnation: op.Incarnation,
 		Generation: op.Generation, ComposeProject: st.ComposeProject, Workspace: st.Workspace, OwnerToken: st.OwnerToken,
 		Release: op.Release, Revision: op.Revision, Ref: st.Ref, PrivateDir: "artifacts/private/environments/" + st.ID,
 		Files: []string{"binding.env", "environment.yaml"}, Digest: "sha256:" + hex.EncodeToString(h.Sum(nil)), CreatedAt: op.AcceptedAt,

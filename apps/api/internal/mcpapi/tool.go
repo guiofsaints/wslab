@@ -12,12 +12,12 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
-	"github.com/guiofsaints/rdv2-lab/contracts"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
+	"github.com/guiofsaints/wslab/contracts"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
-var tracer = otel.Tracer("github.com/guiofsaints/rdv2-lab/apps/api/internal/mcpapi")
+var tracer = otel.Tracer("github.com/guiofsaints/wslab/apps/api/internal/mcpapi")
 
 // contactsGetInput is the typed view of contracts/mcp/contacts_get.input.schema.json.
 type contactsGetInput struct {
@@ -104,9 +104,9 @@ func (a *Adapter) middleware(next mcp.MethodHandler) mcp.MethodHandler {
 				tool = p.Name
 			}
 		}
-		span.SetAttributes(attribute.String("rpc.system", "mcp"), attribute.String("rdv2.mcp.method", method))
+		span.SetAttributes(attribute.String("rpc.system", "mcp"), attribute.String("wslab.mcp.method", method))
 		if tool != "" {
-			span.SetAttributes(attribute.String("rdv2.mcp.tool", tool))
+			span.SetAttributes(attribute.String("wslab.mcp.tool", tool))
 		}
 		var (
 			res     mcp.Result
@@ -134,7 +134,7 @@ func (a *Adapter) middleware(next mcp.MethodHandler) mcp.MethodHandler {
 		if err != nil {
 			err = sanitizeProtocolError(err)
 		}
-		span.SetAttributes(attribute.String("rdv2.mcp.outcome", outcome))
+		span.SetAttributes(attribute.String("wslab.mcp.outcome", outcome))
 		if outcome == "internal_error" {
 			span.SetStatus(codes.Error, "internal error")
 		}

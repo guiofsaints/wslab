@@ -14,11 +14,11 @@ import (
 
 	"cloud.google.com/go/auth"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro/vertex"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/maestro/vertex"
 )
 
-// RDV2-WS-P05 P05-A06: the real Google Gen AI SDK, constructed by the same
+// WSLAB-P05 P05-A06: the real Google Gen AI SDK, constructed by the same
 // New used by the worker composition, against a controlled local transport
 // and fake static credentials. No request leaves the process, no ADC lookup
 // happens and no live inference is executed. Sends are counted at the
@@ -78,7 +78,7 @@ func okBody(text string, usage bool, extra map[string]any) map[string]any {
 	return out
 }
 
-var cfg = vertex.Config{Project: "rdv2-study-fixture", Location: "us-central1", Model: "fixture-model-001", ProviderID: "vertex-fixture@1"}
+var cfg = vertex.Config{Project: "wslab-study-fixture", Location: "us-central1", Model: "fixture-model-001", ProviderID: "vertex-fixture@1"}
 
 func newProvider(t *testing.T, w *wire) *vertex.Provider {
 	t.Helper()
@@ -121,7 +121,7 @@ func TestGenerateWireAndConfiguration(t *testing.T) {
 		t.Fatalf("sends = %d, want 1", w.sends())
 	}
 	got := w.requests[0]
-	want := "https://us-central1-aiplatform.googleapis.com/v1/projects/rdv2-study-fixture/locations/us-central1/publishers/google/models/fixture-model-001:generateContent"
+	want := "https://us-central1-aiplatform.googleapis.com/v1/projects/wslab-study-fixture/locations/us-central1/publishers/google/models/fixture-model-001:generateContent"
 	if got.method != http.MethodPost || got.url != want {
 		t.Fatalf("request %s %s, want POST %s", got.method, got.url, want)
 	}
@@ -276,7 +276,7 @@ func TestGenerateMultiRegionEndpoint(t *testing.T) {
 		if _, err := p.Generate(context.Background(), input()); err != nil {
 			t.Fatal(err)
 		}
-		want := "https://" + host + "/v1/projects/rdv2-study-fixture/locations/" + loc +
+		want := "https://" + host + "/v1/projects/wslab-study-fixture/locations/" + loc +
 			"/publishers/google/models/fixture-model-001:generateContent"
 		if w.sends() != 1 || w.requests[0].url != want {
 			t.Fatalf("%s: sends=%d url=%s, want %s", loc, w.sends(), w.requests[0].url, want)
@@ -287,11 +287,11 @@ func TestGenerateMultiRegionEndpoint(t *testing.T) {
 func TestConfigMustBeExplicit(t *testing.T) {
 	for _, c := range []vertex.Config{
 		{Location: "us-central1", Model: "m", ProviderID: "p"},
-		{Project: "rdv2-study-fixture", Location: "global", Model: "m", ProviderID: "p"},
-		{Project: "rdv2-study-fixture", Location: "asia", Model: "m", ProviderID: "p"},
-		{Project: "rdv2-study-fixture", Location: "US", Model: "m", ProviderID: "p"},
-		{Project: "rdv2-study-fixture", Location: "us-central1", ProviderID: "p"},
-		{Project: "rdv2-study-fixture", Location: "us-central1", Model: "m"},
+		{Project: "wslab-study-fixture", Location: "global", Model: "m", ProviderID: "p"},
+		{Project: "wslab-study-fixture", Location: "asia", Model: "m", ProviderID: "p"},
+		{Project: "wslab-study-fixture", Location: "US", Model: "m", ProviderID: "p"},
+		{Project: "wslab-study-fixture", Location: "us-central1", ProviderID: "p"},
+		{Project: "wslab-study-fixture", Location: "us-central1", Model: "m"},
 	} {
 		if err := c.Validate(); err == nil {
 			t.Fatalf("accepted %+v", c)

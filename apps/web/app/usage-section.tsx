@@ -1,10 +1,10 @@
 "use client";
 
-import type { UsageAttempt, UsageSummary } from "@rdv2/api-client";
+import type { UsageAttempt, UsageSummary } from "@wslab/api-client";
 import { useEffect, useState } from "react";
 import { SessionEndedError, currentEpoch, protectedApi, rejectedByApi } from "./auth/session";
 
-// RDV2-WS-P05: compact usage of the observed execution, read from the
+// WSLAB-P05: compact usage of the observed execution, read from the
 // tenant-authorized usage ledger (`usage:read`). Unknown quantities and
 // costs are shown as unknown, never as zero. It reloads when the execution
 // or its state changes; a newer execution, unmount (logout or tenant
@@ -48,7 +48,7 @@ export function UsageSection({
     void (async () => {
       try {
         const { data, response } = await protectedApi.GET("/api/v1/usage", {
-          params: { query: { executionId }, header: tenant ? { "X-Rdv2-Tenant": tenant } : {} },
+          params: { query: { executionId }, header: tenant ? { "X-Wslab-Tenant": tenant } : {} },
           cache: "no-store",
         });
         if (stopped || epoch !== currentEpoch()) return;

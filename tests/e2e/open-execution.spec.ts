@@ -1,15 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { submitLogin, watchConsole, type Persona } from "./fixtures";
 
-// RDV2-WS-P04-CORRECTIONS F03: an execution requested through the real MCP
+// WSLAB-P04-CORRECTIONS F03: an execution requested through the real MCP
 // client is opened by its ID in the browser, survives reload and
 // logout/relogin with the same proposal and deadline, and is approved there;
 // an operator of another tenant sees nothing. Driven by tests/mcp
 // (TestMCPRequestApprovedInBrowser), which creates the request and passes its
 // ID and expected deadline; skipped in a plain `make test-e2e`.
 
-const id = process.env.RDV2_OPEN_EXECUTION_ID ?? "";
-const expires = process.env.RDV2_OPEN_EXPECT_EXPIRES ?? "";
+const id = process.env.WSLAB_OPEN_EXECUTION_ID ?? "";
+const expires = process.env.WSLAB_OPEN_EXPECT_EXPIRES ?? "";
 
 test.describe.configure({ mode: "serial" });
 test.skip(!id, "driven by tests/mcp (make test-mcp)");

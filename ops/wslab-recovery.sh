@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Coordinated local logical backup and isolated restore check
-# (RDV2-WS-P06 §7.2-7.3). Sourced by ops/rdv2.sh; uses its helpers
+# (WSLAB-P06 §7.2-7.3). Sourced by ops/wslab.sh; uses its helpers
 # (prepare_runtime, compose, ctl, log, die).
 #
 #   make backup ENV=<id>                 coordinated backup of the environment
@@ -78,23 +78,23 @@ bk_quiet() {
 # the backup records them and the restore check asserts them again.
 rec_expect() {
   local qf="$1" app="$2" idb="$3" env="$4" ns="$5"
-  printf 'ownership %s\n' "$($qf postgres "$app" "select environment_id || ' ' || repository_key from rdv2_foundation.environment_ownership")"
+  printf 'ownership %s\n' "$($qf postgres "$app" "select environment_id || ' ' || repository_key from wslab_foundation.environment_ownership")"
   printf 'goose %s\n' "$($qf postgres "$app" "select max(version_id) from public.goose_db_version where is_applied")"
-  printf 'schemas %s\n' "$($qf postgres "$app" "select string_agg(nspname, ',' order by nspname) from pg_namespace where nspname like 'rdv2_%' or nspname = 'integration'")"
-  printf 'grants %s\n' "$($qf postgres "$app" "select grantee || ':' || count(*) from information_schema.role_table_grants where grantee like 'rdv2_%' group by grantee order by grantee" | paste -sd,)"
-  printf 'counts %s\n' "$($qf postgres "$app" "select (select count(*) from rdv2_customer_service.executions) || ' ' || (select count(*) from rdv2_customer_service.decisions) || ' ' || (select count(*) from rdv2_customer_service.usage_events) || ' ' || (select count(*) from rdv2_customer_service.execution_events)")"
-  printf 'execution %s\n' "$($qf postgres "$app" "select execution_id || ' ' || state || ' ' || workflow_id from rdv2_customer_service.executions where state = 'succeeded' order by updated_at desc, execution_id limit 1")"
-  printf 'realm %s\n' "$($qf postgres "$idb" "select name from realm where name = 'rdv2-$env'")"
+  printf 'schemas %s\n' "$($qf postgres "$app" "select string_agg(nspname, ',' order by nspname) from pg_namespace where nspname like 'wslab_%' or nspname = 'integration'")"
+  printf 'grants %s\n' "$($qf postgres "$app" "select grantee || ':' || count(*) from information_schema.role_table_grants where grantee like 'wslab_%' group by grantee order by grantee" | paste -sd,)"
+  printf 'counts %s\n' "$($qf postgres "$app" "select (select count(*) from wslab_customer_service.executions) || ' ' || (select count(*) from wslab_customer_service.decisions) || ' ' || (select count(*) from wslab_customer_service.usage_events) || ' ' || (select count(*) from wslab_customer_service.execution_events)")"
+  printf 'execution %s\n' "$($qf postgres "$app" "select execution_id || ' ' || state || ' ' || workflow_id from wslab_customer_service.executions where state = 'succeeded' order by updated_at desc, execution_id limit 1")"
+  printf 'realm %s\n' "$($qf postgres "$idb" "select name from realm where name = 'wslab-$env'")"
   printf 'temporal-namespace %s\n' "$($qf temporal-postgres temporal "select name from namespaces where name = '$ns'")"
 }
 bk_expect() { rec_expect bk_q "$BK_APPDB" "$BK_IDDB" "$ENV_ID" "$(bk_ns)"; }
-bk_ns() { sed -n 's/^RDV2_WORKFLOW_NAMESPACE=//p' <<<"$RUNTIME_ENV"; }
+bk_ns() { sed -n 's/^WSLAB_WORKFLOW_NAMESPACE=//p' <<<"$RUNTIME_ENV"; }
 rc_qs() { case "$1" in postgres) rc_q "$RC_PG" "$2" "$3" ;; temporal-postgres) rc_q "$RC_TPG" "$2" "$3" ;; esac; }
 rc_expect() { rec_expect rc_qs "$(jq -r .appDatabase "$1")" "$(jq -r .identityDatabase "$1")" "$(jq -r .environmentId "$1")" "$(jq -r .workflowNamespace "$1")"; }
 
 cmd_backup() {
   prepare_runtime
-  BK_APPDB="$(sed -n 's/^RDV2_DB_NAME=//p' <<<"$RUNTIME_ENV")" BK_IDDB="$(sed -n 's/^RDV2_IDENTITY_DB_NAME=//p' <<<"$RUNTIME_ENV")"
+  BK_APPDB="$(sed -n 's/^WSLAB_DB_NAME=//p' <<<"$RUNTIME_ENV")" BK_IDDB="$(sed -n 's/^WSLAB_IDENTITY_DB_NAME=//p' <<<"$RUNTIME_ENV")"
   [[ -n "$BK_APPDB" && -n "$BK_IDDB" && -n "$(bk_ns)" ]] || die "the environment record names no databases or namespace"
   local m
   m="$(ctl lifecycle maintenance -id "$ENV_ID" get)" || die "cannot read the maintenance record of $ENV_ID"
@@ -129,18 +129,18 @@ cmd_backup() {
     sleep 2
   done
   [[ "$open" == 0 ]] || { log "outbox still has $open open deliveries after the drain bound"; exit 1; }
-  ctl lifecycle maintenance -id "$ENV_ID" note "drained: outbox open 0; waiting executions: $(bk_q postgres "$BK_APPDB" "select coalesce(string_agg(state || '=' || n, ','), 'none') from (select state, count(*) n from rdv2_customer_service.executions where state not in ('succeeded','rejected','expired','failed') group by state) s")" || exit 1
+  ctl lifecycle maintenance -id "$ENV_ID" note "drained: outbox open 0; waiting executions: $(bk_q postgres "$BK_APPDB" "select coalesce(string_agg(state || '=' || n, ','), 'none') from (select state, count(*) n from wslab_customer_service.executions where state not in ('succeeded','rejected','expired','failed') group by state) s")" || exit 1
   compose stop web api dispatcher worker keycloak temporal >/dev/null || exit 1
   bk_quiet || exit 1
   ctl lifecycle maintenance -id "$ENV_ID" phase quiesced || exit 1
-  [[ "${RDV2_BACKUP_TEST_CRASH:-}" == after-quiesce && "${RDV2_LIFECYCLE_TEST:-}" == 1 ]] && { log "test: simulated process death after quiescence"; kill -9 $$; }
+  [[ "${WSLAB_BACKUP_TEST_CRASH:-}" == after-quiesce && "${WSLAB_LIFECYCLE_TEST:-}" == 1 ]] && { log "test: simulated process death after quiescence"; kill -9 $$; }
   bk_expect >"$dir.partial/expected.txt" || exit 1
   awk '$1 == "execution" && NF == 4 {ok=1} END {exit !ok}' "$dir.partial/expected.txt" || { log "no succeeded execution to verify after a restore"; exit 1; }
   local db srv file start
   start="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   for db in "postgres $BK_APPDB" "postgres $BK_IDDB" "temporal-postgres temporal" "temporal-postgres temporal_visibility"; do
     srv="${db%% *}" db="${db#* }" file="$dir.partial/$srv--$db.dump"
-    [[ "${RDV2_BACKUP_TEST_FAIL_DUMP:-}" == "$db" && "${RDV2_LIFECYCLE_TEST:-}" == 1 ]] && db="rdv2_missing_test_database"
+    [[ "${WSLAB_BACKUP_TEST_FAIL_DUMP:-}" == "$db" && "${WSLAB_LIFECYCLE_TEST:-}" == 1 ]] && db="wslab_missing_test_database"
     compose exec -T "$srv" pg_dump -U postgres -Fc -d "$db" >"$file" 2>"$file.stderr" || { log "dump of $srv/$db failed: $(head -c 300 "$file.stderr")"; exit 1; }
     [[ -s "$file" ]] || { log "dump of $srv/$db is empty"; exit 1; }
   done
@@ -157,12 +157,12 @@ cmd_backup() {
 bk_manifest() {
   local d="$1" f
   {
-    jq -n --arg id "$2" --arg env "$ENV_ID" --arg kind "$ENV_KIND" --arg rel "$RDV2_RELEASE_ID" --arg rev "${RDV2_SOURCE_REVISION:-}" \
+    jq -n --arg id "$2" --arg env "$ENV_ID" --arg kind "$ENV_KIND" --arg rel "$WSLAB_RELEASE_ID" --arg rev "${WSLAB_SOURCE_REVISION:-}" \
       --arg start "$3" --arg end "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       --arg pg "$(bk_q postgres postgres 'show server_version')" --arg tpg "$(bk_q temporal-postgres postgres 'show server_version')" \
       --arg pgd "$(compose exec -T postgres pg_dump --version)" --arg tpgd "$(compose exec -T temporal-postgres pg_dump --version)" \
       --arg app "$BK_APPDB" --arg idb "$BK_IDDB" --arg ns "$(bk_ns)" \
-      '{schema: "rdv2.backup/v1", backupId: $id, environmentId: $env, kind: $kind, releaseId: $rel, sourceRevision: $rev,
+      '{schema: "wslab.backup/v1", backupId: $id, environmentId: $env, kind: $kind, releaseId: $rel, sourceRevision: $rev,
         appDatabase: $app, identityDatabase: $idb, workflowNamespace: $ns,
         started: $start, finished: $end, consistency: "writers stopped (entry, web, api, dispatcher, worker, keycloak, temporal); pg_stat_activity empty",
         servers: {postgres: {version: $pg, tool: $pgd}, "temporal-postgres": {version: $tpg, tool: $tpgd}}}'
@@ -205,7 +205,7 @@ rc_verify_backup() {
   local b="$1" n s
   [[ -d "$b" && ! -L "$b" ]] || { log "backup $b is not a directory"; return 1; }
   [[ -e "$b/COMPLETE" ]] || { log "backup $b has no COMPLETE marker (incomplete or failed backup)"; return 1; }
-  jq -e '.schema == "rdv2.backup/v1" and (.files | length) >= 7' "$b/MANIFEST.json" >/dev/null 2>&1 || { log "backup $b has no valid manifest"; return 1; }
+  jq -e '.schema == "wslab.backup/v1" and (.files | length) >= 7' "$b/MANIFEST.json" >/dev/null 2>&1 || { log "backup $b has no valid manifest"; return 1; }
   while read -r n s; do
     [[ "$n" =~ ^[a-z0-9_.-]+$ && -f "$b/$n" && ! -L "$b/$n" && -s "$b/$n" ]] || { log "backup file $n is missing or empty"; return 1; }
     [[ "$(sha256sum "$b/$n" | cut -d' ' -f1)" == "$s" ]] || { log "backup file $n does not match its manifest checksum"; return 1; }
@@ -228,15 +228,15 @@ rc_dispose() {
     tac "$RC_DIR/resources.txt" | while read -r kind name; do
       case "$kind" in
         container)
-          [[ "$(docker inspect -f '{{index .Config.Labels "dev.rdv2.restore"}}' "$name" 2>/dev/null)" == "$RC_ID" ]] || { echo "skip $kind $name (absent or not owned)"; continue; }
+          [[ "$(docker inspect -f '{{index .Config.Labels "dev.wslab.restore"}}' "$name" 2>/dev/null)" == "$RC_ID" ]] || { echo "skip $kind $name (absent or not owned)"; continue; }
           docker logs --tail 300 "$name" >"$RC_DIR/$name.log" 2>&1 # private diagnostics, kept with the record
           docker rm -f -v "$name" >/dev/null && echo "removed $kind $name" ;;
         network)
-          [[ "$(docker network inspect -f '{{index .Labels "dev.rdv2.restore"}}' "$name" 2>/dev/null)" == "$RC_ID" ]] || { echo "skip $kind $name (absent or not owned)"; continue; }
+          [[ "$(docker network inspect -f '{{index .Labels "dev.wslab.restore"}}' "$name" 2>/dev/null)" == "$RC_ID" ]] || { echo "skip $kind $name (absent or not owned)"; continue; }
           docker network rm "$name" >/dev/null && echo "removed $kind $name" ;;
       esac
     done
-    echo "residual: $(docker ps -aq --filter "label=dev.rdv2.restore=$RC_ID" | wc -l) containers, $(docker network ls -q --filter "label=dev.rdv2.restore=$RC_ID" | wc -l) networks"
+    echo "residual: $(docker ps -aq --filter "label=dev.wslab.restore=$RC_ID" | wc -l) containers, $(docker network ls -q --filter "label=dev.wslab.restore=$RC_ID" | wc -l) networks"
   } | tee -a "$RC_DIR/disposal.txt"
 }
 
@@ -250,7 +250,7 @@ cmd_restore_check() {
   local m="$b/MANIFEST.json"
   RC_ID="${RESTORE_ID:-rst-$(date -u +%Y%m%d-%H%M%S)-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')}"
   [[ "$RC_ID" =~ ^rst-[a-z0-9-]{4,40}$ ]] || die "invalid restore id $RC_ID"
-  local net="rdv2-restore-$RC_ID" pg="rdv2-restore-$RC_ID-pg18" tpg="rdv2-restore-$RC_ID-pg16" tsrv="rdv2-restore-$RC_ID-temporal"
+  local net="wslab-restore-$RC_ID" pg="wslab-restore-$RC_ID-pg18" tpg="wslab-restore-$RC_ID-pg16" tsrv="wslab-restore-$RC_ID-temporal"
   # Never adopt: every name must be free.
   local x
   for x in "$pg" "$tpg" "$tsrv"; do [[ -z "$(docker ps -aq --filter "name=^$x\$")" ]] || die "refused: container $x already exists (not adopted)"; done
@@ -259,7 +259,7 @@ cmd_restore_check() {
   [[ ! -e "$RC_DIR" ]] || die "refused: $RC_DIR exists"
   (umask 077; mkdir -p "$RC_DIR") && : >"$RC_DIR/resources.txt"
   trap 'rc=$?; rc_dispose >/dev/null; exit $rc' EXIT
-  local label=(--label "dev.rdv2.restore=$RC_ID" --label "dev.rdv2.restore.backup=$(jq -r .backupId "$m")")
+  local label=(--label "dev.wslab.restore=$RC_ID" --label "dev.wslab.restore.backup=$(jq -r .backupId "$m")")
   head -c 24 /dev/urandom | base64 | tr -d '/+=' >"$RC_DIR/pw" && chmod 0444 "$RC_DIR/pw"
   rc_register network "$net"; docker network create --internal "${label[@]}" "$net" >/dev/null || die "network"
   local img name alias
@@ -294,7 +294,7 @@ cmd_restore_check() {
   # name the environment the manifest claims (a foreign or relabelled
   # backup is refused, never remapped).
   local owner
-  owner="$(rc_q "$pg" "$(jq -r .appDatabase "$m")" "select environment_id from rdv2_foundation.environment_ownership")" || die "ownership row unreadable"
+  owner="$(rc_q "$pg" "$(jq -r .appDatabase "$m")" "select environment_id from wslab_foundation.environment_ownership")" || die "ownership row unreadable"
   [[ "$owner" == "$(jq -r .environmentId "$m")" ]] || die "refused: restored ownership names $owner, the manifest claims $(jq -r .environmentId "$m")"
   # SQL assertions before any engine starts.
   RC_PG="$pg" RC_TPG="$tpg" rc_expect "$m" >"$RC_DIR/observed.txt" || die "observed-record query failed"
@@ -305,7 +305,7 @@ cmd_restore_check() {
   trap - EXIT
   rc_dispose
   jq -n --arg id "$RC_ID" --arg b "$(jq -r .backupId "$m")" --arg env "$(jq -r .environmentId "$m")" \
-    '{schema: "rdv2.restore-check/v1", restoreId: $id, backupId: $b, environmentId: $env, result: "verified"}' >"$RC_DIR/result.json"
+    '{schema: "wslab.restore-check/v1", restoreId: $id, backupId: $b, environmentId: $env, result: "verified"}' >"$RC_DIR/result.json"
   log "restore check $RC_ID verified; targets disposed (record $RC_DIR)"
 }
 
@@ -316,17 +316,17 @@ cmd_restore_check() {
 rc_temporal() {
   local m="$1" net="$2" tsrv="$3" tpg="$4" ns wid
   ns="$(jq -r .workflowNamespace "$m")"; wid="$(awk '$1 == "execution" {print $4}' "$(dirname "$m")/expected.txt")"
-  [[ -n "$wid" && "$ns" == rdv2-* ]] || { log "no known closed workflow recorded in the backup"; return 1; }
+  [[ -n "$wid" && "$ns" == wslab-* ]] || { log "no known closed workflow recorded in the backup"; return 1; }
   rc_q "$tpg" postgres "alter role temporal_runtime password '$(cat "$RC_DIR/pw")'" >/dev/null || return 1
   echo "target-only engine write: temporal_runtime password set on the restored target" >>"$RC_DIR/notes.txt"
   rc_register container "$tsrv"
-  docker run -d --name "$tsrv" --label "dev.rdv2.restore=$RC_ID" --network "$net" --network-alias restore-temporal \
+  docker run -d --name "$tsrv" --label "dev.wslab.restore=$RC_ID" --network "$net" --network-alias restore-temporal \
     -e DB=postgres12_pgx -e DB_PORT=5432 -e POSTGRES_SEEDS=restore-temporal-postgres -e POSTGRES_USER=temporal_runtime \
     -e POSTGRES_PWD="$(cat "$RC_DIR/pw")" -e DBNAME=temporal -e VISIBILITY_DBNAME=temporal_visibility -e BIND_ON_IP=0.0.0.0 \
     -e NUM_HISTORY_SHARDS=4 -e LOG_LEVEL=warn \
     -v "$ROOT/platform/local/temporal/dynamicconfig.yaml:/etc/temporal/config/dynamicconfig/docker.yaml:ro" \
     "$(rc_image temporal)" >/dev/null || return 1
-  local cli=(docker run --rm --label "dev.rdv2.restore=$RC_ID" --network "$net" -e TEMPORAL_ADDRESS=restore-temporal:7233 --entrypoint temporal "$(rc_image temporal-namespace)")
+  local cli=(docker run --rm --label "dev.wslab.restore=$RC_ID" --network "$net" -e TEMPORAL_ADDRESS=restore-temporal:7233 --entrypoint temporal "$(rc_image temporal-namespace)")
   local deadline=$((SECONDS + 120))
   until "${cli[@]}" operator cluster health >/dev/null 2>&1; do ((SECONDS < deadline)) || { log "restored Temporal not healthy"; return 1; }; sleep 3; done
   "${cli[@]}" workflow describe -n "$ns" -w "$wid" -o json >"$RC_DIR/temporal-describe.json" || return 1

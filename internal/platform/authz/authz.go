@@ -15,11 +15,11 @@ import (
 const (
 	ActionContactsRead          = "contacts:read"
 	ActionContactsReadSensitive = "contacts:read-sensitive"
-	// RDV2-WS-P04 follow-up journey.
+	// WSLAB-P04 follow-up journey.
 	ActionFollowupsRequest = "followups:request"
 	ActionExecutionsRead   = "executions:read"
 	ActionFollowupsApprove = "followups:approve"
-	// RDV2-WS-P05 study usage read (operator).
+	// WSLAB-P05 study usage read (operator).
 	ActionUsageRead = "usage:read"
 )
 

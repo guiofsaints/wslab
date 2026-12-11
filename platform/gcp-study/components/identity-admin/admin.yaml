@@ -1,9 +1,9 @@
-# Keycloak admin host (ADR-0015 and its amendment A1): keycloak-admin.rdv2.tmp.site
+# Keycloak admin host (ADR-0015 and its amendment A1): keycloak-admin.wslab.tmp.site
 # routes only the admin console, the master realm and their static resources
 # of the platform Keycloak. By owner decision the host is public with
 # Keycloak's own login and no Identity-Aware Proxy, so that people without a
 # Google identity of the organization can administer the operator realm:
-#   /auth/admin/rdv2-ops/console/   members of rdv2-operators; the login
+#   /auth/admin/wslab-ops/console/   members of wslab-operators; the login
 #                                   itself happens on the SSO host
 #   /auth/admin/master/console/     the master realm administrator only
 # The edge policy rate-limits login attempts on this backend, and
@@ -13,16 +13,16 @@
 # Google-managed OAuth client needs no client ID or secret and admits
 # identities of the project's organization that hold
 # roles/iap.httpsResourceAccessor (infra/gcp/study/edge.tf); a custom OAuth
-# client (secret container rdv2-platform-iap-oauth) is needed only for
+# client (secret container wslab-platform-iap-oauth) is needed only for
 # identities outside the organization. Enable it in the order of runbook
 # step 10: IAP verified on the generated backend service before the
 # privileged paths are routed.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
-metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
+metadata: {name: platform-keycloak-admin, namespace: wslab-platform}
 spec:
-  parentRefs: [{name: rdv2-edge, namespace: rdv2-edge, sectionName: https}]
-  hostnames: [keycloak-admin.rdv2.tmp.site]
+  parentRefs: [{name: wslab-edge, namespace: wslab-edge, sectionName: https}]
+  hostnames: [keycloak-admin.wslab.tmp.site]
   rules:
     - matches:
         - path: {type: PathPrefix, value: /auth/admin/}
@@ -32,7 +32,7 @@ spec:
 ---
 apiVersion: networking.gke.io/v1
 kind: HealthCheckPolicy
-metadata: {name: platform-keycloak-admin, namespace: rdv2-platform}
+metadata: {name: platform-keycloak-admin, namespace: wslab-platform}
 spec:
   default:
     config: {type: HTTP, httpHealthCheck: {port: 9000, requestPath: /auth/health/ready}}
@@ -42,11 +42,11 @@ apiVersion: networking.gke.io/v1
 kind: GCPBackendPolicy
 metadata:
   name: platform-keycloak-admin
-  namespace: rdv2-platform
+  namespace: wslab-platform
   annotations: {argocd.argoproj.io/sync-wave: "-1"}
 spec:
   default:
-    securityPolicy: rdv2-edge
+    securityPolicy: wslab-edge
     timeoutSec: 30
     logging: {enabled: true, sampleRate: 1000000}
     iap:

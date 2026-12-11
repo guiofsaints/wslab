@@ -11,15 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/procid"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/internal/platform/procid"
 )
 
 // Followups implements ports.Followups as short, explicitly ordered
-// PostgreSQL transactions (RDV2-WS-P04). Lock order is always: command
+// PostgreSQL transactions (WSLAB-P04). Lock order is always: command
 // ledger lookup (no lock), then the execution row FOR UPDATE, then
 // dependent rows. Times that decide deadlines are sampled with
 // clock_timestamp() after the execution lock is held, never with the
@@ -36,7 +36,7 @@ type Followups struct {
 
 var _ ports.Followups = Followups{}
 
-const schema = "rdv2_customer_service"
+const schema = "wslab_customer_service"
 
 const execColumns = `e.execution_id::text, e.environment_id, e.tenant_id::text, e.contact_id::text, e.subject_id, e.client_id,
 	e.delegated_actions, e.delegated_record_scope, e.instruction, e.due_at, e.request_hash, e.agent_definition, e.provider, e.model_mode,
@@ -563,8 +563,8 @@ func (f Followups) SucceededAttempt(ctx context.Context, ref ports.ExecutionRef,
 // index admits one active permit in the study.
 func admitLive(ctx context.Context, tx pgx.Tx, r execRow) (string, error) {
 	var bound bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM rdv2_foundation.live_binding b
-		JOIN rdv2_foundation.environment_ownership o
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wslab_foundation.live_binding b
+		JOIN wslab_foundation.environment_ownership o
 		  ON o.environment_id = b.live_environment_id AND o.repository_key = b.repository_key
 		WHERE o.environment_kind = 'main' AND b.live_environment_id = $1)`, r.EnvironmentID).Scan(&bound); err != nil {
 		return "", err
@@ -813,7 +813,7 @@ func insertUsage(ctx context.Context, tx pgx.Tx, r execRow, u usageRow) error {
 // transaction (written once). It narrows but cannot close the window
 // between this check and the send; that window is why an unresolved
 // attempt keeps admission blocked until that process is proven retired
-// (RDV2-WS-P05-CORRECTIONS F01).
+// (WSLAB-P05-CORRECTIONS F01).
 func (f Followups) ConfirmDispatch(ctx context.Context, ref ports.ExecutionRef, a ports.Attempt, process string) error {
 	if _, err := procid.Parse(process); err != nil {
 		return fmt.Errorf("%w: no dispatch process identity", domain.ErrDispatchFenced)
@@ -1020,8 +1020,8 @@ func membership(ctx context.Context, tx pgx.Tx, tenant, subject string) (authz.M
 	m := authz.Membership{TenantID: tenant}
 	err := tx.QueryRow(ctx, `SELECT m.record_scope,
 		coalesce(array_agg(a.action ORDER BY a.action) FILTER (WHERE a.action IS NOT NULL), '{}')::text[]
-		FROM rdv2_tenancy.memberships m
-		LEFT JOIN rdv2_tenancy.membership_actions a ON a.tenant_id = m.tenant_id AND a.subject_id = m.subject_id
+		FROM wslab_tenancy.memberships m
+		LEFT JOIN wslab_tenancy.membership_actions a ON a.tenant_id = m.tenant_id AND a.subject_id = m.subject_id
 		WHERE m.tenant_id = $1 AND m.subject_id = $2 AND m.status = 'active'
 		GROUP BY m.record_scope`, tenant, subject).Scan(&m.RecordScope, &m.Actions)
 	if errors.Is(err, pgx.ErrNoRows) {

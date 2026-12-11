@@ -1,17 +1,17 @@
-# Simple public page of an environment (RDV2-WS-P07 owner request,
+# Simple public page of an environment (WSLAB-P07 owner request,
 # 2026-12-09): a static page served by the published candidate entry image,
 # routed through the single edge with the edge policy. A preview Application
 # of a branch (ops/gcp/page-preview.sh) builds this path from that branch with
 # its own namespace and host. The main environment served it at
-# main.rdv2.tmp.site in P07; since P08 main serves the RDV2 application
-# (rdv2-main-app) and rdv2-main-page prunes the page (components/retired).
+# main.wslab.tmp.site in P07; since P08 main serves the WSLAB application
+# (wslab-main-app) and wslab-main-page prunes the page (components/retired).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # The generated ConfigMap must share the objects' namespace, or Kustomize
 # leaves the volume on the unhashed name. A preview Application replaces it
 # (spec.source.kustomize.namespace).
-namespace: rdv2-main
+namespace: wslab-main
 resources: [page.yaml]
 configMapGenerator:
-  - name: rdv2-page
+  - name: wslab-page
     files: [site/index.html, site/nginx.conf, site/page.conf.template]

@@ -11,7 +11,7 @@ import (
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/testsuite"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
 const (

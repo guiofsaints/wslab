@@ -11,10 +11,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
 )
 
-// Execution states (wire values of ExecutionState, RDV2-WS-P04).
+// Execution states (wire values of ExecutionState, WSLAB-P04).
 const (
 	StateRequested        = "requested"
 	StateRunning          = "running"
@@ -62,7 +62,7 @@ const (
 	MaxProposalRunes      = 2000
 	RequestHashVersion    = 1
 	ProposalRevisionFirst = 1
-	// RDV2-WS-P05 aggregate input reservation (followup-budget@2): each
+	// WSLAB-P05 aggregate input reservation (followup-budget@2): each
 	// model attempt reserves a conservative upper bound of its assembled
 	// input (maestro.InputUpperBound), at most MaxInputUnitsPerAttempt, and
 	// at most MaxInputUnitsTotal across the three attempts.
@@ -72,7 +72,7 @@ const (
 	BudgetVersion           = "followup-budget@2"
 )
 
-// Model modes and attempt states (RDV2-WS-P05).
+// Model modes and attempt states (WSLAB-P05).
 const (
 	ModeMock   = "mock"
 	ModeVertex = "vertex"
@@ -232,12 +232,12 @@ var (
 	ErrReferenceMismatch    = errors.New("execution reference mismatch")
 	ErrStaleAttempt         = errors.New("stale attempt")
 	ErrPreparationExhausted = errors.New("preparation budget or deadline exhausted")
-	// RDV2-WS-P05.
+	// WSLAB-P05.
 	ErrAttemptUnresolved      = errors.New("a provider attempt of this live execution is unresolved")
 	ErrDispatchFenced         = errors.New("attempt is no longer authorized for dispatch")
 	ErrConflictingObservation = errors.New("conflicting usage observation")
 	ErrLivePermit             = errors.New("live permit state does not allow this operation")
-	// RDV2-WS-P05-CORRECTIONS.
+	// WSLAB-P05-CORRECTIONS.
 	ErrPermitRefused = errors.New("live permit resolution refused")
 )
 

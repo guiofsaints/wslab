@@ -1,6 +1,6 @@
 # Pinned schemas for offline manifest validation
 
-Embedded by `check.go` and used by `ops/rdv2deploy check`. One
+Embedded by `check.go` and used by `ops/wslabdeploy check`. One
 pinned Kubernetes minor and one pinned KEDA version; nothing is fetched at
 validation time. `TestPinnedSchemas` fails if a file's bytes change.
 Fetched 2026-12-08.

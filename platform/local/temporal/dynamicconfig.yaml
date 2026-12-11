@@ -1,4 +1,4 @@
-# Dynamic configuration of the local workflow engine (RDV2-WS-P04).
+# Dynamic configuration of the local workflow engine (WSLAB-P04).
 # Intentionally empty: the engine runs on its documented defaults. The file
 # exists because the server image's embedded configuration requires one.
 {}

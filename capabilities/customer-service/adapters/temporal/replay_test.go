@@ -12,7 +12,7 @@ import (
 
 // TestReplayRecordedHistory replays a real history of an approved
 // execution, recorded from the local engine by `make test-workflows`
-// (RDV2-WS-P04, synthetic identifiers only), against the current workflow
+// (WSLAB-P04, synthetic identifiers only), against the current workflow
 // code. A change that alters the command sequence fails here.
 func TestReplayRecordedHistory(t *testing.T) {
 	f, err := os.Open("testdata/followup-approved.history.json")

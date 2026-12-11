@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/lifecycle"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/lifecycle"
 )
 
 type accObjects map[string][]byte
@@ -35,7 +35,7 @@ func testReleases(t *testing.T) (*Releases, accObjects) {
 	dir := t.TempDir()
 	acc := accObjects{}
 	return &Releases{Dir: filepath.Join(dir, "releases"), BuildDir: filepath.Join(dir, "builds"), RepositoryKey: "github:1485075807",
-		Registry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2/", PreviewRegistry: "southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/",
+		Registry: "southamerica-east1-docker.pkg.dev/tmp-site/wslab/", PreviewRegistry: "southamerica-east1-docker.pkg.dev/tmp-site/wslab-preview/",
 		Acceptance: acc}, acc
 }
 
@@ -63,7 +63,7 @@ func TestBindReleases(t *testing.T) {
 	// A preview descriptor whose images sit in the main registry is refused.
 	raw, _ = os.ReadFile("testdata/releases/preview-0123456789ab.yaml")
 	bad := filepath.Join(t.TempDir(), "p.yaml")
-	_ = os.WriteFile(bad, []byte(strings.ReplaceAll(string(raw), "/rdv2-preview/", "/rdv2/")), 0o600)
+	_ = os.WriteFile(bad, []byte(strings.ReplaceAll(string(raw), "/wslab-preview/", "/wslab/")), 0o600)
 	r2, _ := testReleases(t)
 	if _, err := r2.Bind(bad); err == nil {
 		t.Fatal("a preview in the main registry was bound")
@@ -143,7 +143,7 @@ func TestAcceptRecordsOnce(t *testing.T) {
 	if len(acc) != 0 {
 		t.Fatalf("refused acceptances were written: %v", acc)
 	}
-	a, err := r.Accept("main-0123456789ab", "passed", "gs://rdv2-791811745515-backups/evidence/stg-0123456789ab/", 1, now)
+	a, err := r.Accept("main-0123456789ab", "passed", "gs://wslab-791811745515-backups/evidence/stg-0123456789ab/", 1, now)
 	if err != nil || a.Staging != "stg-0123456789ab" || a.At != "2026-12-10T14:00:00Z" {
 		t.Fatalf("accept: %+v %v", a, err)
 	}

@@ -1,4 +1,4 @@
-// Browser half of the RDV2-WS-P03 MCP OAuth journey (driven by tests/mcp).
+// Browser half of the WSLAB-P03 MCP OAuth journey (driven by tests/mcp).
 //
 // Reads one JSON request from stdin: {"url": <authorization URL>,
 // "persona": <fixture username>, "until": <redirect URI prefix>,
@@ -14,7 +14,7 @@
 //   private pipe owned by the caller (used for the web client's https
 //   callback). On Windows, which cannot pass that descriptor, the caller
 //   names a new file in its own temporary directory instead
-//   (RDV2_BROWSER_CAPTURE_FILE), created exclusively with mode 0600. The web callback page that then loads cannot redeem the code:
+//   (WSLAB_BROWSER_CAPTURE_FILE), created exclusively with mode 0600. The web callback page that then loads cannot redeem the code:
 //   it holds no matching state or PKCE verifier.
 //
 // Nothing secret is written to stdout/stderr: the password is read from the
@@ -26,14 +26,14 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 const req = JSON.parse(readFileSync(0, "utf8"));
-const dir = process.env.RDV2_FIXTURE_PASSWORD_DIR;
+const dir = process.env.WSLAB_FIXTURE_PASSWORD_DIR;
 if (!dir || !req.url || !req.until) {
   console.error("mcp-browser-login: incomplete request");
   process.exit(2);
 }
 
 const browser = await chromium.launch({
-  channel: process.env.RDV2_E2E_CHANNEL ?? "chrome",
+  channel: process.env.WSLAB_E2E_CHANNEL ?? "chrome",
   headless: true,
 });
 let rc = 1;
@@ -46,7 +46,7 @@ try {
       const loc = r.headers()["location"];
       if (!captured && r.status() >= 300 && r.status() < 400 && loc?.startsWith(req.until)) {
         captured = true;
-        const file = process.env.RDV2_BROWSER_CAPTURE_FILE;
+        const file = process.env.WSLAB_BROWSER_CAPTURE_FILE;
         if (file) writeFileSync(file, loc + "\n", { flag: "wx", mode: 0o600 });
         else writeSync(3, loc + "\n");
       }

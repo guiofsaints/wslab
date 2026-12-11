@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RDV2-WS-P08 checks of the study as a whole, all read-only:
+# WSLAB-P08 checks of the study as a whole, all read-only:
 #
 #   study.sh target         P08-C03 (target, identity, owned inventory and
 #                           admission), P08-C04 (no infrastructure drift),
@@ -20,23 +20,23 @@ P08_SCRIPT=$(cd "$(dirname "$0")" && pwd)/study.sh
 export P08_SCRIPT
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
-export RDV2_PROJECT_ID=$H_PROJECT P08_NAMESPACE=-
-PRIV=${RDV2_PRIVATE:?RDV2_PRIVATE must name the operator private directory}
-export RDV2_LOCK=${RDV2_LOCK:-$RDV2_ROOT/infra/gcp/study/target.lock.json}
-# OpenTofu runs from an initialized checkout (the engine's, RDV2_INFRA_ROOT)
+export WSLAB_PROJECT_ID=$H_PROJECT P08_NAMESPACE=-
+PRIV=${WSLAB_PRIVATE:?WSLAB_PRIVATE must name the operator private directory}
+export WSLAB_LOCK=${WSLAB_LOCK:-$WSLAB_ROOT/infra/gcp/study/target.lock.json}
+# OpenTofu runs from an initialized checkout (the engine's, WSLAB_INFRA_ROOT)
 # whose study module must be the same tree as this source's.
-INFRA_ROOT=${RDV2_INFRA_ROOT:-$RDV2_ROOT}
+INFRA_ROOT=${WSLAB_INFRA_ROOT:-$WSLAB_ROOT}
 # Names the platform creates itself when the study enabled its APIs: the
 # Compute Engine default service account and the GKE workload identity pool.
 PLATFORM_MANAGED="google_service_account $H_NUMBER-compute|google_iam_workload_identity_pool $H_PROJECT.svc.id.goog"
 REGION=southamerica-east1 ZONE=southamerica-east1-a
-OP=$(jqr -r .operatorAccount "$RDV2_ROOT/infra/gcp/study/target.lock.json")
+OP=$(jqr -r .operatorAccount "$WSLAB_ROOT/infra/gcp/study/target.lock.json")
 
 # lockenv <command...>: a command with the target lock loaded and guarded.
 lockenv() {
   (
     # shellcheck source=../../../../ops/gcp/lib.sh
-    source "$RDV2_ROOT/ops/gcp/lib.sh" && rdv2_load_lock && rdv2_guard_target >&2 && "$@"
+    source "$WSLAB_ROOT/ops/gcp/lib.sh" && wslab_load_lock && wslab_guard_target >&2 && "$@"
   )
 }
 # owned: the environments this operator's ledger owns, one per line (id,
@@ -45,8 +45,8 @@ lockenv() {
 owned() {
   (
     # shellcheck source=../../../../ops/gcp/lib.sh
-    source "$RDV2_ROOT/ops/gcp/lib.sh" && rdv2_load_lock && rdv2_guard_target >&2 &&
-      source "$RDV2_ROOT/ops/gcp/page-env-lib.sh" && page_env_connect && page_env_token &&
+    source "$WSLAB_ROOT/ops/gcp/lib.sh" && wslab_load_lock && wslab_guard_target >&2 &&
+      source "$WSLAB_ROOT/ops/gcp/page-env-lib.sh" && page_env_connect && page_env_token &&
       page_env_lifecycle owned -ledger-dir "$LEDGER"
   ) | tr -d '\r'
 }
@@ -57,7 +57,7 @@ c03() {
   acct=$(gc auth list --filter=status:ACTIVE --format='value(account)' | head -1)
   num=$(gc projects describe "$H_PROJECT" --format='value(projectId,projectNumber)')
   ctx=$(kc config current-context)
-  inv=$(lockenv bash "$RDV2_ROOT/ops/gcp/inventory.sh" 2>"$OUT/c03-inventory.err")
+  inv=$(lockenv bash "$WSLAB_ROOT/ops/gcp/inventory.sh" 2>"$OUT/c03-inventory.err")
   # A failed inventory prints no JSON object: the listing assertion below
   # fails on the placeholder instead of the comparison failing in jq.
   jq -e 'type == "object"' >/dev/null 2>&1 <<<"$inv" || inv='{"_inventory_failed": null}'
@@ -72,13 +72,13 @@ c03() {
   {
     echo "# target lock"
     jqr '{projectId, projectNumber, operatorAccount, repositoryKey, region, zone, stateBucket, dnsZone, parentDnsProvider}' \
-      "$RDV2_ROOT/infra/gcp/study/target.lock.json"
+      "$WSLAB_ROOT/infra/gcp/study/target.lock.json"
     echo "# observed: active account, project id and number, kube context"
     echo "account $acct"
     echo "project $num"
     echo "context $ctx"
     echo "server $(kc config view --minify -o jsonpath='{.clusters[0].cluster.server}')"
-    gc container clusters describe rdv2-study --zone "$ZONE" --project "$H_PROJECT" \
+    gc container clusters describe wslab-study --zone "$ZONE" --project "$H_PROJECT" \
       --format='value(name,status,currentMasterVersion,currentNodeCount,location)'
     echo "# guard"
     lockenv true 2>&1 | tail -3
@@ -91,16 +91,16 @@ c03() {
   a "the target guard accepts the active account and project" lockenv true
   a "the active account is the locked operator" eq "$acct" "$OP"
   a "project id and number from the API are the locked ones" eq "$(tr -s '\t ' ' ' <<<"$num")" "tmp-site 791811745515"
-  a "the kube context is the study cluster" has "$ctx" rdv2-study
+  a "the kube context is the study cluster" has "$ctx" wslab-study
   a "the inventory listed every type (no failed listing)" jq -e 'to_entries | all(.value != null or .key == "_meta")' <<<"$inv"
   echo "# platform-managed (allowed): $PLATFORM_MANAGED" >>"$f"
-  a "every name new since the baseline is the study's (rdv2 prefix) or platform-managed" eq \
-    "$(grep -E . <<<"${new:-}" | grep -vxE "$PLATFORM_MANAGED" | grep -cvE '^[a-z_]+ rdv2')" 0
+  a "every name new since the baseline is the study's (wslab prefix) or platform-managed" eq \
+    "$(grep -E . <<<"${new:-}" | grep -vxE "$PLATFORM_MANAGED" | grep -cvE '^[a-z_]+ wslab')" 0
   # Permanent main is reserved once (P07) and never listed as owned: the
   # engine lists the ephemeral environments it created.
   a "main's reservation is permanent main's (kind main, active)" eq \
     "$(jqr -r '[.reservations[] | select(.envId == "main") | "\(.kind) \(.state)"] | join(",")' <<<"$adm")" "main active"
-  a "permanent main's Application exists" kc -n argocd get application rdv2-main-app -o name
+  a "permanent main's Application exists" kc -n argocd get application wslab-main-app -o name
   a "every other admission reservation is an environment this ledger owns" eq \
     "$(jqr -r '.reservations[] | select(.kind != "restore" and .kind != "main") | .envId' <<<"$adm" | while read -r e; do awk -v e="$e" '$1 == e {f = 1} END {exit !f}' <<<"$own" || echo "$e"; done | wc -l | tr -d ' ')" 0
   a_end
@@ -109,8 +109,8 @@ c03() {
 c04() {
   local f=$OUT/c04-drift.txt
   a_begin "$f"
-  echo "# study module: this source $(git -C "$RDV2_ROOT" rev-parse HEAD:infra/gcp/study), OpenTofu checkout $INFRA_ROOT $(git -C "$INFRA_ROOT" rev-parse HEAD:infra/gcp/study)" >>"$f"
-  a "OpenTofu runs this source's study module" eq "$(git -C "$INFRA_ROOT" rev-parse HEAD:infra/gcp/study)" "$(git -C "$RDV2_ROOT" rev-parse HEAD:infra/gcp/study)"
+  echo "# study module: this source $(git -C "$WSLAB_ROOT" rev-parse HEAD:infra/gcp/study), OpenTofu checkout $INFRA_ROOT $(git -C "$INFRA_ROOT" rev-parse HEAD:infra/gcp/study)" >>"$f"
+  a "OpenTofu runs this source's study module" eq "$(git -C "$INFRA_ROOT" rev-parse HEAD:infra/gcp/study)" "$(git -C "$WSLAB_ROOT" rev-parse HEAD:infra/gcp/study)"
   a "the OpenTofu checkout's module has no local change" git -C "$INFRA_ROOT" diff --quiet HEAD -- infra/gcp/study ops/gcp
   expect_rc 0 c04-infra-verify lockenv bash "$INFRA_ROOT/ops/gcp/infra.sh" verify
   a "the second plan reports no changes" grep -q 'second plan: no changes' "$OUT/c04-infra-verify.log"
@@ -125,8 +125,8 @@ c11() {
   keys=$(gc iam service-accounts list --project "$H_PROJECT" --format='value(email)' | while read -r sa; do
     gc iam service-accounts keys list --iam-account "$sa" --project "$H_PROJECT" --managed-by=user --format='value(name.basename())' | sed "s|^|$sa |"
   done)
-  main_pool=$(gc iam workload-identity-pools providers list --workload-identity-pool=rdv2-github --location=global --project "$H_PROJECT" --format=json)
-  prev_pool=$(gc iam workload-identity-pools providers list --workload-identity-pool=rdv2-github-preview --location=global --project "$H_PROJECT" --format=json)
+  main_pool=$(gc iam workload-identity-pools providers list --workload-identity-pool=wslab-github --location=global --project "$H_PROJECT" --format=json)
+  prev_pool=$(gc iam workload-identity-pools providers list --workload-identity-pool=wslab-github-preview --location=global --project "$H_PROJECT" --format=json)
   pol=$(gc projects get-iam-policy "$H_PROJECT" --format=json)
   {
     echo "# user-managed service account keys (none expected)"
@@ -135,12 +135,12 @@ c11() {
     jqr '[.[] | {name: (.name | split("/") | last), attributeCondition, attributeMapping}]' <<<"$main_pool"
     jqr '[.[] | {name: (.name | split("/") | last), attributeCondition, attributeMapping}]' <<<"$prev_pool"
     echo "# Artifact Registry writers"
-    for r in rdv2 rdv2-preview; do
+    for r in wslab wslab-preview; do
       echo "## $r"
       gc artifacts repositories get-iam-policy "$r" --location "$REGION" --project "$H_PROJECT" --format=json | jqr -c '.bindings[]? | {role, members}'
     done
     echo "# project roles of study principals (service accounts, workload identity, federation)"
-    jqr -c '[.bindings[] | {role, members: [.members[] | select(test("rdv2|principal"))]} | select(.members | length > 0)]' <<<"$pol"
+    jqr -c '[.bindings[] | {role, members: [.members[] | select(test("wslab|principal"))]} | select(.members | length > 0)]' <<<"$pol"
   } >>"$f" 2>&1
   a "no user-managed service account key exists" eq "${keys:-}" ""
   a "main's publisher federation: this repository, main, push or dispatch, its candidate workflow" jq -e \
@@ -148,27 +148,27 @@ c11() {
   a "the preview federation: this repository, dispatch only, the preview workflow on main" jq -e \
     'length == 1 and (.[0].attributeCondition | test("1485075807") and test("workflow_dispatch") and test("publish-preview.yml@refs/heads/main"))' <<<"$prev_pool"
   a "the preview identity cannot write the main registry" eq \
-    "$(gc artifacts repositories get-iam-policy rdv2 --location "$REGION" --project "$H_PROJECT" --format=json | jqr -r '[.bindings[]?.members[] | select(test("rdv2-github-preview"))] | length')" 0
+    "$(gc artifacts repositories get-iam-policy wslab --location "$REGION" --project "$H_PROJECT" --format=json | jqr -r '[.bindings[]?.members[] | select(test("wslab-github-preview"))] | length')" 0
   a "the main publisher cannot write the preview registry" eq \
-    "$(gc artifacts repositories get-iam-policy rdv2-preview --location "$REGION" --project "$H_PROJECT" --format=json | jqr -r '[.bindings[]?.members[] | select(test("workloadIdentityPools/rdv2-github/"))] | length')" 0
+    "$(gc artifacts repositories get-iam-policy wslab-preview --location "$REGION" --project "$H_PROJECT" --format=json | jqr -r '[.bindings[]?.members[] | select(test("workloadIdentityPools/wslab-github/"))] | length')" 0
   a "no study principal holds a primitive or IAM-admin project role" eq \
-    "$(jqr -r '[.bindings[] | select(.role | test("roles/(owner|editor|iam\\.|resourcemanager\\.)")) | .members[] | select(test("rdv2|principal"))] | length' <<<"$pol")" 0
+    "$(jqr -r '[.bindings[] | select(.role | test("roles/(owner|editor|iam\\.|resourcemanager\\.)")) | .members[] | select(test("wslab|principal"))] | length' <<<"$pol")" 0
   a "aiplatform.user is held by main's worker alone" eq \
     "$(jqr -r '[.bindings[] | select(.role == "roles/aiplatform.user") | .members[]] | join(",")' <<<"$pol")" \
-    "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog/subject/ns/rdv2-main/sa/rdv2-worker"
+    "principal://iam.googleapis.com/projects/791811745515/locations/global/workloadIdentityPools/tmp-site.svc.id.goog/subject/ns/wslab-main/sa/wslab-worker"
   # Every environment secret is readable only by principals of its own
-  # namespace (environment secrets are labelled rdv2-environment=<id>; main's
-  # are named rdv2-main-*).
+  # namespace (environment secrets are labelled wslab-environment=<id>; main's
+  # are named wslab-main-*).
   bad=0
   echo "# environment secret accessors" >>"$f"
   while read -r sec env; do
     [[ -n $sec ]] || continue
     m=$(gc secrets get-iam-policy "$sec" --project "$H_PROJECT" --format=json | jqr -r '[.bindings[]?.members[]] | .[]')
     echo "$sec ($env): $(tr '\n' ' ' <<<"$m")" >>"$f"
-    grep -vq "/ns/rdv2-$env/" <<<"$m" && bad=$((bad + 1))
+    grep -vq "/ns/wslab-$env/" <<<"$m" && bad=$((bad + 1))
   done < <({
-    gc secrets list --project "$H_PROJECT" --filter='labels.rdv2-environment:*' --format='value(name.basename(),labels.rdv2-environment)'
-    gc secrets list --project "$H_PROJECT" --filter='name~rdv2-main-' --format='value(name.basename())' | sed 's/$/ main/'
+    gc secrets list --project "$H_PROJECT" --filter='labels.wslab-environment:*' --format='value(name.basename(),labels.wslab-environment)'
+    gc secrets list --project "$H_PROJECT" --filter='name~wslab-main-' --format='value(name.basename())' | sed 's/$/ main/'
   } | sort -u)
   a "every environment secret is readable only from its own namespace" eq "$bad" 0
   a_end
@@ -177,7 +177,7 @@ c11() {
 c16() {
   local f=$OUT/c16-poller.txt log=$PRIV/env-poller.log task j=$LEDGER/journal.jsonl
   a_begin "$f"
-  task=$(schtasks.exe /Query /TN rdv2-env-poller /V /FO LIST 2>&1 | tr -d '\r')
+  task=$(schtasks.exe /Query /TN wslab-env-poller /V /FO LIST 2>&1 | tr -d '\r')
   {
     echo "# scheduled task"
     grep -E '^(TaskName|Status|Last Run Time|Last Result|Next Run Time|Repeat: Every|Scheduled Task State|Run As User):' <<<"$task"
@@ -192,7 +192,7 @@ c16() {
   last=$(grep 'poll done' "$log" | tail -1 | sed -nE 's/^\[([0-9TZ:-]+)\].*/\1/p')
   echo "last poll $last" >>"$f"
   a "a poll completed in the last 15 minutes" ge "$((900 - ($(date -u +%s) - $(date -u -d "${last:-1970-01-01T00:00:00Z}" +%s))))" 0
-  a "the poller dispatched a preview publication for pull request 36" grep -q 'PR #36: preview publication of test/rdv2-ws-p08-rollout-drill' "$log"
+  a "the poller dispatched a preview publication for pull request 36" grep -q 'PR #36: preview publication of test/wslab-p08-rollout-drill' "$log"
   a "the engine applied a poller push event of pull request 36" grep -qE '"eventId":"pr36-push-[0-9a-f]{12}-g[0-9]+".*"action":"update"' "$j"
   a "the poller staged or skipped each new head of main by its rule" grep -qE 'main [0-9a-f]{12}: (only desired state|no published candidate)|"eventId":"candidate-[0-9a-f]{12}"' <(cat "$log" "$j")
   a_end
@@ -215,7 +215,7 @@ c49() {
        mem: ([.[].c[].requests.memory // "0" | if endswith("Mi") then (.[:-2] | tonumber) elif endswith("Gi") then ((.[:-2] | tonumber) * 1024) else 0 end] | add)} |
       "\(.ns)\t\(.pods) pods\tcpu \(.cpu)m\tmemory \(.mem)Mi"' <<<"$pods"
     echo "# dispatcher replicas per environment (scale to zero does not remove the node's cost)"
-    kc get deploy -A -l app.kubernetes.io/name=rdv2-dispatcher -o jsonpath='{range .items[*]}{.metadata.namespace} {.spec.replicas} {.status.readyReplicas}{"\n"}{end}'
+    kc get deploy -A -l app.kubernetes.io/name=wslab-dispatcher -o jsonpath='{range .items[*]}{.metadata.namespace} {.spec.replicas} {.status.readyReplicas}{"\n"}{end}'
     echo "# persistent volume claims and disks"
     jqr -r '.items[] | "\(.metadata.namespace)/\(.metadata.name) \(.spec.resources.requests.storage) \(.spec.volumeName)"' <<<"$pvc"
     jqr -r '.[] | "\(.name) \(.sizeGb)GB \(.type | split("/") | last) users=\((.users // []) | length)"' <<<"$disks"
@@ -223,28 +223,28 @@ c49() {
     gc compute addresses list --project "$H_PROJECT" --format='value(name,address,addressType,status)'
     gc compute forwarding-rules list --project "$H_PROJECT" --format='value(name,IPAddress)'
     # describe can print the policy as a one-element list
-    gc compute security-policies describe rdv2-edge --project "$H_PROJECT" --format=json |
+    gc compute security-policies describe wslab-edge --project "$H_PROJECT" --format=json |
       jqr -c '[(if type == "array" then .[] else . end) | .rules[] | {priority, action}]'
-    gc compute routers nats list --router rdv2-router --region "$REGION" --project "$H_PROJECT" --format='value(name)'
+    gc compute routers nats list --router wslab-router --region "$REGION" --project "$H_PROJECT" --format='value(name)'
     echo "# Artifact Registry repositories (size)"
     gc artifacts repositories list --project "$H_PROJECT" --location "$REGION" --format='value(name.basename(),format,sizeBytes)'
     echo "# buckets (bytes)"
-    for b in "gs://$H_BUCKET" "gs://rdv2-$H_NUMBER-tfstate"; do echo "$b $(gc storage du -s "$b" | awk '{print $1}')"; done
+    for b in "gs://$H_BUCKET" "gs://wslab-$H_NUMBER-tfstate"; do echo "$b $(gc storage du -s "$b" | awk '{print $1}')"; done
     echo "# Secret Manager: secrets and enabled versions"
     echo "secrets $(gc secrets list --project "$H_PROJECT" --format='value(name)' | wc -l | tr -d ' ')"
     echo "# environments the engine owns and their admission"
     owned 2>&1
     echo "# namespaces"
-    kc get ns -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.rdv2\.dev/environment}{"\n"}{end}' | grep rdv2
+    kc get ns -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.wslab\.dev/environment}{"\n"}{end}' | grep wslab
     echo "# live model usage recorded in main (provider-reported quantities and cost status)"
-    psql_in rdv2-main rdv2-postgres-0 rdv2_app \
-      "SELECT model_mode || ' ' || observation || ' ' || quantity_source || ' in=' || coalesce(input_units::text, '-') || ' out=' || coalesce(output_units::text, '-') || ' cost=' || coalesce(cost_status, '-') FROM rdv2_customer_service.usage_events ORDER BY recorded_at" 2>&1 | sort | uniq -c
+    psql_in wslab-main wslab-postgres-0 wslab_app \
+      "SELECT model_mode || ' ' || observation || ' ' || quantity_source || ' in=' || coalesce(input_units::text, '-') || ' out=' || coalesce(output_units::text, '-') || ' cost=' || coalesce(cost_status, '-') FROM wslab_customer_service.usage_events ORDER BY recorded_at" 2>&1 | sort | uniq -c
   } >>"$f" 2>&1
   a "one node, the fixed profile's machine type" eq "$(kc get nodes -o jsonpath='{.items[*].metadata.labels.node\.kubernetes\.io/instance-type}')" e2-standard-8
   a "every PVC-backed disk is bound to a claim that exists" eq \
     "$(jqr -r '.[] | select(.name | startswith("pvc-")) | .name' <<<"$disks" | while read -r d; do jqr -e --arg d "$d" '[.items[] | select(.spec.volumeName == $d)] | length == 1' <<<"$pvc" >/dev/null || echo "$d"; done | wc -l | tr -d ' ')" 0
   a "no environment namespace without an owned environment" eq \
-    "$(kc get ns -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep -E '^rdv2-(pv|stg|rst)-' | while read -r n; do owned 2>/dev/null | awk -v e="${n#rdv2-}" '$1 == e && $3 != "deleted" {f = 1} END {exit !f}' || echo "$n"; done | wc -l | tr -d ' ')" 0
+    "$(kc get ns -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep -E '^wslab-(pv|stg|rst)-' | while read -r n; do owned 2>/dev/null | awk -v e="${n#wslab-}" '$1 == e && $3 != "deleted" {f = 1} END {exit !f}' || echo "$n"; done | wc -l | tr -d ' ')" 0
   a "no unattached disk" eq "$(jqr '[.[] | select((.users // []) | length == 0)] | length' <<<"$disks")" 0
   a_end
 }
@@ -252,10 +252,10 @@ c49() {
 c50() {
   local f=$OUT/c50-destroy-plan.txt before after
   a_begin "$f"
-  before=$(lockenv bash "$RDV2_ROOT/ops/gcp/inventory.sh" 2>/dev/null | jqr -c 'del(._meta)')
-  a "OpenTofu runs this source's study module" eq "$(git -C "$INFRA_ROOT" rev-parse HEAD:infra/gcp/study)" "$(git -C "$RDV2_ROOT" rev-parse HEAD:infra/gcp/study)"
+  before=$(lockenv bash "$WSLAB_ROOT/ops/gcp/inventory.sh" 2>/dev/null | jqr -c 'del(._meta)')
+  a "OpenTofu runs this source's study module" eq "$(git -C "$INFRA_ROOT" rev-parse HEAD:infra/gcp/study)" "$(git -C "$WSLAB_ROOT" rev-parse HEAD:infra/gcp/study)"
   expect_rc 0 c50-destroy-plan lockenv bash "$INFRA_ROOT/ops/gcp/destroy.sh" plan
-  after=$(lockenv bash "$RDV2_ROOT/ops/gcp/inventory.sh" 2>/dev/null | jqr -c 'del(._meta)')
+  after=$(lockenv bash "$WSLAB_ROOT/ops/gcp/inventory.sh" 2>/dev/null | jqr -c 'del(._meta)')
   local addr
   addr=$(ls -t "$PRIV"/destroy/destroy-*.addresses | head -1)
   {
@@ -264,7 +264,7 @@ c50() {
     echo "# outside state"
     cat "$PRIV/destroy/out-of-state.txt"
     echo "# owner token (validated by check-destroy, shown redacted)"
-    echo "studyOwnerToken $(jqr -r .studyOwnerToken "$RDV2_ROOT/infra/gcp/study/target.lock.json" | sed -E 's/^(.{4}).*(.{4})$/\1...\2/')"
+    echo "studyOwnerToken $(jqr -r .studyOwnerToken "$WSLAB_ROOT/infra/gcp/study/target.lock.json" | sed -E 's/^(.{4}).*(.{4})$/\1...\2/')"
   } >>"$f" 2>&1
   a "the destroy plan passed the destroy policy (check-destroy)" grep -q '^destroy plan: ' "$OUT/c50-destroy-plan.log"
   a "it deletes neither the project, billing, a project-wide policy nor the state bucket" eq \

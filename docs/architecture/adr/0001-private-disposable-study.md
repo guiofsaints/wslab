@@ -8,7 +8,7 @@ The owner wants a deployable learning environment completed as soon as possible 
 
 ## Decision
 
-Create a new GCP project displayed as `rdv2`, with a valid globally unique ID, and a private GitHub repository named `rdv2`. Keep application services private. Access the entry proxy through loopback forwarding at `https://localhost:8443`, using a project-specific locally trusted CA. Its root private key remains local. Follow the [study profile](../../platform/gcp-study-profile.md).
+Create a new GCP project displayed as `wslab`, with a valid globally unique ID, and a private GitHub repository named `wslab`. Keep application services private. Access the entry proxy through loopback forwarding at `https://localhost:8443`, using a project-specific locally trusted CA. Its root private key remains local. Follow the [study profile](../../platform/gcp-study-profile.md).
 
 Deletion is available after the study, only when the owner explicitly requests it and confirms the exact project ID. Preserve GitHub and local files.
 
@@ -34,9 +34,9 @@ Reconsider public access, organizational ownership and availability before invit
 
 ## Amendment A1 (2026-12-05): existing repository and local-first sequence
 
-**Selected change (owner instruction):** the existing private personal repository `github.com/guiofsaints/rdv2-lab` (immutable key `github:1485075807`) replaces "create a new private repository named `rdv2`"; no second repository is created. Delivery is local-first: the first increment builds the executable local foundation before any GCP project exists, overriding the earlier parallel cloud setup. The GCP project decision above stays selected for the later cloud work and is **not executed** here (ADR-0015 records what was applied).
+**Selected change (owner instruction):** the existing private personal repository `github.com/guiofsaints/wslab` (immutable key `github:1485075807`) replaces "create a new private repository named `wslab`"; no second repository is created. Delivery is local-first: the first increment builds the executable local foundation before any GCP project exists, overriding the earlier parallel cloud setup. The GCP project decision above stays selected for the later cloud work and is **not executed** here (ADR-0015 records what was applied).
 
-Ownership is explicit: this is a personal laboratory owned by Gui; an eventual move to an RD Station organization/provider is a later, separately evidenced migration. Repository/organization identifiers stay in deployment inputs and documentation; the Go import path is the one deliberate binding to the current repository.
+Ownership is explicit: this is a personal laboratory owned by its maintainer; any later move to an organization or another provider is a separately evidenced migration. Repository/organization identifiers stay in deployment inputs and documentation; the Go import path is the one deliberate binding to the current repository.
 
 The "no automatic deletion" rule targets the study project, main, shared infrastructure, source and retained evidence. It coexists with routine automatic disposal of owned ephemeral preview/staging resources ([ADR-0013](0013-environment-identity-and-lifecycle.md)).
 

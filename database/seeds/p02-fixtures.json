@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "rdv2.seed/v1",
-  "description": "Synthetic RDV2-WS-P02 identity, tenancy and contact fixtures. No real people or data. Passwords are never stored here: they are generated once per environment under artifacts/private/environments/<env>/identity-fixtures/.",
+  "schemaVersion": "wslab.seed/v1",
+  "description": "Synthetic WSLAB-P02 identity, tenancy and contact fixtures. No real people or data. Passwords are never stored here: they are generated once per environment under artifacts/private/environments/<env>/identity-fixtures/.",
   "tenants": [
     {
       "id": "0a000000-0000-4000-8000-00000000000a",
@@ -14,25 +14,25 @@
   "users": [
     {
       "username": "tenant-a-operator",
-      "email": "tenant-a-operator@rdv2.test",
+      "email": "tenant-a-operator@wslab.test",
       "firstName": "Tenant A",
       "lastName": "Operator"
     },
     {
       "username": "tenant-a-viewer",
-      "email": "tenant-a-viewer@rdv2.test",
+      "email": "tenant-a-viewer@wslab.test",
       "firstName": "Tenant A",
       "lastName": "Viewer"
     },
     {
       "username": "tenant-b-operator",
-      "email": "tenant-b-operator@rdv2.test",
+      "email": "tenant-b-operator@wslab.test",
       "firstName": "Tenant B",
       "lastName": "Operator"
     },
     {
       "username": "multi-tenant-operator",
-      "email": "multi-tenant-operator@rdv2.test",
+      "email": "multi-tenant-operator@wslab.test",
       "firstName": "Multi Tenant",
       "lastName": "Operator"
     }
@@ -72,7 +72,7 @@
   "grantSets": [
     {
       "name": "p04-journey",
-      "description": "RDV2-WS-P04 durable follow-up journey actions, added once per membership (also to memberships created by earlier seeds).",
+      "description": "WSLAB-P04 durable follow-up journey actions, added once per membership (also to memberships created by earlier seeds).",
       "grants": [
         {
           "tenantId": "0a000000-0000-4000-8000-00000000000a",
@@ -103,7 +103,7 @@
     },
     {
       "name": "p05-usage",
-      "description": "RDV2-WS-P05 study usage read for the synthetic operators, added once per membership; a later revocation is never reinstated by a re-seed.",
+      "description": "WSLAB-P05 study usage read for the synthetic operators, added once per membership; a later revocation is never reinstated by a re-seed.",
       "grants": [
         {
           "tenantId": "0a000000-0000-4000-8000-00000000000a",
@@ -123,21 +123,21 @@
       "tenantId": "0a000000-0000-4000-8000-00000000000a",
       "id": "c0a00001-0000-4000-8000-000000000001",
       "displayName": "Ada Assigned (synthetic)",
-      "email": "ada.assigned@tenant-a.rdv2.test",
+      "email": "ada.assigned@tenant-a.wslab.test",
       "assignee": "tenant-a-viewer"
     },
     {
       "tenantId": "0a000000-0000-4000-8000-00000000000a",
       "id": "c0a00002-0000-4000-8000-000000000002",
       "displayName": "Ulysses Unassigned (synthetic)",
-      "email": "ulysses.unassigned@tenant-a.rdv2.test",
+      "email": "ulysses.unassigned@tenant-a.wslab.test",
       "assignee": "tenant-a-operator"
     },
     {
       "tenantId": "0b000000-0000-4000-8000-00000000000b",
       "id": "c0b00001-0000-4000-8000-000000000001",
       "displayName": "Bea Tenant B (synthetic)",
-      "email": "bea@tenant-b.rdv2.test",
+      "email": "bea@tenant-b.wslab.test",
       "assignee": "tenant-b-operator"
     }
   ],
@@ -147,7 +147,7 @@
     "users": [
       {
         "username": "foreign-operator",
-        "email": "foreign-operator@rdv2.test",
+        "email": "foreign-operator@wslab.test",
         "firstName": "Foreign",
         "lastName": "Operator"
       }

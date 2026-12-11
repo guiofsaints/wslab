@@ -2,7 +2,7 @@
 # (created by infra/bootstrap/bootstrap.sh) and from each other's identities.
 resource "google_storage_bucket" "backups" {
   project                     = data.google_project.target.project_id
-  name                        = "rdv2-${var.project_number}-backups"
+  name                        = "wslab-${var.project_number}-backups"
   location                    = var.region
   storage_class               = "STANDARD"
   uniform_bucket_level_access = true

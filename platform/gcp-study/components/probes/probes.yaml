@@ -1,19 +1,19 @@
-# ESO isolation probe (P07-A10), no application workload. rdv2-probe-a may
-# read only rdv2-probe-a-synthetic; its ExternalSecret for probe B's secret
+# ESO isolation probe (P07-A10), no application workload. wslab-probe-a may
+# read only wslab-probe-a-synthetic; its ExternalSecret for probe B's secret
 # must stay in SecretSyncedError (permission denied). Disposed after the
 # evidence is retained (recorded in the ownership ledger).
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: rdv2-probe-a
+  name: wslab-probe-a
   annotations: {argocd.argoproj.io/sync-wave: "-2"}
-  labels: {study: rdv2, rdv2.dev/probe: "true"}
+  labels: {study: wslab, wslab.dev/probe: "true"}
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: rdv2-secrets
-  namespace: rdv2-probe-a
+  name: wslab-secrets
+  namespace: wslab-probe-a
   annotations: {argocd.argoproj.io/sync-wave: "-2"}
 automountServiceAccountToken: false
 ---
@@ -21,7 +21,7 @@ apiVersion: external-secrets.io/v1
 kind: SecretStore
 metadata:
   name: gcp-secret-manager
-  namespace: rdv2-probe-a
+  namespace: wslab-probe-a
   annotations: {argocd.argoproj.io/sync-wave: "-1"}
 spec:
   provider:
@@ -30,29 +30,29 @@ spec:
       auth:
         workloadIdentity:
           clusterLocation: southamerica-east1-a
-          clusterName: rdv2-study
+          clusterName: wslab-study
           clusterProjectID: tmp-site
-          serviceAccountRef: {name: rdv2-secrets}
+          serviceAccountRef: {name: wslab-secrets}
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
-metadata: {name: own-synthetic, namespace: rdv2-probe-a}
+metadata: {name: own-synthetic, namespace: wslab-probe-a}
 spec:
   refreshInterval: 5m
   secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
   target: {name: own-synthetic, creationPolicy: Owner, deletionPolicy: Delete}
   data:
-    - {secretKey: value, remoteRef: {key: rdv2-probe-a-synthetic, version: latest}}
+    - {secretKey: value, remoteRef: {key: wslab-probe-a-synthetic, version: latest}}
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: foreign-synthetic
-  namespace: rdv2-probe-a
+  namespace: wslab-probe-a
   labels:
     # Healthy only while Secret Manager denies the read (Argo CD health
     # customization in bootstrap/argocd-values.yaml).
-    rdv2.dev/expect: denied
+    wslab.dev/expect: denied
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
@@ -60,4 +60,4 @@ spec:
   secretStoreRef: {kind: SecretStore, name: gcp-secret-manager}
   target: {name: foreign-synthetic, creationPolicy: Owner, deletionPolicy: Delete}
   data:
-    - {secretKey: value, remoteRef: {key: rdv2-probe-b-synthetic, version: latest}}
+    - {secretKey: value, remoteRef: {key: wslab-probe-b-synthetic, version: latest}}

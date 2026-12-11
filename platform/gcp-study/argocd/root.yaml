@@ -1,13 +1,13 @@
 # Root application of the platform (app of apps). Installed once by the
 # bootstrap owner; afterwards Argo CD reconciles it from Git.
-# targetRevision is `main`, the owner-integrated ref (RDV2-WS-P07).
+# targetRevision is `main`, the owner-integrated ref (WSLAB-P07).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rdv2-platform-root
+  name: wslab-platform-root
   namespace: argocd
 spec:
-  project: rdv2-platform
+  project: wslab-platform
   source:
     repoURL: git@github.com:guiofsaints/wslab.git
     targetRevision: main

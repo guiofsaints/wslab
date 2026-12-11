@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/environment"
+	"github.com/guiofsaints/wslab/internal/platform/environment"
 )
 
 // Effects performs the observable work of an operation. Every method must be
@@ -60,7 +60,7 @@ type Engine struct {
 	Wait            time.Duration
 	// Policy overrides (explicit, recorded in the state); zero uses Defaults.
 	TTL, Grace time.Duration
-	// Cloud target (RDV2-WS-P08): Record renders the environment record of a
+	// Cloud target (WSLAB-P08): Record renders the environment record of a
 	// realization and Candidates gates staging and main on published
 	// candidates. Nil keeps the local Compose record and local inventories.
 	Record     func(RecordFields) ([]byte, error)
@@ -97,9 +97,9 @@ func (en *Engine) RealizationDir(id, name string) string {
 // ComposeProject names an environment's project within this ledger's scope.
 func (en *Engine) ComposeProject(id string) string {
 	if en.Scope != "" {
-		return "rdv2-" + en.Scope + "--" + id
+		return "wslab-" + en.Scope + "--" + id
 	}
-	return "rdv2-" + id
+	return "wslab-" + id
 }
 
 // Apply records and applies one trusted event. Pending operations of the
@@ -333,7 +333,7 @@ func (en *Engine) step(st *State, name string, fn func() error) error {
 // crashHook simulates a process death right after a persisted step, for the
 // interruption tests only (never for main).
 func crashHook(st *State, name string) {
-	if os.Getenv("RDV2_LIFECYCLE_TEST") == "1" && os.Getenv("RDV2_LIFECYCLE_CRASH_AFTER") == string(st.Operation.Kind)+":"+name &&
+	if os.Getenv("WSLAB_LIFECYCLE_TEST") == "1" && os.Getenv("WSLAB_LIFECYCLE_CRASH_AFTER") == string(st.Operation.Kind)+":"+name &&
 		st.Kind != environment.KindMain {
 		_, _ = fmt.Fprintf(os.Stderr, "lifecycle test: simulated crash after %s\n", name)
 		os.Exit(86)

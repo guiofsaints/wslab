@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Lifecycle of the cloud page environments (RDV2-WS-P07-A20, ADR-0015 A4).
+# Lifecycle of the cloud page environments (WSLAB-P07-A20, ADR-0015 A4).
 # The engine's ledger lives on the operator device (one writer); admission
 # is the shared ledger in the backups bucket; teardown fences, exports the
-# evidence write-once to gs://rdv2-<number>-backups/evidence/<id>/i<n>/,
+# evidence write-once to gs://wslab-<number>-backups/evidence/<id>/i<n>/,
 # removes and verifies before it releases the slot.
 #   page-lifecycle.sh staging <main-sha> [apply]  dry run, or admit + create the staging page of a main commit
 #   page-lifecycle.sh adopt-staging <main-sha>    take ownership of that staging page
@@ -17,20 +17,20 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 # shellcheck source=page-env-lib.sh
 source "$(dirname "$0")/page-env-lib.sh"
-rdv2_load_lock
-rdv2_guard_target
-rdv2_guard_repository
+wslab_load_lock
+wslab_guard_target
+wslab_guard_repository
 
 cmd=${1:-}
 main_commit() {
-  [[ $1 =~ ^[0-9a-f]{40}$ ]] || rdv2_die "need a full 40-hex main commit"
+  [[ $1 =~ ^[0-9a-f]{40}$ ]] || wslab_die "need a full 40-hex main commit"
   local cmp
-  cmp=$(gh api "repos/$RDV2_REPOSITORY/compare/$1...main" --jq .status) || rdv2_die "$1 is not in $RDV2_REPOSITORY"
-  [[ $cmp == identical || $cmp == ahead ]] || rdv2_die "$1 is not on main ($cmp)"
+  cmp=$(gh api "repos/$WSLAB_REPOSITORY/compare/$1...main" --jq .status) || wslab_die "$1 is not in $WSLAB_REPOSITORY"
+  [[ $cmp == identical || $cmp == ahead ]] || wslab_die "$1 is not on main ($cmp)"
 }
 preview_id() {
-  [[ $1 =~ ^[A-Za-z0-9._/-]+$ && $1 != main ]] || rdv2_die "bad branch $1"
-  rdv2_infra preview-id -lock "$RDV2_LOCK" -ref "refs/heads/$1" | tr -d '\r'
+  [[ $1 =~ ^[A-Za-z0-9._/-]+$ && $1 != main ]] || wslab_die "bad branch $1"
+  wslab_infra preview-id -lock "$WSLAB_LOCK" -ref "refs/heads/$1" | tr -d '\r'
 }
 
 page_env_connect
@@ -41,16 +41,16 @@ case $cmd in
     mode=${3:-dry-run}
     main_commit "$sha"
     id=stg-${sha:0:12}
-    ns=rdv2-$id
-    if kubectl get namespace "$ns" >/dev/null 2>&1; then rdv2_die "namespace $ns already exists"; fi
-    manifest=$(page_env_app "$id" staging "$sha" "rdv2.dev/main-revision: \"$sha\"")
-    rdv2_log "staging $id of main at $sha: namespace $ns, https://$id.$RDV2_DNS_ZONE"
+    ns=wslab-$id
+    if kubectl get namespace "$ns" >/dev/null 2>&1; then wslab_die "namespace $ns already exists"; fi
+    manifest=$(page_env_app "$id" staging "$sha" "wslab.dev/main-revision: \"$sha\"")
+    wslab_log "staging $id of main at $sha: namespace $ns, https://$id.$WSLAB_DNS_ZONE"
     kubectl apply --dry-run=server -f - <<<"$manifest" >/dev/null
-    [[ $mode == apply ]] || { rdv2_log "dry run passed; nothing created"; exit 0; }
+    [[ $mode == apply ]] || { wslab_log "dry run passed; nothing created"; exit 0; }
     inc=$(page_env_lifecycle admit -env "$id" -kind staging | tr -d '\r')
-    rdv2_log "admitted $id incarnation $inc"
+    wslab_log "admitted $id incarnation $inc"
     kubectl apply -f - <<<"$manifest"
-    rdv2_log "applied; adopt it with: ops/gcp/page-lifecycle.sh adopt-staging $sha"
+    wslab_log "applied; adopt it with: ops/gcp/page-lifecycle.sh adopt-staging $sha"
     ;;
   adopt-staging)
     sha=${2:-}
@@ -60,7 +60,7 @@ case $cmd in
   adopt-preview)
     branch=${2:-}
     id=$(preview_id "$branch")
-    sha=$(gh api "repos/$RDV2_REPOSITORY/branches/$branch" --jq .commit.sha) || rdv2_die "branch $branch is not in $RDV2_REPOSITORY"
+    sha=$(gh api "repos/$WSLAB_REPOSITORY/branches/$branch" --jq .commit.sha) || wslab_die "branch $branch is not in $WSLAB_REPOSITORY"
     page_env_lifecycle adopt -env "$id" -kind preview -ref "refs/heads/$branch" -revision "$sha" -release "page-${sha:0:12}"
     ;;
   admit) page_env_lifecycle admit -env "${2:?id}" -kind "${3:?kind}" ;;
@@ -68,5 +68,5 @@ case $cmd in
   close) page_env_lifecycle close -ref "refs/heads/${2:?branch}" -event "${3:?event id}" ;;
   teardown) page_env_lifecycle teardown -env "${2:?id}" ;;
   show) page_env_lifecycle show -env "${2:?id}" ;;
-  *) rdv2_die "usage: page-lifecycle.sh staging|adopt-staging|adopt-preview|admit|dispose|close|teardown|show ..." ;;
+  *) wslab_die "usage: page-lifecycle.sh staging|adopt-staging|adopt-preview|admit|dispose|close|teardown|show ..." ;;
 esac

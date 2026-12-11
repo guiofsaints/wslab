@@ -1,4 +1,4 @@
-// Package temporal is the customer-service workflow adapter (RDV2-WS-P04,
+// Package temporal is the customer-service workflow adapter (WSLAB-P04,
 // ADR-0006 A2): the deterministic FollowupWorkflow, its activities (thin
 // calls into the capability's Worker facade) and the outbox deliverer that
 // starts and signals workflows.
@@ -18,7 +18,7 @@ import (
 	"go.temporal.io/sdk/worker"
 	"go.temporal.io/sdk/workflow"
 
-	customerservice "github.com/guiofsaints/rdv2-lab/capabilities/customer-service"
+	customerservice "github.com/guiofsaints/wslab/capabilities/customer-service"
 )
 
 // Pinned workflow identity. A new incompatible workflow needs a new type,

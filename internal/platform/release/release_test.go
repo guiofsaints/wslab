@@ -28,7 +28,7 @@ func TestInvalidDescriptorsFail(t *testing.T) {
 
 const (
 	testKey      = "github:1485075807"
-	testRegistry = "southamerica-east1-docker.pkg.dev/tmp-site/rdv2/"
+	testRegistry = "southamerica-east1-docker.pkg.dev/tmp-site/wslab/"
 )
 
 func published() *Descriptor {
@@ -49,17 +49,17 @@ func published() *Descriptor {
 		SchemaVersion: SchemaVersion, Status: StatusCandidate, ReleaseID: "main-0123456789ab",
 		Source: Source{RepositoryKey: testKey, Ref: "refs/heads/main", Revision: rev, State: "clean", ContentDigest: dig("f")},
 		Build: &Build{Workflow: PublishWorkflow, PublishedAt: "2026-12-10T12:00:00Z",
-			Run: "https://github.com/guiofsaints/rdv2-lab/actions/runs/48340472439/attempts/1"},
+			Run: "https://github.com/guiofsaints/wslab/actions/runs/48340472439/attempts/1"},
 		Scanner: &Scanner{Tool: "github.com/anchore/grype@v0.122.1", DatabaseSchema: "v6.1.3",
 			DatabaseBuilt: "2026-12-10T04:00:00Z", Policy: ScanPolicy},
 		Components: []Component{
-			comp("api", "rdv2-api", "a", "1", "5"),
-			comp("web", "rdv2-web", "b", "2", "6"),
-			comp("entry", "rdv2-entry", "c", "3", "7"),
-			comp("worker", "rdv2-worker", "d", "4", "8"),
-			comp("dispatcher", "rdv2-worker", "d", "4", "8"),
+			comp("api", "wslab-api", "a", "1", "5"),
+			comp("web", "wslab-web", "b", "2", "6"),
+			comp("entry", "wslab-entry", "c", "3", "7"),
+			comp("worker", "wslab-worker", "d", "4", "8"),
+			comp("dispatcher", "wslab-worker", "d", "4", "8"),
 		},
-		Migration: &Migration{Image: testRegistry + "rdv2-api", Digest: dig("a"), Command: Commands["migration"]},
+		Migration: &Migration{Image: testRegistry + "wslab-api", Digest: dig("a"), Command: Commands["migration"]},
 		Versions:  Versions{Contract: "0.4.0", Schema: "8", Workflow: "followup-v1", Agent: "followup-assistant@1"},
 		Promotion: Promotion{Path: wantPath, Evidence: "artifacts/evidence/v0.1.0/"},
 	}
@@ -83,12 +83,14 @@ func TestCheckPublication(t *testing.T) {
 		"near repository key": func(d *Descriptor) { d.Source.RepositoryKey = testKey + "0" },
 		"release of another":  func(d *Descriptor) { d.ReleaseID = "main-ffffffffffff" },
 		"local release id":    func(d *Descriptor) { d.ReleaseID = "local-0123456789ab" },
-		"local image":         func(d *Descriptor) { d.Components[0].Image = "rdv2-api" },
-		"other registry":      func(d *Descriptor) { d.Components[1].Image = "registry.example.test/rdv2/rdv2-web" },
-		"other project":       func(d *Descriptor) { d.Components[2].Image = "southamerica-east1-docker.pkg.dev/other/rdv2/rdv2-entry" },
-		"swapped image":       func(d *Descriptor) { d.Components[0].Image = testRegistry + "rdv2-web" },
-		"dispatcher image":    func(d *Descriptor) { d.Components[4].Image = testRegistry + "rdv2-dispatcher" },
-		"dispatcher digest":   func(d *Descriptor) { d.Components[4].Digest = d.Components[0].Digest },
+		"local image":         func(d *Descriptor) { d.Components[0].Image = "wslab-api" },
+		"other registry":      func(d *Descriptor) { d.Components[1].Image = "registry.example.test/wslab/wslab-web" },
+		"other project": func(d *Descriptor) {
+			d.Components[2].Image = "southamerica-east1-docker.pkg.dev/other/wslab/wslab-entry"
+		},
+		"swapped image":     func(d *Descriptor) { d.Components[0].Image = testRegistry + "wslab-web" },
+		"dispatcher image":  func(d *Descriptor) { d.Components[4].Image = testRegistry + "wslab-dispatcher" },
+		"dispatcher digest": func(d *Descriptor) { d.Components[4].Digest = d.Components[0].Digest },
 		"missing image": func(d *Descriptor) {
 			d.Components[1].Implementation, d.Components[1].Digest = "not_implemented", "not_applicable"
 		},
@@ -97,7 +99,7 @@ func TestCheckPublication(t *testing.T) {
 		// Facts observed by the publication step (P07-A25).
 		"no build run":         func(d *Descriptor) { d.Build = nil },
 		"other workflow":       func(d *Descriptor) { d.Build.Workflow = ".github/workflows/check.yml" },
-		"run without attempt":  func(d *Descriptor) { d.Build.Run = "https://github.com/guiofsaints/rdv2-lab/actions/runs/1" },
+		"run without attempt":  func(d *Descriptor) { d.Build.Run = "https://github.com/guiofsaints/wslab/actions/runs/1" },
 		"local publish time":   func(d *Descriptor) { d.Build.PublishedAt = "2026-12-10T09:00:00-03:00" },
 		"no scanner":           func(d *Descriptor) { d.Scanner = nil },
 		"unpinned scanner":     func(d *Descriptor) { d.Scanner.Tool = "github.com/anchore/grype@latest" },
@@ -131,7 +133,7 @@ func TestCheckPublication(t *testing.T) {
 			t.Errorf("%s: accepted as a published candidate", name)
 		}
 	}
-	if err := published().CheckPublication(testKey, "southamerica-east1-docker.pkg.dev/tmp-site/rdv2"); err == nil {
+	if err := published().CheckPublication(testKey, "southamerica-east1-docker.pkg.dev/tmp-site/wslab"); err == nil {
 		t.Error("a registry prefix without its trailing slash was accepted")
 	}
 }
@@ -157,19 +159,19 @@ func TestFirstCandidateLacksObservedFacts(t *testing.T) {
 
 // A branch preview lives in its own registry, is named after its own source
 // revision, carries the same observed facts and is never promotable
-// (RDV2-WS-P08, ADR-0015 A5).
+// (WSLAB-P08, ADR-0015 A5).
 func TestCheckPreview(t *testing.T) {
-	const previewRegistry = "southamerica-east1-docker.pkg.dev/tmp-site/rdv2-preview/"
+	const previewRegistry = "southamerica-east1-docker.pkg.dev/tmp-site/wslab-preview/"
 	preview := func() *Descriptor {
 		d := published()
 		d.Status, d.ReleaseID = StatusPreview, "preview-0123456789ab"
-		d.Source.Ref = "refs/heads/feat/rdv2-ws-p08-remote-acceptance"
+		d.Source.Ref = "refs/heads/feat/wslab-p08-remote-acceptance"
 		d.Build.Workflow = PreviewWorkflow
 		d.Promotion.Path = previewPath
 		for i := range d.Components {
 			d.Components[i].Image = strings.Replace(d.Components[i].Image, testRegistry, previewRegistry, 1)
 		}
-		d.Migration.Image = previewRegistry + "rdv2-api"
+		d.Migration.Image = previewRegistry + "wslab-api"
 		return d
 	}
 	if err := preview().CheckPreview(testKey, previewRegistry); err != nil {
@@ -187,7 +189,7 @@ func TestCheckPreview(t *testing.T) {
 		"candidate path":      func(d *Descriptor) { d.Promotion.Path = wantPath },
 		"main release id":     func(d *Descriptor) { d.ReleaseID = "main-0123456789ab" },
 		"other revision":      func(d *Descriptor) { d.ReleaseID = "preview-ffffffffffff" },
-		"main registry image": func(d *Descriptor) { d.Components[0].Image = testRegistry + "rdv2-api" },
+		"main registry image": func(d *Descriptor) { d.Components[0].Image = testRegistry + "wslab-api" },
 		"candidate workflow":  func(d *Descriptor) { d.Build.Workflow = PublishWorkflow },
 		"blocking finding":    func(d *Descriptor) { d.Components[1].Scan.Blocking, d.Components[1].Scan.High = 1, 1 },
 		"dirty source":        func(d *Descriptor) { d.Source.State = "dirty" },

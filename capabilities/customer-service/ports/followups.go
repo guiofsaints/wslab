@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/authz"
-	"github.com/guiofsaints/rdv2-lab/internal/platform/maestro"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/internal/platform/authz"
+	"github.com/guiofsaints/wslab/internal/platform/maestro"
 )
 
 // ExecutionRef is the validated, bounded reference carried by workflow
@@ -38,7 +38,7 @@ type NewExecution struct {
 	WorkflowVersion string
 	WorkflowID      string
 	TraceID         string
-	// Pinned model/budget/rate identity (RDV2-WS-P05): never re-read from a
+	// Pinned model/budget/rate identity (WSLAB-P05): never re-read from a
 	// later deployment for this execution.
 	ModelMode, ModelID, BudgetVersion, PromptVersion, RateVersion string
 	ToolAllowlist                                                 []string
@@ -150,7 +150,7 @@ type LivePermit struct {
 }
 
 // Dispatch is one live model attempt of an execution as recorded at its
-// final local authorization (RDV2-WS-P05-CORRECTIONS F01/F04).
+// final local authorization (WSLAB-P05-CORRECTIONS F01/F04).
 type Dispatch struct {
 	Ordinal int
 	State   string
@@ -345,7 +345,7 @@ type Followups interface {
 	RecordFailure(ctx context.Context, ref ExecutionRef, code, actor string) (string, error)
 
 	// Audit of a denied decision on a safely resolved execution in the
-	// caller's scope, committed on its own (RDV2-WS-P05).
+	// caller's scope, committed on its own (WSLAB-P05).
 	RecordDenial(ctx context.Context, env, tenantID, executionID, subject, clientID, reason string) error
 	// Usage reads the ledger for one execution or a bounded window.
 	Usage(ctx context.Context, q UsageQuery) (UsageRows, error)

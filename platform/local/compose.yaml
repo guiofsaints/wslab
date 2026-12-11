@@ -1,18 +1,18 @@
-# RDV2 local runtime for ONE selected environment. Always invoked through the
+# WSLAB local runtime for ONE selected environment. Always invoked through the
 # Makefile, which validates the environment record and supplies
-# COMPOSE_PROJECT_NAME (rdv2-<env-id>) plus the non-secret runtime variables
+# COMPOSE_PROJECT_NAME (wslab-<env-id>) plus the non-secret runtime variables
 # rendered from config/environments/<env-id>.yaml. Volumes and networks are
 # project-scoped; there are no global container or volume names.
 #
-# Published ports bind loopback only. Since RDV2-WS-P06 the environment's
+# Published ports bind loopback only. Since WSLAB-P06 the environment's
 # TLS entry is private: the canonical 127.0.0.1:8443 is published by the
 # access selector (`make access ENV=<id>`) for exactly one environment, so
 # several full stacks run at once. Each environment gets its own allocated
-# loopback ports for the Grafana UI (RDV2_GRAFANA_PORT, from 3300) and the
-# collector's Fluent Forward receiver (RDV2_FLUENT_PORT, from 24224) used by
+# loopback ports for the Grafana UI (WSLAB_GRAFANA_PORT, from 3300) and the
+# collector's Fluent Forward receiver (WSLAB_FLUENT_PORT, from 24224) used by
 # its own fluentd log driver.
 #
-# RDV2-WS-P04 adds the environment-owned workflow engine on two internal
+# WSLAB-P04 adds the environment-owned workflow engine on two internal
 # networks: `workflow` (engine frontend, worker, dispatcher and the scoped
 # setup/test tooling) and `workflow-db` (engine and its own PostgreSQL). The
 # API, web, entry and Keycloak are not attached to either, so they cannot
@@ -20,9 +20,9 @@
 name: ${COMPOSE_PROJECT_NAME:?select an environment through make}
 
 x-env-identity: &env-identity
-  RDV2_ENVIRONMENT_FILE: /etc/rdv2/environment.yaml
-  RDV2_DB_HOST: postgres
-  RDV2_DB_PORT: "5432"
+  WSLAB_ENVIRONMENT_FILE: /etc/wslab/environment.yaml
+  WSLAB_DB_HOST: postgres
+  WSLAB_DB_PORT: "5432"
 
 services:
   postgres:
@@ -31,18 +31,18 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_DB: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_superuser_password
-      RDV2_ENV_ID: ${RDV2_ENV_ID:?}
-      RDV2_DB_NAME: ${RDV2_DB_NAME:?}
-      RDV2_DB_MIGRATOR_USER: ${RDV2_DB_MIGRATOR_USER:?}
-      RDV2_DB_RUNTIME_USER: ${RDV2_DB_RUNTIME_USER:?}
-      RDV2_IDENTITY_DB_NAME: ${RDV2_IDENTITY_DB_NAME:?}
-      RDV2_IDENTITY_DB_USER: ${RDV2_IDENTITY_DB_USER:?}
+      WSLAB_ENV_ID: ${WSLAB_ENV_ID:?}
+      WSLAB_DB_NAME: ${WSLAB_DB_NAME:?}
+      WSLAB_DB_MIGRATOR_USER: ${WSLAB_DB_MIGRATOR_USER:?}
+      WSLAB_DB_RUNTIME_USER: ${WSLAB_DB_RUNTIME_USER:?}
+      WSLAB_IDENTITY_DB_NAME: ${WSLAB_IDENTITY_DB_NAME:?}
+      WSLAB_IDENTITY_DB_USER: ${WSLAB_IDENTITY_DB_USER:?}
     secrets: [postgres_superuser_password, migrator_password, app_runtime_password, keycloak_db_password]
     volumes:
       - pgdata:/var/lib/postgresql
       - ./platform/local/postgres/init-environment.sh:/docker-entrypoint-initdb.d/10-init-environment.sh:ro
       # Run explicitly by `make up` on every start (fresh and retained storage).
-      - ./platform/local/postgres/provision-identity.sh:/usr/local/bin/rdv2-provision-identity.sh:ro
+      - ./platform/local/postgres/provision-identity.sh:/usr/local/bin/wslab-provision-identity.sh:ro
     healthcheck:
       # Only "accepting connections"; application readiness is checked by the API.
       test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
@@ -51,26 +51,26 @@ services:
       retries: 30
     stop_grace_period: 20s
     labels: &labels
-      dev.rdv2.environment.id: ${RDV2_ENV_ID}
-      dev.rdv2.release.id: ${RDV2_RELEASE_ID:?build first with make build}
-      # Lifecycle ownership checks (RDV2-WS-P06): the ledger workspace and the
+      dev.wslab.environment.id: ${WSLAB_ENV_ID}
+      dev.wslab.release.id: ${WSLAB_RELEASE_ID:?build first with make build}
+      # Lifecycle ownership checks (WSLAB-P06): the ledger workspace and the
       # incarnation's random owner token; "unmanaged" for developer records.
-      dev.rdv2.owner.workspace: ${RDV2_OWNER_WORKSPACE:-unmanaged}
-      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
+      dev.wslab.owner.workspace: ${WSLAB_OWNER_WORKSPACE:-unmanaged}
+      dev.wslab.owner.token: ${WSLAB_OWNER_TOKEN:-unmanaged}
 
   migrate:
-    image: rdv2-api:${RDV2_RELEASE_ID}
+    image: wslab-api:${WSLAB_RELEASE_ID}
     pull_policy: never
     entrypoint: ["/usr/local/bin/migrate"]
     environment:
       <<: *env-identity
-      RDV2_DB_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
-      RDV2_CREATED_BY_EVENT: ${RDV2_CREATED_BY_EVENT:?}
-      RDV2_MIGRATION_LOCK_WAIT: 60s
+      WSLAB_DB_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
+      WSLAB_CREATED_BY_EVENT: ${WSLAB_CREATED_BY_EVENT:?}
+      WSLAB_MIGRATION_LOCK_WAIT: 60s
     secrets: [migrator_password]
     configs:
       - source: environment_record
-        target: /etc/rdv2/environment.yaml
+        target: /etc/wslab/environment.yaml
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
@@ -78,21 +78,21 @@ services:
     profiles: [migrate]
 
   api:
-    image: rdv2-api:${RDV2_RELEASE_ID}
+    image: wslab-api:${WSLAB_RELEASE_ID}
     pull_policy: never
     environment:
       <<: *env-identity
-      RDV2_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
-      RDV2_HTTP_ADDR: ":8080"
-      RDV2_IMAGE_ID: ${RDV2_API_IMAGE_ID:-}
+      WSLAB_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+      WSLAB_HTTP_ADDR: ":8080"
+      WSLAB_IMAGE_ID: ${WSLAB_API_IMAGE_ID:-}
       # Public CA certificate only, for JWKS over the trusted entry (no key).
-      RDV2_IDENTITY_CA_FILE: /etc/rdv2/ca.pem
+      WSLAB_IDENTITY_CA_FILE: /etc/wslab/ca.pem
     secrets: [app_runtime_password]
     configs:
       - source: environment_record
-        target: /etc/rdv2/environment.yaml
+        target: /etc/wslab/environment.yaml
     volumes:
-      - ${RDV2_CA_PUBLIC:?}:/etc/rdv2/ca.pem:ro
+      - ${WSLAB_CA_PUBLIC:?}:/etc/wslab/ca.pem:ro
     # The API does not wait for Keycloak or the entry: JWKS is fetched lazily
     # with bounded timeouts, so there is no startup cycle (entry -> api).
     depends_on:
@@ -109,17 +109,17 @@ services:
     labels: *labels
 
   web:
-    image: rdv2-web:${RDV2_RELEASE_ID}
+    image: wslab-web:${WSLAB_RELEASE_ID}
     pull_policy: never
     init: true
     environment:
-      RDV2_ENV_ID: ${RDV2_ENV_ID}
-      RDV2_RUNTIME_TARGET: ${RDV2_RUNTIME_TARGET:?}
-      RDV2_SERVICE_NAMESPACE: ${RDV2_SERVICE_NAMESPACE:?}
-      RDV2_DEPLOYMENT_TIER: ${RDV2_DEPLOYMENT_TIER:?}
-      RDV2_OTLP_ENDPOINT: ${RDV2_OTLP_ENDPOINT:?}
-      RDV2_RELEASE_ID: ${RDV2_RELEASE_ID}
-      RDV2_SOURCE_REVISION: ${RDV2_SOURCE_REVISION:-}
+      WSLAB_ENV_ID: ${WSLAB_ENV_ID}
+      WSLAB_RUNTIME_TARGET: ${WSLAB_RUNTIME_TARGET:?}
+      WSLAB_SERVICE_NAMESPACE: ${WSLAB_SERVICE_NAMESPACE:?}
+      WSLAB_DEPLOYMENT_TIER: ${WSLAB_DEPLOYMENT_TIER:?}
+      WSLAB_OTLP_ENDPOINT: ${WSLAB_OTLP_ENDPOINT:?}
+      WSLAB_RELEASE_ID: ${WSLAB_RELEASE_ID}
+      WSLAB_SOURCE_REVISION: ${WSLAB_SOURCE_REVISION:-}
     depends_on:
       otel-collector: { condition: service_healthy }
     healthcheck:
@@ -137,22 +137,22 @@ services:
     logging:
       driver: fluentd
       options:
-        fluentd-address: tcp://127.0.0.1:${RDV2_FLUENT_PORT}
+        fluentd-address: tcp://127.0.0.1:${WSLAB_FLUENT_PORT}
         fluentd-async: "true"
         fluentd-buffer-limit: "1048576"
         mode: non-blocking
         max-buffer-size: 1m
-        tag: rdv2-web
+        tag: wslab-web
     labels: *labels
 
   entry:
-    image: rdv2-entry:${RDV2_RELEASE_ID}
+    image: wslab-entry:${WSLAB_RELEASE_ID}
     pull_policy: never
     # No published port: the access selector forwards 127.0.0.1:8443 to the
     # selected environment's entry over its private network.
     volumes:
-      - ${RDV2_TLS_DIR:?}/entry.pem:/etc/nginx/tls/entry.pem:ro
-      - ${RDV2_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
+      - ${WSLAB_TLS_DIR:?}/entry.pem:/etc/nginx/tls/entry.pem:ro
+      - ${WSLAB_TLS_DIR}/entry-key.pem:/etc/nginx/tls/entry-key.pem:ro
     depends_on:
       api: { condition: service_healthy }
       web: { condition: service_healthy }
@@ -170,12 +170,12 @@ services:
     logging:
       driver: fluentd
       options:
-        fluentd-address: tcp://127.0.0.1:${RDV2_FLUENT_PORT}
+        fluentd-address: tcp://127.0.0.1:${WSLAB_FLUENT_PORT}
         fluentd-async: "true"
         fluentd-buffer-limit: "1048576"
         mode: non-blocking
         max-buffer-size: 1m
-        tag: rdv2-entry
+        tag: wslab-entry
     labels: *labels
 
   # Keycloak 26.8.2 with its own database/role on this environment's
@@ -194,8 +194,8 @@ services:
         exec /opt/keycloak/bin/kc.sh start
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/${RDV2_IDENTITY_DB_NAME}
-      KC_DB_USERNAME: ${RDV2_IDENTITY_DB_USER}
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${WSLAB_IDENTITY_DB_NAME}
+      KC_DB_USERNAME: ${WSLAB_IDENTITY_DB_USER}
       KC_HOSTNAME: https://localhost:8443/auth
       KC_HTTP_ENABLED: "true"
       KC_HTTP_RELATIVE_PATH: /auth
@@ -203,7 +203,7 @@ services:
       KC_HEALTH_ENABLED: "true"
       # Temporary bootstrap service account used only by `make seed` over the
       # private network (client credentials; never a user password grant).
-      KC_BOOTSTRAP_ADMIN_CLIENT_ID: rdv2-bootstrap
+      KC_BOOTSTRAP_ADMIN_CLIENT_ID: wslab-bootstrap
       KC_LOG_LEVEL: info
       JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=50
     secrets: [keycloak_db_password, keycloak_bootstrap_secret]
@@ -221,7 +221,7 @@ services:
     restart: unless-stopped
     labels: *labels
 
-  # Local observability (RDV2-WS-P05): the official grafana/otel-lgtm bundle
+  # Local observability (WSLAB-P05): the official grafana/otel-lgtm bundle
   # (OpenTelemetry Collector contrib 0.166.0, Prometheus, Loki, Tempo,
   # Grafana; Pyroscope runs unused). The service keeps the name
   # otel-collector, so every component's OTLP endpoint is unchanged. Runs as
@@ -231,18 +231,18 @@ services:
   # daemon, is published on 127.0.0.1 only. OTLP is never published.
   otel-collector:
     image: grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1
-    user: "${RDV2_HOST_UID:?}:${RDV2_HOST_GID:?}"
+    user: "${WSLAB_HOST_UID:?}:${WSLAB_HOST_GID:?}"
     environment:
-      RDV2_ENV_ID: ${RDV2_ENV_ID:?}
-      RDV2_SERVICE_NAMESPACE: ${RDV2_SERVICE_NAMESPACE:?}
-      RDV2_DEPLOYMENT_TIER: ${RDV2_DEPLOYMENT_TIER:?}
-      RDV2_RELEASE_ID: ${RDV2_RELEASE_ID}
+      WSLAB_ENV_ID: ${WSLAB_ENV_ID:?}
+      WSLAB_SERVICE_NAMESPACE: ${WSLAB_SERVICE_NAMESPACE:?}
+      WSLAB_DEPLOYMENT_TIER: ${WSLAB_DEPLOYMENT_TIER:?}
+      WSLAB_RELEASE_ID: ${WSLAB_RELEASE_ID}
       ENABLE_LOGS_OTELCOL: "true"
       PROMETHEUS_EXTRA_ARGS: --storage.tsdb.retention.time=24h
       TEMPO_EXTRA_ARGS: -backend-scheduler.provider.work.compaction.block-retention=24h -backend-worker.compaction.block-retention=24h
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_AUTH_DISABLE_LOGIN_FORM: "false"
-      GF_SECURITY_ADMIN_USER: rdv2-admin
+      GF_SECURITY_ADMIN_USER: wslab-admin
       # Grafana expands $__file{} itself; the image has no __FILE entrypoint.
       GF_SECURITY_ADMIN_PASSWORD: $$__file{/run/secrets/grafana_admin_password}
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
@@ -258,12 +258,12 @@ services:
       - ./platform/local/observability/loki-config.yaml:/otel-lgtm/loki-config.yaml:ro
       - ./platform/local/observability/tempo-config.yaml:/otel-lgtm/tempo-config.yaml:ro
       - ./platform/local/observability/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml:ro
-      - ./platform/local/observability/dashboards:/otel-lgtm/rdv2-dashboards:ro
-      - ${RDV2_OTEL_DIR:?}:/otel-data
-      - ${RDV2_OBSERVABILITY_DIR:?}:/data
+      - ./platform/local/observability/dashboards:/otel-lgtm/wslab-dashboards:ro
+      - ${WSLAB_OTEL_DIR:?}:/otel-data
+      - ${WSLAB_OBSERVABILITY_DIR:?}:/data
     ports:
-      - "127.0.0.1:${RDV2_GRAFANA_PORT:?}:3000"
-      - "127.0.0.1:${RDV2_FLUENT_PORT:?}:24224"
+      - "127.0.0.1:${WSLAB_GRAFANA_PORT:?}:3000"
+      - "127.0.0.1:${WSLAB_FLUENT_PORT:?}:24224"
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/ready"]
       interval: 3s
@@ -282,12 +282,12 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_DB: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/temporal_superuser_password
-      RDV2_ENV_ID: ${RDV2_ENV_ID:?}
+      WSLAB_ENV_ID: ${WSLAB_ENV_ID:?}
     secrets: [temporal_superuser_password, temporal_schema_password, temporal_runtime_password]
     volumes:
       - temporaldata:/var/lib/postgresql/data
       # Run explicitly by `make up` on every start (fresh and retained storage).
-      - ./platform/local/temporal/provision.sh:/usr/local/bin/rdv2-provision-workflow.sh:ro
+      - ./platform/local/temporal/provision.sh:/usr/local/bin/wslab-provision-workflow.sh:ro
     networks: [workflow-db]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
@@ -300,10 +300,10 @@ services:
   # Pinned schema job (schema role only); reruns are no-ops.
   temporal-schema:
     image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
-    entrypoint: ["sh", "/usr/local/bin/rdv2-workflow-schema.sh"]
+    entrypoint: ["sh", "/usr/local/bin/wslab-workflow-schema.sh"]
     secrets: [temporal_schema_password]
     volumes:
-      - ./platform/local/temporal/schema.sh:/usr/local/bin/rdv2-workflow-schema.sh:ro
+      - ./platform/local/temporal/schema.sh:/usr/local/bin/wslab-workflow-schema.sh:ro
     networks: [workflow-db]
     depends_on:
       temporal-postgres: { condition: service_healthy }
@@ -350,28 +350,28 @@ services:
   # Creates and verifies the environment namespace and retention.
   temporal-namespace:
     image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
-    entrypoint: ["sh", "/usr/local/bin/rdv2-workflow-namespace.sh"]
+    entrypoint: ["sh", "/usr/local/bin/wslab-workflow-namespace.sh"]
     environment:
-      TEMPORAL_ADDRESS: ${RDV2_WORKFLOW_FRONTEND:?}
-      RDV2_WORKFLOW_NAMESPACE: ${RDV2_WORKFLOW_NAMESPACE:?}
-      RDV2_WORKFLOW_RETENTION: ${RDV2_WORKFLOW_RETENTION:?}
+      TEMPORAL_ADDRESS: ${WSLAB_WORKFLOW_FRONTEND:?}
+      WSLAB_WORKFLOW_NAMESPACE: ${WSLAB_WORKFLOW_NAMESPACE:?}
+      WSLAB_WORKFLOW_RETENTION: ${WSLAB_WORKFLOW_RETENTION:?}
     volumes:
-      - ./platform/local/temporal/namespace.sh:/usr/local/bin/rdv2-workflow-namespace.sh:ro
+      - ./platform/local/temporal/namespace.sh:/usr/local/bin/wslab-workflow-namespace.sh:ro
     networks: [workflow]
     restart: "no"
     labels: *labels
     profiles: [workflow-setup]
 
   worker:
-    image: rdv2-worker:${RDV2_RELEASE_ID}
+    image: wslab-worker:${WSLAB_RELEASE_ID}
     pull_policy: never
     environment:
       <<: *env-identity
-      RDV2_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+      WSLAB_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
     secrets: [app_runtime_password]
     configs:
       - source: environment_record
-        target: /etc/rdv2/environment.yaml
+        target: /etc/wslab/environment.yaml
     networks: [default, workflow]
     depends_on:
       postgres: { condition: service_healthy }
@@ -388,16 +388,16 @@ services:
     labels: *labels
 
   dispatcher:
-    image: rdv2-worker:${RDV2_RELEASE_ID}
+    image: wslab-worker:${WSLAB_RELEASE_ID}
     pull_policy: never
     entrypoint: ["/usr/local/bin/dispatcher"]
     environment:
       <<: *env-identity
-      RDV2_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+      WSLAB_DB_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
     secrets: [app_runtime_password]
     configs:
       - source: environment_record
-        target: /etc/rdv2/environment.yaml
+        target: /etc/wslab/environment.yaml
     networks: [default, workflow]
     depends_on:
       postgres: { condition: service_healthy }
@@ -419,8 +419,8 @@ services:
     image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
     entrypoint: ["temporal"]
     environment:
-      TEMPORAL_ADDRESS: ${RDV2_WORKFLOW_FRONTEND}
-      TEMPORAL_NAMESPACE: ${RDV2_WORKFLOW_NAMESPACE}
+      TEMPORAL_ADDRESS: ${WSLAB_WORKFLOW_FRONTEND}
+      TEMPORAL_NAMESPACE: ${WSLAB_WORKFLOW_NAMESPACE}
     networks: [workflow]
     labels: *labels
     profiles: [tools]
@@ -430,7 +430,7 @@ services:
   tester:
     image: golang:1.26.12-alpine3.24@sha256:f473c015711368d851c672cbbffac9492ca04923772cac4ca142e41a1c18f183
     working_dir: /src
-    user: "${RDV2_HOST_UID}:${RDV2_HOST_GID}"
+    user: "${WSLAB_HOST_UID}:${WSLAB_HOST_GID}"
     environment:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=mod
@@ -438,30 +438,30 @@ services:
       GOMODCACHE: /gomodcache
       GOCACHE: /tmp/gocache
       CGO_ENABLED: "0"
-      RDV2_TEST_DB_HOST: postgres
-      RDV2_TEST_ENV_ID: ${RDV2_ENV_ID}
-      RDV2_TEST_SUPERUSER_PASSWORD_FILE: /run/secrets/postgres_superuser_password
-      RDV2_TEST_MIGRATOR_USER: ${RDV2_DB_MIGRATOR_USER}
-      RDV2_TEST_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
-      RDV2_TEST_RUNTIME_USER: ${RDV2_DB_RUNTIME_USER}
-      RDV2_TEST_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
-      RDV2_TEST_IDENTITY_DB_USER: ${RDV2_IDENTITY_DB_USER}
-      RDV2_TEST_IDENTITY_DB_NAME: ${RDV2_IDENTITY_DB_NAME}
-      RDV2_TEST_APP_DB_NAME: ${RDV2_DB_NAME}
-      RDV2_TEST_IDENTITY_DB_PASSWORD_FILE: /run/secrets/keycloak_db_password
+      WSLAB_TEST_DB_HOST: postgres
+      WSLAB_TEST_ENV_ID: ${WSLAB_ENV_ID}
+      WSLAB_TEST_SUPERUSER_PASSWORD_FILE: /run/secrets/postgres_superuser_password
+      WSLAB_TEST_MIGRATOR_USER: ${WSLAB_DB_MIGRATOR_USER}
+      WSLAB_TEST_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
+      WSLAB_TEST_RUNTIME_USER: ${WSLAB_DB_RUNTIME_USER}
+      WSLAB_TEST_RUNTIME_PASSWORD_FILE: /run/secrets/app_runtime_password
+      WSLAB_TEST_IDENTITY_DB_USER: ${WSLAB_IDENTITY_DB_USER}
+      WSLAB_TEST_IDENTITY_DB_NAME: ${WSLAB_IDENTITY_DB_NAME}
+      WSLAB_TEST_APP_DB_NAME: ${WSLAB_DB_NAME}
+      WSLAB_TEST_IDENTITY_DB_PASSWORD_FILE: /run/secrets/keycloak_db_password
       # Seed tool (`make seed`): Keycloak admin API over the private network.
-      RDV2_KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth
-      RDV2_KEYCLOAK_BOOTSTRAP_CLIENT_ID: rdv2-bootstrap
-      RDV2_KEYCLOAK_BOOTSTRAP_SECRET_FILE: /run/secrets/keycloak_bootstrap_secret
-      RDV2_FIXTURE_PASSWORD_DIR: /run/rdv2-fixture-passwords
-      RDV2_ENVIRONMENT_FILE: /src/${RDV2_ENV_RECORD_REL}
-      RDV2_TEST_CA_FILE: /etc/rdv2/ca.pem
+      WSLAB_KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth
+      WSLAB_KEYCLOAK_BOOTSTRAP_CLIENT_ID: wslab-bootstrap
+      WSLAB_KEYCLOAK_BOOTSTRAP_SECRET_FILE: /run/secrets/keycloak_bootstrap_secret
+      WSLAB_FIXTURE_PASSWORD_DIR: /run/wslab-fixture-passwords
+      WSLAB_ENVIRONMENT_FILE: /src/${WSLAB_ENV_RECORD_REL}
+      WSLAB_TEST_CA_FILE: /etc/wslab/ca.pem
     secrets: [postgres_superuser_password, migrator_password, app_runtime_password, keycloak_db_password, keycloak_bootstrap_secret]
     volumes:
       - ./:/src:ro
-      - ${RDV2_GOMODCACHE:?}:/gomodcache:ro
-      - ${RDV2_FIXTURE_PASSWORD_DIR:?}:/run/rdv2-fixture-passwords:ro
-      - ${RDV2_CA_PUBLIC}:/etc/rdv2/ca.pem:ro
+      - ${WSLAB_GOMODCACHE:?}:/gomodcache:ro
+      - ${WSLAB_FIXTURE_PASSWORD_DIR:?}:/run/wslab-fixture-passwords:ro
+      - ${WSLAB_CA_PUBLIC}:/etc/wslab/ca.pem:ro
     depends_on:
       postgres: { condition: service_healthy }
     profiles: [tools]
@@ -469,48 +469,48 @@ services:
 volumes:
   pgdata:
     labels:
-      dev.rdv2.environment.id: ${RDV2_ENV_ID}
+      dev.wslab.environment.id: ${WSLAB_ENV_ID}
   temporaldata:
     labels:
-      dev.rdv2.environment.id: ${RDV2_ENV_ID}
+      dev.wslab.environment.id: ${WSLAB_ENV_ID}
 
 networks:
   default:
     labels:
-      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
+      dev.wslab.owner.token: ${WSLAB_OWNER_TOKEN:-unmanaged}
   workflow:
     internal: true
     labels:
-      dev.rdv2.environment.id: ${RDV2_ENV_ID}
-      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
+      dev.wslab.environment.id: ${WSLAB_ENV_ID}
+      dev.wslab.owner.token: ${WSLAB_OWNER_TOKEN:-unmanaged}
   workflow-db:
     internal: true
     labels:
-      dev.rdv2.environment.id: ${RDV2_ENV_ID}
-      dev.rdv2.owner.token: ${RDV2_OWNER_TOKEN:-unmanaged}
+      dev.wslab.environment.id: ${WSLAB_ENV_ID}
+      dev.wslab.owner.token: ${WSLAB_OWNER_TOKEN:-unmanaged}
 
 configs:
   environment_record:
     # config/environments/<id>.yaml, or the immutable realization record of a
-    # lifecycle-managed environment (RDV2-WS-P06).
-    file: ./${RDV2_ENV_RECORD_REL:?}
+    # lifecycle-managed environment (WSLAB-P06).
+    file: ./${WSLAB_ENV_RECORD_REL:?}
 
 secrets:
   postgres_superuser_password:
-    file: ${RDV2_SECRETS_DIR:?}/postgres_superuser_password
+    file: ${WSLAB_SECRETS_DIR:?}/postgres_superuser_password
   migrator_password:
-    file: ${RDV2_SECRET_MIGRATOR_PASSWORD:?}
+    file: ${WSLAB_SECRET_MIGRATOR_PASSWORD:?}
   app_runtime_password:
-    file: ${RDV2_SECRET_RUNTIME_PASSWORD:?}
+    file: ${WSLAB_SECRET_RUNTIME_PASSWORD:?}
   keycloak_db_password:
-    file: ${RDV2_SECRETS_DIR}/keycloak_db_password
+    file: ${WSLAB_SECRETS_DIR}/keycloak_db_password
   keycloak_bootstrap_secret:
-    file: ${RDV2_SECRETS_DIR}/keycloak_bootstrap_secret
+    file: ${WSLAB_SECRETS_DIR}/keycloak_bootstrap_secret
   temporal_superuser_password:
-    file: ${RDV2_SECRETS_DIR}/temporal_superuser_password
+    file: ${WSLAB_SECRETS_DIR}/temporal_superuser_password
   temporal_schema_password:
-    file: ${RDV2_SECRETS_DIR}/temporal_schema_password
+    file: ${WSLAB_SECRETS_DIR}/temporal_schema_password
   temporal_runtime_password:
-    file: ${RDV2_SECRETS_DIR}/temporal_runtime_password
+    file: ${WSLAB_SECRETS_DIR}/temporal_runtime_password
   grafana_admin_password:
-    file: ${RDV2_SECRETS_DIR}/grafana_admin_password
+    file: ${WSLAB_SECRETS_DIR}/grafana_admin_password

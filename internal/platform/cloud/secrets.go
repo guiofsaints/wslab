@@ -1,9 +1,9 @@
 package cloud
 
-// Secret Manager resources of an ephemeral environment (RDV2-WS-P08,
+// Secret Manager resources of an ephemeral environment (WSLAB-P08,
 // ADR-0015 A5). The lifecycle engine creates them, labelled with the
 // environment and its owner token, before the environment's Application
-// exists; each is readable only by the environment's rdv2-secrets identity
+// exists; each is readable only by the environment's wslab-secrets identity
 // (one direct Workload Identity principal per secret, never a project-wide
 // accessor), and teardown deletes exactly the secrets it owns. Values are
 // generated here and never printed, logged or exported.
@@ -37,8 +37,8 @@ var smHTTP = &http.Client{Timeout: 30 * time.Second}
 
 // Labels the engine puts on the secrets it owns.
 const (
-	secretEnvLabel   = "rdv2-environment"
-	secretOwnerLabel = "rdv2-owner"
+	secretEnvLabel   = "wslab-environment"
+	secretOwnerLabel = "wslab-owner"
 )
 
 func (s SecretManager) url(path string) string {

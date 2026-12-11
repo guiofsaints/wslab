@@ -1,12 +1,12 @@
 # --- Delegated DNS zone ----------------------------------------------------------
 # The parent zone (tmp.site) is NOT managed here. Its only change is the NS
-# delegation for "rdv2", made at the authoritative provider and recorded in
+# delegation for "wslab", made at the authoritative provider and recorded in
 # the DNS change log (outputs.delegation_name_servers).
 resource "google_dns_managed_zone" "study" {
   project     = data.google_project.target.project_id
-  name        = "rdv2-tmp-site"
+  name        = "wslab-tmp-site"
   dns_name    = "${var.dns_zone}."
-  description = "RDV2 study delegated child zone"
+  description = "WSLAB study delegated child zone"
   visibility  = "public"
 
   dnssec_config {
@@ -18,7 +18,7 @@ resource "google_dns_managed_zone" "study" {
 
 resource "google_compute_global_address" "edge" {
   project      = data.google_project.target.project_id
-  name         = "rdv2-edge-ip"
+  name         = "wslab-edge-ip"
   address_type = "EXTERNAL"
   ip_version   = "IPV4"
 
@@ -48,10 +48,10 @@ resource "google_dns_record_set" "caa" {
 # --- Public certificate (Google-managed, DNS-authorized) ------------------------
 resource "google_certificate_manager_dns_authorization" "study" {
   project     = data.google_project.target.project_id
-  name        = "rdv2-dns-auth"
+  name        = "wslab-dns-auth"
   location    = "global"
   domain      = var.dns_zone
-  description = "RDV2 study wildcard authorization"
+  description = "WSLAB study wildcard authorization"
 
   depends_on = [google_project_service.required]
 }
@@ -67,9 +67,9 @@ resource "google_dns_record_set" "acme" {
 
 resource "google_certificate_manager_certificate" "wildcard" {
   project     = data.google_project.target.project_id
-  name        = "rdv2-wildcard"
+  name        = "wslab-wildcard"
   location    = "global"
-  description = "rdv2.tmp.site and one-label descendants"
+  description = "wslab.tmp.site and one-label descendants"
 
   managed {
     domains            = [var.dns_zone, "*.${var.dns_zone}"]
@@ -79,15 +79,15 @@ resource "google_certificate_manager_certificate" "wildcard" {
 
 resource "google_certificate_manager_certificate_map" "edge" {
   project     = data.google_project.target.project_id
-  name        = "rdv2-edge"
-  description = "Certificate map referenced by the RDV2 Gateway"
+  name        = "wslab-edge"
+  description = "Certificate map referenced by the WSLAB Gateway"
 
   depends_on = [google_project_service.required]
 }
 
 resource "google_certificate_manager_certificate_map_entry" "wildcard" {
   project      = data.google_project.target.project_id
-  name         = "rdv2-wildcard"
+  name         = "wslab-wildcard"
   map          = google_certificate_manager_certificate_map.edge.name
   certificates = [google_certificate_manager_certificate.wildcard.id]
   hostname     = "*.${var.dns_zone}"
@@ -95,7 +95,7 @@ resource "google_certificate_manager_certificate_map_entry" "wildcard" {
 
 resource "google_certificate_manager_certificate_map_entry" "primary" {
   project      = data.google_project.target.project_id
-  name         = "rdv2-primary"
+  name         = "wslab-primary"
   map          = google_certificate_manager_certificate_map.edge.name
   certificates = [google_certificate_manager_certificate.wildcard.id]
   matcher      = "PRIMARY"
@@ -105,8 +105,8 @@ resource "google_certificate_manager_certificate_map_entry" "primary" {
 # Attached to backends by GCPBackendPolicy objects (platform manifests).
 resource "google_compute_security_policy" "edge" {
   project     = data.google_project.target.project_id
-  name        = "rdv2-edge"
-  description = "RDV2 study edge: login rate limit, body size"
+  name        = "wslab-edge"
+  description = "WSLAB study edge: login rate limit, body size"
   type        = "CLOUD_ARMOR"
 
   # Paths are matched lower-cased and percent-decoded, and by what they
@@ -207,8 +207,8 @@ resource "google_project_iam_member" "iap_admin" {
 
 resource "google_compute_ssl_policy" "edge" {
   project         = data.google_project.target.project_id
-  name            = "rdv2-edge-tls"
-  description     = "RDV2 Gateway: TLS 1.2+, modern ciphers"
+  name            = "wslab-edge-tls"
+  description     = "WSLAB Gateway: TLS 1.2+, modern ciphers"
   profile         = "MODERN"
   min_tls_version = "TLS_1_2"
 

@@ -1,4 +1,4 @@
--- Owner review of RDV2-WS-P05-CORRECTIONS (PR #10, F01/F04 reopened): data
+-- Owner review of WSLAB-P05-CORRECTIONS (PR #10, F01/F04 reopened): data
 -- correction for the attempts reserved while the schema was at 6. Additive
 -- only: 00003-00007 are unchanged.
 --
@@ -22,10 +22,10 @@
 -- only inside this migration's transaction, for this one column.
 
 -- +goose Up
-ALTER TABLE rdv2_customer_service.attempts DISABLE TRIGGER attempts_guard, DISABLE TRIGGER attempts_guard_dispatch;
-UPDATE rdv2_customer_service.attempts SET dispatch_tracked = false
+ALTER TABLE wslab_customer_service.attempts DISABLE TRIGGER attempts_guard, DISABLE TRIGGER attempts_guard_dispatch;
+UPDATE wslab_customer_service.attempts SET dispatch_tracked = false
 WHERE kind = 'model' AND dispatch_tracked AND dispatch_process IS NULL AND state IN ('reserved', 'unknown');
-ALTER TABLE rdv2_customer_service.attempts ENABLE TRIGGER attempts_guard, ENABLE TRIGGER attempts_guard_dispatch;
+ALTER TABLE wslab_customer_service.attempts ENABLE TRIGGER attempts_guard, ENABLE TRIGGER attempts_guard_dispatch;
 
 -- +goose Down
 -- Data correction only: re-tracking these attempts would let a resolution

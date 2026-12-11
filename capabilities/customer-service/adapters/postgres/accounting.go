@@ -6,11 +6,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
 )
 
-// RDV2-WS-P05 audit, usage and live-permit operations.
+// WSLAB-P05 audit, usage and live-permit operations.
 
 // RecordDenial commits the audit event of a denied decision on its own:
 // the caller has already resolved the execution inside its environment,

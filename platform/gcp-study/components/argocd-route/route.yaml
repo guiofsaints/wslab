@@ -1,6 +1,6 @@
-# Argo CD UI/API at https://argocd.rdv2.tmp.site (native OIDC to rdv2-ops;
+# Argo CD UI/API at https://argocd.wslab.tmp.site (native OIDC to wslab-ops;
 # RBAC in bootstrap/argocd-values.yaml). The argocd namespace and its
-# rdv2.dev/edge-routes label are created by the bootstrap owner.
+# wslab.dev/edge-routes label are created by the bootstrap owner.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -8,8 +8,8 @@ metadata:
   namespace: argocd
 spec:
   parentRefs:
-    - {name: rdv2-edge, namespace: rdv2-edge, sectionName: https}
-  hostnames: [argocd.rdv2.tmp.site]
+    - {name: wslab-edge, namespace: wslab-edge, sectionName: https}
+  hostnames: [argocd.wslab.tmp.site]
   rules:
     - backendRefs:
         - {name: argocd-server, port: 80}
@@ -33,7 +33,7 @@ metadata:
   namespace: argocd
 spec:
   default:
-    securityPolicy: rdv2-edge
+    securityPolicy: wslab-edge
     timeoutSec: 60
     logging: {enabled: true, sampleRate: 1000000}
   targetRef: {group: "", kind: Service, name: argocd-server}

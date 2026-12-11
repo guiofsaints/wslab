@@ -6,7 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// RDV2-WS-P05 operational projection: environment-wide aggregates of the
+// WSLAB-P05 operational projection: environment-wide aggregates of the
 // durable records for the operator dashboards (Prometheus gauges). It is
 // read-only, bounded (GROUP BY over finite label values) and carries no
 // tenant, subject, contact, execution or trace identifier. Billable

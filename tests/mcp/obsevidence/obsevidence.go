@@ -1,5 +1,5 @@
 // Package obsevidence validates the observability evidence that the live
-// RDV2-WS-P05 checks inspect (RDV2-WS-P05-CORRECTIONS F03): a missing or
+// WSLAB-P05 checks inspect (WSLAB-P05-CORRECTIONS F03): a missing or
 // unreadable export, a malformed or error response and a response without
 // its required data are errors, never an empty input that lets an absence
 // assertion pass. Only the fields each endpoint must carry are checked;

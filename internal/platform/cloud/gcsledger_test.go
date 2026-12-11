@@ -52,7 +52,7 @@ func TestGCSLedgerStoreSerializesWriters(t *testing.T) {
 	fake := &fakeGCS{}
 	srv := httptest.NewServer(fake)
 	defer srv.Close()
-	store := GCSLedgerStore{Bucket: "rdv2-791811745515-backups", Object: "control/admission-ledger.json",
+	store := GCSLedgerStore{Bucket: "wslab-791811745515-backups", Object: "control/admission-ledger.json",
 		Token: func() (string, error) { return "t", nil }, BaseURL: srv.URL}
 
 	// A missing object is an error, never an empty ledger: nothing may be

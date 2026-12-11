@@ -13,9 +13,9 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres/sqlcgen"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/domain"
-	"github.com/guiofsaints/rdv2-lab/capabilities/customer-service/ports"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres/sqlcgen"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/domain"
+	"github.com/guiofsaints/wslab/capabilities/customer-service/ports"
 )
 
 // Contacts implements ports.Contacts.
@@ -23,7 +23,7 @@ type Contacts struct{ Pool *pgxpool.Pool }
 
 var _ ports.Contacts = Contacts{}
 
-var tracer = otel.Tracer("github.com/guiofsaints/rdv2-lab/capabilities/customer-service/adapters/postgres")
+var tracer = otel.Tracer("github.com/guiofsaints/wslab/capabilities/customer-service/adapters/postgres")
 
 // GetContact reads one contact inside tenantID (never unscoped).
 func (c Contacts) GetContact(ctx context.Context, tenantID, contactID, assignee string) (domain.Contact, bool, error) {

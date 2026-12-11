@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared functions of the RDV2-WS-P06 acceptance harness
+# Shared functions of the WSLAB-P06 acceptance harness
 # (ops/evidence/p06-evidence.sh). Sourced, never run.
 #
 # Accounting: every command runs through `step`, which records its own exit
@@ -90,7 +90,7 @@ event() {
   local file="$1" key="$2" id="$3" type="$4" ref="$5" rev="${6:-}" rel="${7:-}" gen="${8:-0}" inc="${9:-0}"
   jq -n --arg id "$id" --arg t "$type" --arg key "$key" --arg ref "$ref" --arg rev "$rev" --arg rel "$rel" \
     --argjson g "$gen" --argjson i "$inc" --arg at "$(utc)" \
-    '{schema:"rdv2.lifecycle-event/v1", eventId:$id, type:$t, repositoryKey:$key, ref:$ref, occurredAt:$at}
+    '{schema:"wslab.lifecycle-event/v1", eventId:$id, type:$t, repositoryKey:$key, ref:$ref, occurredAt:$at}
      + (if $rev != "" then {revision:$rev} else {} end) + (if $rel != "" then {release:$rel} else {} end)
      + (if $g > 0 then {expectedGeneration:$g} else {} end) + (if $i > 0 then {incarnation:$i} else {} end)' >"$file"
 }
@@ -98,8 +98,8 @@ event() {
 # ---------------------------------------------------------------- disposable Git fixture
 
 # The fixture is a disposable clone of the frozen source with its own
-# ledger, scope (compose projects rdv2-<scope>--<id>) and repository key
-# github:0 (RDV2_FIXTURE=1). Its `main` branch is a fixture-main made from
+# ledger, scope (compose projects wslab-<scope>--<id>) and repository key
+# github:0 (WSLAB_FIXTURE=1). Its `main` branch is a fixture-main made from
 # the frozen revision: it is never the real main and is never pushed.
 # Only the CA is shared (symlink, read-only use) so that the access
 # selector serves the same trusted root.
@@ -108,8 +108,8 @@ fx_init() {
   [[ ! -e "$FX" ]] || { echo "fixture path $FX exists; refusing to adopt it"; return 1; }
   git clone -q --no-local "$ROOT" "$FX" || return 1
   git -C "$FX" remote remove origin
-  git -C "$FX" config user.name "RDV2 lifecycle fixture"
-  git -C "$FX" config user.email "fixture@rdv2.invalid"
+  git -C "$FX" config user.name "WSLAB lifecycle fixture"
+  git -C "$FX" config user.email "fixture@wslab.invalid"
   git -C "$FX" switch -q -C main "$(git -C "$ROOT" rev-parse HEAD)" || return 1
   # One marker commit (docs/ is a build input): fixture-main never has the
   # frozen source's content, so its release id and image tags cannot
@@ -123,7 +123,7 @@ fx_init() {
 }
 
 # fx <command...>: runs a command inside the fixture scope.
-fx() { (cd "$FX" && RDV2_SCOPE="$FX_SCOPE" RDV2_FIXTURE=1 "$@"); }
+fx() { (cd "$FX" && WSLAB_SCOPE="$FX_SCOPE" WSLAB_FIXTURE=1 "$@"); }
 
 # fx_commit <branch> <from> <marker>: a fixture branch whose content differs
 # (docs/ is a build input), so it gets its own release id.
@@ -139,11 +139,11 @@ fx_commit() {
 # fx_build: builds the fixture's checked-out source; prints the release id.
 fx_build() {
   fx make build >"$OUT/$SCENARIO/build-$(git -C "$FX" rev-parse --short HEAD).log" 2>&1 || return 1
-  sed -n 's/^RDV2_RELEASE_ID=//p' "$FX/artifacts/private/build/build.env"
+  sed -n 's/^WSLAB_RELEASE_ID=//p' "$FX/artifacts/private/build/build.env"
 }
 
-# fx_ctl <args...>: the fixture's rdv2ctl (exit codes preserved).
-fx_ctl() { fx bash -c 'go build -o artifacts/private/bin/rdv2ctl ./ops/rdv2ctl && exec artifacts/private/bin/rdv2ctl "$@"' _ "$@"; }
+# fx_ctl <args...>: the fixture's wslabctl (exit codes preserved).
+fx_ctl() { fx bash -c 'go build -o artifacts/private/bin/wslabctl ./ops/wslabctl && exec artifacts/private/bin/wslabctl "$@"' _ "$@"; }
 
 # fx_state <id> <jq-filter>: a field of the fixture ledger's state.
 fx_state() { jq -r "$2" "$FX/artifacts/private/lifecycle/envs/$1.json"; }
@@ -161,21 +161,21 @@ env_id_for() {
 # project_containers <project>: names and owner tokens of a project's
 # containers (running or not).
 project_containers() {
-  docker ps -a --filter "label=com.docker.compose.project=$1" --format '{{.Names}} {{.Label "dev.rdv2.owner.token"}} {{.State}}' | sort
+  docker ps -a --filter "label=com.docker.compose.project=$1" --format '{{.Names}} {{.Label "dev.wslab.owner.token"}} {{.State}}' | sort
 }
 
 # The access selector's current target (empty when none), and its
 # restoration after a scenario that selected a fixture runtime.
 # access_now: the compose project the access selector targets (empty if none).
-access_now() { docker inspect -f '{{index .Config.Labels "dev.rdv2.access.project"}}' rdv2-access 2>/dev/null; }
+access_now() { docker inspect -f '{{index .Config.Labels "dev.wslab.access.project"}}' wslab-access 2>/dev/null; }
 # access_restore <project>: selects it again through the checkout that owns
-# it: the fixture's for rdv2-<scope>--<id>, this checkout's otherwise.
+# it: the fixture's for wslab-<scope>--<id>, this checkout's otherwise.
 access_restore() {
   [[ -n "$1" && "$(access_now)" != "$1" ]] || return 0
-  local id="${1#rdv2-}"
+  local id="${1#wslab-}"
   if [[ -n "${FX_SCOPE:-}" && "$id" == "$FX_SCOPE--"* ]]; then
-    step access-restore fx env ENV="${id#"$FX_SCOPE--"}" bash ops/rdv2.sh access
+    step access-restore fx env ENV="${id#"$FX_SCOPE--"}" bash ops/wslab.sh access
   else
-    step access-restore env ENV="$id" bash "$ROOT/ops/rdv2.sh" access
+    step access-restore env ENV="$id" bash "$ROOT/ops/wslab.sh" access
   fi
 }

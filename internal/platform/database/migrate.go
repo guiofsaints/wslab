@@ -14,17 +14,17 @@ import (
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
 
-	"github.com/guiofsaints/rdv2-lab/internal/platform/database/dbgen"
+	"github.com/guiofsaints/wslab/internal/platform/database/dbgen"
 )
 
 // MigrationLockKey is the PostgreSQL advisory lock serializing the entire
 // migration operation (target validation, goose up, ownership initialization)
 // across processes. It is distinct from goose's own session lock ID.
-const MigrationLockKey int64 = 0x7264763270303100 // "rdv2p01\x00"
+const MigrationLockKey int64 = 0x7264763270303100 // "wslabp01\x00"
 
 // MarkerPrefix is written as the database comment when the database is
 // created for an environment (local: PostgreSQL init script).
-const MarkerPrefix = "rdv2:environment="
+const MarkerPrefix = "wslab:environment="
 
 // Errors returned before any mutation of the target.
 var (
