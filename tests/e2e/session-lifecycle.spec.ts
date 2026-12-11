@@ -116,7 +116,10 @@ for (const mode of ["204", "abort"] as const) {
       if (r.headers()["authorization"]) authorizedAfterLogout += 1;
     });
     await page.waitForTimeout(500); // let a 204 or a failed navigation settle
-    expect(page.url()).toBe(`${ORIGIN}/`);
+    // Sign-in lands on /app, and a sign-out shows the public entry in place
+    // there instead of navigating away while the logout request may still be
+    // leaving the page.
+    expect(page.url()).toBe(`${ORIGIN}/app`);
     await expectSignedOutWithoutTokens(page, await tokens.all());
     expect(authorizedAfterLogout).toBe(0);
   });
