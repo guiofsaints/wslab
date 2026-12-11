@@ -321,7 +321,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "",
+          "description": "The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 0,
             "y": 8,
@@ -330,7 +330,7 @@ data:
           },
           "targets": [
             {
-              "expr": "max(rdv2_outbox_oldest_open_age_seconds{service_namespace=\"$namespace\"})",
+              "expr": "max(last_over_time(rdv2_outbox_oldest_open_age_seconds{service_namespace=\"$namespace\"}[$__range]))",
               "legendFormat": "",
               "instant": true,
               "range": false,
@@ -356,7 +356,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "",
+          "description": "The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 6,
             "y": 8,
@@ -365,7 +365,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum(rdv2_outbox_commands{service_namespace=\"$namespace\", rdv2_outbox_status=\"dead\"})",
+              "expr": "sum(last_over_time(rdv2_outbox_commands{service_namespace=\"$namespace\", rdv2_outbox_status=\"dead\"}[$__range]))",
               "legendFormat": "",
               "instant": true,
               "range": false,
@@ -762,7 +762,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Current executions by state, read from PostgreSQL by the dispatcher (not affected by lost metric exports).",
+          "description": "Executions by state at the dispatcher's last projection in the time range, read from PostgreSQL (not affected by lost metric exports). The dispatcher scales to zero (KEDA).",
           "gridPos": {
             "x": 0,
             "y": 8,
@@ -771,7 +771,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (rdv2_execution_state) (rdv2_executions{service_namespace=\"$namespace\"})",
+              "expr": "sum by (rdv2_execution_state) (last_over_time(rdv2_executions{service_namespace=\"$namespace\"}[$__range]))",
               "legendFormat": "{{rdv2_execution_state}}",
               "instant": true,
               "range": false,
@@ -1059,7 +1059,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "Values come from the PostgreSQL usage ledger (latest observation per attempt), projected read-only by the dispatcher. **Mock** units are synthetic and never priced. **Cloud infrastructure and billing: not provisioned, not measured** (no GCP project exists before P07). Cost per success for a cohort is `totals[].costPerSuccess` of `GET /api/v1/usage?from=&to=` (tenant-authorized; `undefined` when nothing succeeded)."
+            "content": "Values come from the PostgreSQL usage ledger (latest observation per attempt), projected read-only by the dispatcher. **Mock** units are synthetic and never priced. **Cloud infrastructure and billing are not in this dashboard**: the operator's read-only inventory estimates them at list prices; no billing export is read. The dispatcher projects these values and scales to zero (KEDA), so each panel shows its last projection in the time range. Cost per success for a cohort is `totals[].costPerSuccess` of `GET /api/v1/usage?from=&to=` (tenant-authorized; `undefined` when nothing succeeded)."
           }
         },
         {
@@ -1070,7 +1070,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Modes are never summed together.",
+          "description": "Modes are never summed together. The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 0,
             "y": 4,
@@ -1079,7 +1079,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (rdv2_model_mode, rdv2_attempt_kind, rdv2_outcome) (rdv2_usage_attempts{service_namespace=\"$namespace\"})",
+              "expr": "sum by (rdv2_model_mode, rdv2_attempt_kind, rdv2_outcome) (last_over_time(rdv2_usage_attempts{service_namespace=\"$namespace\"}[$__range]))",
               "legendFormat": "",
               "instant": true,
               "range": false,
@@ -1099,7 +1099,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "reserved_* are conservative reservations; observed_* are known values only (synthetic for mock, provider-reported for live).",
+          "description": "reserved_* are conservative reservations; observed_* are known values only (synthetic for mock, provider-reported for live). The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 12,
             "y": 4,
@@ -1108,7 +1108,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (rdv2_model_mode, rdv2_attempt_kind, rdv2_measure) (rdv2_usage_units{service_namespace=\"$namespace\"})",
+              "expr": "sum by (rdv2_model_mode, rdv2_attempt_kind, rdv2_measure) (last_over_time(rdv2_usage_units{service_namespace=\"$namespace\"}[$__range]))",
               "legendFormat": "",
               "instant": true,
               "range": false,
@@ -1128,7 +1128,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "",
+          "description": "The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 0,
             "y": 12,
@@ -1137,7 +1137,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (rdv2_model_mode) (rdv2_usage_attempts{service_namespace=\"$namespace\", rdv2_outcome=\"unknown\"}) or on() vector(0)",
+              "expr": "sum by (rdv2_model_mode) (last_over_time(rdv2_usage_attempts{service_namespace=\"$namespace\", rdv2_outcome=\"unknown\"}[$__range])) or on() vector(0)",
               "legendFormat": "{{rdv2_model_mode}}",
               "instant": true,
               "range": false,
@@ -1157,7 +1157,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "",
+          "description": "The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 6,
             "y": 12,
@@ -1166,7 +1166,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (rdv2_model_mode) (rdv2_usage_attempts{service_namespace=\"$namespace\", rdv2_attempt_kind=\"model\", rdv2_quantity_source=\"not_reported\"}) or on() vector(0)",
+              "expr": "sum by (rdv2_model_mode) (last_over_time(rdv2_usage_attempts{service_namespace=\"$namespace\", rdv2_attempt_kind=\"model\", rdv2_quantity_source=\"not_reported\"}[$__range])) or on() vector(0)",
               "legendFormat": "{{rdv2_model_mode}}",
               "instant": true,
               "range": false,
@@ -1186,7 +1186,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "not_applicable (mock), estimated (configured rate version), unknown (no quantities or no rate).",
+          "description": "not_applicable (mock), estimated (configured rate version), unknown (no quantities or no rate). The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 12,
             "y": 12,
@@ -1195,7 +1195,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (rdv2_model_mode, rdv2_cost_status) (rdv2_usage_attempts{service_namespace=\"$namespace\"})",
+              "expr": "sum by (rdv2_model_mode, rdv2_cost_status) (last_over_time(rdv2_usage_attempts{service_namespace=\"$namespace\"}[$__range]))",
               "legendFormat": "{{rdv2_model_mode}} {{rdv2_cost_status}}",
               "instant": true,
               "range": false,
@@ -1215,7 +1215,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "held = a live call may be in progress; uncertain = blocked until an operator resolution.",
+          "description": "held = a live call may be in progress; uncertain = blocked until an operator resolution. The dispatcher projects this from PostgreSQL and scales to zero (KEDA), so the panel shows its last projection in the time range.",
           "gridPos": {
             "x": 0,
             "y": 20,
@@ -1224,7 +1224,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (rdv2_permit_state) (rdv2_live_permits{service_namespace=\"$namespace\"})",
+              "expr": "sum by (rdv2_permit_state) (last_over_time(rdv2_live_permits{service_namespace=\"$namespace\"}[$__range]))",
               "legendFormat": "{{rdv2_permit_state}}",
               "instant": true,
               "range": false,

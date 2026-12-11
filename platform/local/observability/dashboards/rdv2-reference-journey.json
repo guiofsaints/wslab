@@ -116,7 +116,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Current executions by state, read from PostgreSQL by the dispatcher (not affected by lost metric exports).",
+      "description": "Executions by state at the dispatcher's last projection in the time range, read from PostgreSQL (not affected by lost metric exports). The dispatcher scales to zero (KEDA).",
       "gridPos": {
         "x": 0,
         "y": 8,
@@ -125,7 +125,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (rdv2_execution_state) (rdv2_executions{service_namespace=\"$namespace\"})",
+          "expr": "sum by (rdv2_execution_state) (last_over_time(rdv2_executions{service_namespace=\"$namespace\"}[$__range]))",
           "legendFormat": "{{rdv2_execution_state}}",
           "instant": true,
           "range": false,

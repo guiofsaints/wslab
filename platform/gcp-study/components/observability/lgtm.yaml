@@ -79,7 +79,7 @@ spec:
       # sha256 of the two RDV2 ConfigMaps of config.yaml (sorted keys, each
       # key and value NUL-terminated): a changed configuration restarts the
       # bundle, whose files are mounted with subPath and never refreshed.
-      annotations: {dev.rdv2.observability/config-sha256: f15d7939e68865444e0d695b500e421a87d3a16b4bb64bbb30453f2680b5aad7}
+      annotations: {dev.rdv2.observability/config-sha256: 79582aa759c1f78361bece0bd2a74ae8a224d3fce4c14ef87ed4a264ea3b2450}
     spec:
       serviceAccountName: lgtm
       automountServiceAccountToken: false
