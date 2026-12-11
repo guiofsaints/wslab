@@ -10,10 +10,17 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 )
 
-// TargetLock is infra/gcp/study/target.lock.json.
+// PrivateTargetFile names the untracked file next to the lock that holds
+// the operator account and the study owner token (template:
+// target.private.example.json). The committed lock never carries them.
+const PrivateTargetFile = "target.private.json"
+
+// TargetLock is infra/gcp/study/target.lock.json merged with
+// PrivateTargetFile.
 type TargetLock struct {
 	Schema            string `json:"schema"`
 	Note              string `json:"note"`
@@ -44,19 +51,49 @@ var (
 	regionZoneRe = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]$`)
 )
 
-// LoadTargetLock strictly parses and validates a target lock file.
+// LoadTargetLock strictly parses the committed lock and the private file
+// next to it, then validates the merged target.
 func LoadTargetLock(path string) (TargetLock, error) {
-	raw, err := os.ReadFile(path)
+	l, err := loadPublicLock(path)
 	if err != nil {
 		return TargetLock{}, err
 	}
+	private := filepath.Join(filepath.Dir(path), PrivateTargetFile)
+	var p struct {
+		OperatorAccount string `json:"operatorAccount"`
+		StudyOwnerToken string `json:"studyOwnerToken"`
+	}
+	if err := decodeStrict(private, &p); err != nil {
+		return TargetLock{}, fmt.Errorf("%w (copy target.private.example.json and fill it in)", err)
+	}
+	l.OperatorAccount, l.StudyOwnerToken = p.OperatorAccount, p.StudyOwnerToken
+	return l, l.Validate()
+}
+
+// loadPublicLock parses the committed lock, which must not carry the
+// operator account or the owner token.
+func loadPublicLock(path string) (TargetLock, error) {
 	var l TargetLock
+	if err := decodeStrict(path, &l); err != nil {
+		return TargetLock{}, err
+	}
+	if l.OperatorAccount != "" || l.StudyOwnerToken != "" {
+		return TargetLock{}, fmt.Errorf("target lock %s: operatorAccount and studyOwnerToken belong in %s", path, PrivateTargetFile)
+	}
+	return l, nil
+}
+
+func decodeStrict(path string, v any) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&l); err != nil {
-		return TargetLock{}, fmt.Errorf("target lock %s: %w", path, err)
+	if err := dec.Decode(v); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
 	}
-	return l, l.Validate()
+	return nil
 }
 
 // Validate checks the lock's internal consistency.

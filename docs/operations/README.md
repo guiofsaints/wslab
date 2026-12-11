@@ -8,7 +8,7 @@ How the private cloud study is provisioned, delivered, observed, recovered and r
 
 | Item | Value |
 | --- | --- |
-| Target lock | [`infra/gcp/study/target.lock.json`](../../infra/gcp/study/target.lock.json): project, project number, operator account, region, owner token. Every cloud command refuses to act on anything else and never uses the CLI's default project. |
+| Target lock | [`infra/gcp/study/target.lock.json`](../../infra/gcp/study/target.lock.json): project, project number, repository, region, state bucket, DNS zone. The operator account and the study owner token live in the untracked `infra/gcp/study/target.private.json` (copy `target.private.example.json`). Every cloud command refuses to act on anything else and never uses the CLI's default project. |
 | Footprint | One GKE Standard cluster with one `e2-standard-8` node, Artifact Registry, Secret Manager, GCS buckets (OpenTofu state, backups and evidence), Cloud DNS child zone, Gateway with a Google-managed certificate ([study profile](../platform/gcp-study-profile.md), [ADR-0015](../architecture/adr/0015-cloud-study-target-topology-and-public-access.md)) |
 | Operator device | gcloud with the locked account, OpenTofu 1.13.x, Helm, kubectl with `gke-gcloud-auth-plugin`, Go, Git Bash or WSL on Windows. Private material stays in the ignored `artifacts/private/gcp/` on that device. |
 | Repository host | GitHub Actions with keyless OIDC federation (Workload Identity) restricted to this repository, its owner, `refs/heads/main` and the publishing workflow. No service-account key exists. |
