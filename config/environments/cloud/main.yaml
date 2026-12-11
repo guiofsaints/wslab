@@ -13,11 +13,11 @@ owner:
   repository: github.com/guiofsaints/wslab
 source:
   ref: refs/heads/main
-  revision: b05e881c4e153bba9307da13d2e933602944a30e
+  revision: 5117ca370ad4a0edf74f764dc40eecfeb467c575
 release:
-  # Candidate main-b05e881c4e15 (Artifact Registry tmp-site/wslab, scanned,
-  # published 2026-12-11), accepted by staging stg-b05e881c4e15.
-  releaseId: main-b05e881c4e15
+  # Candidate main-5117ca370ad4 (Artifact Registry tmp-site/wslab, scanned,
+  # published 2026-12-11), accepted by staging stg-5117ca370ad4.
+  releaseId: main-5117ca370ad4
   contractVersion: "0.4.0"
   schemaVersion: "8"
 runtime:
