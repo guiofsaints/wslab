@@ -21,6 +21,10 @@ export default function Page() {
         <span className="text-xs text-muted-foreground">Walking Skeleton Lab</span>
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pt-12 pb-16 sm:pt-20">
+        <p className="mb-8 w-fit rounded-md border border-primary px-2 py-1 text-xs font-medium text-primary">
+          Branch preview example: this banner exists only on the example branch, so its preview
+          environment shows a change that main does not have.
+        </p>
         <AuthPanel />
       </main>
       <footer className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 border-t border-border/60 px-6 py-4 text-xs text-muted-foreground">
