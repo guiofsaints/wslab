@@ -1,0 +1,65 @@
+# RDV2 Tempo configuration: the bundle default (grafana/otel-lgtm 0.42.0)
+# plus every Tempo working path under /data. The local stack runs the bundle
+# as the host user, who cannot create Tempo's /var/tempo defaults (the
+# live-store shutdown marker and WAL, the backend scheduler work cache):
+# Tempo then exits and the bundle never becomes ready.
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9096
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "127.0.0.1:4417"
+        http:
+          endpoint: "127.0.0.1:4418"
+
+memberlist:
+  bind_addr: [127.0.0.1]
+  bind_port: 7947
+
+query_frontend:
+  query_end_cutoff: 5s
+  search:
+    query_backend_after: 1m
+
+querier:
+  frontend_worker:
+    frontend_address: 127.0.0.1:9096
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /data/tempo/wal
+    local:
+      path: /data/tempo/blocks
+    blocklist_poll: 5s
+
+metrics_generator:
+  processor:
+    span_metrics:
+      dimensions:
+        - service_name
+        - operation
+        - status_code
+  storage:
+    path: /data/tempo/generator/wal
+    remote_write:
+      - url: http://127.0.0.1:9090/api/v1/write
+        send_exemplars: true
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [service-graphs, span-metrics]
+
+live_store:
+  shutdown_marker_dir: /data/tempo/live-store/shutdown-marker
+  wal:
+    path: /data/tempo/live-store/traces
+
+backend_scheduler:
+  local_work_path: /data/tempo/backend-scheduler
