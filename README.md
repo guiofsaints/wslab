@@ -49,7 +49,7 @@ Applications compose capabilities; capabilities use building blocks; a capabilit
 
 ## Quick start
 
-Prerequisites: Docker with Compose, Go 1.26, Node 24.23 with Corepack, GNU Make, `curl`, `jq`, `openssl` (Linux, macOS or WSL 2). No cloud account is needed; the model is the deterministic `mock`.
+Prerequisites: Docker with Compose, Go 1.26, Node 24.23 with Corepack, GNU Make, `git`, `curl`, `jq`, `openssl` (Linux, macOS or WSL 2), and Google Chrome for the browser suites. On Linux and WSL, `make trust` needs `sudo` and `libnss3-tools`. `make doctor` checks all of them. No cloud account is needed; the model is the deterministic `mock`.
 
 ```bash
 corepack enable
