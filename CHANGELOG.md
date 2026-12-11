@@ -4,6 +4,8 @@ All notable changes to the RDV2 laboratory foundation are documented here. The f
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
 ### Added
 
 - `rdv2infra lifecycle -op event ... -ttl <d> -grace <d>` records a shorter test TTL and grace in the incarnation an `open`, `reopen` or `candidate` event creates (RDV2-WS-P08 T08.3): both together, at least 10m and 1m, never beyond the kind's policy (preview 168h/24h, staging 72h/12h); the scheduled expiry runner applies them like any deadline.
